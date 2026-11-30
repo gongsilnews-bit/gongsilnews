@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { getCleanAddrText, formatAreaWithPy, getMaskedAddress, getJitteredCoords, getOptionSvg } from "@/app/(map)/gongsil/gongsilHelpers";
 import { getInfrastructureEntries } from "@/utils/infrastructure";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
+import PhotoViewer from "./PhotoViewer";
 
 interface MobileGongsilStandaloneDetailProps {
   vacancy: any;
@@ -78,6 +79,7 @@ export default function MobileGongsilStandaloneDetail({
   const [reportOpen, setReportOpen] = useState(false); // 오류제보 창 (2026-11-17)
   const [detailTab, setDetailTab] = useState<"info" | "realtor">("info");
   const [galleryIndex, setGalleryIndex] = useState(0);
+  const [viewer, setViewer] = useState<number | null>(null); // 사진 크게 보기 (2026-11-30 사장님: 앱과 같이)
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [showShareDropdown, setShowShareDropdown] = useState(false);
   const shareDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -334,6 +336,7 @@ export default function MobileGongsilStandaloneDetail({
               src={selectedVacancy.images[galleryIndex] || selectedVacancy.images[0]} 
               alt="" 
               style={{ width: "100%", height: "100%", objectFit: "cover", cursor: "pointer" }} 
+              onClick={() => setViewer(galleryIndex)}
               onError={(e) => {
                 const wrapper = (e.currentTarget as HTMLImageElement).parentElement;
                 if (wrapper) wrapper.style.display = "none";
@@ -350,6 +353,8 @@ export default function MobileGongsilStandaloneDetail({
             )}
           </div>
         )}
+
+        {viewer !== null && <PhotoViewer images={selectedVacancy.images} start={viewer} onClose={() => setViewer(null)} />}
 
         {/* 상단 핵심 정보 영역 */}
         <div style={{ padding: "20px 16px", background: "#fff" }}>

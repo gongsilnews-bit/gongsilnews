@@ -475,43 +475,7 @@ export default function MobileHomeClient(props: Props) {
         @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
       `}</style>
 
-      {/* FAB: 공실등록 */}
-      <button
-        onClick={() => {
-          if (!currentUser) {
-            alert("공실을 등록하려면 로그인이 필요합니다.\n로그인 페이지로 이동합니다.");
-            setIsAuthModalOpen(true);
-          } else {
-            router.push("/m/admin/vacancy/write");
-          }
-        }}
-        style={{
-          position: "fixed", bottom: "80px", right: "16px", height: "48px",
-          borderRadius: "24px", background: "linear-gradient(135deg, #3b82f6, #1d4ed8)",
-          color: "#fff", border: "none", boxShadow: "0 6px 20px rgba(29, 78, 216, 0.4)",
-          cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
-          padding: "0 18px", gap: "6px",
-          zIndex: 100000,
-          transition: "transform 0.15s ease",
-        }}
-        onMouseDown={(e) => { e.currentTarget.style.transform = "scale(0.92)"; }}
-        onMouseUp={(e) => { e.currentTarget.style.transform = "scale(1)"; }}
-        onTouchStart={(e) => { e.currentTarget.style.transform = "scale(0.92)"; }}
-        onTouchEnd={(e) => { e.currentTarget.style.transform = "scale(1)"; }}
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ pointerEvents: "none" }}>
-          <rect x="4" y="2" width="10" height="15" rx="1.5" ry="1.5" />
-          <line x1="7" y1="5" x2="8" y2="5" />
-          <line x1="7" y1="8" x2="8" y2="8" />
-          <line x1="7" y1="11" x2="8" y2="11" />
-          <line x1="11" y1="5" x2="12" y2="5" />
-          <line x1="11" y1="8" x2="12" y2="8" />
-          <line x1="11" y1="11" x2="12" y2="11" />
-          <path d="M9 17v-3h2v3" />
-          <path d="M14 17h6M17 14v6" stroke="#ffffff" strokeWidth="2.5" />
-        </svg>
-        <span style={{ fontSize: "14px", fontWeight: 800, color: "#fff", whiteSpace: "nowrap" }}>공실등록</span>
-      </button>
+      {/* 떠 있는 [공실등록] 단추는 뺌 — 아래 메뉴 가운데 ＋공실등록이 같은 일 (2026-11-30 사장님: "홈에서 공실등록 필요 없음") */}
 
       {/* 로그인 모달 (공실등록 등 로그인이 필요한 동작에서 연다) */}
       {isAuthModalOpen && (

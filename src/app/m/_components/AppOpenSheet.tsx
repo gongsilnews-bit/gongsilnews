@@ -27,7 +27,6 @@ function canShow(test: boolean) {
 }
 
 const NAVY = "#102c57";
-const ORANGE = "#ff8e15";
 const PACKAGE = "com.gongsilnews.app";
 const STORE_URL = `https://play.google.com/store/apps/details?id=${PACKAGE}`;
 const HIDE_KEY = "gsn_app_sheet_hide_until";
@@ -88,9 +87,10 @@ export default function AppOpenSheet() {
               {isVacancy ? "사진·위치·연락처를 한 화면에서, 주변 공실은 지도로." : "기사와 우리 동네 공실을 한 곳에서 볼 수 있어요."}
             </div>
           </div>
-          <div aria-hidden="true" style={{ width: 64, height: 64, borderRadius: 16, background: NAVY, color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: "0 4px 12px rgba(16,44,87,0.3)" }}>
-            <span style={{ fontSize: 13, fontWeight: 900, lineHeight: 1.15, letterSpacing: "-0.5px" }}>공실</span>
-            <span style={{ fontSize: 13, fontWeight: 900, lineHeight: 1.15, letterSpacing: "-0.5px", color: ORANGE }}>뉴스</span>
+          {/* 앱 아이콘 — 휴대폰 바탕화면에 깔리는 공실뉴스 앱 그림 그대로 (2026-11-30 사장님: 예전 "공실/뉴스" 글자 네모는 촌스러움) */}
+          <div aria-hidden="true" style={{ width: 64, height: 64, borderRadius: 16, background: "#fff", border: "1px solid #eef0f3", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: "0 4px 12px rgba(16,44,87,0.18)" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/new_logo.png" alt="" width={46} height={46} style={{ width: 46, height: 46, objectFit: "contain" }} />
           </div>
         </div>
         <button
