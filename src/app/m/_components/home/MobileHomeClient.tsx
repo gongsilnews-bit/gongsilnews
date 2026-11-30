@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 const MiniVacancyMap = dynamic(() => import("./MiniVacancyMap"), { ssr: false });
 import { useRouter } from "next/navigation";
 import AuthModal from "@/components/AuthModal";
+import AppInstallBand from "@/components/AppInstallBand";
 import { createClient } from "@/utils/supabase/client";
 
 import { SHOW_STUDY, SHOW_STUDY_MOBILE_TAB, SHOW_STUDY_HOME } from "@/utils/siteFlags";
@@ -459,6 +460,9 @@ export default function MobileHomeClient(props: Props) {
           </div>
         </div>
       )}
+
+      {/* 홈 맨 아래(아래쪽 회사 정보 바로 위) — 공실뉴스 앱 설치 (2026-11-30 사장님) */}
+      <AppInstallBand style={{ margin: "8px 16px 20px" }} />
 
       <style>{`
         .no-scrollbar::-webkit-scrollbar{display:none;}

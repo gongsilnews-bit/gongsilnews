@@ -4,16 +4,18 @@ import FooterAuthButtons from "./FooterAuthButtons";
 import SnsLinks from "@/components/SnsLinks";
 import { KakaoCenterLine } from "@/components/KakaoChannel";
 
-import { SHOW_STUDY } from "@/utils/siteFlags";
+import { KAKAO_CHAT_URL } from "@/utils/kakaoChat";
 const CATEGORIES = [
   { label: "우리동네뉴스", href: "/m/news_map" },
   { label: "공실뉴스", href: "/m/news_gongsil" },
   { label: "부동산·경제", href: "/m/news_politics" },
   { label: "AI마케팅", href: "/m/news_marketing" },
   { label: "라이프·오피니언", href: "/m/news_etc" },
-  { label: "공실열람", href: "/m/gongsil" },
-  ...(SHOW_STUDY ? [{ label: "부동산특강", href: "/m/study" }] : []),
-  { label: "자료실", href: "/m/board?id=drone" },
+  // 2026-11-30 사장님: 공실열람 → 공실네트워크, 부동산특강 · 1:1 문의 · 카카오톡 상담하기, 자료실 뺌
+  { label: "공실네트워크", href: "/m/network" },
+  { label: "부동산특강", href: "/m/study" },
+  { label: "1:1 문의", href: "/m/help" },
+  { label: "카카오톡 상담하기", href: KAKAO_CHAT_URL, external: true },
   // 커뮤니티는 모바일에서 숨김 (2026-11-11 사장님) — { label: "커뮤니티", href: "/m/board?id=free" },
 ];
 
@@ -42,6 +44,7 @@ export default function MobileFooter() {
           <Link
             key={cat.label}
             href={cat.href}
+            {...("external" in cat && cat.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             style={{
               display: "flex",
               alignItems: "center",

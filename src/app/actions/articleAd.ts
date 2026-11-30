@@ -783,6 +783,10 @@ export async function getArticleAdInfo(articleId: string, authorId?: string): Pr
       .eq("id", targetAuthorId)
       .maybeSingle();
 
+    // 우리 기자(공실뉴스 직원 기자 = 공실뉴스 지메일 계정 · 최고관리자) 기사엔 등록자 프로필 카드를 절대 안 붙인다
+    //  (2026-11-30 사장님: "절대 우리 기자는 이렇게 프로필광고하면 안됨") — 최고관리자가 일부러 붙인 배너만 그대로
+    const isStaffReporter = isAdminRole(member?.role) || /^gongsilnews(\+[^@]*)?@gmail\.com$/i.test(String(member?.email || ""));
+
     const agency = member?.agencies
       ? Array.isArray(member.agencies)
         ? member.agencies[0]
@@ -867,6 +871,10 @@ export async function getArticleAdInfo(articleId: string, authorId?: string): Pr
 
     if (adSetting && adSetting.ad_type === "NONE") {
       return { success: true, ad_type: "NONE", banner: null, agencyInfo: agency, memberInfo: member, businessProfile: bProfile || null, vacancyStats: stats };
+    }
+
+    if (isStaffReporter) {
+      return { success: true, ad_type: "NONE", banner: null, agencyInfo: null, memberInfo: null, businessProfile: null, vacancyStats: defaultStats };
     }
 
     // 기간 만료 또는 기본형일 때는 기본형(등록자정보)으로 리턴!

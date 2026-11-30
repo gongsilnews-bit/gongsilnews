@@ -116,15 +116,3 @@ export function KakaoFriendBox({ mobile }: { mobile?: boolean }) {
     </div>
   );
 }
-
-/** 기사 끝 한 줄 띠 — 공실뉴스 새 소식 카카오톡으로 받기 */
-export function KakaoArticleBand() {
-  const { friend, add } = useKakaoFriend();
-  if (friend) return null;
-  return (
-    <div style={{ margin: "20px 0 0", padding: "13px 16px", background: "#FFFBD6", border: "1px solid #F5E27A", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-      <span style={{ fontSize: 14, fontWeight: 700, color: "#3b2f00", wordBreak: "keep-all", lineHeight: 1.45 }}>공실뉴스 새 소식, 카카오톡으로 받아 보세요</span>
-      <button type="button" onClick={add} style={{ flexShrink: 0, padding: "9px 14px", borderRadius: 8, border: "none", background: YELLOW, color: KAKAO_TEXT, fontSize: 13.5, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: 5 }}><TalkIcon size={14} />채널 추가</button>
-    </div>
-  );
-}
