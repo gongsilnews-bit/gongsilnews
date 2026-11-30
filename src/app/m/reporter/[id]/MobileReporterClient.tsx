@@ -316,7 +316,8 @@ export default function MobileReporterClient({
                   </>
                 ) : (
                   <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)" }}>
-                    {profile.role === "ADMIN" ? "기자" : "일반회원"} <span style={{ color: "rgba(255,255,255,0.3)", margin: "0 4px" }}>|</span> {profile.name}
+                    {/* 2026-11-30 사장님: 사무소 없는 기자는 "일반회원" 대신 "공실뉴스기자" */}
+                    공실뉴스기자 <span style={{ color: "rgba(255,255,255,0.3)", margin: "0 4px" }}>|</span> {profile.name}
                   </span>
                 )}
                 

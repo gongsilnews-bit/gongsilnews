@@ -7,7 +7,7 @@
 //  POST { action: "vac.delete", id }
 //  POST { action: "art.list", page, filter, type, keyword, sort } → 관리자: 전체 기사(서버 페이징·건수) / 회원: 내 기사 전부
 //  POST { action: "noti.list" | "noti.read" (id) | "noti.readAll" } → 알림
-//  POST { action: "bm.cats" (type) | "sub.list" | "sub.toggle" (reporterId) } → 찜 폴더 · 구독 기자
+//  POST { action: "bm.cats" (type) | "sub.list" | "sub.toggle" (reporterId) | "rep.cheer" (reporterId) } → 찜 폴더 · 구독 기자 · 기자 응원(하루 1번)
 //  POST { action: "star.get" | "star.toggle" (id, on) | "star.list" | "star.count" } → 관심단지(★)
 //  POST { action: "prefs.get" | "prefs.set" (prefs) } → 앱 설정 알림 켜기·끄기
 //  POST { action: "vac.report", id, reason } → 공실 오류제보 (로그인 회원)
@@ -18,7 +18,7 @@ import { deleteVacancy, getVacancies, updateVacancyStatus } from "@/app/actions/
 import { adminUpdateArticleFlags, adminUpdateArticleStatus, deleteArticle, getArticles, getArticleTabCounts, getMyArticles } from "@/app/actions/article";
 import { getNotifications, markAllNotificationsRead, markNotificationRead } from "@/app/actions/notification";
 import { getBookmarkCategories } from "@/app/actions/bookmark";
-import { getMySubscriptions, toggleSubscription } from "@/app/actions/subscription";
+import { cheerReporter, getMySubscriptions, toggleSubscription } from "@/app/actions/subscription";
 import { adminAdjustPoints, getAllMembersWithBalance, getPointBalance, getPointSettings, getPointTransactions, updatePointSetting } from "@/app/actions/point";
 import { groupPointTx, type PointTx } from "@/utils/pointGroup";
 import { submitVacancyReport } from "@/utils/vacancyReport";
@@ -121,7 +121,16 @@ export async function POST(req: NextRequest) {
     const reporterId = String(body.reporterId || "");
     if (!reporterId) return no("기자 번호가 없습니다.");
     const res = await toggleSubscription(reporterId, uid);
-    return res.success ? ok({ subscribed: (res as { subscribed?: boolean }).subscribed }) : no((res as { error?: string }).error || "구독을 바꾸지 못했습니다.", 500);
+    return res.success ? ok({ subscribed: (res as { subscribed?: boolean }).subscribed, count: (res as { count?: number }).count }) : no((res as { error?: string }).error || "구독을 바꾸지 못했습니다.", 500);
+  }
+  // 기자 응원 — 모바일 웹 기자 페이지 [응원]과 같은 함수 (하루 1번, 2026-11-30 앱 기자 화면)
+  if (action === "rep.cheer") {
+    const reporterId = String(body.reporterId || "");
+    if (!reporterId) return no("기자 번호가 없습니다.");
+    const res = await cheerReporter(reporterId, uid);
+    if (res.success) return ok({ count: res.count });
+    if (res.error === "already_cheered") return ok({ already: true });
+    return no("응원하지 못했습니다.", 500);
   }
 
   // ── 관심단지(★) — 사이트 지도 단지 찜과 같은 complex_bookmarks · 300개까지 (2026-11-16) ──
