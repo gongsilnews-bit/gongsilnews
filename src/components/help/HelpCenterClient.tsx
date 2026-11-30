@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { HelpCenterData } from "@/app/actions/helpCenter";
 import InquiryModal from "./InquiryModal";
+import { openKakaoChat } from "@/utils/kakaoChat";
 
 /**
  * 고객센터 화면 (PC /help · 모바일 /m/help 공용).
@@ -208,6 +209,8 @@ export default function HelpCenterClient({ data, mobile = false, autoOpenInquiry
         <span style={{ fontSize: mobile ? 14 : 15, fontWeight: 700, color: "#1e293b" }}>원하는 답을 찾지 못하셨나요?</span>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button onClick={openInquiry} style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: NAVY, color: "#fff", fontSize: 14, fontWeight: 700, textAlign: "center", cursor: "pointer" }}>1:1 문의 남기기</button>
+          {/* 카카오톡 상담 (2026-11-30 채널톡 대신) — PC 는 카카오 로그인 한 번 */}
+          <button onClick={openKakaoChat} style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#FEE500", color: "#191919", fontSize: 14, fontWeight: 700, textAlign: "center", cursor: "pointer" }}>카카오톡 상담</button>
         </div>
       </div>
       </div>

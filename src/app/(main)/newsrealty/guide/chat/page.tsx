@@ -3,7 +3,8 @@
 import React from "react";
 import NewsrealtyHeader from "@/components/newsrealty/NewsrealtyHeader";
 import GuideTabs from "@/components/newsrealty/GuideTabs";
-import { openChannelTalk } from "@/utils/channelTalk";
+import Link from "next/link";
+import { openKakaoChat } from "@/utils/kakaoChat";
 
 export default function GuideChatPage() {
   return (
@@ -30,7 +31,7 @@ export default function GuideChatPage() {
         <div style={{ borderTop: "2px solid #111827", paddingTop: "56px", paddingBottom: "56px", textAlign: "center" }}>
           <button
             type="button"
-            onClick={() => openChannelTalk()}
+            onClick={openKakaoChat}
             style={{
               padding: "15px 44px",
               backgroundColor: "#ff8e15",
@@ -43,10 +44,15 @@ export default function GuideChatPage() {
               boxShadow: "0 4px 14px rgba(255, 142, 21, 0.3)",
             }}
           >
-            실시간 채팅 시작하기
+            카카오톡 상담 시작하기
           </button>
           <p style={{ fontSize: "15px", color: "#475569", margin: "22px 0 0 0", lineHeight: 1.7 }}>
             궁금하신 점을 남겨주시면 담당자가 순서대로 답변해 드립니다.
+          </p>
+          {/* PC 는 카카오 로그인이 한 번 필요하다 — 로그인 없이 남기는 길 (2026-11-30) */}
+          <p style={{ fontSize: "13.5px", color: "#94a3b8", margin: "14px 0 0 0", lineHeight: 1.7 }}>
+            PC에서는 카카오 계정 로그인이 한 번 필요합니다.{" "}
+            <Link href="/newsrealty/guide/inquiry" style={{ color: "#1a2e50", fontWeight: 700 }}>로그인 없이 1:1 문의 남기기 ›</Link>
           </p>
         </div>
       </main>

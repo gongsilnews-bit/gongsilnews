@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { openChannelTalk } from "@/utils/channelTalk";
+import { openKakaoChat } from "@/utils/kakaoChat";
 
 /**
  * 공실마케팅 풋터 (/marketing 아래 모든 페이지, 2026-10-26 사장님)
@@ -30,7 +30,8 @@ export default function StudioFooter() {
           <div>주소 : 서울특별시 강남구 논현로115길 31, 105호 (논현동) · 이메일 : master@gongsilnews.com</div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
             <span>고객센터 : <strong style={{ color: "#fff" }}>1555-5343</strong> (평일 10:00~17:00)</span>
-            <button type="button" onClick={() => openChannelTalk()} style={{ padding: "4px 11px", borderRadius: 999, background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.3)", color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>실시간 상담</button>
+            <button type="button" onClick={openKakaoChat} style={{ padding: "4px 11px", borderRadius: 999, background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.3)", color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>카카오톡 상담</button>
+            <Link href="/help" style={{ padding: "4px 11px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.25)", color: "#cbd5e1", fontSize: 12, fontWeight: 600, textDecoration: "none" }}>1:1 문의 남기기</Link>
           </div>
           <div style={{ marginTop: 10 }}>Copyright © GONGSIL NEWS Co., Ltd. All Rights Reserved.</div>
         </div>

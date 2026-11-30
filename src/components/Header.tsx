@@ -7,7 +7,6 @@ import { usePathname, useRouter } from "next/navigation";
 import AuthModal from "./AuthModal";
 import SignupCompleteModal from "./SignupCompleteModal";
 import BannerSlot from "./BannerSlot";
-import { openChannelTalk } from "@/utils/channelTalk";
 import HeaderTextBanner from "./HeaderTextBanner";
 import { createClient } from "@/utils/supabase/client";
 import NotificationBell from "@/components/common/NotificationBell";

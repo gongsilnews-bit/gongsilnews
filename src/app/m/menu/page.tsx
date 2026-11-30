@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import { getUserActivityCounts } from '@/app/actions/userActivity';
 import { listMyPresaleRequests } from '@/app/actions/presale';
-import { openChannelTalk } from '@/utils/channelTalk';
+import { openKakaoChat } from '@/utils/kakaoChat';
 import { isAdminRole, getPlanLabel } from '@/utils/permissionCheck';
 
 export default function MenuPage() {
@@ -190,7 +190,7 @@ export default function MenuPage() {
     { name: "자유게시판", path: "/m/board?id=free" },
     { name: "고객센터", path: "/m/help" },
     { name: "공지사항", path: "/m/board?id=notice" },
-    { name: "실시간 상담", action: () => openChannelTalk() }
+    { name: "카카오톡 상담", action: openKakaoChat }
   ];
 
   const chevron = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ccc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>;
