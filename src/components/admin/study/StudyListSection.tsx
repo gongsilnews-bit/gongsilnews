@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import type { AdminSectionProps } from "@/components/admin/sections/types";
 import { getLectures, deleteLecture, setLectureFreePlans } from "@/app/actions/lecture";
 import { approveLectures, rejectLectures, getMyLectures, getMyLectureQuota, getLectureAuthorNames } from "@/app/actions/lectureApproval";
-import { LECTURE_PLAN_KEYS, LECTURE_PLAN_LABELS } from "@/utils/lectureAccess";
+import { LECTURE_PLAN_KEYS, LECTURE_PLAN_LABELS, LECTURE_PLAN_SHORT } from "@/utils/lectureAccess";
 import { assignLectureGuide, getLectureGuides, type LectureGuide } from "@/app/actions/lectureGuides";
 import type { LectureQuota } from "@/utils/lectureQuota";
 
@@ -311,7 +311,7 @@ export default function StudyListSection({ theme, mode = "admin" }: AdminSection
                                   title={`${LECTURE_PLAN_LABELS[key]} — ${on ? "무료" : "포인트 차감"}`}
                                   style={{ padding: "3px 7px", borderRadius: 5, border: `1px solid ${on ? "#059669" : border}`, background: on ? "#059669" : (darkMode ? "#2c2d31" : "#fff"), color: on ? "#fff" : textSecondary, fontSize: 11, fontWeight: on ? 800 : 600, cursor: "pointer", whiteSpace: "nowrap" }}
                                 >
-                                  {LECTURE_PLAN_LABELS[key].replace("부동산", "").replace("회원", "")}
+                                  {LECTURE_PLAN_SHORT[key]}
                                 </button>
                               );
                             })}

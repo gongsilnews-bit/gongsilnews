@@ -14,11 +14,21 @@ export const LECTURE_PLAN_KEYS = [
 
 export type LecturePlanKey = (typeof LECTURE_PLAN_KEYS)[number];
 
+// 화면 이름 — 등급 이름(utils/tier.ts TIER_NAME)과 같게 (2026-11-30 사장님: 무료 부동산이 "공실뉴스부동산"으로 나오면 안 됨, 공실뉴스부동산은 유료)
+//  저장 값(key)은 그대로라 이미 고른 특강 설정은 바뀌지 않는다: realtor_free = 무료 부동산회원 · news_premium = 유료 공실뉴스부동산
 export const LECTURE_PLAN_LABELS: Record<LecturePlanKey, string> = {
   user: "일반회원",
-  realtor_free: "공실뉴스부동산",
-  news_premium: "스튜디오회원",
+  realtor_free: "부동산회원(무료)",
+  news_premium: "공실뉴스부동산(유료)",
   biz_premium: "비즈니스회원",
+};
+
+/** 특강 목록 표 안의 작은 칸 이름 */
+export const LECTURE_PLAN_SHORT: Record<LecturePlanKey, string> = {
+  user: "일반",
+  realtor_free: "부동산(무료)",
+  news_premium: "공실뉴스부동산",
+  biz_premium: "비즈니스",
 };
 
 /** 최고관리자는 어디서든 통과한다 */

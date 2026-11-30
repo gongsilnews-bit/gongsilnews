@@ -1,12 +1,15 @@
 // 앱 부동산특강 강의실 (2026-11-19 사장님: 강의는 앱에서 보고, 웹 화면으로 넘기지 않는다)
 //  POST { action, id } · Authorization: Bearer <access_token> — 로그인 확인은 /api/app/auth.ts 의 whoAmI
-//   status → { enrolled, canEnroll, free, membersOnly, needPoints }   (강의 상세 아래 단추 글자용)
+//   status → { enrolled, canEnroll, free, membersOnly, needPoints, hint }   (강의 상세 아래 단추 글자용)
+//            hint — 무료로 듣는 길 (2026-11-30 사장님: "포인트가 필요해" 대신 등급 안내 → 신청으로)
+//              "pro" = 공실뉴스부동산(유료) 무료 특강인데 아직 아님 · "realtor" = 부동산회원(무료) 무료 특강인데 일반회원 · null = 없음
 //   enroll → 무료 강의(가격 0 · 내 등급으로 무료)만 수강 등록. 포인트가 드는 강의는 앱에서 받지 않는다 (앱에 결제 안내 없음 규칙)
 //   room   → 강의실: 목차 + 모든 강의 영상 주소. 사이트 강의실(m/study_watch)과 같은 입장 규칙
 //            수강 중 · 강의를 만든 사람 · 최고관리자 · 무료 강의
 //  규칙은 사이트와 같은 함수(checkEnrollment · enrollLecture · getMyLectureAccess)를 그대로 쓴다
 import { NextRequest, NextResponse } from "next/server";
 import { checkEnrollment, enrollLecture, getLectureDetail, getMyLectureAccess } from "@/app/actions/lecture";
+import { lecturePlanOf } from "@/utils/lectureAccess";
 import { no, whoAmI } from "../auth";
 
 type Lesson = { id: string; title: string; duration: string | null; is_preview: boolean; sort_order: number | null; video_url: string | null };
@@ -47,7 +50,18 @@ export async function POST(req: NextRequest) {
   if (body.action === "status") {
     const [a, my] = await Promise.all([access(), getMyLectureAccess(id, uid)]);
     const needPoints = !my.free && priceOf(lec) > 0;
-    return NextResponse.json({ success: true, enrolled: a.enrolled, free: my.free, membersOnly: my.membersOnly, needPoints, canEnroll: !a.enrolled && !needPoints && !(my.membersOnly && !my.free) });
+    let hint: "pro" | "realtor" | null = null;
+    if (!my.free && !a.enrolled) {
+      const [{ data: L }, { data: M }] = await Promise.all([
+        me.db.from("lectures").select("free_for_plans").eq("id", id).maybeSingle(),
+        me.db.from("members").select("role, plan_type, plan_end_date, studio_end_date").eq("id", uid).maybeSingle(),
+      ]);
+      const plans: string[] = Array.isArray(L?.free_for_plans) ? L!.free_for_plans : [];
+      const plan = lecturePlanOf(M);
+      if (plans.includes("news_premium") && plan !== "news_premium" && plan !== "biz_premium") hint = "pro";
+      else if (plans.includes("realtor_free") && plan === "user") hint = "realtor";
+    }
+    return NextResponse.json({ success: true, enrolled: a.enrolled, free: my.free, membersOnly: my.membersOnly, needPoints, hint, canEnroll: !a.enrolled && !needPoints && !(my.membersOnly && !my.free) });
   }
 
   if (body.action === "enroll") {
