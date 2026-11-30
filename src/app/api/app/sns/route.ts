@@ -18,6 +18,24 @@ const CHANNELS = ["instagram", "threads", "facebook"];
 // 웹 처음 문체와 같게 (StudioSnsPanel defaultTone): 인스타 체크체 · 스레드 스레드감성 · 페북 동네소식체, 인스타 끝맺음 DM
 const TONE = { instagram: "check", threads: "thread", facebook: "local", igEnd: "dm" };
 
+/* 앱 스레드는 글 1편 — 이어 쓰기 없이 한 번에 복사·붙여넣기 (2026-11-30 사장님, 웹·확장은 이어 쓰기 그대로)
+   스레드 글 하나는 500자까지. 끝에 붙는 물건 상세 링크 + 법정 표시(약 220자)가 같은 글에 들어가게 본문은 250자 이내,
+   "이 동네 다른 집 보기" 줄은 앱 스레드에서 뺀다 (본문 자리를 위해 — 법정 표시·상세 링크는 꼭 남김) */
+function oneThreadPrompt(prompt: string) {
+  const first = /- posts 첫 글: 450자 이내[^\n]*/;
+  const more = /- 이어 쓰기 글 0~2개[^\n]*\n?/;
+  if (!first.test(prompt)) return prompt + "\n\n[스레드 — 앱] posts 에는 글 하나만 넣고 250자 이내로 쓰십시오. 이어 쓰기 글은 쓰지 마십시오.";
+  return prompt
+    .replace(first, "- posts 글 하나만: 250자 이내 (이어 쓰기 없이 한 번에 올립니다). 이것만 읽어도 무엇이 어디에 얼마로 나왔는지 알 수 있게")
+    .replace(more, "- 이어 쓰기 글은 쓰지 마십시오. posts 에는 항목 하나만 넣습니다\n");
+}
+const HOME_LINE = /\n*▶ 이 동네 다른 집 보기 · 내 집 내놓기\n\S+/g;
+function oneThread(c: { posts?: string[]; text?: string }) {
+  const all = (Array.isArray(c.posts) && c.posts.length ? c.posts : [String(c.text || "")])
+    .map((x) => String(x || "").replace(HOME_LINE, "").trim()).filter(Boolean).join("\n\n");
+  return { posts: all ? [all] : [], text: all };
+}
+
 /** 글 끝 출처 (웹 fetchListing 과 같은 모양) */
 async function listingOf(id: string, uid: string) {
   const l = await vacancyListing(id, uid);
@@ -61,7 +79,8 @@ export async function POST(req: NextRequest) {
     if (b.op === "prompt") {
       const only = (Array.isArray(b.only) ? b.only : []).filter((c: unknown) => typeof c === "string" && CHANNELS.includes(c));
       const P = studioWebOp("allPrompt", { vacancy, want: { sns: true }, tone: TONE, snsOnly: only }) as any;
-      return NextResponse.json({ success: true, prompt: P.prompt, keys: P.keys, vacancy });
+      const wantsThreads = !only.length || only.includes("threads");
+      return NextResponse.json({ success: true, prompt: wantsThreads ? oneThreadPrompt(P.prompt) : P.prompt, keys: P.keys, vacancy });
     }
 
     if (b.op === "parse") {
@@ -74,7 +93,8 @@ export async function POST(req: NextRequest) {
       const composed = (studioWebOp("snsCompose", { vacancy, posts, noun: "매물", listing }) as any).channels as Record<string, any>;
       const channels: Record<string, unknown> = {};
       for (const ch of CHANNELS) {
-        const c = composed[ch]?.composed || { posts: [], text: "" };
+        const raw = composed[ch]?.composed || { posts: [], text: "" };
+        const c = ch === "threads" ? oneThread(raw) : raw; // 앱 스레드는 글 1편
         if (!posts[ch] || !String(c.text || "").trim()) continue;
         channels[ch] = { text: String(c.text || ""), posts: Array.isArray(c.posts) ? c.posts : [], media: picked?.[ch]?.length ? picked[ch] : vacancy.images };
       }
