@@ -9,7 +9,6 @@ import { listMyPresaleRequests } from '@/app/actions/presale';
 import { openChannelTalk } from '@/utils/channelTalk';
 import { isAdminRole, getPlanLabel } from '@/utils/permissionCheck';
 
-import { SHOW_STUDY } from "@/utils/siteFlags";
 export default function MenuPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [memberData, setMemberData] = useState<any>(null);
@@ -179,14 +178,12 @@ export default function MenuPage() {
     { name: "라이프·오피니언", path: "/m/news_etc" }
   ];
 
+  // 서비스 — 공실네트워크 · 부동산특강 · 1:1 문의 (2026-11-30 사장님: 앱 MY 와 같게, 드론영상·APP·AI 프롬프트·음원·계약서 같은 게시판(커뮤니티)은 뺌)
+  //  1:1 문의 = 고객센터(/m/help — 자주 묻는 질문 · 실시간 상담 · 1:1 문의)
   const serviceMenus = [
-    { name: "공실열람", path: "/m/gongsil" },
-    ...(SHOW_STUDY ? [{ name: "부동산특강", path: "/m/study" }] : []),
-    { name: "드론영상", path: "/m/board?id=drone" },
-    { name: "APP(앱)", path: "/m/board?id=app" },
-    { name: "AI 프롬프트", path: "/m/board?id=prompt" },
-    { name: "음원", path: "/m/board?id=sound" },
-    { name: "계약서/양식", path: "/m/board?id=doc" }
+    { name: "공실네트워크", path: "/m/network" },
+    { name: "부동산특강", path: "/m/study" },
+    { name: "1:1 문의", path: "/m/help" },
   ];
 
   const communityMenus: { name: string; path?: string; action?: () => void }[] = [
@@ -201,7 +198,11 @@ export default function MenuPage() {
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f4f5f7' }}>
       {/* 헤더 */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', backgroundColor: '#fff', borderBottom: '1px solid #f0f0f0', position: 'sticky', top: 0, zIndex: 10 }}>
+      {/* ‹ 메뉴 — 2026-11-30 사장님: 공실뉴스·공실네트워크처럼 뒤로 가기 (앞 화면이 우리 사이트면 뒤로, 아니면 홈) */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 52, padding: '0 6px', backgroundColor: '#fff', borderBottom: '1px solid #f0f0f0', position: 'sticky', top: 0, zIndex: 10 }}>
+        <button onClick={() => { if (window.history.length > 1 && document.referrer.includes(window.location.host)) router.back(); else router.push('/m'); }} aria-label="뒤로가기" style={{ width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#111827' }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+        </button>
         <h2 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: '#111' }}>메뉴</h2>
       </div>
 

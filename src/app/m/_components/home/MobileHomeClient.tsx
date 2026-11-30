@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import AuthModal from "@/components/AuthModal";
 import { createClient } from "@/utils/supabase/client";
 
-import { SHOW_STUDY, SHOW_STUDY_HOME } from "@/utils/siteFlags";
+import { SHOW_STUDY, SHOW_STUDY_MOBILE_TAB, SHOW_STUDY_HOME } from "@/utils/siteFlags";
 function formatDate(d: string) {
   if (!d) return "";
   const dt = new Date(d);
@@ -65,7 +65,7 @@ const CATEGORIES = [
   { key: "home", label: "홈", path: "/m" },
   { key: "news", label: "뉴스", path: "/m/news" },
   { key: "gongsil", label: "공실네트워크", path: "/m/network" },
-  ...(SHOW_STUDY ? [{ key: "study", label: "특강", path: "/m/study" }] : []),
+  ...(SHOW_STUDY || SHOW_STUDY_MOBILE_TAB ? [{ key: "study", label: "부동산특강", path: "/m/study" }] : []),
   // 커뮤니티 탭은 모바일에서 숨김 (2026-11-11 사장님) — { key: "community", label: "커뮤니티", path: "/m/board?id=free" },
 ];
 
@@ -342,7 +342,8 @@ export default function MobileHomeClient(props: Props) {
           <h2>
             실시간 경공매 <span style={{ color: "#ea580c" }}>{(auctionCount || 10820).toLocaleString()}</span>건
           </h2>
-          <Link href="/m/auction" style={{ fontSize: 15, color: "#999999", textDecoration: "none", letterSpacing: "-0.2px" }}>더보기 ›</Link>
+          {/* 더보기 → 공실네트워크 첫 화면 (2026-11-30 사장님) */}
+          <Link href="/m/network" style={{ fontSize: 15, color: "#999999", textDecoration: "none", letterSpacing: "-0.2px" }}>더보기 ›</Link>
         </div>
         <div style={{ padding: "0 16px 16px", position: "relative" }}>
           <MiniVacancyMap vacancies={vacancies} isLoading={isMapLoading} onBoundsChange={setMapBounds} />
@@ -413,7 +414,8 @@ export default function MobileHomeClient(props: Props) {
 
       {/* ⑨ 공실스터디 (PC SpecialLectureBanner 대응) */}
       {(SHOW_STUDY || SHOW_STUDY_HOME) && lectures.length > 0 && (
-        <div style={{ background: "#064e3b", marginBottom: 12 }}>
+        // 바탕 곤색 — 맨 위 머리줄과 같은 #102142 (2026-11-30 사장님: "색상 곤색으로", 예전 짙은 녹색)
+        <div style={{ background: "#102142", marginBottom: 12 }}>
           <div className="sec-hd">
             <h2 style={{ color: "#fff" }}>부동산특강</h2>
             <Link href="/m/study" style={{ fontSize: 15, color: "rgba(255,255,255,0.7)", textDecoration: "none" }}>더보기 ›</Link>

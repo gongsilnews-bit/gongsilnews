@@ -11,3 +11,6 @@ export const SHOW_STUDY_NAV = true;
 
 /** 홈 화면 부동산특강 칸 — 드론영상(자료실) 칸 대신 (2026-11-13 사장님). PC·모바일 홈 공통 */
 export const SHOW_STUDY_HOME = true;
+
+/** 모바일 웹 위쪽 메뉴(홈 · 뉴스 · 공실네트워크 · 부동산특강)의 [부동산특강] — 2026-11-30 사장님: "부동산특강도 메뉴에 넣고". 하단·관리자 메뉴는 SHOW_STUDY 그대로 */
+export const SHOW_STUDY_MOBILE_TAB = true;

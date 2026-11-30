@@ -4,14 +4,14 @@ import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 
-import { SHOW_STUDY } from "@/utils/siteFlags";
+import { SHOW_STUDY, SHOW_STUDY_MOBILE_TAB } from "@/utils/siteFlags";
 import { searchMapPlaces, announceMapPin, levelFor, type MapSearchItem } from "@/utils/mapAddressSearch";
 const SearchOverlay = dynamic(() => import("./header/SearchOverlay"), { ssr: false });
 
 const CATEGORIES = [
   { key: "news", label: "뉴스", path: "/m/news" },
   { key: "gongsil", label: "공실네트워크", path: "/m/network" },
-  ...(SHOW_STUDY ? [{ key: "study", label: "부동산특강", path: "/m/study" }] : []),
+  ...(SHOW_STUDY || SHOW_STUDY_MOBILE_TAB ? [{ key: "study", label: "부동산특강", path: "/m/study" }] : []),
   { key: "help", label: "고객센터", path: "/m/help" },
 ];
 

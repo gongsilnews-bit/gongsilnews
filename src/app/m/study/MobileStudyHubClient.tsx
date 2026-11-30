@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import MobileTopBarHeader from "../_components/MobileTopBarHeader";
 import StudySubMenuBar, { type StudyTab } from "../_components/StudySubMenuBar";
 import { createClient } from "@/utils/supabase/client";
 import { getMyEnrollments } from "@/app/actions/lecture";
@@ -106,7 +105,16 @@ export default function MobileStudyHubClient({
 
   return (
     <div style={{ width: "100%", maxWidth: "448px", margin: "0 auto", backgroundColor: "#f8fafc", minHeight: "100vh", paddingBottom: "80px", paddingTop: "108px", fontFamily: "'Pretendard Variable', -apple-system, sans-serif", color: "#1e293b" }}>
-      <MobileTopBarHeader activeTab="study" />
+      {/* 위 — ‹ 부동산특강 · 홈 (2026-11-30 사장님: 공실뉴스·공실네트워크 화면처럼 뒤로 가기). 높이 56 그대로라 아래 특강 탭 줄 자리는 같다 */}
+      <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 448, height: 56, zIndex: 40, background: "#fff", display: "flex", alignItems: "center", gap: 4, padding: "0 6px", boxSizing: "border-box" }}>
+        <button onClick={() => { if (window.history.length > 1 && document.referrer.includes(window.location.host)) router.back(); else router.push("/m"); }} aria-label="뒤로가기" style={{ width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer", padding: 0, color: "#111827" }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+        </button>
+        <span style={{ flex: 1, fontSize: 18, fontWeight: 800, color: "#065f46" }}>부동산특강</span>
+        <Link href="/m" aria-label="홈으로" style={{ width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", color: "#111827" }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10.5L12 3l9 7.5" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" /></svg>
+        </Link>
+      </div>
       <StudySubMenuBar activeTab={activeTab} onTabChange={handleTabChange} />
 
       {/* ── 특강 콘텐츠 ── */}

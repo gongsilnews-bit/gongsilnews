@@ -21,7 +21,7 @@ import { formatSection1, formatSection2, section2Matches } from "@/utils/formatC
 import { MobilePopularNewsWidget } from "./MobilePopularNewsWidget";
 
 
-import { SHOW_STUDY } from "@/utils/siteFlags";
+import { SHOW_STUDY, SHOW_STUDY_MOBILE_TAB } from "@/utils/siteFlags";
 function formatPrice(v: any): string {
   const formatValue = (val: number) => {
     if (!val) return "";
@@ -60,7 +60,7 @@ const KAKAO_APP_KEY = process.env.NEXT_PUBLIC_KAKAO_APP_KEY || "435d3602201a49ea
 const CATEGORIES = [
   { key: "news", label: "뉴스", path: "/m/news" },
   { key: "gongsil", label: "공실네트워크", path: "/m/network" },
-  ...(SHOW_STUDY ? [{ key: "study", label: "특강", path: "/m/study" }] : []),
+  ...(SHOW_STUDY || SHOW_STUDY_MOBILE_TAB ? [{ key: "study", label: "부동산특강", path: "/m/study" }] : []),
   // 커뮤니티 탭은 모바일에서 숨김 (2026-11-11 사장님) — { key: "community", label: "커뮤니티", path: "/m/board?id=free" },
 ];
 

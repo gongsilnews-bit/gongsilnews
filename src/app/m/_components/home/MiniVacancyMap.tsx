@@ -43,19 +43,12 @@ export default function MiniVacancyMap({ vacancies, isLoading, onBoundsChange }:
   const centerLng = 127.027610;
 
   // 지도의 현재 중심 좌표와 배율을 유지한 채 전체 경공매 지도 페이지로 정밀 이동
+  // 경공매 지도 — 공실네트워크 지도 경매/공매 칸으로, 보던 자리 그대로 (2026-11-30 사장님: "경공매 바로가기 하면 경공매로", 옛 /m/auction 대신)
   const handleNavigate = (targetLat?: number, targetLng?: number) => {
-    if (targetLat !== undefined && targetLng !== undefined) {
-      const level = mapInstance ? mapInstance.getLevel() : 7;
-      router.push(`/m/auction?lat=${targetLat}&lng=${targetLng}&level=${level}`);
-    } else if (mapInstance) {
-      const center = mapInstance.getCenter();
-      const lat = center.getLat();
-      const lng = center.getLng();
-      const level = mapInstance.getLevel();
-      router.push(`/m/auction?lat=${lat}&lng=${lng}&level=${level}`);
-    } else {
-      router.push(`/m/auction?lat=${centerLat}&lng=${centerLng}&level=7`);
-    }
+    const go = (lat: number, lng: number) => router.push(`/m/network/map?cat=auction&lat=${lat}&lng=${lng}`);
+    if (typeof targetLat === "number" && typeof targetLng === "number") go(targetLat, targetLng);
+    else if (mapInstance) { const c = mapInstance.getCenter(); go(c.getLat(), c.getLng()); }
+    else go(centerLat, centerLng);
   };
 
   // 1단계: 카카오 지도 객체 초기화 (조작 허용하되 성능 최적화를 위해 줌아웃 최대범위 제한)
@@ -264,7 +257,7 @@ export default function MiniVacancyMap({ vacancies, isLoading, onBoundsChange }:
 
       {/* 공실 수 뱃지 (클릭 시 현재 위치 기반으로 이동) */}
       <div
-        onClick={handleNavigate}
+        onClick={() => handleNavigate()}
         style={{
           position: "absolute",
           top: 12,
@@ -285,7 +278,7 @@ export default function MiniVacancyMap({ vacancies, isLoading, onBoundsChange }:
 
       {/* 더보기 버튼 (클릭 시 현재 위치 기반으로 이동) */}
       <div
-        onClick={handleNavigate}
+        onClick={() => handleNavigate()}
         style={{
           position: "absolute",
           bottom: 12,

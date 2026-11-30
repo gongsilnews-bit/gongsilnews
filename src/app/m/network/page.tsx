@@ -8,6 +8,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import {
   TbBuildingSkyscraper, TbBuilding, TbHome, TbDoor, TbBriefcase,
   TbBuildingStore, TbBuildingCommunity, TbBuildingFactory2, TbCrane, TbGavel,
@@ -54,6 +55,12 @@ export default function MobileNetworkHome() {
   const unread = useUnread();
   const [searchOpen, setSearchOpen] = useState(false);
   const iconBtn: React.CSSProperties = { position: "relative", background: "none", border: "none", padding: 4, cursor: "pointer", color: "#222", display: "flex" };
+  const router = useRouter();
+  // 뒤로 — 앞 화면이 우리 사이트면 뒤로, 바로 들어왔으면 홈으로 (모바일 공실뉴스 화면과 같은 규칙)
+  const back = () => {
+    if (typeof window !== "undefined" && window.history.length > 1 && document.referrer.includes(window.location.host)) router.back();
+    else router.push("/m");
+  };
 
   return (
     <div style={{ background: "#fff", minHeight: "100vh", paddingBottom: 24 }}>
@@ -61,8 +68,12 @@ export default function MobileNetworkHome() {
         .nw-tile:active,.nw-card:active{opacity:.6}
       `}</style>
 
-      {/* 위 오른쪽 — 검색 · 알림 */}
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 12, padding: "10px 12px 0" }}>
+      {/* 위 — ‹ 공실네트워크 · 검색 · 알림 (2026-11-30 사장님: 공실뉴스 화면처럼 뒤로 가기) */}
+      <div style={{ position: "sticky", top: 0, zIndex: 40, background: "#fff", display: "flex", alignItems: "center", gap: 8, height: 52, padding: "0 12px 0 6px" }}>
+        <button onClick={back} aria-label="뒤로가기" style={{ width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer", padding: 0, color: "#111827" }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+        </button>
+        <span style={{ flex: 1, fontSize: 18, fontWeight: 800, color: "#111827" }}>공실네트워크</span>
         <button style={iconBtn} onClick={() => setSearchOpen(true)} aria-label="검색">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="11" cy="11" r="7.5" /><line x1="21" y1="21" x2="16.4" y2="16.4" /></svg>
         </button>
@@ -76,9 +87,10 @@ export default function MobileNetworkHome() {
         </Link>
       </div>
 
-      {/* 2026-11-16 사장님 문구 (앱과 같음) */}
+      {/* 2026-11-16 사장님 문구 (앱과 같음) · 2026-11-30 앱과 같이: 둘째 줄 공실네트워크(검정), 첫 줄 "공 · 실 · Network" 오렌지 */}
       <h1 style={{ margin: "6px 16px 0", fontSize: 22, fontWeight: 800, lineHeight: "30px", color: C.text, letterSpacing: "-0.5px" }}>
-        공동중개 실매물 Network<br /><span style={{ color: C.navy2 }}>공실뉴스부동산</span>
+        <span style={{ color: C.orange }}>공</span>동중개 <span style={{ color: C.orange }}>실</span>매물 <span style={{ color: C.orange }}>Network</span><br />
+        <span style={{ color: "#111" }}>공실네트워크</span>
       </h1>
 
       {/* 종류 10칸 — 2줄씩 */}
