@@ -14,6 +14,7 @@ import { toggleArticleBookmark, getArticleBookmarks } from "@/app/actions/bookma
 import AuthModal from "./AuthModal";
 import BannerSlot from "./BannerSlot";
 import ArticleAuthorAdSlot from "./ArticleAuthorAdSlot";
+import { KakaoArticleBand } from "./KakaoChannel";
 import ArticleAttachedVacancyCard from "./ArticleAttachedVacancyCard";
 import { ArticleDetailPopularNewsWidget } from "./ArticleDetailPopularNewsWidget";
 import { MobileArticleDetailPopularNewsWidget } from "@/app/m/_components/MobileArticleDetailPopularNewsWidget";
@@ -1073,6 +1074,9 @@ export default function NewsReadContent({
 
             {/* ── 기사 작성자 맞춤 광고/배너 슬롯 (등록자정보와 추천합니다 사이) ── */}
             {showAuthorAd && <ArticleAuthorAdSlot article={article} />}
+
+            {/* 공실뉴스 카카오톡 채널 친구 모으기 — 공실뉴스 사이트에서만, 앱 아래쪽(footerOnly)·중개사 도메인 제외 (2026-11-30 사장님: 친구가 많으면 좋아) */}
+            {showEngagement && !footerOnly && <KakaoArticleBand />}
 
             {/* 추천·댓글은 공실뉴스 로그인이 있어야 쓴다. 중개사 도메인에서는 통째로 뺀다 */}
             {showEngagement && (

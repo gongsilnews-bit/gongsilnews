@@ -7,6 +7,7 @@ import { createClient } from '@/utils/supabase/client';
 import { getUserActivityCounts } from '@/app/actions/userActivity';
 import { listMyPresaleRequests } from '@/app/actions/presale';
 import { openKakaoChat } from '@/utils/kakaoChat';
+import { KakaoCenterLine } from '@/components/KakaoChannel';
 import { isAdminRole, getPlanLabel } from '@/utils/permissionCheck';
 
 export default function MenuPage() {
@@ -424,9 +425,10 @@ export default function MenuPage() {
               사업자등록번호 : 337-81-03010<br/>
               인터넷신문 등록번호 : 서울 아55037<br/>
               주소 : 서울특별시 강남구 논현로115길 31, 105호<br/>
-              이메일 : master@gongsilnews.com<br/>
-              고객센터 : 1555-5343 (평일 10:00~17:00)
+              이메일 : master@gongsilnews.com
             </div>
+            {/* 고객센터 = 카카오톡 「공실뉴스」 · 전화는 작게 (2026-11-30) */}
+            <div style={{ marginTop: '10px' }}><KakaoCenterLine tone="light" helpHref="/m/help" /></div>
             <div style={{ fontSize: '11px', color: '#d1d5db', marginTop: '16px' }}>
               © GONGSIL NEWS Co., Ltd. All Rights Reserved.
             </div>

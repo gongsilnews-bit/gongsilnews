@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import FooterAuthButtons from "./FooterAuthButtons";
 import SnsLinks from "@/components/SnsLinks";
+import { KakaoCenterLine } from "@/components/KakaoChannel";
 
 import { SHOW_STUDY } from "@/utils/siteFlags";
 const CATEGORIES = [
@@ -136,7 +137,8 @@ export default function MobileFooter() {
             편집인 : 김동현
           </div>
           <div>이메일 : master@gongsilnews.com</div>
-          <div>고객센터 : <strong style={{ color: "#444", fontWeight: 700 }}>1555-5343</strong> (평일 10:00~17:00)</div>
+          {/* 고객센터 = 카카오톡 「공실뉴스」 · 전화는 작게 (2026-11-30) */}
+          <div style={{ marginTop: 6 }}><KakaoCenterLine tone="light" helpHref="/m/help" /></div>
         </div>
 
         <div style={{ marginTop: 12, fontSize: 10, color: "#bbb", lineHeight: 1.5 }}>

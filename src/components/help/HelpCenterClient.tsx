@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { HelpCenterData } from "@/app/actions/helpCenter";
 import InquiryModal from "./InquiryModal";
 import { openKakaoChat } from "@/utils/kakaoChat";
+import { KakaoFriendBox } from "@/components/KakaoChannel";
 
 /**
  * 고객센터 화면 (PC /help · 모바일 /m/help 공용).
@@ -69,7 +70,14 @@ export default function HelpCenterClient({ data, mobile = false, autoOpenInquiry
   );
 
   const contactButtons = (
-    <div style={{ display: "flex", flexDirection: "row", gap: 10, width: mobile ? "100%" : (myInquiryHref ? 356 : 176), flexShrink: 0 }}>
+    <div style={{ display: "flex", flexDirection: "row", gap: 10, width: mobile ? "100%" : (myInquiryHref ? 520 : 356), flexShrink: 0 }}>
+      {/* 카카오톡 상담을 맨 앞에 (2026-11-30 사장님: 웬만하면 전화 안 받고 싶어) */}
+      <button
+        onClick={openKakaoChat}
+        style={{ flex: 1, padding: mobile ? "12px 10px" : "14px 18px", borderRadius: 10, border: "none", background: "#FEE500", color: "#191919", fontSize: mobile ? 14 : 15, fontWeight: 800, textAlign: "center", cursor: "pointer", whiteSpace: "nowrap" }}
+      >
+        카카오톡 상담
+      </button>
       <button
         onClick={openInquiry}
         style={{ flex: 1, padding: mobile ? "12px 10px" : "14px 18px", borderRadius: 10, border: "none", background: ORANGE, color: "#fff", fontSize: mobile ? 14 : 15, fontWeight: 800, textAlign: "center", cursor: "pointer", whiteSpace: "nowrap" }}
@@ -213,6 +221,7 @@ export default function HelpCenterClient({ data, mobile = false, autoOpenInquiry
           <button onClick={openKakaoChat} style={{ padding: "10px 18px", borderRadius: 8, border: "none", background: "#FEE500", color: "#191919", fontSize: 14, fontWeight: 700, textAlign: "center", cursor: "pointer" }}>카카오톡 상담</button>
         </div>
       </div>
+      <KakaoFriendBox mobile={mobile} />
       </div>
 
       {inquiryOpen && (

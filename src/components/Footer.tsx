@@ -4,7 +4,7 @@ import { GONGSIL_SECTION2, section2Label } from "@/utils/formatCategory";
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { openKakaoChat } from "@/utils/kakaoChat";
+import { KakaoCenterLine } from "@/components/KakaoChannel";
 
 import { SHOW_STUDY } from "@/utils/siteFlags";
 import SnsLinks from "@/components/SnsLinks";
@@ -278,29 +278,9 @@ export default function Footer() {
               <span className="divider">|</span>
               이메일 : master@gongsilnews.com
             </div>
-            <div className="details-row" style={{ color: "#94a3b8", marginTop: "8px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-              <span>고객센터 : <strong style={{ color: "#ffffff", fontWeight: 700 }}>1555-5343</strong> (평일 10:00~17:00)</span>
-              <button
-                type="button"
-                onClick={openKakaoChat}
-                style={{
-                  display: "inline-flex", alignItems: "center", gap: "5px",
-                  padding: "5px 12px", borderRadius: "999px",
-                  background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.35)",
-                  color: "#f1f5f9", fontSize: "12px", fontWeight: 700,
-                  cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
-                }}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 14v-2a8 8 0 0 1 16 0v2"/>
-                  <path d="M4 14h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/>
-                  <path d="M20 14h-2a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1z"/>
-                  <path d="M19 19v1a2 2 0 0 1-2 2h-3"/>
-                </svg>
-                카카오톡 상담
-              </button>
-              {/* PC 카카오톡 상담은 카카오 로그인이 한 번 필요해서, 로그인 없이 남기는 길도 같이 (2026-11-30) */}
-              <Link href="/help" style={{ display: "inline-flex", alignItems: "center", padding: "5px 12px", borderRadius: "999px", border: "1px solid rgba(255,255,255,0.25)", color: "#cbd5e1", fontSize: "12px", fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>1:1 문의 남기기</Link>
+            {/* 고객센터 = 카카오톡 「공실뉴스」 · 전화는 작게 (2026-11-30 사장님: 웬만하면 전화 안 받고 싶어) */}
+            <div className="details-row" style={{ marginTop: "10px" }}>
+              <KakaoCenterLine tone="dark" helpHref="/help" />
             </div>
             
             <div className="footer-copyrights">

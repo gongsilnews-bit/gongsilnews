@@ -6,7 +6,8 @@
  *   로그인이 싫은 손님을 위해 상담 단추 옆에 "1:1 문의 남기기"(우리 고객센터 글)를 같이 둔다
  */
 
-export const KAKAO_CHANNEL_URL = "https://pf.kakao.com/_ckHkG";
+export const KAKAO_CHANNEL_ID = "_ckHkG";
+export const KAKAO_CHANNEL_URL = `https://pf.kakao.com/${KAKAO_CHANNEL_ID}`;
 export const KAKAO_CHAT_URL = `${KAKAO_CHANNEL_URL}/chat`;
 
 /** 카카오톡 상담창을 새 탭으로 연다 (누른 순간에 열어야 팝업 차단에 안 걸린다) */
