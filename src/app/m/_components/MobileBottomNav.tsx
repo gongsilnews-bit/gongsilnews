@@ -6,7 +6,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 
-import { SHOW_STUDY } from "@/utils/siteFlags";
 function MobileBottomNavContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -136,195 +135,92 @@ function MobileBottomNavContent() {
   // 공실등록/수정 페이지에서는 전역 탭바 숨김 (폼 전용 BottomNav 사용)
   if (pathname.startsWith('/m/admin/vacancy/write')) return null;
 
-  const navItems = [
-    {
-      name: "홈", path: "/m",
-      icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>,
-      iconFilled: <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2.5L2 10.5V22h20V10.5L12 2.5z" fill="currentColor"/><rect x="9" y="13" width="6" height="9" rx="1" fill="white"/></svg>,
-    },
-    {
-      name: "우리동네", path: "/m/news_map",
-      icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>,
-      iconFilled: <svg width="24" height="24" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" fill="currentColor"/><circle cx="12" cy="10" r="3" fill="white"/></svg>,
-    },
-    {
-      name: "공실", path: "/m/gongsil",
-      icon: (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="4" y="2" width="16" height="20" rx="2" ry="2" />
-          <path d="M9 22v-4h6v4" />
-          <line x1="8" y1="6" x2="10" y2="6" />
-          <line x1="14" y1="6" x2="16" y2="6" />
-          <line x1="8" y1="10" x2="10" y2="10" />
-          <line x1="14" y1="10" x2="16" y2="10" />
-          <line x1="8" y1="14" x2="10" y2="14" />
-          <line x1="14" y1="14" x2="16" y2="14" />
-        </svg>
-      ),
-      iconFilled: (
-        <svg width="24" height="24" viewBox="0 0 24 24">
-          <rect x="4" y="2" width="16" height="20" rx="2" fill="currentColor" />
-          <path d="M9 22v-4h6v4z" fill="white" />
-          <rect x="8" y="5" width="2" height="2" rx="0.5" fill="white" />
-          <rect x="14" y="5" width="2" height="2" rx="0.5" fill="white" />
-          <rect x="8" y="9" width="2" height="2" rx="0.5" fill="white" />
-          <rect x="14" y="9" width="2" height="2" rx="0.5" fill="white" />
-          <rect x="8" y="13" width="2" height="2" rx="0.5" fill="white" />
-          <rect x="14" y="13" width="2" height="2" rx="0.5" fill="white" />
-        </svg>
-      ),
-    },
-    {
-      name: "부동산특강", path: "/m/study",
-      icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>,
-      iconFilled: <svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 10l10-5 10 5-10 5z" fill="currentColor"/><path d="M6 12v5c3 3 9 3 12 0v-5L12 15 6 12z" fill="currentColor" opacity=".6"/><rect x="21" y="10" width="2" height="6" rx="1" fill="currentColor"/></svg>,
-    },
-    {
-      name: "마이", path: "/m/menu", // /m/mypage 는 없는 주소 (2026-10-26)
-      icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>,
-      iconFilled: <svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4" fill="currentColor"/><path d="M4 21v-2a4 4 0 014-4h8a4 4 0 014 4v2H4z" fill="currentColor"/></svg>,
-    },
-  ];
+  // 아래 메뉴 5칸 — 홈 · 공실뉴스 · [＋공실등록](가운데) · 공실네트워크 · MY (2026-11-30 사장님: 홈 추가, 부동산특강 뺌)
+  //  앱 gongsilnews-app/src/components/AppBottomBar.tsx 와 같은 모양·색. 우리동네·공실열람은 홈 위쪽 탭에서 연다
+  const NAVY = '#102c57';
+  const GREEN = '#065f46';
+  const OFF = '#9ca3af';
+  const isNews = pathname.startsWith('/m/news') && !pathname.startsWith('/m/news_map');
+  const active: 'home' | 'news' | 'net' | 'study' | 'my' | null =
+    pathname === '/m' ? 'home'
+      : isNews ? 'news'
+        : (pathname.startsWith('/m/network') || pathname.startsWith('/m/gongsil')) ? 'net'
+        : pathname.startsWith('/m/study') ? 'study'
+          : pathname.startsWith('/m/menu') ? 'my'
+            : null;
+  const color = (k: string) => (k === active ? (k === 'study' ? GREEN : NAVY) : OFF);
+
+  const icons = {
+    home: (on: boolean, c: string) => on
+      ? <svg width="23" height="23" viewBox="0 0 24 24"><path d="M12 2.6L2.5 10.4V21.5h7v-6.5h5v6.5h7V10.4z" fill={c} /></svg>
+      : <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.9" strokeLinejoin="round"><path d="M12 3.2L3.2 10.6V21h6v-6.2h5.6V21h6V10.6z" /></svg>,
+    news: (on: boolean, c: string) => on
+      ? <svg width="23" height="23" viewBox="0 0 24 24"><path d="M4 3h13v16a2 2 0 0 0 2 2H5a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2z" fill={c} /><path d="M18 8h3v10.5a2.5 2.5 0 0 1-5 0V8z" fill={c} opacity=".75" /><rect x="5.5" y="6.5" width="8" height="4" rx=".6" fill="#fff" /><rect x="5.5" y="13" width="8" height="1.6" rx=".8" fill="#fff" /><rect x="5.5" y="16" width="5.5" height="1.6" rx=".8" fill="#fff" /></svg>
+      : <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16.5 20.5H5a2.5 2.5 0 0 1-2.5-2.5V4.5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v13.5a2.5 2.5 0 0 0 5 0V8.5h-3" /><rect x="6" y="7" width="7" height="3.5" rx=".5" /><line x1="6" y1="14" x2="13" y2="14" /><line x1="6" y1="17" x2="11" y2="17" /></svg>,
+    // 공실네트워크 — 지도 핀
+    net: (on: boolean, c: string) => on
+      ? <svg width="23" height="23" viewBox="0 0 24 24"><path d="M12 1.8a8 8 0 0 0-8 8c0 5.8 8 12.4 8 12.4s8-6.6 8-12.4a8 8 0 0 0-8-8z" fill={c} /><circle cx="12" cy="9.8" r="3" fill="#fff" /></svg>
+      : <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round"><path d="M12 2.5a7.3 7.3 0 0 0-7.3 7.3c0 5.3 7.3 11.4 7.3 11.4s7.3-6.1 7.3-11.4A7.3 7.3 0 0 0 12 2.5z" /><circle cx="12" cy="9.8" r="2.7" /></svg>,
+    study: (on: boolean, c: string) => on
+      ? <svg width="23" height="23" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill={c} /><path d="M10 8.2v7.6l6-3.8z" fill="#fff" /></svg>
+      : <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round"><circle cx="12" cy="12" r="9.5" /><path d="M10 8.4v7.2l5.6-3.6z" /></svg>,
+    my: (on: boolean, c: string) => on
+      ? <svg width="23" height="23" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5" fill={c} /><path d="M3.5 21c.6-4.4 4-7 8.5-7s7.9 2.6 8.5 7z" fill={c} /></svg>
+      : <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="7.5" r="4.2" /><path d="M4 20.5c.7-4 4-6.3 8-6.3s7.3 2.3 8 6.3z" /></svg>,
+  };
+
+  const itemStyle: React.CSSProperties = { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', height: '52px', position: 'relative', textDecoration: 'none' };
+  const labelStyle = (k: string): React.CSSProperties => ({ fontSize: '10.5px', fontWeight: 700, letterSpacing: '-0.3px', color: color(k), lineHeight: 1.2, whiteSpace: 'nowrap' });
+  const badge: React.CSSProperties = { position: 'absolute', top: -4, minWidth: 17, height: 17, borderRadius: 9, padding: '0 4px', color: '#fff', fontSize: '9.5px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #fff', lineHeight: 1, boxSizing: 'border-box' };
+
+  const myIcon = (
+    <span style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {profileImg ? (
+        <span style={{ width: 26, height: 26, borderRadius: '50%', overflow: 'hidden', border: `1.5px solid ${active === 'my' ? NAVY : '#d1d5db'}`, display: 'block' }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={profileImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        </span>
+      ) : icons.my(active === 'my', color('my'))}
+      {unreadCount > 0 && <span style={{ ...badge, right: -9, backgroundColor: '#ef4444' }}>{unreadCount > 99 ? '99+' : unreadCount}</span>}
+      {adminPendingCount > 0 && <span style={{ ...badge, left: -9, backgroundColor: '#f97316' }}>{adminPendingCount > 99 ? '99+' : adminPendingCount}</span>}
+    </span>
+  );
 
   return (
     <nav
-      className={`fixed bottom-0 left-0 w-full z-50 bg-white border-t border-gray-200 pb-safe transition-transform duration-300 ${isVisible ? 'translate-y-0' : 'translate-y-full'}`}
       style={{
         position: 'fixed', bottom: 0, left: 0, width: '100%', zIndex: 50,
-        backgroundColor: '#ffffff', borderTop: '1px solid #e5e7eb',
-        transform: isVisible ? 'translateY(0)' : 'translateY(100%)',
-        transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+        backgroundColor: '#ffffff', borderTop: '1px solid #d1d5db',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+        transform: isVisible ? 'translateY(0)' : 'translateY(calc(100% + 30px))',
+        transition: 'transform 0.2s ease'
       }}
     >
-      <div
-        className="max-w-md mx-auto flex justify-between items-center h-[60px] px-2"
-        style={{ maxWidth: '448px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '60px', padding: '0 8px' }}
-      >
-        {navItems.filter((item) => SHOW_STUDY || item.path !== "/m/study").map((item) => {
-          const isActive = (() => {
-            if (item.name === "홈") {
-              if (pathname === "/m") return true;
-              if (pathname.startsWith("/m/news") && !pathname.startsWith("/m/news_map")) return true;
-              return false;
-            }
-            if (item.name === "우리동네") {
-              if (pathname.startsWith("/m/news_map")) return true;
-              return false;
-            }
-            if (item.name === "공실") {
-              if (pathname.startsWith("/m/gongsil") || pathname.startsWith("/m/auction")) return true;
-              return false;
-            }
-            return pathname === item.path ||
-              (item.path !== "/m" && pathname.startsWith(item.path.split('?')[0]));
-          })();
-
-          const activeColor = isActive
-            ? ((item.name === "홈" || item.name === "공실") ? '#1a73e8' : (item.name === "부동산특강" ? '#059669' : '#ea580c'))
-            : '#333';
-
-          return item.name === "마이" ? (
-            <Link
-              key={item.name}
-              href="/m/menu"
-              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', position: 'relative', textDecoration: 'none', color: activeColor }}
-            >
-              <span style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '2px' }}>
-                {profileImg ? (
-                  <div style={{ width: 24, height: 24, borderRadius: '50%', overflow: 'hidden', border: isActive ? `2px solid ${activeColor}` : '1px solid #ccc' }}>
-                    <img src={profileImg} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  </div>
-                ) : (
-                  isActive ? item.iconFilled : item.icon
-                )}
-
-                {/* Unread Message Badge */}
-                {unreadCount > 0 ? (
-                  <span style={{
-                    position: 'absolute',
-                    top: -4,
-                    right: -6,
-                    backgroundColor: '#ef4444',
-                    color: 'white',
-                    fontSize: '10px',
-                    fontWeight: 'bold',
-                    width: '16px',
-                    height: '16px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: '2px solid #fff',
-                    zIndex: 10
-                  }}>
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </span>
-                ) : (
-                  <span style={{
-                    position: 'absolute',
-                    top: -2,
-                    right: -6,
-                    backgroundColor: '#f97316',
-                    color: 'white',
-                    fontSize: '9px',
-                    fontWeight: '900',
-                    width: '16px',
-                    height: '16px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: '2px solid #fff',
-                    zIndex: 10,
-                    boxShadow: '0 2px 4px rgba(249, 115, 22, 0.3)'
-                  }}>
-                    N
-                  </span>
-                )}
-                {/* Admin Pending Count Badge */}
-                {adminPendingCount > 0 && (
-                  <span style={{
-                    position: 'absolute',
-                    top: -4,
-                    left: -6,
-                    backgroundColor: '#f97316',
-                    color: 'white',
-                    fontSize: '10px',
-                    fontWeight: 'bold',
-                    padding: '2px 5px',
-                    minWidth: '16px',
-                    height: '16px',
-                    borderRadius: '10px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: '2px solid #fff',
-                    lineHeight: 1,
-                    zIndex: 10
-                  }}>
-                    {adminPendingCount > 99 ? '99+' : adminPendingCount}
-                  </span>
-                )}
-              </span>
-              <span style={{ fontSize: '10px', fontWeight: isActive ? 700 : 500, color: activeColor }}>
-                {item.name}
-              </span>
-            </Link>
-          ) : (
-            <Link
-              key={item.name}
-              href={item.path}
-              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', position: 'relative', textDecoration: 'none', color: activeColor }}
-            >
-              <span style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '2px' }}>
-                {isActive ? item.iconFilled : item.icon}
-              </span>
-              <span style={{ fontSize: '10px', fontWeight: isActive ? 700 : 500, color: activeColor }}>
-                {item.name}
-              </span>
-            </Link>
-          );
-        })}
+      <div style={{ maxWidth: '448px', margin: '0 auto', display: 'flex', alignItems: 'flex-start', height: '60px', paddingTop: '4px', boxSizing: 'border-box' }}>
+        {/* 2026-11-30 사장님: 홈 · 공실뉴스 · ＋ · 공실네트워크(=공실 지도, 위쪽 탭과 같은 곳) · MY — 부동산특강은 뺌 */}
+        <Link href="/m" style={itemStyle} aria-label="홈">
+          {icons.home(active === 'home', color('home'))}
+          <span style={labelStyle('home')}>홈</span>
+        </Link>
+        <Link href="/m/news" style={itemStyle} aria-label="공실뉴스">
+          {icons.news(active === 'news', color('news'))}
+          <span style={labelStyle('news')}>공실뉴스</span>
+        </Link>
+        {/* 가운데 ＋공실등록 — 앱처럼 둥근 남색 단추가 위로 솟음. 로그인 안 했으면 등록 화면이 로그인으로 보낸다 */}
+        <Link href="/m/admin/vacancy/write" aria-label="공실등록" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: '-22px', textDecoration: 'none' }}>
+          <span style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: NAVY, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff', boxShadow: '0 4px 8px rgba(16,44,87,0.35)', boxSizing: 'border-box' }}>
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+          </span>
+          <span style={{ fontSize: '11px', fontWeight: 800, color: NAVY, marginTop: '2px', lineHeight: 1.2 }}>공실등록</span>
+        </Link>
+        <Link href="/m/network" style={itemStyle} aria-label="공실네트워크">
+          {icons.net(active === 'net', color('net'))}
+          <span style={labelStyle('net')}>공실네트워크</span>
+        </Link>
+        <Link href="/m/menu" style={itemStyle} aria-label="MY">
+          {myIcon}
+          <span style={labelStyle('my')}>MY</span>
+        </Link>
       </div>
     </nav>
   );

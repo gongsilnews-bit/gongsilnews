@@ -9,7 +9,7 @@ const SearchOverlay = dynamic(() => import("@/app/m/_components/header/SearchOve
 
 const CATEGORIES = [
   { key: "news", label: "뉴스", path: "/m/news" },
-  { key: "gongsil", label: "공실열람", path: "/m/gongsil" },
+  { key: "gongsil", label: "공실네트워크", path: "/m/network" },
   ...(SHOW_STUDY ? [{ key: "study", label: "특강", path: "/m/study" }] : []),
   // 커뮤니티 탭은 모바일에서 숨김 (2026-11-11 사장님) — { key: "community", label: "커뮤니티", path: "/m/board?id=free" },
 ];

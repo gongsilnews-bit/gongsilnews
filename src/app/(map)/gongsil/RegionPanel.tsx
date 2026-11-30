@@ -22,9 +22,9 @@ const isNew = (d?: string | null) => !!d && Date.now() - new Date(d).getTime() <
 const sinceOf = (m: number) => { const f = new Date(); f.setMonth(f.getMonth() - m); return f.toISOString().slice(0, 10); };
 const won = (manwon: number | null | undefined) => (manwon ? shortPrice(manwon) : "");
 
-export default function RegionPanel({ level, region, kind, color, side, mobile, onClose, onRegion, onComplex, subRegions }: {
+export default function RegionPanel({ level, region, kind, color, side, mobile, fullPage, onClose, onRegion, onComplex, subRegions }: {
   level: AggLevel; region: RegionAgg; kind: "apt" | "offi" | "villa"; color: string;
-  side?: { left: number; top: number; height: number }; mobile?: boolean;
+  side?: { left: number; top: number; height: number }; mobile?: boolean; fullPage?: boolean;
   onClose: () => void;
   /** 동별·구별 줄을 누르면 — 그 지역 분석으로 (지도도 그리로) */
   onRegion: (lv: AggLevel, r: RegionAgg) => void;
@@ -141,7 +141,10 @@ export default function RegionPanel({ level, region, kind, color, side, mobile, 
 
   const loading = <div style={{ padding: "18px 0", color: "#9ca3af", fontSize: 13.5, textAlign: "center" }}>불러오는 중…</div>;
   const area = level === "dong" ? "동네" : level === "gu" ? "구" : "지역";
-  const box: React.CSSProperties = mobile
+  // fullPage — 화면 전체를 덮는 한 페이지 (모바일 공실네트워크 지도, 2026-11-30 사장님: "동네분석 1페이지로"). 안 주면 예전처럼 아래에서 올라오는 창
+  const box: React.CSSProperties = mobile && fullPage
+    ? { position: "fixed", top: 0, bottom: 0, left: 0, right: 0, margin: "0 auto", width: "100%", maxWidth: 448, zIndex: 9000 }
+    : mobile
     ? { position: "fixed", left: 0, right: 0, bottom: 0, height: "86vh", zIndex: 9000, borderRadius: "16px 16px 0 0", boxShadow: "0 -6px 24px rgba(0,0,0,.18)" }
     : side ? { position: "fixed", left: side.left, top: side.top, height: side.height, width: 420, zIndex: 1003, boxShadow: "4px 0 16px rgba(0,0,0,.08)" }
       : { position: "absolute", left: 0, top: 0, bottom: 0, width: 420, zIndex: 1003, boxShadow: "4px 0 16px rgba(0,0,0,.12)" };

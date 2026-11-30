@@ -1,5 +1,6 @@
 import React from "react";
 import MobileNewsClientWrapper from "../_components/MobileNewsClient";
+import MobileAppNews from "../_components/MobileAppNews";
 import { getArticles, getAuthorProfileByName } from "@/app/actions/article";
 
 export const revalidate = 60;
@@ -7,9 +8,13 @@ export const revalidate = 60;
 export default async function MobileNewsPage({
   searchParams,
 }: {
-  searchParams: { author_name?: string; keyword?: string };
+  searchParams: { author_name?: string; keyword?: string; section2?: string };
 }) {
   const resolvedParams = await Promise.resolve(searchParams);
+  // 검색어·기자 이름 없이 들어오면 앱과 같은 뉴스 화면 (2026-11-30 사장님)
+  if (!resolvedParams.author_name && !resolvedParams.keyword) {
+    return <MobileAppNews initialSec={"라이프·오피니언"} initialSub={resolvedParams.section2 || null} />;
+  }
   const authorMatch = resolvedParams.author_name;
   const keywordMatch = resolvedParams.keyword;
   

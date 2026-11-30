@@ -8,7 +8,7 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-import MobileNewsTabBar from "@/app/m/_components/header/MobileNewsTabBar";
+import MobileArticleTopBar from "@/app/m/_components/header/MobileArticleTopBar";
 import { isPermissionAlive } from "@/utils/planCheck";
 
 export default async function MobileNewsReadPage({
@@ -114,8 +114,8 @@ export default async function MobileNewsReadPage({
         `}</style>
       )}
 
-      {/* 공통 모바일 뉴스 헤더 (상단 고정) */}
-      {!isEmbedded && <MobileNewsTabBar />}
+      {/* 위 머리줄 — 앱 기사 화면과 같은 ‹ + 분류 이름 (2026-11-30 사장님) */}
+      {!isEmbedded && <MobileArticleTopBar title={article.section1 || "공실뉴스"} />}
 
       <NewsReadContent
         article={article}
