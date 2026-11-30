@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import MobileTopBarHeader from "../_components/MobileTopBarHeader";
+import MobileBackTopBar from "../_components/header/MobileBackTopBar";
 import StudySubMenuBar from "../_components/StudySubMenuBar";
 import { createClient } from "@/utils/supabase/client";
 import AuthModal from "@/components/AuthModal";
@@ -275,7 +275,7 @@ export default function MobileBoardClient({ board, initialPosts, serverUser, ser
   return (
     <div style={{ width: '100%', backgroundColor: '#f8f9fa', minHeight: '100vh', paddingBottom: '40px', paddingTop: isStudySection ? '108px' : '56px' }}>
       {/* 공통 상단 헤더 (로고 + 1차 카테고리) — 공지사항은 고객센터, 스터디 관련은 공실스터디 활성 */}
-      <MobileTopBarHeader activeTab={isNotice ? "help" : "study"} />
+      <MobileBackTopBar title={isNotice ? "공지사항" : board?.name || "게시판"} fallback={isNotice ? "/m/help" : "/m"} />
       {isStudySection && <StudySubMenuBar />}
 
       {/* 고객센터(공지사항) 서브메뉴 */}

@@ -6,8 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { getMyEnrollments, hideMyEnrollment } from "@/app/actions/lecture";
 
-import MobileTopBarHeader from "../_components/MobileTopBarHeader";
-import StudySubMenuBar from "../_components/StudySubMenuBar";
+import MobileBackTopBar from "../_components/header/MobileBackTopBar";
 
 export default function MyLecturesPage() {
   const router = useRouter();
@@ -55,9 +54,9 @@ export default function MyLecturesPage() {
   };
 
   return (
-    <div style={{ width: "100%", maxWidth: 448, margin: "0 auto", minHeight: "100vh", paddingTop: "108px", background: "#f4f5f7", fontFamily: "'Pretendard Variable', -apple-system, sans-serif" }}>
-      <MobileTopBarHeader activeTab="study" />
-      <StudySubMenuBar activeMenu="my_lectures" />
+    <div style={{ width: "100%", maxWidth: 448, margin: "0 auto", minHeight: "100vh", paddingTop: "56px", background: "#f4f5f7", fontFamily: "'Pretendard Variable', -apple-system, sans-serif" }}>
+      {/* ‹ 내 강의실 — [강의목록 | 내강의실] 탭 줄은 뺌, 강의목록은 ‹ 뒤로 (2026-11-30 사장님) */}
+      <MobileBackTopBar title="내 강의실" color="#065f46" fallback="/m/study" />
 
       {/* 로딩 */}
       {loading ? (

@@ -10,7 +10,7 @@ import AuthModal from "@/components/AuthModal";
 import BookmarkCategoryModal from "@/components/BookmarkCategoryModal";
 import MobileFilterBar from "./MobileFilterBar";
 import { initialFilterState, useVacancyFilters } from "./filters/useVacancyFilters";
-import MobileTopBarHeader from "../_components/MobileTopBarHeader";
+import MobileBackTopBar from "../_components/header/MobileBackTopBar";
 import { getJitteredCoords, getCleanAddrText, getMarkerDimensions } from "@/app/(map)/gongsil/gongsilHelpers";
 import { GongsilMobileDetailPanel } from "./GongsilMobileDetailPanel";
 import { GongsilMobileDrawerList } from "./GongsilMobileDrawerList";
@@ -1352,8 +1352,9 @@ function MobileGongsilContent() {
         />
       )}
       {!isEmbedded && (
-        <MobileTopBarHeader
-          activeTab="gongsil"
+        <MobileBackTopBar
+          title="공실네트워크"
+          fallback="/m/network"
           onLocationMove={(lat, lng, zoom) => {
             const kakao = (window as any).kakao;
             if (kakaoMapRef.current && kakao) {

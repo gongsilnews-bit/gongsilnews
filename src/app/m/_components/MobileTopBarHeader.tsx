@@ -41,7 +41,7 @@ interface KakaoLocationSearchApi {
   };
 }
 
-function VacancyLocationSearchOverlay({ onClose, onLocationMove }: { onClose: () => void; onLocationMove: (lat: number, lng: number, zoom: number) => void }) {
+export function VacancyLocationSearchOverlay({ onClose, onLocationMove }: { onClose: () => void; onLocationMove: (lat: number, lng: number, zoom: number) => void }) {
   const [keyword, setKeyword] = useState("");
   const [results, setResults] = useState<MapSearchItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);

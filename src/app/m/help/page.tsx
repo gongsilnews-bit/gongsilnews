@@ -1,6 +1,6 @@
 import { getHelpCenterData } from "@/app/actions/helpCenter";
 import HelpCenterClient from "@/components/help/HelpCenterClient";
-import MobileTopBarHeader from "../_components/MobileTopBarHeader";
+import MobileBackTopBar from "../_components/header/MobileBackTopBar";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export default async function MobileHelpPage({ searchParams }: { searchParams: P
   const [data, params] = await Promise.all([getHelpCenterData(), searchParams]);
   return (
     <div style={{ width: "100%", backgroundColor: "#fff", minHeight: "100vh", paddingTop: 56 }}>
-      <MobileTopBarHeader activeTab="help" />
+      <MobileBackTopBar title="고객센터" />
       <HelpCenterClient data={data} mobile autoOpenInquiry={params.inquiry === "1"} />
     </div>
   );

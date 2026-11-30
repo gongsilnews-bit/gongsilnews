@@ -10,7 +10,7 @@ import AuthModal from "@/components/AuthModal";
 import BookmarkCategoryModal from "@/components/BookmarkCategoryModal";
 import MobileFilterBar from "../gongsil/MobileFilterBar";
 import { initialFilterState, useVacancyFilters } from "../gongsil/filters/useVacancyFilters";
-import MobileTopBarHeader from "../_components/MobileTopBarHeader";
+import MobileBackTopBar from "../_components/header/MobileBackTopBar";
 import { getJitteredCoords, getCleanAddrText, getMarkerDimensions } from "@/app/(map)/gongsil/gongsilHelpers";
 import { GongsilMobileDetailPanel } from "../gongsil/GongsilMobileDetailPanel";
 import { GongsilMobileDrawerList } from "../gongsil/GongsilMobileDrawerList";
@@ -1277,8 +1277,9 @@ function MobileAuctionContent() {
         />
       )}
       {!isEmbedded && (
-        <MobileTopBarHeader
-          activeTab="auction"
+        <MobileBackTopBar
+          title="경공매"
+          fallback="/m/network"
           onLocationMove={(lat, lng, zoom) => {
             const kakao = (window as any).kakao;
             if (kakaoMapRef.current && kakao) {

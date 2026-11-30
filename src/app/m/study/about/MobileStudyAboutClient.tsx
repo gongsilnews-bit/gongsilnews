@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
-import MobileTopBarHeader from "../../_components/MobileTopBarHeader";
+import MobileBackTopBar, { MyLecturesButton } from "../../_components/header/MobileBackTopBar";
 import StudySubMenuBar from "../../_components/StudySubMenuBar";
 import NewsrealtyLanding from "@/components/newsrealty/NewsrealtyLanding";
 
@@ -19,7 +19,7 @@ export default function MobileStudyAboutClient() {
 
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "#fdfdfd" }}>
-      <MobileTopBarHeader activeTab="study" />
+      <MobileBackTopBar title="부동산특강" color="#065f46" fallback="/m/study" right={<MyLecturesButton />} />
       <StudySubMenuBar activeMenu="about" />
       <NewsrealtyLanding onApply={handleApplyClick} benefitsHref="/m/newsrealty/benefits/brokerage-article" tone="green" showFooter />
     </div>
