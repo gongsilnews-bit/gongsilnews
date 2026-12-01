@@ -181,3 +181,43 @@ export default function SnsLinks({ theme, snsLinks, mapAddress, dark, align = "c
     </div>
   );
 }
+
+/** 채널별 색 — 카드 아이콘 바탕 */
+const BRAND: Record<string, string> = {
+  blog: "#03c75a", cafe: "#03c75a", youtube: "#ff0000", instagram: "#e1306c", facebook: "#1877f2",
+  twitter: "#111827", kakao: "#fee500", threads: "#111827", homepage: "#334155", shopping_mall: "#334155", contact: "#334155",
+};
+
+/**
+ * Contact Us 페이지 SNS 카드 (2026-12-01 사장님: "SNS 유튜브 관련해서 넣었으면 좋겠어 · 내 SNS정보")
+ *  [정보설정]의 SNS 주소를 큰 카드로 — 누르면 새 탭. 주소가 없으면 칸째 안 보인다
+ */
+export function SnsCards({ theme, snsLinks }: { theme: Theme; snsLinks: any }) {
+  const keys = usableKeys(snsLinks);
+  if (!keys.length) return null;
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(250px,1fr))", gap: 16 }}>
+      <style>{`.gs-snsc{transition:transform .15s ease,box-shadow .15s ease}.gs-snsc:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.10)}`}</style>
+      {keys.map((key) => {
+        const raw = String(snsLinks[key].url);
+        const href = raw.startsWith("http") ? raw : `https://${raw}`;
+        let host = raw;
+        try { const u = new URL(href); host = (u.hostname.replace(/^www\./, "") + u.pathname).replace(/\/$/, ""); } catch {}
+        const bg = BRAND[key] || theme.primary;
+        return (
+          <a key={key} href={href} target="_blank" rel="noopener noreferrer" className="gs-snsc"
+            style={{ display: "flex", alignItems: "center", gap: 16, padding: "20px 22px", border: "1px solid #e5e7eb", borderRadius: 12, background: "#fff", textDecoration: "none", color: "#111827", minWidth: 0 }}>
+            <span style={{ width: 52, height: 52, borderRadius: 12, background: bg, color: key === "kakao" ? "#191919" : "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <span style={{ width: 26, height: 26, display: "flex", alignItems: "center", justifyContent: "center" }}>{icon(key)}</span>
+            </span>
+            <span style={{ minWidth: 0, flex: 1 }}>
+              <span style={{ display: "block", fontSize: 17, fontWeight: 800 }}>{NAMES[key] || key}</span>
+              <span style={{ display: "block", marginTop: 3, fontSize: 13, color: "#6b7280", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{host}</span>
+            </span>
+            <span style={{ fontSize: 13, fontWeight: 800, color: theme.primary, flexShrink: 0 }}>바로가기 ›</span>
+          </a>
+        );
+      })}
+    </div>
+  );
+}

@@ -7,9 +7,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { loadKakao } from "./NetworkMapSection";
+import { SnsCards } from "./SnsLinks";
 import type { Theme } from "../theme";
 
-export default function OfficeMap({ theme, officeName, address, phone, ceo, regNum, intro, image, mobile }: { theme: Theme; officeName: string; address: string; phone?: string; ceo?: string; regNum?: string; intro?: string; image?: string | null; mobile?: string }) {
+export default function OfficeMap({ theme, officeName, address, phone, ceo, regNum, intro, image, mobile, snsLinks }: { snsLinks?: any; theme: Theme; officeName: string; address: string; phone?: string; ceo?: string; regNum?: string; intro?: string; image?: string | null; mobile?: string }) {
   const el = useRef<HTMLDivElement>(null);
   const [found, setFound] = useState<boolean | null>(null);
   useEffect(() => {
@@ -79,7 +80,7 @@ export default function OfficeMap({ theme, officeName, address, phone, ceo, regN
     <section style={{ background: "#fff", padding: "0 0 60px" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto 36px", padding: "0 20px" }}><div style={{ borderTop: "1px solid #e5e7eb" }} /></div>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 20px" }}>{secHead("오시는 길")}</div>
-      <style>{`.gs-om{display:grid;grid-template-columns:1fr;gap:20px}@media(min-width:900px){.gs-om{grid-template-columns:1.6fr 1fr;gap:28px}}`}</style>
+      <style>{`.gs-om{display:grid;grid-template-columns:1fr;gap:20px}@media(min-width:900px){.gs-om{grid-template-columns:1.6fr 1fr;gap:28px}}@media(min-width:1024px){.gs-om-call{display:none!important}}`}</style>
       <div className="gs-om" style={{ maxWidth: 1200, margin: "0 auto", padding: "0 20px" }}>
         <div style={{ position: "relative", minHeight: 420, borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb", background: "#f1f3f5" }}>
           <div ref={el} style={{ position: "absolute", inset: 0 }} />
@@ -96,10 +97,22 @@ export default function OfficeMap({ theme, officeName, address, phone, ceo, regN
             <a href={kakaoLink} target="_blank" rel="noopener noreferrer" style={{ flex: 1, minWidth: 130, textAlign: "center", padding: "12px 0", borderRadius: 8, background: "#fee500", color: "#191919", fontWeight: 800, fontSize: 14.5, textDecoration: "none" }}>카카오맵 길찾기</a>
             <a href={naverLink} target="_blank" rel="noopener noreferrer" style={{ flex: 1, minWidth: 130, textAlign: "center", padding: "12px 0", borderRadius: 8, background: "#03c75a", color: "#fff", fontWeight: 800, fontSize: 14.5, textDecoration: "none" }}>네이버지도 길찾기</a>
           </div>
-          {phone && <a href={`tel:${phone.replace(/[^\d]/g, "")}`} style={{ display: "block", marginTop: 8, textAlign: "center", padding: "12px 0", borderRadius: 8, background: theme.primary, color: "#fff", fontWeight: 800, fontSize: 14.5, textDecoration: "none" }}>📞 전화 걸기</a>}
+          {/* 전화 걸기는 휴대폰만 — PC 에선 걸 수 없다 (2026-12-01 사장님) */}
+          {phone && <a className="gs-om-call" href={`tel:${phone.replace(/[^\d]/g, "")}`} style={{ display: "block", marginTop: 8, textAlign: "center", padding: "12px 0", borderRadius: 8, background: theme.primary, color: "#fff", fontWeight: 800, fontSize: 14.5, textDecoration: "none" }}>📞 전화 걸기</a>}
         </div>
       </div>
     </section>
+
+    {/* ③ SNS — [정보설정]의 블로그·유튜브 등 (2026-12-01 사장님: "SNS 유튜브 관련해서 · 내 SNS정보") */}
+    {snsLinks && Object.keys(snsLinks).some((k) => k !== "api_info" && k !== "api_list" && snsLinks[k]?.url) && (
+      <section style={{ background: "#fff", padding: "0 0 64px" }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto 36px", padding: "0 20px" }}><div style={{ borderTop: "1px solid #e5e7eb" }} /></div>
+        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 20px" }}>
+          {secHead("SNS")}
+          <SnsCards theme={theme} snsLinks={snsLinks} />
+        </div>
+      </section>
+    )}
     </>
   );
 }

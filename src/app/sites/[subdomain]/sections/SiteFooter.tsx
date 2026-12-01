@@ -52,8 +52,7 @@ export default function SiteFooter({ theme, info }: { theme: Theme; info: Footer
           {/* 상호 옆에 대표전화 (2026-12-01 사장님) */}
           <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: "8px 24px", flexWrap: "wrap" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {i.logoUrl && <img src={i.logoUrl} alt="" style={{ height: 36, maxWidth: 160, objectFit: "contain", background: "#fff", borderRadius: 6, padding: 4 }} />}
+              {/* 로고는 넣지 않음 — 이름만 (2026-12-01 사장님: "풋터에서 로고 지워줘") */}
               <span style={{ fontSize: 21, fontWeight: 900, letterSpacing: "-0.5px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{i.officeName}</span>
             </div>
             {(i.phone || i.mobile) && (

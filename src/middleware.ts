@@ -158,6 +158,18 @@ export async function middleware(request: NextRequest) {
     // 개발 중 PC 주소(예: 121.163.209.9:3000)로 휴대폰 테스트 앱이 붙을 때 — 회원 홈페이지로 오인해 "페이지를 찾을 수 없습니다"가 뜨던 것 (2026-11-19). 실제 사이트에는 해당 없음
     (process.env.NODE_ENV !== 'production' && /^\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(hostname))
   ) {
+    // 로컬 개발: 홈페이지(/sites/{주소})가 다 뜨기 전에 메뉴를 누르면 링크 앞자리가 아직 없어 /contact 처럼 메인으로 와 404 (2026-12-01)
+    //  → 바로 전 화면이 /sites/{주소} 였으면 그 홈페이지의 같은 페이지로 보낸다. 실제 사이트(서브도메인)는 앞자리가 "" 라 해당 없음
+    if (process.env.NODE_ENV !== 'production') {
+      const refPath = (() => { try { return new URL(request.headers.get('referer') || '').pathname; } catch { return ''; } })();
+      const site = refPath.match(/^\/sites\/([^/]+)/)?.[1];
+      if (site && /^\/(listings|news|intake|contact|network)(\/|$)/.test(url.pathname)) {
+        const to = url.clone();
+        to.pathname = `/sites/${site}${url.pathname}`;
+        return NextResponse.redirect(to);
+      }
+    }
+
     // 모바일 기기 접속 여부 확인
     const userAgent = request.headers.get('user-agent') || '';
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent);

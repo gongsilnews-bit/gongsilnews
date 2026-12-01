@@ -352,7 +352,11 @@ export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowP
   ) : null;
 
   return (
-    <section id="intake" style={{ background: "#fff", padding: pageMode ? "32px 0 64px" : "56px 0 64px", scrollMarginTop: 54 }}>
+    <section id="intake" className="gs-ik" style={{ background: "#fff", scrollMarginTop: 54 }}>
+      {/* PC: 왼쪽 반은 실사 사진 위에 접수 상자, 오른쪽 반은 진행 순서 (2026-12-01 사장님: "사진 위에 넣을 수 있게") · 폰은 예전 그대로 */}
+      <style>{`.gs-ik-ph{padding:${pageMode ? "32px 0 64px" : "56px 0 64px"}}.gs-ik-why{display:none}
+@media(min-width:1024px){.gs-ik{display:grid;grid-template-columns:1.45fr 1fr;gap:56px;align-items:stretch;max-width:1192px;margin:0 auto;padding:${pageMode ? "40px 16px 72px" : "64px 16px 72px"};box-sizing:border-box}.gs-ik-ph .gs-ik-box{max-width:none!important}.gs-ik-ph{border-radius:6px;overflow:hidden;padding:52px 56px 60px;background:#e5e7eb url(/images/homepage-kinds/intake.jpg) center/cover no-repeat;position:relative}.gs-ik-ph>*{position:relative}.gs-ik-ph::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}.gs-ik-ph form,.gs-ik-ph .gs-ik-card{box-shadow:0 18px 50px rgba(15,23,42,.18)!important;border:0!important}.gs-ik-why{display:flex;flex-direction:column;justify-content:center;padding:0}}`}</style>
+      <div className="gs-ik-ph">
 {!(pageMode && step !== "detail" && step !== "done") && (
       <SectionTitle
         theme={theme}
@@ -369,10 +373,10 @@ export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowP
       )}
 
       <div style={{ padding: "0 16px" }}>
-        <div ref={cardRef} style={{ maxWidth: 560, margin: "0 auto", scrollMarginTop: 120 }}>
+        <div ref={cardRef} className="gs-ik-box" style={{ maxWidth: 560, margin: "0 auto", scrollMarginTop: 120 }}>
           {/* ── 끝 ── */}
           {step === "done" && (
-            <div style={{ ...cardStyle, padding: "48px 26px", textAlign: "center" }}>
+            <div className="gs-ik-card" style={{ ...cardStyle, padding: "48px 26px", textAlign: "center" }}>
               <div style={{ fontSize: 44, marginBottom: 14 }}>✅</div>
               <h3 style={{ fontSize: 23, fontWeight: 900, color: theme.dark, margin: "0 0 12px 0" }}>접수되었습니다</h3>
               <p style={{ fontSize: 16, color: "#475569", lineHeight: 1.7, margin: "0 0 26px 0", wordBreak: "keep-all" }}>
@@ -999,6 +1003,42 @@ export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowP
             </form>
           )}
         </div>
+      </div>
+      </div>
+
+      {/* 오른쪽 — 진행 순서 (PC만) */}
+      <div className="gs-ik-why">
+        {/* 네트워크 강조 (2026-12-01 사장님: "네트워크로 중개합니다, 네트워크가 강조되면 좋을 것 같아") */}
+        <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: "3px", color: theme.primary, marginBottom: 10 }}>NETWORK</div>
+        <h3 style={{ margin: "0 0 14px", fontSize: 32, fontWeight: 800, color: "#111827", letterSpacing: "-1px", wordBreak: "keep-all" }}>
+          <span style={{ color: theme.primary }}>공실네트워크</span>로 함께 중개합니다
+        </h3>
+        <p style={{ margin: "0 0 36px", fontSize: 16, lineHeight: 1.7, color: "#4b5563", wordBreak: "keep-all", maxWidth: 470 }}>
+          제휴 부동산들과 매물을 함께 나눕니다. 내놓으신 물건은 더 많은 손님에게, 찾으시는 물건은 네트워크 매물까지 넓혀 찾아 드립니다.
+        </p>
+        {[
+          { t: "이름과 연락처만 남기세요", d: "물건 주소나 원하시는 조건은 나중에 알려 주셔도 됩니다.", i: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6", hl: false },
+          { t: "확인 후 바로 연락드립니다", d: "남겨 주신 번호로 담당자가 직접 전화드립니다.", hl: false, i: "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" },
+          { t: "공실네트워크로 함께 중개합니다", d: "제휴 부동산들이 함께 움직여 혼자 알릴 때보다 빠르게 맞는 손님과 물건을 찾습니다.", i: "M9.5 5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M2.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M16.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M10.8 7.2 6.2 15.8M13.2 7.2l4.6 8.6M7.5 18h9", hl: true },
+        ].map((x) => (
+          <div key={x.t} style={{ display: "flex", gap: 22, marginBottom: 30, maxWidth: 480 }}>
+            <div style={{ position: "relative", width: 64, height: 64, flexShrink: 0 }}>
+              <div style={{ position: "absolute", left: 8, top: 8, width: 64, height: 64, borderRadius: 4, background: `${theme.primary}1f` }} />
+              <div style={{ position: "absolute", inset: 0, borderRadius: 4, border: `1.5px solid ${theme.primary}`, background: x.hl ? theme.primary : "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={x.hl ? "#fff" : theme.primary} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={x.i} /></svg>
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: 21, fontWeight: 800, color: x.hl ? theme.primary : "#111827", letterSpacing: "-0.5px" }}>{x.t}</div>
+              <div style={{ marginTop: 8, fontSize: 15.5, lineHeight: 1.65, color: "#6b7280", wordBreak: "keep-all" }}>{x.d}</div>
+            </div>
+          </div>
+        ))}
+        {phone && (
+          <a href={`tel:${phone}`} style={{ marginTop: 6, fontSize: 15, color: "#4b5563", textDecoration: "none" }}>
+            급하시면 전화 주세요 <b style={{ marginLeft: 6, fontSize: 22, color: theme.primary, letterSpacing: "-0.3px" }}>{phone}</b>
+          </a>
+        )}
       </div>
     </section>
   );

@@ -1631,6 +1631,11 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
     setActivePills(pills);
     try { sessionStorage.setItem("gongsil_group", id); sessionStorage.setItem(`gongsil_pills_${g.base}`, JSON.stringify(pills)); } catch {}
   };
+  // 홈페이지 공실네트워크 — 홈 종류 사진 타일에서 들어오면 그 종류로 연다 (/network?kind=apt · 2026-12-01)
+  const siteKind = site ? searchParams.get("kind") : null;
+  useEffect(() => {
+    if (siteKind && getGroupTab(siteKind)) pickGroupTab(siteKind as GroupTabId);
+  }, [siteKind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const togglePill = (p: string) => {
     setActivePills((prev) => {

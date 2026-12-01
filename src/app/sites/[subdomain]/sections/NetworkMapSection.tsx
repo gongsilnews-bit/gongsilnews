@@ -16,6 +16,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import SectionTitle from "./SectionTitle";
 import { openDetailWindow } from "./detailModal";
 import { vacancyPrice, toPyeong, type Theme } from "../theme";
+import { GROUP_TABS, groupOfVacancy } from "@/app/(map)/gongsil/gongsilHelpers";
+
+/** PC 종류 사진 타일 — 사진은 Pixabay 실사 (public/images/homepage-kinds, 출처 CREDITS.txt) · 2026-12-01 사장님 */
+const KIND_TILE: Record<string, string> = {
+  apt: "아파트", offi: "오피스텔", villa: "빌라·주택", one: "원룸·투룸", office: "사무실·지식산업센터",
+  shop: "상가", bldg: "빌딩·건물", factory: "공장·창고·토지", sale: "신축·분양",
+};
 
 interface Props {
   officeName: string;
@@ -192,7 +199,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
         badge={`${all.length}건`}
       />
 
-      {kinds.length > 1 && (
+      {isPhone && kinds.length > 1 && (
         <div className="gs-scroll-x" style={{ display: "flex", justifyContent: isPhone ? "flex-start" : "center", gap: 7, padding: "0 16px 16px", overflowX: "auto" }}>
           {["전체", ...kinds].map((k) => {
             const on = kind === k;
@@ -206,8 +213,9 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
         </div>
       )}
 
-      <div ref={boxRef} style={{ maxWidth: 1160, margin: "0 auto", padding: "0 16px" }}>
-        <div style={{ display: "flex", border: "1px solid #e5e7eb", borderRadius: 8, overflow: "hidden", height: H, background: "#f1f3f5" }}>
+      <div ref={boxRef} style={{ maxWidth: 1192, margin: "0 auto", padding: "0 16px" }}>
+        {!isPhone && <KindTiles mine={mine} network={network} pageHref={pageHref} />}
+        {isPhone && <div style={{ display: "flex", border: "1px solid #e5e7eb", borderRadius: 8, overflow: "hidden", height: H, background: "#f1f3f5" }}>
           {!isPhone && (
             <div style={{ width: 320, flexShrink: 0, borderRight: "1px solid #e5e7eb", overflowY: "auto", background: "#fff" }}>
               <div style={{ padding: "10px 14px", fontSize: 13, color: "#64748b", borderBottom: "1px solid #f1f3f5" }}>지도에 보이는 매물 <b style={{ color: "#111827" }}>{inView.length}</b>건</div>
@@ -243,20 +251,75 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
               </div>
             )}
           </div>
-        </div>
+        </div>}
         {pageHref !== undefined && (
-          <div style={{ textAlign: "center", marginTop: 14 }}>
+          <div style={{ textAlign: "center", marginTop: 24 }}>
+            {/* 기사 더보기와 같은 모양 — 대표색 테두리·글자 (2026-12-01 사장님: "지도에서 크게 보기 대신 네트워크 매물 열람") */}
             <a href={isPhone ? `${pageHref}/m/network` : `${pageHref}/network`}
-              style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "12px 26px", borderRadius: 999, background: theme.primary, color: "#fff", fontSize: 15, fontWeight: 800, textDecoration: "none" }}>
-              {isPhone ? "지도에서 매물 찾기" : "지도에서 크게 보기"} ›
+              style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "13px 30px", borderRadius: 999, border: `1px solid ${theme.primary}`, background: "#fff", color: theme.primary, fontSize: 15, fontWeight: 800, textDecoration: "none" }}>
+              네트워크 매물 열람 ›
             </a>
           </div>
         )}
-        <div style={{ marginTop: 10, fontSize: 12.5, color: "#94a3b8", textAlign: "center" }}>
+        {isPhone && <div style={{ marginTop: 10, fontSize: 12.5, color: "#94a3b8", textAlign: "center" }}>
           <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: theme.primary, marginRight: 5, verticalAlign: "-1px" }} />{officeName} 추천매물
           <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "#fff", border: "1px solid #cbd5e1", margin: "0 5px 0 14px", verticalAlign: "-1px" }} />공실네트워크 매물
-        </div>
+        </div>}
       </div>
     </section>
+  );
+}
+
+/**
+ * PC 종류 사진 타일 (2026-12-01 사장님: "공실네트워크 부분을 사진으로 해서 카테고리를 보여주면")
+ *  모든 종류, 두 개씩 한 줄(넓은 것·좁은 것 엇갈려), 남은 게 셋·하나면 그 줄에 다
+ *  누르면 공실네트워크 지도 페이지가 그 종류로 열린다 (/network?kind=apt)
+ */
+function KindTiles({ mine, network, pageHref }: { mine: any[]; network: any[]; pageHref?: string }) {
+  const counts = new Map<string, number>();
+  [...mine, ...network].forEach((v) => {
+    if (v?.trade_type === "경매") return;
+    const g = groupOfVacancy(v)?.group.id;
+    if (g) counts.set(g, (counts.get(g) || 0) + 1);
+  });
+  // 모든 종류를 늘 보여 준다 (2026-12-01 사장님: "모든 카테고리를 일단 타일블럭으로") — 매물이 없으면 수만 안 쓴다
+  const tiles = GROUP_TABS.map((t) => ({ id: t.id, name: KIND_TILE[t.id] || t.name, n: counts.get(t.id) || 0 }));
+  if (!tiles.length) return null;
+
+  // 줄 나누기 — 2개씩, 남은 게 3·1이면 그 줄에 다
+  const rows: (typeof tiles)[] = [];
+  for (let i = 0; i < tiles.length;) {
+    const rest = tiles.length - i;
+    const take = rest === 3 || rest === 1 ? rest : 2;
+    rows.push(tiles.slice(i, i + take));
+    i += take;
+  }
+  let pairNo = 0;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      <style>{`.gs-kt{position:relative;display:block;height:240px;border-radius:6px;overflow:hidden;background:#cbd5e1;color:#fff;text-decoration:none;transform:translateZ(0)}.gs-kt-bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform .5s ease}.gs-kt:hover .gs-kt-bg{transform:scale(1.06)}.gs-kt-sh{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.72) 0%,rgba(0,0,0,.35) 40%,rgba(0,0,0,0) 75%)}.gs-kt-tx{position:absolute;left:28px;bottom:24px;color:#fff}.gs-kt-nm{font-size:30px;font-weight:700;letter-spacing:-.5px;display:flex;align-items:center;gap:8px;text-shadow:0 2px 10px rgba(0,0,0,.5)}.gs-kt-ar{width:22px;height:22px;border-radius:50%;background:#fff;color:#111;font-size:15px;display:inline-flex;align-items:center;justify-content:center;opacity:0;transform:translateX(-6px);transition:all .25s}.gs-kt:hover .gs-kt-ar{opacity:1;transform:none}.gs-kt-n{margin-top:6px;font-size:15.5px;opacity:.92}`}</style>
+      {rows.map((row, r) => {
+        let cols = "1fr";
+        if (row.length === 2) cols = pairNo++ % 2 === 0 ? "2fr 1fr" : "1fr 2fr";
+        else if (row.length === 3) cols = "1fr 1fr 1fr";
+        return (
+          <div key={r} style={{ display: "grid", gridTemplateColumns: cols, gap: 24 }}>
+            {row.map((t) => {
+              const inner = (<>
+                <span className="gs-kt-bg" style={{ backgroundImage: `url(/images/homepage-kinds/${t.id}.jpg)` }} />
+                <span className="gs-kt-sh" />
+                <span className="gs-kt-tx">
+                  <span className="gs-kt-nm">{t.name}<span className="gs-kt-ar">›</span></span>
+                  {t.n > 0 && <span className="gs-kt-n" style={{ display: "block" }}>매물 {t.n.toLocaleString()}개</span>}
+                </span>
+              </>);
+              return pageHref !== undefined
+                ? <a key={t.id} className="gs-kt" href={`${pageHref}/network?kind=${t.id}`}>{inner}</a>
+                : <div key={t.id} className="gs-kt">{inner}</div>;
+            })}
+          </div>
+        );
+      })}
+    </div>
   );
 }
