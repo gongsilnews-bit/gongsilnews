@@ -577,13 +577,19 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
             mapRef.current?.moveTo({ latitude: r.lat, longitude: r.lng, latitudeDelta: d, longitudeDelta: d });
           }}
           // 단지 줄 — 지도를 그 단지로 + 단지 창. 단지 창을 닫으면 보던 지역 창으로
+          //  2026-12-01 사장님: 단지 정보가 오기 전 잠깐 지도가 보이던 것 → 분석 창은 그대로 두고(위에 도는 표시), 단지 정보가 오면 단지 창으로 바뀐다
+          //  (단지 창이 떠 있는 동안은 위 조건 !apt 로 분석 창이 숨는다. 불러오기에 실패하면 분석 창이 그대로 남는다)
           onComplex={(id, lat, lng) => {
             backArea.current = area;
-            setArea(null);
             if (Number.isFinite(lat) && Number.isFinite(lng)) mapRef.current?.moveTo({ latitude: lat, longitude: lng, latitudeDelta: 0.007, longitudeDelta: 0.007 }, id);
             openApt(id);
           }}
         />,
+        document.body,
+      )}
+      {/* 분석 창 위에서 단지 정보를 불러오는 동안 — 분석 창보다 위에 도는 표시 */}
+      {area && !apt && aptLoading && createPortal(
+        <div style={{ ...loadingBox, position: "fixed", top: "45%", zIndex: 9001 }}><span className="nw-spin" /></div>,
         document.body,
       )}
       {apt && (
