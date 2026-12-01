@@ -181,8 +181,9 @@ const PLACEMENT_CARDS = [
     )
   },
   {
-    // 앱 홈 띠 배너 — 홈 [공실등록] 카드 아래 가로 띠, 여러 개면 몇 초마다 넘어감
-    value: "APP_HOME_STRIP", label: "앱 · 홈 띠 배너", size: "가로 1000x300px",
+    // 앱 홈 큰 배너 — 홈 매물 칸 아래 (2026-12-01: 사전모집·공실등록도 여기 그림으로, 앱에 박아 둔 배너 없음)
+    //  여러 개면 "넘김 초"마다 다음 장(없으면 10초), 순서는 정렬 순서. 앱 칸 비율 4:1
+    value: "APP_HOME_STRIP", label: "앱 · 홈 띠 배너", size: "가로 1000x250px",
     icon: (selected: boolean) => (
       <svg width="48" height="36" viewBox="0 0 100 75" fill="none" stroke="#ccc" strokeWidth="2">
         <rect x="30" y="4" width="40" height="67" rx="6" fill="#fff" />

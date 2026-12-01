@@ -73,7 +73,8 @@ export async function createBanner(formData: FormData) {
     device_type: (formData.get("device_type") as string) || "ALL",
     start_time: (formData.get("start_time") as string) || null,
     end_time: (formData.get("end_time") as string) || null,
-    is_active: formData.get("is_active") === "true",
+    // 체크 상자 앞에 숨은 "false" 칸이 있어 get() 은 늘 "false" 였다 → 저장만 하면 꺼지던 문제 (2026-12-01). 값 중 "true" 가 있으면 켬
+    is_active: formData.getAll("is_active").includes("true"),
     margin_top: parseInt(formData.get("margin_top") as string) || 0,
     margin_bottom: parseInt(formData.get("margin_bottom") as string) || 0,
     sort_order: parseInt(formData.get("sort_order") as string) || 0,
@@ -114,7 +115,8 @@ export async function updateBanner(id: string, formData: FormData) {
     device_type: (formData.get("device_type") as string) || "ALL",
     start_time: (formData.get("start_time") as string) || null,
     end_time: (formData.get("end_time") as string) || null,
-    is_active: formData.get("is_active") === "true",
+    // 체크 상자 앞에 숨은 "false" 칸이 있어 get() 은 늘 "false" 였다 → 저장만 하면 꺼지던 문제 (2026-12-01). 값 중 "true" 가 있으면 켬
+    is_active: formData.getAll("is_active").includes("true"),
     margin_top: parseInt(formData.get("margin_top") as string) || 0,
     margin_bottom: parseInt(formData.get("margin_bottom") as string) || 0,
     sort_order: parseInt(formData.get("sort_order") as string) || 0,
