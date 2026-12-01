@@ -1,0 +1,400 @@
+"use client";
+
+/**
+ * 추천물건 페이지 (2026-12-01 사장님) — 내 매물 전부를 물건 구분별로 보고 찾기 (지금 홈 디자인 틀 SitePageShell 안에, 디자인은 우리 홈 모양)
+ *  ┌ 왼쪽: 매물 종류 목록 (아파트 · 오피스텔 … , 건수) · 그 밑에 테마 목록 (12-01 사장님 샘플)
+ *  ├ (지도 · 지역 고르기 · 조건 검색 칸은 12-01 뺌)
+ *  ├ 지도 밑: 조건 검색 칸 — 거래 · 사진/즉시입주/급매 · 매매가 · 보증금 · 월세 · 면적 · 층 · 방 · 건물명 · [매물 검색] [초기화] (지도와 같은 폭)
+ *  └ 아래: 검색된 매물 N개 · 정렬 · 카드형/목록형 · 홈과 같은 카드
+ *  지도와 아래 목록은 연결 — 지도를 움직이면 지도에 보이는 물건만 (공실열람과 같음)
+ *  휴대폰: 종류는 가로 알약, 지도는 낮게(접기), 조건 칸은 접어 두고 펼치기
+ */
+
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { toPyeong, vacancyPrice, type Theme } from "../theme";
+import type { PortalVariant } from "../portal/PortalHeader";
+import VacancySection from "../sections/VacancySection";
+import { openDetailWindow } from "../sections/detailModal";
+import { loadKakao } from "../sections/NetworkMapSection";
+
+const noop = () => () => {};
+const kindOf = (v: any) => String(v?.sub_category || "").trim() || String(v?.property_type || "").split("·")[0].trim() || "기타";
+const photoOf = (v: any) => (Array.isArray(v?.images) ? v.images[0] : null) || null;
+const titleOf = (v: any) => v?.building_name || `${[v?.sigungu, v?.dong].filter(Boolean).join(" ")} ${kindOf(v)}`.trim();
+const m2Of = (v: any) => Number(v?.exclusive_m2 || v?.supply_m2 || 0);
+const priceNum = (v: any) => Number(v?.deposit || 0) + Number(v?.monthly_rent || 0) * 100;
+const hasXY = (v: any) => Number(v?.lat) && Number(v?.lng);
+const themesOf = (v: any): string[] => (Array.isArray(v?.themes) ? v.themes : []);
+
+// 왼쪽 목록 순서 — 공실열람 종류 순서를 따른다 (없는 이름은 뒤에)
+const KIND_ORDER = ["아파트", "주상복합", "오피스텔", "빌라/연립", "빌라", "다세대", "단독/다가구", "단독", "타운하우스", "원룸", "투룸", "쓰리룸", "사무실", "지식산업센터", "상가", "점포", "건물/빌딩", "빌딩", "공장/창고", "공장", "창고", "토지", "분양권", "재건축", "재개발"];
+const rankKind = (k: string) => { const i = KIND_ORDER.indexOf(k); return i < 0 ? 999 : i; };
+
+const SORTS = [
+  { k: "new", label: "최신순" },
+  { k: "low", label: "가격 낮은순" },
+  { k: "high", label: "가격 높은순" },
+  { k: "big", label: "면적 큰순" },
+] as const;
+type SortK = (typeof SORTS)[number]["k"];
+const STEP = 24;
+
+/** 조건 검색 칸 값 — 금액은 만원, 면적은 평 */
+type Cond = {
+  trade: string; photo: boolean; now: boolean; urgent: boolean;
+  saleMin: string; saleMax: string; depMin: string; depMax: string; rentMin: string; rentMax: string;
+  areaMin: string; areaMax: string; floorMin: string; floorMax: string; rooms: string; name: string;
+};
+const EMPTY: Cond = { trade: "", photo: false, now: false, urgent: false, saleMin: "", saleMax: "", depMin: "", depMax: "", rentMin: "", rentMax: "", areaMin: "", areaMax: "", floorMin: "", floorMax: "", rooms: "", name: "" };
+const num = (s: string) => (s.trim() === "" ? null : Number(s.replace(/[^\d.]/g, "")));
+const inRange = (val: number, min: string, max: string) => { const a = num(min), b = num(max); return (a == null || val >= a) && (b == null || val <= b); };
+const man = (won: any) => Math.round(Number(won || 0) / 10000); // 원 → 만원
+
+function match(v: any, c: Cond) {
+  if (c.trade && v.trade_type !== c.trade) return false;
+  if (c.photo && !photoOf(v)) return false;
+  if (c.now && !themesOf(v).some((t) => /즉시입주/.test(t))) return false;
+  if (c.urgent && !themesOf(v).some((t) => /급매/.test(t))) return false;
+  const isSale = v.trade_type === "매매" || v.trade_type === "전세";
+  if ((c.saleMin || c.saleMax) && !(isSale && inRange(man(v.deposit), c.saleMin, c.saleMax))) return false;
+  if ((c.depMin || c.depMax) && !(!isSale && inRange(man(v.deposit), c.depMin, c.depMax))) return false;
+  if ((c.rentMin || c.rentMax) && !inRange(man(v.monthly_rent), c.rentMin, c.rentMax)) return false;
+  if ((c.areaMin || c.areaMax) && !inRange(m2Of(v) / 3.3058, c.areaMin, c.areaMax)) return false;
+  if ((c.floorMin || c.floorMax) && !inRange(Number(v.current_floor || 0), c.floorMin, c.floorMax)) return false;
+  if (c.rooms && (c.rooms === "4" ? Number(v.room_count || 0) < 4 : Number(v.room_count || 0) !== Number(c.rooms))) return false;
+  if (c.name.trim() && ![v.building_name, v.sigungu, v.dong, kindOf(v), String(v.vacancy_no || "")].join(" ").toLowerCase().includes(c.name.trim().toLowerCase())) return false;
+  return true;
+}
+
+export default function ListingsPage(p: { subdomain: string; variant?: PortalVariant; officeName: string; theme: Theme; listings: any[]; phone?: string }) {
+  const { theme, listings } = p;
+  const accent = theme.primary;
+  const base = useSyncExternalStore(noop, () => (window.location.pathname.startsWith("/sites/") ? `/sites/${p.subdomain}` : ""), () => "");
+  const isPhone = useSyncExternalStore(
+    (cb) => { window.addEventListener("resize", cb); return () => window.removeEventListener("resize", cb); },
+    () => window.innerWidth < 821, () => false
+  );
+
+  const [kind, setKind] = useState("");
+  const [sido, setSido] = useState("");
+  const [gu, setGu] = useState("");
+  const [dong, setDong] = useState("");
+  const [themeF, setThemeF] = useState("");
+  const [form, setForm] = useState<Cond>(EMPTY); // 칸에 적는 중인 값
+  const [cond, setCond] = useState<Cond>(EMPTY); // [매물 검색]으로 적용된 값
+  const [sort, setSort] = useState<SortK>("new");
+  const [view, setView] = useState<"card" | "list">("card");
+  const [limit, setLimit] = useState(STEP);
+  const [mapOpen, setMapOpen] = useState(true);
+  const [condOpen, setCondOpen] = useState(false); // 휴대폰에서 조건 칸 펼침
+  const [searchOpen, setSearchOpen] = useState(false); // 오른쪽 [검색]을 누르면 조건 검색 칸이 열린다 (2026-12-01 사장님)
+  const [bounds, setBounds] = useState<{ s: number; w: number; n: number; e: number } | null>(null); // 지도에 보이는 범위 — null 이면 전체
+
+  const countBy = (arr: any[], f: (v: any) => string | string[]) => {
+    const m = new Map<string, number>();
+    arr.forEach((v) => { const x = f(v); (Array.isArray(x) ? x : [x]).filter(Boolean).forEach((k) => m.set(k, (m.get(k) || 0) + 1)); });
+    return [...m.entries()];
+  };
+  const kinds = countBy(listings, kindOf).sort((a, b) => rankKind(a[0]) - rankKind(b[0]) || b[1] - a[1]);
+  const trades = ["매매", "전세", "월세", "단기"].filter((t) => listings.some((v) => v.trade_type === t));
+  // 테마는 고른 매물 종류의 물건에 붙은 것만 (2026-12-01 사장님: "카테고리 선택하면 그것에 대한 테마가 나와야")
+  const themes = countBy(kind ? listings.filter((v) => kindOf(v) === kind) : listings, themesOf).sort((a, b) => b[1] - a[1]).slice(0, 14);
+  const sidos = countBy(listings, (v) => v.sido || "").sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  const gus = countBy(listings.filter((v) => !sido || v.sido === sido), (v) => v.sigungu || "").sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  const dongs = countBy(listings.filter((v) => (!sido || v.sido === sido) && (!gu || v.sigungu === gu)), (v) => v.dong || "").sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  const hasRooms = listings.some((v) => Number(v.room_count) > 0);
+  const hasNow = listings.some((v) => themesOf(v).some((t) => /즉시입주/.test(t)));
+  const hasUrgent = listings.some((v) => themesOf(v).some((t) => /급매/.test(t)));
+
+  // 조건(종류 · 지역 · 테마 · 검색 칸)에 맞는 물건 — 지도 말풍선
+  const matched = useMemo(() => listings.filter((v) =>
+    (!kind || kindOf(v) === kind) && (!sido || v.sido === sido) && (!gu || v.sigungu === gu) && (!dong || v.dong === dong) &&
+    (!themeF || themesOf(v).includes(themeF)) && match(v, cond)), [listings, kind, sido, gu, dong, themeF, cond]);
+  // 아래 목록 = 그중 지도에 보이는 것 (좌표 없는 물건은 지역 조건만으로)
+  const shown = useMemo(() => {
+    const arr = matched.filter((v) => !bounds || !hasXY(v) || (Number(v.lat) >= bounds.s && Number(v.lat) <= bounds.n && Number(v.lng) >= bounds.w && Number(v.lng) <= bounds.e));
+    const by: Record<SortK, (a: any, b: any) => number> = {
+      new: (a, b) => String(b.created_at).localeCompare(String(a.created_at)),
+      low: (a, b) => priceNum(a) - priceNum(b),
+      high: (a, b) => priceNum(b) - priceNum(a),
+      big: (a, b) => m2Of(b) - m2Of(a),
+    };
+    return arr.sort(by[sort]);
+  }, [matched, bounds, sort]);
+
+  // ── 지도 ──
+  const mapEl = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<any>(null);
+  const kakaoRef = useRef<any>(null);
+  const overlays = useRef<any[]>([]);
+  const fitting = useRef(false); // 우리가 지도를 맞추는 중에는 범위로 거르지 않는다
+  const [ready, setReady] = useState(false);
+  const openRef = useRef<(v: any) => void>(() => {});
+  const drawRef = useRef<() => void>(() => {}); // 지도 묶음 그리기 — 아래 draw 를 매번 넣어 둔다
+
+  useEffect(() => {
+    if (!mapEl.current || mapRef.current) return;
+    let alive = true;
+    loadKakao().then((kakao) => {
+      if (!alive || !mapEl.current) return;
+      kakaoRef.current = kakao;
+      const first = listings.find(hasXY);
+      const map = new kakao.maps.Map(mapEl.current, { center: new kakao.maps.LatLng(first ? Number(first.lat) : 37.4979, first ? Number(first.lng) : 127.0276), level: 6 });
+      mapRef.current = map;
+      kakao.maps.event.addListener(map, "idle", () => {
+        drawRef.current(); // 확대·이동하면 다시 묶기
+        if (fitting.current) { fitting.current = false; setBounds(null); return; } // 우리가 맞춘 것이면 목록은 전체
+        const b = map.getBounds();
+        const sw = b.getSouthWest(), ne = b.getNorthEast();
+        setBounds({ s: sw.getLat(), w: sw.getLng(), n: ne.getLat(), e: ne.getLng() });
+        setLimit(STEP);
+      });
+      setReady(true);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [listings]);
+
+  const fitTo = (pts: any[]) => {
+    const kakao = kakaoRef.current, map = mapRef.current;
+    if (!kakao || !map || !pts.length) return;
+    const b = new kakao.maps.LatLngBounds();
+    pts.forEach((v) => b.extend(new kakao.maps.LatLng(Number(v.lat), Number(v.lng))));
+    fitting.current = true;
+    map.setBounds(b, 40, 40, 40, 40);
+  };
+  // 지도 표시 — 가까운 물건은 동그라미 숫자로 묶고, 하나만 있으면 가격 말풍선 (2026-12-01 사장님: "매물 동그라미에 숫자로")
+  //  동그라미를 누르면 그 자리로 한 단계 확대. 지도를 움직이거나 확대할 때마다 다시 묶는다
+  const ptsRef = useRef<any[]>([]);
+  const draw = () => {
+    const kakao = kakaoRef.current, map = mapRef.current;
+    if (!kakao || !map) return;
+    overlays.current.forEach((o) => o.setMap(null));
+    const proj = map.getProjection();
+    const CELL = 64; // 화면에서 이 칸(px) 안의 물건은 하나로 묶는다
+    const groups = new Map<string, any[]>();
+    ptsRef.current.forEach((v) => {
+      const pt = proj.containerPointFromCoords(new kakao.maps.LatLng(Number(v.lat), Number(v.lng)));
+      const key = `${Math.floor(pt.x / CELL)}:${Math.floor(pt.y / CELL)}`;
+      (groups.get(key) || groups.set(key, []).get(key)!).push(v);
+    });
+    overlays.current = [...groups.values()].map((g) => {
+      const lat = g.reduce((a, v) => a + Number(v.lat), 0) / g.length;
+      const lng = g.reduce((a, v) => a + Number(v.lng), 0) / g.length;
+      const el = document.createElement("div");
+      if (g.length === 1) {
+        const v = g[0];
+        el.style.cssText = `padding:4px 8px;border-radius:6px;background:${accent};color:#fff;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)`;
+        el.textContent = `${v.trade_type || ""} ${vacancyPrice(v)}`.trim();
+        el.onclick = () => openRef.current(v);
+        return new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.1, clickable: true, zIndex: 2 });
+      }
+      const size = g.length >= 100 ? 58 : g.length >= 20 ? 50 : 42;
+      el.style.cssText = `width:${size}px;height:${size}px;border-radius:999px;background:${accent};color:#fff;display:flex;align-items:center;justify-content:center;font-size:${size >= 50 ? 16 : 14}px;font-weight:900;cursor:pointer;border:3px solid rgba(255,255,255,.9);box-shadow:0 0 0 4px ${accent}40, 0 2px 6px rgba(0,0,0,.25)`;
+      el.textContent = String(g.length);
+      el.title = `물건 ${g.length}건 — 눌러서 확대`;
+      el.onclick = () => {
+        const b = new kakao.maps.LatLngBounds();
+        g.forEach((v) => b.extend(new kakao.maps.LatLng(Number(v.lat), Number(v.lng))));
+        const lv = map.getLevel();
+        map.setBounds(b, 60, 60, 60, 60);
+        if (map.getLevel() >= lv) map.setLevel(Math.max(1, lv - 1), { anchor: new kakao.maps.LatLng(lat, lng) });
+      };
+      return new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 0.5, xAnchor: 0.5, clickable: true, zIndex: 3 });
+    });
+  };
+  useEffect(() => { drawRef.current = draw; });
+  // 조건이 바뀌면 다시 찍고, 지도를 그 물건들에 맞춘다 (목록은 전체로)
+  useEffect(() => {
+    if (!kakaoRef.current || !mapRef.current) return;
+    ptsRef.current = matched.filter(hasXY);
+    fitTo(ptsRef.current);
+    drawRef.current();
+  }, [matched, ready, accent]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (mapOpen && mapRef.current) setTimeout(() => mapRef.current?.relayout(), 50); }, [mapOpen]);
+
+  const showAll = () => { setBounds(null); fitTo(matched.filter(hasXY)); };
+  const search = () => { setCond(form); setLimit(STEP); };
+  const reset = () => { setKind(""); setSido(""); setGu(""); setDong(""); setThemeF(""); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); };
+  const set = (k: keyof Cond) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const toggle = (k: "photo" | "now" | "urgent") => setForm((f) => ({ ...f, [k]: !f[k] }));
+
+  const openDetail = (v: any) => {
+    if (window.innerWidth < 821) { window.location.assign(`${base}/m/gongsil/detail/${v.id}`); return; }
+    openDetailWindow(`${base}/gongsil/detail/${v.id}`, v.id); // PC: 새 창 — 여러 개 띄워 비교 (2026-12-01)
+  };
+  useEffect(() => { openRef.current = openDetail; });
+
+  const sel: React.CSSProperties = { height: 34, border: "1px solid #d1d5db", borderRadius: 6, padding: "0 8px", fontSize: 13.5, background: "#fff", fontFamily: "inherit", maxWidth: 150 };
+  const box: React.CSSProperties = { width: isPhone ? "100%" : 76, minWidth: 0, height: 34, border: "1px solid #d1d5db", borderRadius: 6, padding: "0 8px", fontSize: 13.5, fontFamily: "inherit", textAlign: "right" };
+  const chip = (on: boolean): React.CSSProperties => ({ flexShrink: 0, padding: "6px 12px", borderRadius: 999, border: `1px solid ${on ? accent : "#e5e7eb"}`, background: on ? accent : "#fff", color: on ? "#fff" : "#4b5563", fontSize: 13, fontWeight: on ? 800 : 600, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "inherit" });
+  const lab: React.CSSProperties = { fontSize: 13, fontWeight: 800, color: "#374151", whiteSpace: "nowrap" };
+  const range = (label: string, a: keyof Cond, b: keyof Cond, unit: string) => (
+    <label style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+      <span style={{ ...lab, width: isPhone ? 54 : "auto" }}>{label}</span>
+      <input inputMode="numeric" value={form[a] as string} onChange={set(a)} onKeyDown={(e) => e.key === "Enter" && search()} style={box} />
+      <span style={{ color: "#9ca3af" }}>~</span>
+      <input inputMode="numeric" value={form[b] as string} onChange={set(b)} onKeyDown={(e) => e.key === "Enter" && search()} style={box} />
+      <span style={{ fontSize: 12, color: "#9ca3af", whiteSpace: "nowrap" }}>{unit}</span>
+    </label>
+  );
+
+  const kindList = (
+    <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden" }}>
+      <div style={{ padding: "12px 16px", fontSize: 15, fontWeight: 900, color: "#fff", background: accent }}>매물 종류</div>
+      {[["전체", listings.length] as [string, number], ...kinds].map(([k, n]) => {
+        const on = (k === "전체" && !kind) || k === kind;
+        return (
+          <button key={k} type="button" onClick={() => { const nk = k === "전체" ? "" : k; setKind(nk); if (themeF && !listings.some((v) => (!nk || kindOf(v) === nk) && themesOf(v).includes(themeF))) setThemeF(""); setLimit(STEP); }}
+            style={{ display: "flex", alignItems: "center", width: "100%", padding: "11px 16px", border: 0, borderTop: "1px solid #f1f3f5", background: on ? "#fff7ed" : "#fff", color: on ? accent : "#1f2937", fontSize: 14.5, fontWeight: on ? 900 : 600, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+            <span style={{ flex: 1 }}>{k}</span>
+            <span style={{ fontSize: 12.5, color: on ? accent : "#9ca3af", fontWeight: 700 }}>{n}</span>
+            <span style={{ marginLeft: 6, color: "#cbd5e1" }}>›</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  // 왼쪽 아래 — 테마 목록 (2026-12-01 사장님 샘플: 매물 종류 밑에 테마)
+  const themeList = themes.length > 0 && (
+    <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden", marginTop: 12 }}>
+      <div style={{ padding: "12px 16px", fontSize: 15, fontWeight: 900, color: "#fff", background: accent }}>테마</div>
+      {themes.map(([k, n]) => {
+        const on = themeF === k;
+        return (
+          <button key={k} type="button" onClick={() => { setThemeF(on ? "" : k); setLimit(STEP); }}
+            style={{ display: "flex", alignItems: "center", width: "100%", padding: "10px 16px", border: 0, borderTop: "1px solid #f1f3f5", background: on ? "#fff7ed" : "#fff", color: on ? accent : "#1f2937", fontSize: 14, fontWeight: on ? 900 : 600, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+            <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{k}</span>
+            <span style={{ fontSize: 12.5, color: on ? accent : "#9ca3af", fontWeight: 700 }}>{n}</span>
+            <span style={{ marginLeft: 6, color: "#cbd5e1" }}>›</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const condActive = JSON.stringify(cond) !== JSON.stringify(EMPTY);
+
+  return (
+    <div className="gs-lp" style={{ background: "#f1f3f5", color: "#111827", padding: `${isPhone ? 12 : 20}px 0 60px` }}>
+      <style>{`.gs-lp .pt-scroll{scrollbar-width:none}.gs-lp .pt-scroll::-webkit-scrollbar{display:none}@media(min-width:1100px){.gs-lp .gs-list-grid{grid-template-columns:repeat(3,1fr)}}@media(min-width:1400px){.gs-lp .gs-list-grid{grid-template-columns:repeat(4,1fr)}}`}</style>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: isPhone ? "0 12px" : "0 20px", display: "flex", gap: 20, alignItems: "flex-start" }}>
+        {/* ① 왼쪽 — 매물 종류 */}
+        {!isPhone && <aside style={{ width: 210, flexShrink: 0 }}>{kindList}{themeList}</aside>}
+
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {isPhone && (
+            <div className="pt-scroll" style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 10 }}>
+              {[["전체", listings.length] as [string, number], ...kinds].map(([k, n]) => {
+                const on = (k === "전체" && !kind) || k === kind;
+                return <button key={k} type="button" onClick={() => { const nk = k === "전체" ? "" : k; setKind(nk); if (themeF && !listings.some((v) => (!nk || kindOf(v) === nk) && themesOf(v).includes(themeF))) setThemeF(""); setLimit(STEP); }} style={chip(on)}>{k} {n}</button>;
+              })}
+            </div>
+          )}
+
+          {/* 위쪽 지도·지역 고르기·조건 검색은 뺌 (2026-12-01 사장님) — 왼쪽 매물 종류·테마로만 거른다 */}
+
+          {/* ③ 가운데 — 조건 검색 칸 (참고: 공동중개망 상세 검색) */}
+          {/* 조건 검색 칸은 뺌 (2026-12-01 사장님: "검색도 없애줘") — 종류·테마·시/도·구·동으로만 거른다 */}
+
+          {/* ④ 아래 — 물건 */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "16px 0 12px" }}>
+            <span style={{ fontSize: 15, color: "#374151" }}>검색된 매물 <b style={{ color: "#111827" }}>{shown.length.toLocaleString()}</b>개</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortK)} style={sel}>
+              {SORTS.map((s) => <option key={s.k} value={s.k}>{s.label}</option>)}
+            </select>
+            <span style={{ flex: 1 }} />
+            {/* 카드보기 · 리스트보기 — 물건 목록 줄 오른쪽 (2026-12-01 사장님) */}
+            {!isPhone && (
+              <span style={{ display: "inline-flex", border: "1px solid #e5e7eb", borderRadius: 6, overflow: "hidden" }}>
+                {(["card", "list"] as const).map((k) => (
+                  <button key={k} type="button" onClick={() => setView(k)} style={{ height: 32, padding: "0 12px", border: 0, background: view === k ? accent : "#fff", color: view === k ? "#fff" : "#4b5563", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>{k === "card" ? "카드보기" : "리스트보기"}</button>
+                ))}
+              </span>
+            )}
+            {/* 검색 — 조절 막대 그림 단추, 누르면 아래에 조건 검색 칸 (2026-12-01 사장님: "검색표시는 이것으로", 카드·리스트보기 오른쪽) */}
+            {(() => { const active = JSON.stringify(cond) !== JSON.stringify(EMPTY); return (
+            <button type="button" onClick={() => setSearchOpen((o) => !o)} aria-label="검색" title={active ? "검색 조건 적용 중" : "검색"}
+              style={{ position: "relative", width: 36, height: 34, borderRadius: 6, border: `1px solid ${searchOpen || active ? accent : "#d1d5db"}`, background: searchOpen ? accent : "#fff", color: searchOpen ? "#fff" : active ? accent : "#374151", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6" /><circle cx="15" cy="6" r="2.2" fill={searchOpen ? accent : "#fff"} />
+                <line x1="4" y1="12" x2="20" y2="12" /><circle cx="9" cy="12" r="2.2" fill={searchOpen ? accent : "#fff"} />
+                <line x1="4" y1="18" x2="20" y2="18" /><circle cx="16" cy="18" r="2.2" fill={searchOpen ? accent : "#fff"} />
+              </svg>
+              {active && !searchOpen && <span style={{ position: "absolute", top: -4, right: -4, width: 10, height: 10, borderRadius: 999, background: accent, border: "2px solid #fff" }} />}
+            </button>
+            ); })()}
+          </div>
+
+          {searchOpen && (
+            <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, padding: isPhone ? "12px 14px" : "14px 18px", marginBottom: 14, display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span style={{ ...lab, width: isPhone ? 54 : 34 }}>거래</span>
+                {["", ...trades].map((t) => (
+                  <button key={t || "all"} type="button" onClick={() => setForm((f) => ({ ...f, trade: t }))} style={chip(form.trade === t)}>{t || "전체"}</button>
+                ))}
+                <span style={{ width: 1, height: 20, background: "#e5e7eb", margin: "0 4px" }} />
+                <button type="button" onClick={() => toggle("photo")} style={chip(form.photo)}>{form.photo ? "✓ " : ""}사진 있는 물건</button>
+                {hasNow && <button type="button" onClick={() => toggle("now")} style={chip(form.now)}>{form.now ? "✓ " : ""}즉시입주</button>}
+                {hasUrgent && <button type="button" onClick={() => toggle("urgent")} style={chip(form.urgent)}>{form.urgent ? "✓ " : ""}급매</button>}
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: isPhone ? "1fr" : "repeat(3, max-content)", columnGap: 28, rowGap: 10, borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
+                {range("매매·전세가", "saleMin", "saleMax", "만원")}
+                {range("보증금", "depMin", "depMax", "만원")}
+                {range("월세", "rentMin", "rentMax", "만원")}
+                {range("면적", "areaMin", "areaMax", "평")}
+                {range("층수", "floorMin", "floorMax", "층")}
+                {hasRooms && (
+                  <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ ...lab, width: isPhone ? 54 : "auto" }}>방 수</span>
+                    <select value={form.rooms} onChange={set("rooms")} style={{ ...sel, width: 110 }}>
+                      <option value="">전체</option><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개 이상</option>
+                    </select>
+                  </label>
+                )}
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, borderTop: "1px solid #f1f3f5", paddingTop: 12, flexWrap: isPhone ? "wrap" : "nowrap" }}>
+                <span style={{ ...lab, width: isPhone ? 54 : 34 }}>건물</span>
+                <input value={form.name} onChange={set("name")} onKeyDown={(e) => e.key === "Enter" && search()} placeholder="건물명 · 단지명 · 동네 · 매물번호"
+                  style={{ flex: 1, minWidth: isPhone ? "100%" : 0, height: 38, border: "1px solid #d1d5db", borderRadius: 8, padding: "0 12px", fontSize: 14, fontFamily: "inherit" }} />
+                <button type="button" onClick={search} style={{ height: 38, padding: "0 20px", border: 0, borderRadius: 8, background: accent, color: "#fff", fontSize: 14.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", flex: isPhone ? 1 : "none" }}>🔍 매물 검색</button>
+                <button type="button" onClick={() => { setForm(EMPTY); setCond(EMPTY); setLimit(STEP); }} style={{ height: 38, padding: "0 14px", border: "1px solid #d1d5db", background: "#fff", borderRadius: 8, fontSize: 13.5, fontWeight: 700, cursor: "pointer", color: "#374151", fontFamily: "inherit" }}>↺ 초기화</button>
+              </div>
+            </div>
+          )}
+
+          {shown.length === 0 ? (
+            <div style={{ padding: "60px 0", textAlign: "center", color: "#9ca3af", fontSize: 15 }}>조건에 맞는 물건이 없어요. 조건을 바꾸거나 <a href={`${base}/intake`} style={{ color: accent, fontWeight: 800 }}>찾는 집을 요청</a>해 주세요.</div>
+          ) : view === "card" || isPhone ? (
+            // 카드는 홈 추천물건 칸과 같은 모양 (2026-12-01 사장님: "우리 홈에 있는 그 박스 디자인으로")
+            <VacancySection listGrid officeName={p.officeName} theme={theme} vacancies={shown.slice(0, limit)} phone={p.phone}
+              hrefFor={(path) => `${base}${path}`} anchor={(id) => ({ href: `${base}${id === "intake" ? "/intake" : "/"}`, onClick: () => {} })} />
+          ) : (
+            <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden" }}>
+              {shown.slice(0, limit).map((v) => (
+                <button key={v.id} type="button" onClick={() => openDetail(v)}
+                  style={{ display: "flex", alignItems: "center", gap: 16, width: "100%", textAlign: "left", padding: "12px 18px", border: 0, borderBottom: "1px solid #f1f3f5", background: "#fff", cursor: "pointer", fontFamily: "inherit" }}>
+                  <div style={{ width: 120, height: 80, borderRadius: 6, flexShrink: 0, background: `#e5e7eb center/cover no-repeat ${photoOf(v) ? `url(${photoOf(v)})` : ""}` }} />
+                  <span style={{ width: 70, fontSize: 13, fontWeight: 800, color: "#9ca3af" }}>{v.vacancy_no}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 16, fontWeight: 800, color: "#111", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{titleOf(v)}</span>
+                    <span style={{ display: "block", fontSize: 13, color: "#6b7280", marginTop: 3 }}>{[v.sigungu, v.dong].filter(Boolean).join(" ")} · {kindOf(v)} · {v.current_floor ? `${v.current_floor}층 · ` : ""}{m2Of(v) ? toPyeong(m2Of(v)) : ""}</span>
+                  </span>
+                  <span style={{ fontSize: 17, fontWeight: 900, color: accent, whiteSpace: "nowrap" }}>{v.trade_type} {vacancyPrice(v)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {limit < shown.length && (
+            <div style={{ textAlign: "center", marginTop: 22 }}>
+              <button type="button" onClick={() => setLimit((n) => n + STEP)} style={{ padding: "12px 32px", borderRadius: 999, border: `1px solid ${accent}`, background: "#fff", color: accent, fontSize: 15, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+                더 보기 ({shown.length - limit}건 남음)
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -24,6 +24,8 @@ interface Props {
   allowPhoto?: boolean;
   /** 접수 후 "이 번호로 연락드립니다" 에 쓴다 */
   phone?: string;
+  /** 물건 접수 페이지: 위 회색 페이지 제목이 있어 첫 칸 제목은 뺀다 — 접수 뒤("접수되었습니다")만 보인다 (2026-12-01 사장님: 기사·칼럼과 같이) */
+  pageMode?: boolean;
 }
 
 const MAX_PHOTOS = 5;
@@ -69,7 +71,7 @@ const MOVE_IN_SEEKING = ["즉시", "1주 이내", "1달 이내", "협의"];
  * 폼의 목적은 물건 정보를 다 받는 것이 아니라 연락처를 받는 것이다. 나머지는
  * 전화로 물으면 된다. 열여섯 칸을 한 번에 세워두면 대부분 세 번째 칸에서 나간다.
  */
-export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowPhoto = false }: Props) {
+export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowPhoto = false, pageMode }: Props) {
   // 받을 항목 on/off. 저장된 적 없으면 전부 켠 상태가 기본이다.
   const showSeeking = cfg?.show_seeking !== false;
   /*
@@ -350,7 +352,8 @@ export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowP
   ) : null;
 
   return (
-    <section id="intake" style={{ background: "#fff", padding: "56px 0 64px", scrollMarginTop: 54 }}>
+    <section id="intake" style={{ background: "#fff", padding: pageMode ? "32px 0 64px" : "56px 0 64px", scrollMarginTop: 54 }}>
+{!(pageMode && step !== "detail" && step !== "done") && (
       <SectionTitle
         theme={theme}
         label="SUBMIT"
@@ -363,6 +366,7 @@ export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowP
             : "이름과 연락처만 남겨 주시면 됩니다"
         }
       />
+      )}
 
       <div style={{ padding: "0 16px" }}>
         <div ref={cardRef} style={{ maxWidth: 560, margin: "0 auto", scrollMarginTop: 120 }}>

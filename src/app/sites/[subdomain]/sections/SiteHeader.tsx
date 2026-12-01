@@ -20,6 +20,10 @@ interface Props {
   anchor: (id: string) => { href: string; onClick: (ev: React.MouseEvent) => void };
   /** 편집기 미리보기 안에서는 화면에 붙이지 않는다 */
   preview?: boolean;
+  /** 넓은 페이지(추천물건)와 끝선을 맞춘다 — 폭 1320, 상호·첫 메뉴 글자가 내용 왼쪽 끝(20px)에 (2026-12-01 사장님: "메뉴의 라인을 맞춰줘") */
+  wide?: boolean;
+  /** 홈: 히어로가 머리줄·메뉴 뒤까지 덮는다 — 맨 위에서는 투명·흰 글씨, 내리면 지금처럼 흰 바탕 (2026-12-01 사장님: 테마포레스트처럼) */
+  overlay?: boolean;
 }
 
 /**
@@ -29,10 +33,12 @@ interface Props {
  * 섹션에 밑줄을 넣으면, 열어보지 않아도 페이지에 뭐가 있는지까지 같이 알려준다.
  * 햄버거로 감추면 탭이 한 번 더 들고 대부분은 열어보지 않는다.
  */
-export default function SiteHeader({ officeName, logoUrl, brandMode = "both", logoSize = "medium", theme, items, activeId, anchor, preview }: Props) {
+export default function SiteHeader({ officeName, logoUrl, brandMode = "both", logoSize = "medium", theme, items, activeId, anchor, preview, wide, overlay }: Props) {
   const barRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
+  const [solid, setSolid] = useState(false); // 조금이라도 내리면 흰 바탕
+  const clear = Boolean(overlay) && !preview && !solid; // 히어로 위에 투명하게
   const logoHeight = logoSize === "small" ? 36 : logoSize === "large" ? 60 : 48;
   /*
    * 상호 글씨도 같이 간다.
@@ -66,6 +72,7 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
 
     const update = () => {
       const top = scrollTarget === window ? window.scrollY : (scrollTarget as HTMLElement).scrollTop;
+      setSolid(top > 40);
       // 접힐 때와 펼칠 때의 기준을 달리해 헤더 높이 변화 구간에서 왕복하지 않게 한다.
       setCompact((current) => (current ? top > 16 : top > 72));
     };
@@ -97,7 +104,16 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
 
   return (
     <>
-      {!preview && <div aria-hidden style={{ height: 118 }} />}
+      {/* PC(1024 이상)는 한 줄 머리줄 — 상호 · 메뉴 · 물건 접수 (2026-12-01 사장님: "그냥 깔끔하게 이렇게", 참고 homepress) */}
+      <style>{`
+        .gs-hd-one{display:none}
+        @media (min-width:1024px){
+          .gs-hd-one{display:flex}
+          .gs-hd-two{display:none !important}
+          .gs-hd-spacer{height:76px !important}
+        }
+      `}</style>
+      {!preview && !overlay && <div aria-hidden className="gs-hd-spacer" style={{ height: 118 }} />}
       <header
       ref={headerRef}
       style={{
@@ -106,22 +122,50 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
         left: preview ? undefined : 0,
         right: preview ? undefined : 0,
         zIndex: 40,
-        background: "rgba(255,255,255,0.96)",
-        backdropFilter: "saturate(180%) blur(8px)",
-        WebkitBackdropFilter: "saturate(180%) blur(8px)",
-        borderBottom: "1px solid #eef1f4",
+        background: clear ? "linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,0))" : "rgba(255,255,255,0.96)",
+        backdropFilter: clear ? "none" : "saturate(180%) blur(8px)",
+        WebkitBackdropFilter: clear ? "none" : "saturate(180%) blur(8px)",
+        borderBottom: clear ? "1px solid transparent" : "1px solid #eef1f4",
+        transition: "background 200ms ease, border-color 200ms ease",
       }}
     >
-      {/* 로고 줄 */}
+      {/* PC 한 줄 */}
+      <div className="gs-hd-one" style={{ alignItems: "center", gap: 28, height: 76, padding: "0 20px", maxWidth: wide ? 1320 : 1200, margin: "0 auto" }}>
+        <a {...anchor("top")} style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, textDecoration: "none", cursor: "pointer", maxWidth: 360 }}>
+          {showLogo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl!} alt={officeName} style={{ height: logoHeight, width: "auto", maxWidth: brandMode === "logo" ? 260 : 180, objectFit: "contain" }} />
+          ) : null}
+          {showText && <span style={{ fontSize: titleSize, fontWeight: 900, color: theme.dark, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", letterSpacing: "-0.4px" }}>{officeName}</span>}
+        </a>
+        <nav style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "stretch", gap: 2, height: "100%" }}>
+          {items.map((it) => {
+            const on = activeId === it.id;
+            return (
+              <a key={it.id} {...anchor(it.id)}
+                style={{ display: "inline-flex", alignItems: "center", padding: "0 16px", margin: "16px 0", borderRadius: 4, textDecoration: "none", fontSize: 16, fontWeight: 800, whiteSpace: "nowrap", letterSpacing: "-0.3px", color: on ? "#fff" : "#111827", background: on ? theme.primary : "transparent", cursor: "pointer" }}>
+                {it.label}
+              </a>
+            );
+          })}
+        </nav>
+        <a {...anchor("intake")}
+          style={{ flexShrink: 0, padding: "10px 18px", borderRadius: 999, border: `1.5px solid ${theme.primary}`, color: theme.primary, background: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
+          ＋ 물건 접수
+        </a>
+      </div>
+
+      {/* 로고 줄 (휴대폰·좁은 화면) */}
       <div
+        className="gs-hd-two"
         style={{
           height: compact ? 0 : 72,
-          padding: "0 16px",
+          padding: wide ? "0 20px" : "0 16px",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 12,
-          maxWidth: 1100,
+          maxWidth: wide ? 1320 : 1100,
           margin: "0 auto",
           opacity: compact ? 0 : 1,
           overflow: "hidden",
@@ -149,7 +193,8 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
             style={{
               fontSize: titleSize,
               fontWeight: 900,
-              color: theme.dark,
+              color: clear ? "#fff" : theme.dark,
+              textShadow: clear ? "0 1px 6px rgba(0,0,0,.35)" : "none",
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -181,19 +226,19 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
         </a>
       </div>
 
-      {/* 카테고리 칩 줄 */}
+      {/* 카테고리 칩 줄 (휴대폰·좁은 화면) */}
       <div
         ref={barRef}
-        className="gs-scroll-x"
+        className="gs-scroll-x gs-hd-two"
         style={{
           display: "flex",
           alignItems: "center",
           gap: 4,
-          padding: "0 12px",
+          padding: wide ? "0 6px" : "0 12px",
           height: 46,
-          maxWidth: 1100,
+          maxWidth: wide ? 1320 : 1100,
           margin: "0 auto",
-          borderTop: "1px solid #f4f6f8",
+          borderTop: clear ? "1px solid transparent" : "1px solid #f4f6f8", // 히어로 위에서는 선 없음 (12-01 사장님)
         }}
       >
         {items.map((it) => {
@@ -217,7 +262,8 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
                 // 메뉴는 손님이 길을 찾는 곳이다. 흐린 회색이면 눌러도 되는 줄 모른다.
                 // 글자 크기는 .gs-nav-link 에서 잡는다 (17px).
                 fontWeight: on ? 900 : 800,
-                color: on ? theme.primary : "#111827",
+                color: clear ? "#fff" : on ? theme.primary : "#111827",
+                textShadow: clear ? "0 1px 6px rgba(0,0,0,.35)" : "none",
                 cursor: "pointer",
                 whiteSpace: "nowrap",
                 letterSpacing: "-0.3px",
@@ -232,7 +278,7 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
                   bottom: 0,
                   height: 3,
                   borderRadius: "3px 3px 0 0",
-                  background: on ? theme.primary : "transparent",
+                  background: on ? (clear ? "#fff" : theme.primary) : "transparent",
                 }}
               />
             </a>

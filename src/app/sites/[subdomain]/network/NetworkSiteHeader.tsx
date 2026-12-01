@@ -34,33 +34,38 @@ export default function NetworkSiteHeader({ subdomain, officeName, logoUrl, bran
     if (window.innerWidth < 821) window.location.replace(`${base}/m/network`); // 휴대폰은 모바일 공실네트워크로
   }, [base]);
 
-  const hrefOf = (id: string) => (id === "network" ? `${base}/network` : id === "top" ? `${base}/` : `${base}/#${id}`);
+  // 메뉴마다 각각의 페이지 (2026-12-01 사장님)
+  const PAGE: Record<string, string> = { top: "/", vacancy: "/listings", network: "/network", article: "/news", intake: "/intake", contact: "/contact" };
+  const hrefOf = (id: string) => `${base}${PAGE[id] || "/"}`;
   const showLogo = Boolean(logoUrl) && brandMode !== "text";
   const showText = brandMode !== "logo" || !logoUrl;
 
+  // 홈·추천물건·기사·칼럼과 같은 한 줄 머리줄 — 상호 · 가운데 메뉴(지금 메뉴는 고유색 네모) · ＋ 물건 접수, 폭 1200 (2026-12-01 사장님: "메뉴 위치 고정")
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 28, height: 64, padding: "0 20px", borderBottom: "1px solid #eef1f4", background: "#fff" }}>
-      <a href={hrefOf("top")} style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none", flexShrink: 0 }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {showLogo && <img src={logoUrl!} alt="" style={{ height: 36, maxWidth: 180, objectFit: "contain" }} />}
-        {showText && <span style={{ fontSize: 20, fontWeight: 900, color: theme.dark || "#111827", letterSpacing: "-0.5px", whiteSpace: "nowrap" }}>{officeName}</span>}
-      </a>
-      <nav style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, overflowX: "auto" }} className="no-scrollbar">
-        {items.map((it) => {
-          const on = it.id === "network";
-          return (
-            <a key={it.id} href={hrefOf(it.id)}
-              style={{ position: "relative", display: "inline-flex", alignItems: "center", height: 64, padding: "0 12px", fontSize: 16, fontWeight: on ? 900 : 700, color: on ? theme.primary : "#374151", textDecoration: "none", whiteSpace: "nowrap" }}>
-              {it.label}
-              {on && <span style={{ position: "absolute", left: 10, right: 10, bottom: 0, height: 3, borderRadius: "3px 3px 0 0", background: theme.primary }} />}
-            </a>
-          );
-        })}
-      </nav>
-      <a href={hrefOf("intake")}
-        style={{ marginLeft: "auto", flexShrink: 0, padding: "9px 18px", borderRadius: 999, background: theme.primary, color: "#fff", fontSize: 14.5, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap" }}>
-        물건 접수
-      </a>
+    <div style={{ background: "#fff", borderBottom: "1px solid #eef1f4" }}>
+      {/* 지도 페이지는 화면 전체 폭 — 상호·메뉴를 왼쪽 끝부터, 아래 종류 탭과 같은 왼쪽 선 (2026-12-01 사장님: "네트워크에서는 좌측 정렬") */}
+      <div style={{ display: "flex", alignItems: "center", gap: 28, height: 76, padding: "0 20px" }}>
+        <a href={hrefOf("top")} style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, textDecoration: "none", maxWidth: 360 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {showLogo && <img src={logoUrl!} alt="" style={{ height: 40, maxWidth: 180, objectFit: "contain" }} />}
+          {showText && <span style={{ fontSize: 20, fontWeight: 900, color: theme.dark, letterSpacing: "-0.4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{officeName}</span>}
+        </a>
+        <nav style={{ flex: 1, display: "flex", justifyContent: "flex-start", alignItems: "stretch", gap: 2, height: "100%" }}>
+          {items.map((it) => {
+            const on = it.id === "network";
+            return (
+              <a key={it.id} href={hrefOf(it.id)}
+                style={{ display: "inline-flex", alignItems: "center", padding: "0 16px", margin: "16px 0", borderRadius: 4, textDecoration: "none", fontSize: 16, fontWeight: 800, whiteSpace: "nowrap", letterSpacing: "-0.3px", color: on ? "#fff" : "#111827", background: on ? theme.primary : "transparent" }}>
+                {it.label}
+              </a>
+            );
+          })}
+        </nav>
+        <a href={hrefOf("intake")}
+          style={{ flexShrink: 0, padding: "10px 18px", borderRadius: 999, border: `1.5px solid ${theme.primary}`, color: theme.primary, background: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap" }}>
+          ＋ 물건 접수
+        </a>
+      </div>
     </div>
   );
 }

@@ -232,6 +232,11 @@ export default function RealEstateInfoBanner() {
     return null;
   }
 
+  return <PublicLinksBand />;
+}
+
+/** 공공기관 바로가기 띠 — 공실뉴스 바닥줄 위 · 부동산 홈페이지 바닥줄 위에도 같이 쓴다 (2026-12-01 사장님: "회사와 같이") */
+export function PublicLinksBand() {
   return (
     <section
       style={{

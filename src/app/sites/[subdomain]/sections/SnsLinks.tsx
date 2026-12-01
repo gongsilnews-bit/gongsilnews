@@ -9,6 +9,9 @@ interface Props {
   snsLinks: any;
   /** 사무소 주소. 넣으면 줄 끝에 길찾기 핀이 하나 붙는다 */
   mapAddress?: string;
+  /** 어두운 바닥줄 위 — 동그라미를 반투명 흰색으로, 왼쪽·오른쪽 정렬 (2026-12-01) */
+  dark?: boolean;
+  align?: "center" | "flex-start" | "flex-end";
 }
 
 /** 주소 칸이 비어 있는 종류는 아예 만들지 않는다. api_* 는 SNS 가 아니라 연동 설정이다 */
@@ -117,7 +120,7 @@ function icon(key: string) {
  * [정보설정]에 넣어둔 주소를 그대로 읽는다. 홈페이지에서 따로 입력받지 않는다 —
  * 같은 주소를 두 군데 적게 하면 한쪽은 반드시 낡는다.
  */
-export default function SnsLinks({ theme, snsLinks, mapAddress }: Props) {
+export default function SnsLinks({ theme, snsLinks, mapAddress, dark, align = "center" }: Props) {
   const keys = usableKeys(snsLinks);
   if (!keys.length && !mapAddress) return null;
 
@@ -128,15 +131,15 @@ export default function SnsLinks({ theme, snsLinks, mapAddress }: Props) {
     width: 42,
     height: 42,
     borderRadius: "50%",
-    background: "#f4f6f8",
-    border: "1px solid #e6eaee",
-    color: theme.dark,
+    background: dark ? "rgba(255,255,255,.1)" : "#f4f6f8",
+    border: dark ? "1px solid rgba(255,255,255,.14)" : "1px solid #e6eaee",
+    color: dark ? "#fff" : theme.dark,
     textDecoration: "none",
     flexShrink: 0,
   };
 
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 9, marginBottom: 24 }}>
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: align, gap: 9, marginBottom: dark ? 0 : 24 }}>
       {keys.map((key) => {
         const raw = String(snsLinks[key].url);
         const href = raw.startsWith("http") ? raw : `https://${raw}`;

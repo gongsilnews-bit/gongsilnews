@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { heroSlides, openDetailFromHome, youtubeId, type HeroSlide, type Theme } from "../theme";
 
 interface Props {
+  /** 머리줄·메뉴 뒤까지 덮는다 (홈 공개 화면, 2026-12-01) — 위 118px 만큼 더 크게, 글자는 그만큼 아래로 */
+  underHeader?: boolean;
   officeName: string;
   theme: Theme;
   cfg: any;
@@ -34,7 +36,7 @@ const VIDEO_MS = 14000;
  * 문구는 편집기에 적힌 그대로만 그린다. 비어 있으면 그 줄은 없다 — 여기서 기본
  * 문구로 되돌리면 중개사가 지워도 계속 살아나서 지울 방법이 없어진다.
  */
-export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, maxSlides, allowVideo = true }: Props) {
+export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, maxSlides, allowVideo = true, underHeader = false }: Props) {
   // 영상 권한이 없으면 저장된 유튜브 주소는 그대로 두고 화면에서만 뺀다.
   // 재결제하면 손대지 않은 그대로 다시 재생된다.
   const rawSlides: HeroSlide[] = heroSlides(cfg, maxSlides);
@@ -141,11 +143,11 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
       onTouchEnd={onTouchEnd}
       style={{
         position: "relative",
-        minHeight: "min(82vh, 640px)",
+        minHeight: underHeader ? "min(92vh, 760px)" : "min(82vh, 640px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "72px 20px 64px",
+        padding: underHeader ? "190px 20px 64px" : "72px 20px 64px",
         textAlign: "center",
         background: theme.dark,
         overflow: "hidden",
@@ -203,6 +205,7 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
         );
       })}
 
+      <style>{`.gs-hero-cta:hover{background:#fff !important;color:#111827 !important}`}</style>
       {(current.image || currentVid) && (
         <span
           aria-hidden
@@ -215,9 +218,7 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
       )}
 
       <div style={{ position: "relative", maxWidth: 720, width: "100%" }}>
-        <p style={{ fontSize: 15, color: theme.secondary, fontWeight: 800, margin: "0 0 14px 0", letterSpacing: "0.5px" }}>
-          {officeName}
-        </p>
+        {/* 상호 한 줄은 뺌 — 머리줄 로고와 겹침 (2026-12-01 사장님: "촌스럽지 않게") */}
 
         {(current.title || current.highlight) && (
           <h1
@@ -263,18 +264,23 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
             style={{
               display: "inline-block",
               textDecoration: "none",
-              padding: "17px 42px",
-              background: theme.primary,
+              // 흰 계열 단추 — 반투명 흰 유리 + 얇은 흰 테두리, 올리면 흰 바탕·진한 글씨 (2026-12-01 사장님: "단추를 하얀색 계통으로, 촌스럽지 않게")
+              padding: "15px 34px",
+              background: "rgba(255,255,255,0.14)",
+              backdropFilter: "blur(6px)",
+              WebkitBackdropFilter: "blur(6px)",
               color: "#fff",
-              border: "none",
-              borderRadius: 999,
-              fontSize: 17,
-              fontWeight: 900,
+              border: "1.5px solid rgba(255,255,255,0.85)",
+              borderRadius: 4,
+              fontSize: 16,
+              fontWeight: 700,
+              letterSpacing: "0.5px",
               cursor: "pointer",
-              boxShadow: `0 12px 30px ${theme.primary}66`,
+              transition: "background .18s ease, color .18s ease",
             }}
+            className="gs-hero-cta"
           >
-            {ctaLabel}
+            {ctaLabel} <span aria-hidden style={{ marginLeft: 8 }}>→</span>
           </a>
         )}
       </div>

@@ -78,7 +78,7 @@ export default function GongsilFilterBar({
           onMouseLeave={(e) => (e.currentTarget.style.color = "#111")}
           title="경매/공매 매물 전체보기"
         >
-          공실열람
+          공실네트워크{/* 2026-12-01 사장님: 공실열람 → 공실네트워크 */}
         </span>
       </div>
 
@@ -145,7 +145,7 @@ export default function GongsilFilterBar({
           좁으면 단추가 다음 줄로 내려간다 (가로 넘침 없음) */}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 16, padding: "0 20px", borderTop: "1px solid #eee", borderBottom: "1px solid #ddd" }}>
       {/* 탭 사이 간격만 화면이 좁으면 조금 줄인다(1280에서도 MY관심공실까지 보이게) */}
-      <div className="no-scrollbar" style={{ display: "flex", gap: "clamp(14px, 1.6vw, 24px)", alignItems: "center", overflowX: "auto", minWidth: 0, flex: "1 1 auto" }}>
+      <div className="no-scrollbar" style={{ display: "flex", gap: "clamp(14px, 1.6vw, 24px)", alignItems: "center", overflowX: "auto", minWidth: 0, flex: "1 1 auto", }}>
         {tabs.map((tb) => (
           <button
             key={tb.id}

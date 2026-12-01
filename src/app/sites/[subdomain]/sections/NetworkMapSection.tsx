@@ -14,6 +14,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SectionTitle from "./SectionTitle";
+import { openDetailWindow } from "./detailModal";
 import { vacancyPrice, toPyeong, type Theme } from "../theme";
 
 interface Props {
@@ -35,7 +36,7 @@ type Item = { v: any; mine: boolean };
 const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_APP_KEY || "435d3602201a49ea712e5f5a36fe6efc";
 
 /** 카카오 지도 SDK — 다른 화면이 이미 넣었으면 그것을 쓴다 */
-function loadKakao(): Promise<any> {
+export function loadKakao(): Promise<any> {
   return new Promise((resolve, reject) => {
     const w = window as any;
     const done = () => w.kakao.maps.load(() => resolve(w.kakao));
@@ -90,6 +91,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
     return () => io.disconnect();
   }, [near]);
 
+  const inViewRef = useRef<Item[]>([]); // 팝업 앞뒤 넘기기 — 지금 지도에 보이는 매물
   const openDetail = useCallback((v: any) => {
     if (window.innerWidth < 821) {
       window.location.assign(hrefFor(`/m/gongsil/detail/${v.id}`));
@@ -97,7 +99,12 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
     }
     const w = 620, h = 880;
     const left = Math.max(20, window.screen.width - w - 40);
-    window.open(hrefFor(`/gongsil/detail/${v.id}`), `gongsil_popup_${v.id}`, `width=${w},height=${h},left=${left},top=60,resizable=yes,scrollbars=yes`);
+    void w; void h; void left;
+    // PC: 가운데 팝업 · 앞뒤는 지금 지도에 보이는 매물 (내 매물 먼저)
+    const seq = [...inViewRef.current].sort((a, b) => Number(b.mine) - Number(a.mine)).map((x) => x.v);
+    const at = seq.findIndex((x) => x.id === v.id);
+    void at;
+    openDetailWindow(hrefFor(`/gongsil/detail/${v.id}`), v.id); // PC: 새 창 — 여러 개 띄워 비교 (2026-12-01)
   }, [hrefFor]);
 
   const mapEl = useRef<HTMLDivElement>(null);
@@ -105,6 +112,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
   const kakaoRef = useRef<any>(null);
   const overlays = useRef<any[]>([]);
   const [inView, setInView] = useState<Item[]>([]);
+  useEffect(() => { inViewRef.current = inView; }, [inView]);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const shownRef = useRef<Item[]>(shown);

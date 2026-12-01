@@ -9,6 +9,7 @@ import IntakeFormSection from "./sections/IntakeFormSection";
 import IntakeCallSection from "./sections/IntakeCallSection";
 import ContactSection from "./sections/ContactSection";
 import NetworkMapSection from "./sections/NetworkMapSection";
+import SiteFooter from "./sections/SiteFooter";
 import MobileQuickActions from "./sections/MobileQuickActions";
 import { clampIntro, pickTheme, scrollToSection } from "./theme";
 import { isPermissionAlive, canUseHomepage } from "@/utils/planCheck";
@@ -115,11 +116,11 @@ export default function SiteClient({
 
   const navItems = useMemo<NavItem[]>(() => {
     const items: NavItem[] = [{ id: "top", label: "홈" }];
-    if (showVacancy) items.push({ id: "vacancy", label: "추천공실" });
+    if (showVacancy) items.push({ id: "vacancy", label: "추천물건" });
     if (showNetwork) items.push({ id: "network", label: "공실네트워크" });
     if (showArticle) items.push({ id: "article", label: "기사·칼럼" });
     items.push({ id: "intake", label: "물건 접수" });
-    items.push({ id: "contact", label: "문의하기" });
+    items.push({ id: "contact", label: "Contact Us" });
     return items;
   }, [showVacancy, showNetwork, showArticle]);
 
@@ -209,6 +210,14 @@ export default function SiteClient({
       setActiveId(id);
     },
   }), [sitesBase, preview]);
+
+  // 머리줄 메뉴 — 추천물건·기사·칼럼·물건 접수·문의하기는 원페이지 이동이 아니라 각각의 페이지로 (2026-12-01 사장님)
+  //  [홈]·로고는 지금처럼 맨 위로, 공실네트워크는 지도 페이지. 편집기 미리보기는 예전처럼 그 칸으로
+  const navAnchor = useCallback((id: string) => {
+    const page: Record<string, string> = { vacancy: "/listings", article: "/news", intake: "/intake", contact: "/contact" };
+    if (preview || !page[id]) return anchor(id);
+    return { href: `${sitesBase}${page[id]}`, onClick: () => {} };
+  }, [anchor, preview, sitesBase]);
 
   // 보고 있는 섹션을 칩에 표시한다.
   // 미리보기는 스크롤 주체가 화면이 아니라 편집기 안쪽 상자라 관찰자를 걸지 않는다.
@@ -304,17 +313,17 @@ export default function SiteClient({
         theme={theme}
         items={navItems}
         activeId={activeId}
-        anchor={anchor}
+        anchor={navAnchor}
         preview={Boolean(preview)}
       />
 
       <HeroSection officeName={officeName} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} />
 
-      {showVacancy && <VacancySection officeName={officeName} theme={theme} vacancies={vacancies} hrefFor={hrefFor} phone={callNumber} anchor={anchor} />}
+      {showVacancy && <VacancySection officeName={officeName} theme={theme} vacancies={vacancies} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
 
       {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={networkVacancies} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
 
-      {showArticle && <ArticleSection officeName={officeName} theme={theme} articles={articles} hrefFor={hrefFor} />}
+      {showArticle && <ArticleSection officeName={officeName} theme={theme} articles={articles} hrefFor={hrefFor} moreHref={preview ? undefined : `${sitesBase}/news`} />}
 
       {pro ? (
         <IntakeFormSection subdomain={subdomain} theme={theme} cfg={cfg} phone={phone} allowPhoto={allowIntakePhoto} />
@@ -322,6 +331,8 @@ export default function SiteClient({
         <IntakeCallSection theme={theme} phone={callNumber} />
       )}
 
+      {/* 연락처 칸은 휴대폰만 — PC 는 바닥줄에 크게 (2026-12-01 사장님) */}
+      <div className="gs-mobile-only">
       <ContactSection
         officeName={officeName}
         theme={theme}
@@ -335,41 +346,18 @@ export default function SiteClient({
         snsLinks={member?.sns_links}
         allowSns={allowSns}
       />
+      </div>
 
-      <footer style={{ background: theme.dark, color: "rgba(255,255,255,0.55)", padding: "28px 20px", textAlign: "center", fontSize: 13, lineHeight: 1.8 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
-          <span>{legalName}</span>
-          {/*
-            관리자로 가는 문. 서브도메인에는 관리자 화면이 없으므로 포털 주소로 보낸다.
-            폰에서 PC 관리자를 열면 표가 화면 밖으로 나가므로 기기에 맞는 쪽으로 보낸다 —
-            PC 는 /realty_admin, 폰은 /m/menu.
-            로그인이 안 돼 있으면 각 관리자 화면이 로그인으로 보냈다가 여기로 되돌린다.
-          */}
-          <a
-            href="#"
-            onClick={goAdmin}
-            style={{
-              padding: "2px 9px",
-              borderRadius: 999,
-              border: "1px solid rgba(255,255,255,0.25)",
-              color: "rgba(255,255,255,0.7)",
-              fontSize: 11.5,
-              fontWeight: 700,
-              letterSpacing: "0.5px",
-              textDecoration: "none",
-            }}
-          >
-            admin
-          </a>
-        </div>
-        {/* 무료 회원 페이지에는 남는다. 없애고 싶은 마음이 곧 결제 이유가 된다. */}
-        {!hideFooterBadge && (
-          <div>
-            powered by{" "}
-            <a href="https://gongsilnews.com" style={{ color: theme.secondary, textDecoration: "none" }}>공실뉴스</a>
-          </div>
-        )}
-      </footer>
+      {/* 바닥줄 — 소개 · 연락처 · 매물 · 바로가기 · SNS · 법정 표시 (2026-12-01 사장님: 참고 homepress) */}
+      <SiteFooter theme={theme} info={{
+        officeName, legalName, logoUrl: allowLogo ? settings?.logo_url : null,
+        intro: introText, ceo: companyProfile?.ceo_name, phone, mobile: agentMobile, address, regNum: companyProfile?.reg_num, bizNum: companyProfile?.biz_num,
+        snsLinks: member?.sns_links, allowSns, hideBadge: hideFooterBadge,
+        kinds: [...new Set(vacancies.map((v: any) => String(v.sub_category || "").trim() || String(v.property_type || "").split("·")[0].trim()).filter(Boolean))] as string[],
+        listingsHref: preview ? "#vacancy" : `${sitesBase}/listings`,
+        menu: navItems.map((n) => ({ label: n.label, href: navAnchor(n.id).href })),
+        onAdmin: goAdmin,
+      }} />
 
       {preview !== "pc" && (
         <MobileQuickActions

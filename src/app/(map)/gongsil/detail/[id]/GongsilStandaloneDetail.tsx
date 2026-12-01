@@ -285,6 +285,8 @@ export default function GongsilStandaloneDetail({
 
   // Close handler: Close standalone tab/window without redirecting to map
   const handleClose = () => {
+    // 중개사 홈페이지가 가운데 팝업(iframe)으로 띄웠으면 그 팝업을 닫는다 (2026-12-01)
+    if (window.parent && window.parent !== window) { window.parent.postMessage({ type: "gs-detail-close" }, window.location.origin); return; }
     try {
       window.close();
     } catch (e) {

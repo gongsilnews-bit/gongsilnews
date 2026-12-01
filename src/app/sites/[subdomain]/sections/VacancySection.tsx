@@ -5,6 +5,7 @@ import Carousel from "./Carousel";
 import SectionTitle from "./SectionTitle";
 import { vacancyPrice, toPyeong, type Theme } from "../theme";
 import OpenVeil from "./OpenVeil";
+import { openDetailWindow } from "./detailModal";
 
 interface Props {
   officeName: string;
@@ -16,6 +17,10 @@ interface Props {
   vacancies: any[];
   /** 새 창 주소를 만든다. 로컬·미리보기에서는 /sites/{주소} 가 앞에 붙는다 */
   hrefFor: (path: string) => string;
+  /** [매물 더보기]를 누르면 갈 추천물건 페이지 (2026-12-01 사장님) — 없으면(편집기 미리보기) 예전처럼 그 자리에서 더 펼친다 */
+  moreHref?: string;
+  /** 추천물건 페이지: 제목·거래 칩·더보기 없이 받은 매물을 같은 카드로 바둑판에 (2026-12-01 사장님: "우리 홈에 있는 그 박스 디자인으로") */
+  listGrid?: boolean;
 }
 
 /** 카드 스펙 칸에 쓰는 작은 아이콘. 글자만 늘어놓는 것보다 한눈에 구분된다. */
@@ -65,7 +70,7 @@ function SpecIcon({ kind }: { kind: "area" | "room" | "bath" | "floor" }) {
  * 주소는 카드에서 동까지만 쓴다. 상세주소 공개 여부는 매물마다 다르고,
  * 카드처럼 목록으로 깔리는 자리에서 정책을 어기기 가장 쉽다.
  */
-export default function VacancySection({ officeName, theme, vacancies, hrefFor, phone, anchor }: Props) {
+export default function VacancySection({ officeName, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid }: Props) {
   const [filter, setFilter] = useState("전체");
   const lastCode = officeName.charCodeAt(officeName.length - 1);
   const hasBatchim = lastCode >= 0xac00 && lastCode <= 0xd7a3 && (lastCode - 0xac00) % 28 !== 0;
@@ -158,21 +163,26 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
     const popupH = 880;
     const left = Math.max(20, window.screen.width - popupW - 40);
     const features = `width=${popupW},height=${popupH},left=${left},top=60,resizable=yes,scrollbars=yes,status=no,toolbar=no,menubar=no,location=no`;
-    window.open(hrefFor(`/gongsil/detail/${v.id}`), `gongsil_popup_${v.id}`, features);
+    void features;
+    // PC: 새 창 대신 가운데 팝업 · 양옆 ‹ › 로 지금 보이는 목록의 앞뒤 (2026-12-01 사장님)
+    const list = shown.filter((x) => !isLocked(x));
+    void list;
+    openDetailWindow(hrefFor(`/gongsil/detail/${v.id}`), v.id); // PC: 새 창 — 여러 개 띄워 비교 (2026-12-01 사장님)
   };
 
   return (
-    <section id="vacancy" style={{ background: "#f1f3f5", padding: "56px 0 60px", scrollMarginTop: 54 }}>
+    <section id={listGrid ? undefined : "vacancy"} style={listGrid ? { background: "transparent" } : { background: "#f1f3f5", padding: "56px 0 60px", scrollMarginTop: 54 }}>
       <OpenVeil show={opening} variant="vacancy" theme={theme} />
-      <SectionTitle
+      {listGrid && <style>{`.gs-list-grid{display:grid;grid-template-columns:1fr;gap:12px}.gs-list-grid>.gs-vacancy-card{width:auto !important}@media(min-width:520px){.gs-list-grid{grid-template-columns:repeat(2,1fr)}}@media(min-width:821px){.gs-list-grid{grid-template-columns:repeat(3,1fr);gap:20px}}@media(min-width:1100px){.gs-list-grid{grid-template-columns:repeat(4,1fr)}}`}</style>}
+      {!listGrid && <SectionTitle
         theme={theme}
         label="OUR LISTINGS"
-        title="추천공실"
+        title="추천물건"
         desc={`${officeNameWithParticle} 추천하는 물건입니다!\n더 많은 매물이 궁금할 땐 직접 연락주세요.`}
         badge={`${vacancies.length}건`}
-      />
+      />}
 
-      {tradeTypes.length > 1 && (
+      {!listGrid && tradeTypes.length > 1 && (
         <div className="gs-scroll-x" style={{ display: "flex", justifyContent: "center", gap: 7, padding: "0 16px 18px" }}>
           {["전체", ...tradeTypes].map((t) => {
             const on = filter === t;
@@ -201,8 +211,7 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
         </div>
       )}
 
-      <Carousel theme={theme} count={shown.length} gridOnDesktop>
-        {shown.map((v, i) => {
+      {(() => { const cards = shown.map((v, i) => {
           const photo = v.images?.[0] || null;
           const where = [v.sigungu, v.dong].filter(Boolean).join(" ");
           const m2 = v.exclusive_m2 || v.supply_m2;
@@ -227,7 +236,7 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
             <article
               key={v.id}
               onClick={(ev) => openDetail(v, ev.currentTarget as HTMLElement)}
-              className={`gs-vacancy-card${i >= deskLimit ? " gs-desk-hide" : ""}`}
+              className={`gs-vacancy-card${!listGrid && i >= deskLimit ? " gs-desk-hide" : ""}`}
               style={{
                 flex: "0 0 auto",
                 width: 268,
@@ -400,10 +409,21 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
               </div>
             </article>
           );
-        })}
-      </Carousel>
+        });
+        return listGrid
+          ? <div className="gs-list-grid">{cards}</div>
+          : <Carousel theme={theme} count={shown.length} gridOnDesktop>{cards}</Carousel>;
+      })()}
 
-      {remaining > 0 && (
+      {/* 홈: 추천물건 페이지로 (폰·PC 모두) */}
+      {moreHref && !listGrid && (
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 24 }}>
+          <a href={moreHref} style={{ padding: "13px 30px", borderRadius: 999, border: `1px solid ${theme.primary}`, background: "#fff", color: theme.primary, fontSize: 15, fontWeight: 800, textDecoration: "none" }}>
+            매물 더보기{vacancies.length ? ` (전체 ${vacancies.length}건)` : ""} ›
+          </a>
+        </div>
+      )}
+      {!moreHref && !listGrid && remaining > 0 && (
         <div className="gs-desk-only" style={{ justifyContent: "center", marginTop: 28 }}>
           <button
             type="button"

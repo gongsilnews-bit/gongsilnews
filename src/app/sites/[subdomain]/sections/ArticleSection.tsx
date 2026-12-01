@@ -11,6 +11,10 @@ interface Props {
   articles: any[];
   /** 새 창 주소를 만든다. 로컬·미리보기에서는 /sites/{주소} 가 앞에 붙는다 */
   hrefFor: (path: string) => string;
+  /** [기사 더보기]를 누르면 갈 기사·칼럼 페이지 (2026-12-01 사장님) — 없으면 그 자리에서 더 펼친다 (기사·칼럼 페이지·편집기 미리보기) */
+  moreHref?: string;
+  /** 기사·칼럼 페이지: 페이지 제목이 이미 있어 칸 제목은 뺀다 (2026-12-01 사장님: "반복됨") */
+  noTitle?: boolean;
 }
 
 /** 2026-09-21T11:30 → "2026.09.21 11:30" */
@@ -31,7 +35,7 @@ function pressDate(v?: string): string {
  * 본문은 새 창으로 넘긴다. 이 탭에는 접수 폼이 그대로 남는다. 링크는 포털이 아니라
  * 이 서브도메인 안이다 — 포털 기사 화면에는 다른 중개사의 기사와 광고가 붙어 있다.
  */
-export default function ArticleSection({ officeName, theme, articles, hrefFor }: Props) {
+export default function ArticleSection({ officeName, theme, articles, hrefFor, moreHref, noTitle }: Props) {
   /**
    * 매물과 같은 방식으로 새 창에 띄운다. 기사는 읽는 물건이라 창을 좀 더 넓게 잡는다.
    * 폰에는 팝업 창이 없으므로 모바일 서식(/m)으로 보낸다.
@@ -78,9 +82,9 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor }:
   };
 
   return (
-    <section id="article" style={{ background: "#fff", padding: "56px 0 60px", scrollMarginTop: 54 }}>
+    <section id="article" style={{ background: "#fff", padding: noTitle ? "28px 0 60px" : "56px 0 60px", scrollMarginTop: 54 }}>
       <OpenVeil show={opening} variant="article" theme={theme} />
-      <SectionTitle theme={theme} label="COLUMN" title="기사 · 칼럼" desc={`${officeName}가 직접 쓴 글입니다`} />
+      {!noTitle && <SectionTitle theme={theme} label="COLUMN" title="기사 · 칼럼" desc={`${officeName}가 직접 쓴 글입니다`} />}
 
       <div style={{ maxWidth: 940, margin: "0 auto", padding: "0 16px" }}>
         {articles.slice(0, limit).map((a, i) => (
@@ -167,7 +171,14 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor }:
         ))}
       </div>
 
-      {remaining > 0 && (
+      {moreHref && articles.length > 0 && (
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 24 }}>
+          <a href={moreHref} style={{ padding: "13px 30px", borderRadius: 999, border: `1px solid ${theme.primary}`, background: "#fff", color: theme.primary, fontSize: 15, fontWeight: 800, textDecoration: "none" }}>
+            기사 더보기 (전체 {articles.length}건) ›
+          </a>
+        </div>
+      )}
+      {!moreHref && remaining > 0 && (
         <div style={{ display: "flex", justifyContent: "center", marginTop: 28 }}>
           <button
             type="button"

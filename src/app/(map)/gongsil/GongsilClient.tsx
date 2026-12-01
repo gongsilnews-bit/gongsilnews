@@ -607,7 +607,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
 
   useEffect(() => {
     if (site) { if (site.title) document.title = site.title; return; } // 홈페이지 공실네트워크는 그 부동산 제목 그대로
-    document.title = isAuctionMode ? "경/공매 | 공실뉴스" : "공실열람 | 공실뉴스";
+    document.title = isAuctionMode ? "경/공매 | 공실뉴스" : "공실네트워크 | 공실뉴스";
   }, [isAuctionMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleWishlist = (id: any) => {
