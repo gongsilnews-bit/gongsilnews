@@ -65,7 +65,16 @@ import {
   getJitteredCoords,
 } from "./gongsilHelpers";
 
-export default function GongsilClient({ initialVacancies, ownerId }: { initialVacancies: any[]; ownerId?: string }) {
+/**
+ * 중개사 홈페이지 공실네트워크 페이지에서 쓸 때 (2026-12-01 사장님, 계획서 docs/2026-12-01_realtor_homepage_renewal_plan.md 5)
+ *  · 맨 위 줄은 그 부동산 머리줄(header) · 종류 탭에서 경매/공매·MY관심 빼기
+ *  · 매물은 그 부동산 매물 + 공실네트워크 매물, 목록 맨 위에 내 매물 "추천"
+ *  · 실거래가·분양·부동산·우리동네뉴스 층과 화면캡처는 없음 · 상세는 등록자정보 없이 연락은 홈페이지 주인
+ *  공실뉴스 공실열람에서는 주지 않으므로 지금 그대로
+ */
+export type GongsilSiteMode = { ownerId: string; accent: string; contact: { name: string; phone: string }; header: React.ReactNode; start?: { lat: number; lng: number } | null; title?: string };
+
+export default function GongsilClient({ initialVacancies, ownerId, site }: { initialVacancies: any[]; ownerId?: string; site?: GongsilSiteMode }) {
   /* ── State & Refs ── */
   const searchParams = useSearchParams();
   const openWishlist = searchParams.get("tab") === "wish";
@@ -521,7 +530,8 @@ export default function GongsilClient({ initialVacancies, ownerId }: { initialVa
         // Server Action 호출하여 범위 내 매물만 초고속 fetch
         const res = await getVacanciesForMap({
           bbox: { swLat, swLng, neLat, neLng },
-          ownerId
+          ownerId,
+          ...(site ? { siteOwnerId: site.ownerId, is_auction: false } : {}),
         });
 
         if (res.success && res.data) {
@@ -596,8 +606,9 @@ export default function GongsilClient({ initialVacancies, ownerId }: { initialVa
   }, [activeProperty, currentUser]);
 
   useEffect(() => {
+    if (site) { if (site.title) document.title = site.title; return; } // 홈페이지 공실네트워크는 그 부동산 제목 그대로
     document.title = isAuctionMode ? "경/공매 | 공실뉴스" : "공실열람 | 공실뉴스";
-  }, [isAuctionMode]);
+  }, [isAuctionMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleWishlist = (id: any) => {
     if (!currentUser) {
@@ -981,6 +992,8 @@ export default function GongsilClient({ initialVacancies, ownerId }: { initialVa
     ? dbVacancies.find((v) => v.id === activeProperty)?.owner_id
     : null;
   useEffect(() => {
+    // 홈페이지 공실네트워크에서는 하지 않는다 — 그 등록자의 비공개(부동산노출) 공실까지 섞여 지도에 나오면 안 됨 (2026-12-01)
+    if (site) return;
     if (!activeOwnerId || ownerFetchedRef.current.has(String(activeOwnerId))) return;
     ownerFetchedRef.current.add(String(activeOwnerId));
     getVacanciesForMap({ ownerId: String(activeOwnerId), is_auction: false }).then((res) => {
@@ -1985,6 +1998,8 @@ export default function GongsilClient({ initialVacancies, ownerId }: { initialVa
         style={{ background: "#fff", width: "100%", zIndex: 3500, position: "relative", borderBottom: "1px solid #ccc", flexShrink: 0 }}
       >
         <GongsilFilterBar
+          siteHeader={site?.header}
+          siteAccent={site?.accent}
           activeCategory={activeCategory}
           handleCategoryChange={handleCategoryChange}
           groupTab={groupTab}
@@ -2134,6 +2149,7 @@ export default function GongsilClient({ initialVacancies, ownerId }: { initialVa
                     {!hideSubPills && <span aria-hidden style={{ width: 1, height: 22, background: "#d1d5db", margin: "0 6px 0 4px", flexShrink: 0 }} />}
                     {/* 칩마다 바로 아래 작은 창 (2026-11-17 사장님: 네이버처럼) — 같은 필터 상태를 바로 바꾼다 */}
                     <ConditionChips
+                      siteMode={!!site}
                       isAuctionMode={isAuctionMode}
                       condCategory={condCategory}
                       allowedTradeTypes={allowedTradeTypes}
@@ -2706,10 +2722,13 @@ export default function GongsilClient({ initialVacancies, ownerId }: { initialVa
           />
         )}
         <GongsilSidebar
+          siteOwnerId={site?.ownerId}
+          siteAccent={site?.accent}
           activeCategory={activeCategory}
           wishTab={wishTab}
           setWishTab={setWishTab}
-          displayVacancies={displayVacancies}
+          // 홈페이지: 내 매물이 "추천"으로 맨 위 (2026-12-01 사장님)
+          displayVacancies={site ? [...displayVacancies.filter((v: any) => v.owner_id === site.ownerId), ...displayVacancies.filter((v: any) => v.owner_id !== site.ownerId)] : displayVacancies}
           categories={categories}
           selectedCategoryId={selectedCategoryId}
           setSelectedCategoryId={setSelectedCategoryId}
@@ -2739,6 +2758,8 @@ export default function GongsilClient({ initialVacancies, ownerId }: { initialVa
           {activeCategory === "wish" && showDetail && wishDetailOn && <div style={{ ...MY_DIM, position: "fixed", pointerEvents: "auto" }} onClick={() => setShowDetail(false)} />}
         <style>{".gs-wish-detail > *{pointer-events:auto}"}</style>
         <GongsilDetailPanel
+          siteContact={site?.contact}
+          {...(site ? { accentColor: site.accent } : {})}
           showDetail={showDetail}
           activeProperty={activeProperty}
           dbVacancies={dbVacancies}
@@ -2801,8 +2822,10 @@ export default function GongsilClient({ initialVacancies, ownerId }: { initialVa
         {/* 화면캡처·판서 막대 — 우리 사이트 안에서만 (2026-11-05 사장님). 빠른메뉴는 지도엔 넣지 않음 (2026-11-10 사장님) */}
         {/* 3줄 안에 둘 때는 위쪽 줄(겹침 3500)보다 위로 — 아래에 깔려 안 보이던 것 (2026-11-17) */}
         {/* 2026-11-21 사장님: 화면캡처는 지도 오른쪽 맨 아래로 — 오른쪽 위는 [시세][뉴스][부동산] 자리 */}
-        <WebCapture launcherStyle={{ top: "auto", bottom: 24, right: 20, zIndex: 3600 }} />
+        {!site && <WebCapture launcherStyle={{ top: "auto", bottom: 24, right: 20, zIndex: 3600 }} />}
         <KakaoMapView
+          siteMode={!!site}
+          siteStart={site?.start ?? null}
           toggleSlot={toggleSlot}
           activePills={activePills}
           onSwitchCategory={handleCategoryChange}

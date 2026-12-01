@@ -28,9 +28,10 @@ import { safeLoc } from "../_lib/location";
 import { C } from "../_lib/theme";
 import AptDetailPanel, { type AptDetail } from "@/app/(map)/gongsil/AptDetailPanel";
 import RegionPanel from "@/app/(map)/gongsil/RegionPanel";
+import { siteNetworkOr, useNetworkSite, useSiteBase } from "../_lib/site";
 
 // 일반 공실: 그 종류 전체를 한 번에 / 경공매: 수가 많아 지금 지도 범위만
-async function fetchRows(cat: CatKey, r: Region): Promise<{ data: Vacancy[]; error: boolean }> {
+async function fetchRows(cat: CatKey, r: Region, siteOwnerId?: string): Promise<{ data: Vacancy[]; error: boolean }> {
   if (cat === "auction") {
     const { data, error } = await supabase.from("vacancies").select(VACANCY_LIST_FIELDS).eq("status", "ACTIVE").eq("trade_type", "경매")
       .gte("lat", r.latitude - r.latitudeDelta / 2).lte("lat", r.latitude + r.latitudeDelta / 2)
@@ -43,7 +44,8 @@ async function fetchRows(cat: CatKey, r: Region): Promise<{ data: Vacancy[]; err
     let x = supabase.from("vacancies").select(VACANCY_LIST_FIELDS).eq("status", "ACTIVE").eq("property_type", qq.pt).neq("trade_type", "경매");
     if (qq.trade) x = x.eq("trade_type", qq.trade);
     if (qq.subs) x = x.in("sub_category", qq.subs);
-    return x.or("exposure_type.is.null,exposure_type.neq.홈페이지전용").order("created_at", { ascending: false }).limit(1000);
+    // 중개사 홈페이지: 그 부동산 매물(홈페이지만 포함) + 공실네트워크 매물만 (2026-12-01)
+    return x.or(siteOwnerId ? siteNetworkOr(siteOwnerId) : "exposure_type.is.null,exposure_type.neq.홈페이지전용").order("created_at", { ascending: false }).limit(1000);
   }));
   const seen = new Set<string>();
   const rows: Vacancy[] = [];
@@ -210,6 +212,8 @@ export type Goto = { lat: number; lng: number; at: string; sel?: string; spot?: 
 
 export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
   const router = useRouter();
+  const site = useNetworkSite(); // 중개사 홈페이지에서 열었을 때만 (2026-12-01)
+  const base = useSiteBase();
   const auction = cat === "auction";
   const [pills, setPills] = useState<string[]>(CATS[cat].pills);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -261,9 +265,9 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
 
   useEffect(() => {
     let alive = true;
-    fetchRows(cat, SEOUL).then((res) => { if (alive) apply(res); });
+    fetchRows(cat, SEOUL, site?.ownerId).then((res) => { if (alive) apply(res); });
     return () => { alive = false; };
-  }, [cat, apply]);
+  }, [cat, apply, site?.ownerId]);
 
   // 지도 위 겹쳐 보기 — 실거래 단지는 고른 종류만(늘 켜짐) · 뉴스 · 부동산 · 분양은 [지도 표시]에서
   const [layers, setLayers] = useState(() => ({ apt: COMPLEX_KIND[cat] === "apt", offi: COMPLEX_KIND[cat] === "offi", villa: COMPLEX_KIND[cat] === "villa", news: false, agency: false, psLive: cat === "sale", psDone: cat === "sale" }));
@@ -370,7 +374,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
         if (z === "grid") {
           fetchAucAgg(z).then((list) => { if (my !== aucSeq.current) return; setLoading(false); setErr(""); setRows([]); setAucRaw({ z, list }); })
             .catch(() => { if (my === aucSeq.current) { setLoading(false); setErr("경공매를 불러오지 못했어요."); } });
-        } else fetchRows(cat, r).then((res) => { if (my !== aucSeq.current) return; setAucRaw(null); apply(res); });
+        } else fetchRows(cat, r, site?.ownerId).then((res) => { if (my !== aucSeq.current) return; setAucRaw(null); apply(res); });
       }, 500);
     }
     if (layerTimer.current) clearTimeout(layerTimer.current);
@@ -386,7 +390,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
   }, [auction, aucRaw, pills]);
   const aucWideN = useMemo(() => aucDots.filter((v) => inRegion(region, v)).reduce((t, v) => t + v.__w, 0), [aucDots, region]);
 
-  const openList = (title: string, items: Vacancy[]) => { setListData(cat, title, items); router.push("/m/network/list"); };
+  const openList = (title: string, items: Vacancy[]) => { setListData(cat, title, items); router.push(`${base}/m/network/list`); };
   const onCluster = (c: Cluster) => {
     // 경공매 넓게 보기 원 — 칸 묶음이라 실제 물건을 받아서 목록으로
     if (c.items[0]?.__w) {
@@ -460,14 +464,15 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
     if ((lv === "gu" || lv === "dong") && got) { setArea({ level: lv, r: got.agg, kind: got.kind }); return; }
     mapRef.current?.moveTo({ latitude: x.lat, longitude: x.lng, latitudeDelta: x.zoom, longitudeDelta: x.zoom });
   };
-  const aptVacIds = (d: AptDetail) => [...shown.filter((v) => v.complex_id === d.id).map((v) => String(v.id)), ...(d.vacancy_ids || [])];
+  // 홈페이지: 단지 공실은 지도에 불러온 매물(내 매물 + 공실네트워크)만 — 서버의 단지 공실 번호에는 비공개 매물도 있다
+  const aptVacIds = (d: AptDetail) => [...shown.filter((v) => v.complex_id === d.id).map((v) => String(v.id)), ...(site ? [] : d.vacancy_ids || [])];
   const goRegister = () => router.push(REGISTER_URL);
-  const goBack = () => { if (window.history.length > 1) router.back(); else router.push("/m/network"); };
+  const goBack = () => { if (window.history.length > 1) router.back(); else router.push(`${base}/m/network`); };
 
   const iconBtn: React.CSSProperties = { background: "none", border: 0, cursor: "pointer", display: "flex", alignItems: "center", fontFamily: "inherit" };
 
   return (
-    <div style={{ position: "fixed", top: 0, bottom: "calc(60px + env(safe-area-inset-bottom))", left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 448, overflow: "hidden", background: "#eef0f3" }}>
+    <div style={{ position: "fixed", top: 0, bottom: site ? "env(safe-area-inset-bottom)" : "calc(60px + env(safe-area-inset-bottom))", left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 448, overflow: "hidden", background: "#eef0f3" }}>
       <style>{`
         @keyframes nwSlideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
         @keyframes nwBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
@@ -480,11 +485,11 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
       `}</style>
       <VacancyMap ref={mapRef} initial={SEOUL} points={auction && aucRaw ? aucDots : auction ? shown : pinPoints} auction={auction} onRegion={onRegion} onCluster={onCluster}
         complexes={complexes} bounds={bounds} onComplex={onComplex}
-        news={newsPins} onNews={(n) => router.push(`/m/news/${n.article_no || n.id}`)}
+        news={site ? [] : newsPins} onNews={(n) => router.push(`/m/news/${n.article_no || n.id}`)}
         // 뉴스 숫자 동그라미 — 앱은 "뉴스 N개" 목록(/apt-news)이지만 웹엔 여러 기사 목록 화면이 없어 가장 최근 기사 하나를 연다 (2026-11-30)
         onNewsGroup={(l) => { const n = [...l].sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")))[0]; if (n) router.push(`/m/news/${n.article_no || n.id}`); }}
         // 부동산 — 앱은 부동산 화면(/agency/[id])이지만 웹 모바일엔 아직 없어 누르면 아무 일 없음 (2026-11-30)
-        agencies={agencyPins} onAgency={() => {}}
+        agencies={site ? [] : agencyPins} onAgency={() => {}}
         // 분양 — 앱은 분양 화면(/presale/[id])이지만 웹 모바일엔 아직 없어 누르면 아무 일 없음 (2026-11-30)
         presales={auction ? [] : presalePins} onPresale={() => {}}
         onPlace={setPlaceInfo}
@@ -547,7 +552,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
                 <span style={{ fontSize: 14, fontWeight: layers[dealKind] ? 800 : 600, color: layers[dealKind] ? colorOf(dealKind) : "#374151" }}>{DEAL_LABEL[dealKind]}</span>
               </button>
             )}
-            {([["news", "우리동네뉴스", NEWS_ORANGE], ["agency", "부동산", "#1a2e5a"], ["psLive", "분양 (진행중)", PRESALE], ["psDone", "분양 (완료)", PRESALE_DIM]] as const).map(([k, label, color]) => (
+            {([["news", "우리동네뉴스", NEWS_ORANGE], ["agency", "부동산", "#1a2e5a"], ["psLive", "분양 (진행중)", PRESALE], ["psDone", "분양 (완료)", PRESALE_DIM]] as const).filter(([k]) => !site || (k !== "news" && k !== "agency")).map(([k, label, color]) => (
               <button key={k} style={layerRow} onClick={() => toggleLayer(k)}>
                 {layers[k] ? <IoCheckbox size={20} color={color} /> : <IoSquareOutline size={20} color="#9ca3af" />}
                 <span style={{ fontSize: 14, fontWeight: layers[k] ? 800 : 600, color: layers[k] ? color : "#374151" }}>{label}</span>
@@ -561,6 +566,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
       {/* 동네 분석은 한 페이지 — body 에 띄워 아래 메뉴까지 덮는다 (지도 칸 안에 두면 아래 메뉴가 위로 올라옴) */}
       {area && !apt && createPortal(
         <RegionPanel
+          siteMode={!!site}
           mobile
           fullPage
           level={area.level}
@@ -594,6 +600,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
       )}
       {apt && (
         <AptDetailPanel
+          siteMode={!!site}
           mobile
           detail={apt}
           onClose={() => { setApt(null); if (backArea.current) { setArea(backArea.current); backArea.current = null; } }}
@@ -601,15 +608,23 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
           onShowVacancies={() => openIds(aptVacIds(apt), apt.name)}
           onShowAuctions={() => openIds(apt.auction_ids || [], `${apt.name} 경공매`)}
           // [뉴스 N] — 여러 기사 목록 화면이 웹에 없어 가장 최근 기사 하나를 연다
-          onShowNews={() => { const n = [...(apt.news || [])].sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")))[0]; if (n) router.push(`/m/news/${n.id}`); }}
+          onShowNews={site ? undefined : () => { const n = [...(apt.news || [])].sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")))[0]; if (n) router.push(`/m/news/${n.id}`); }}
         />
       )}
       {!!err && <div style={loadingBox}><span style={{ color: C.red, fontWeight: 700, fontSize: 14 }}>{err}</span></div>}
 
       {/* 아래 — 말풍선 · [○○ 공실등록] · [↻ 초기화] · [지도 위 공실 N ›] */}
       <div style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", flexDirection: "column", gap: 10, zIndex: 9, pointerEvents: "none" }}>
-        {!auction && <Hint onPress={goRegister} />}
-        {!auction && (
+        {/* 홈페이지: 공실뉴스 공실등록 말풍선·단추 대신 그 부동산 [물건 접수] (2026-12-01) */}
+        {site && (
+          <a href={`${base}/#intake`} className="nw-press"
+            style={{ alignSelf: "flex-start", display: "flex", alignItems: "center", gap: 4, background: "#fff", border: `2px solid ${site.accent}`, borderRadius: 12, padding: "8px 12px", boxShadow: "0 2px 5px rgba(0,0,0,.15)", fontFamily: "inherit", pointerEvents: "auto", textDecoration: "none" }}>
+            <IoAdd size={16} color={site.accent} />
+            <span style={{ fontWeight: 800, color: site.accent, fontSize: 14 }}>내 물건 내놓기 · {site.officeName}</span>
+          </a>
+        )}
+        {!auction && !site && <Hint onPress={goRegister} />}
+        {!auction && !site && (
           <button className="nw-press" onClick={goRegister}
             style={{ alignSelf: "flex-start", display: "flex", alignItems: "center", gap: 4, background: "#fff", border: `2px solid ${C.navy}`, borderRadius: 12, padding: "8px 12px", boxShadow: "0 2px 5px rgba(0,0,0,.15)", cursor: "pointer", fontFamily: "inherit", pointerEvents: "auto" }}>
             <IoAdd size={16} color={C.navy} />
@@ -642,13 +657,13 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
         <div style={{ position: "absolute", inset: 0, zIndex: 50 }}>
           <div style={{ position: "absolute", inset: 0 }} onClick={() => setCatOpen(false)} />
           <div style={{ position: "absolute", left: 12, top: 106, minWidth: 190, padding: "4px 0", borderRadius: 10, background: "#fff", border: "1px solid #e5e7eb", boxShadow: "0 3px 10px rgba(0,0,0,.16)" }}>
-            {(Object.keys(CATS) as CatKey[]).map((k) => (
+            {(Object.keys(CATS) as CatKey[]).filter((k) => !site || k !== "auction").map((k) => (
               <button key={k} className="nw-cat-item"
                 style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "11px 14px", background: "#fff", border: 0, cursor: "pointer", fontFamily: "inherit" }}
                 onClick={() => {
                   setCatOpen(false);
                   if (k === cat) return;
-                  router.replace(`/m/network/map?cat=${k}&lat=${region.latitude}&lng=${region.longitude}&at=cat${Date.now()}`);
+                  router.replace(`${base}/m/network/map?cat=${k}&lat=${region.latitude}&lng=${region.longitude}&at=cat${Date.now()}`);
                 }}>
                 <span style={{ fontSize: 15, fontWeight: k === cat ? 800 : 600, color: k === cat ? C.navy : "#374151" }}>{CATS[k].name}</span>
                 {k === cat ? <IoCheckmark size={16} color={C.navy} /> : null}

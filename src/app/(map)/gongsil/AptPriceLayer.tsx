@@ -138,7 +138,9 @@ function matchVacancies(complexes: Complex[], vacancies: any[]) {
   return out;
 }
 
-export default function AptPriceLayer({ onlyKind, villaTab = false, mobile = false, autoShow = false, buttonSlot, kakaoMapRef, mapLoaded, vacancies, kinds = { apt: true, offi: true }, onShowVacancies, onShowAuctions, onHideVacancies, mapPick }: {
+export default function AptPriceLayer({ siteMode = false, onlyKind, villaTab = false, mobile = false, autoShow = false, buttonSlot, kakaoMapRef, mapLoaded, vacancies, kinds = { apt: true, offi: true }, onShowVacancies, onShowAuctions, onHideVacancies, mapPick }: {
+  /** 중개사 홈페이지 공실네트워크 (2026-12-01): 단지 창의 공실은 지도에 불러온 매물(내 매물 + 네트워크)만 세고, 뉴스·경매·찜·입점부동산은 없음 */
+  siteMode?: boolean;
   /** 지도에서 공실 표시를 누름 (PC) — 그 단지 공실이면 창을 접고 [‹ 단지 정보], 다른 공실이면 창을 닫는다 */
   mapPick?: { ids: string[]; n: number } | null;
   /** [아파트]·[오피스텔]·[빌라/주택] 칸 — 그 종류 시세만 ([시세]는 고르기 없이 바로 켜고 끔, 2026-11-21 사장님) */
@@ -171,6 +173,8 @@ export default function AptPriceLayer({ onlyKind, villaTab = false, mobile = fal
   }, [autoShow, kinds.apt, kinds.offi, villaTab]);
   const vacanciesRef = useRef(vacancies);
   vacanciesRef.current = vacancies;
+  const siteRef = useRef(siteMode);
+  siteRef.current = siteMode;
   const showRef = useRef(onShowVacancies);
   showRef.current = onShowVacancies;
   const hideRef = useRef(onHideVacancies);
@@ -611,7 +615,8 @@ export default function AptPriceLayer({ onlyKind, villaTab = false, mobile = fal
         el.appendChild(badge);
       }
       // 이 단지 뉴스 수 — 오른쪽 아래 주황 동그라미 (11-04 사장님). 누르면 왼쪽 목록에 그 뉴스 (단지 창 [뉴스]와 같다)
-      if (c.news) {
+      // 홈페이지 공실네트워크에는 뉴스 숫자 없음 — 공실뉴스 기사로 나가는 길 (2026-12-01 사장님: 뉴스기사는 빼야지)
+      if (c.news && !siteRef.current) {
         const nb2 = document.createElement("div");
         nb2.textContent = String(c.news);
         nb2.title = `이 단지 뉴스 ${c.news}개 보기`;
@@ -741,12 +746,14 @@ export default function AptPriceLayer({ onlyKind, villaTab = false, mobile = fal
           side={!mobile && side ? { ...side, hidden: listOpen } : undefined}
           detail={detail}
           onClose={() => { close(); if (backRegion.current) { setRegion(backRegion.current); backRegion.current = null; } }}
-          vacancyCount={[...new Set([...(vacancyMap.get(detail.id) || []), ...(detail.vacancy_ids || [])])].length}
+          siteMode={siteMode}
+          // 홈페이지: 단지 공실은 지도에 불러온 매물(내 매물 + 공실네트워크)만 — 서버의 단지 공실 번호(vacancy_ids)에는 비공개 매물도 있다
+          vacancyCount={[...new Set([...(vacancyMap.get(detail.id) || []), ...(siteMode ? [] : detail.vacancy_ids || [])])].length}
           // 창은 그대로 두고 왼쪽 목록만 그 단지 공실로 (2026-11-02 사장님)
-          onShowVacancies={() => { window.dispatchEvent(new CustomEvent("gs-vacancy-list")); onShowVacancies([...new Set([...(vacancyMap.get(detail.id) || []), ...(detail.vacancy_ids || [])])]); if (!mobile && side) setListOpen(true); }}
-          onShowAuctions={onShowAuctions ? () => { onShowAuctions(detail.auction_ids || []); if (!mobile && side) setListOpen(true); } : undefined}
-          // [뉴스 N] — 왼쪽 목록에 이 단지 기사 (GongsilSidebar 가 받는다)
-          onShowNews={() => { window.dispatchEvent(new CustomEvent("gs-news-select", { detail: detail.news || [] })); if (!mobile && side) setListOpen(true); }}
+          onShowVacancies={() => { window.dispatchEvent(new CustomEvent("gs-vacancy-list")); onShowVacancies([...new Set([...(vacancyMap.get(detail.id) || []), ...(siteMode ? [] : detail.vacancy_ids || [])])]); if (!mobile && side) setListOpen(true); }}
+          onShowAuctions={onShowAuctions && !siteMode ? () => { onShowAuctions(detail.auction_ids || []); if (!mobile && side) setListOpen(true); } : undefined}
+          // [뉴스 N] — 왼쪽 목록에 이 단지 기사 (GongsilSidebar 가 받는다) · 홈페이지에서는 없음
+          onShowNews={siteMode ? undefined : () => { window.dispatchEvent(new CustomEvent("gs-news-select", { detail: detail.news || [] })); if (!mobile && side) setListOpen(true); }}
         />
       )}
       {on && region && !detail && (
@@ -758,6 +765,7 @@ export default function AptPriceLayer({ onlyKind, villaTab = false, mobile = fal
           side={!mobile && side ? side : undefined}
           mobile={mobile}
           subRegions={subRegions}
+          siteMode={siteMode}
           onClose={() => setRegion(null)}
           // 동별·구별 줄 — 그 지역 분석으로, 지도도 그 지역 말풍선이 보이는 크기로
           onRegion={(lv, r) => {

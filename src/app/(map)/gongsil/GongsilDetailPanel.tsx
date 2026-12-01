@@ -78,6 +78,11 @@ interface GongsilDetailPanelProps {
    * 경매 화면은 제 색이 따로 있어 건드리지 않는다.
    */
   accentColor?: string;
+  /**
+   * 중개사 홈페이지에서 열 때 (2026-12-01 사장님): [등록자정보] 탭을 빼고, [연락처 보기]는 홈페이지 주인 번호를 보여 준다.
+   * 포털(공실열람)에서는 주지 않으므로 지금 그대로.
+   */
+  siteContact?: { name: string; phone: string };
 }
 
 /** 번호 옆 작은 복사 아이콘 (연한 회색) — 누르면 매물번호·경매번호를 복사하고 잠깐 "복사됨" */
@@ -165,9 +170,11 @@ export default function GongsilDetailPanel({
   hideWishlist = false,
   copyOnlyShare = false,
   accentColor,
+  siteContact,
   onPanToMap,
 }: GongsilDetailPanelProps) {
   const [reportOpen, setReportOpen] = React.useState(false); // 오류제보 창 (2026-11-17)
+  const [siteContactOpen, setSiteContactOpen] = React.useState(false); // 홈페이지: [연락처 보기]를 누르면 주인 번호
   if (!showDetail || !activeProperty) return null;
 
   const baseProp = dbVacancies.find((v) => v.id === activeProperty);
@@ -744,7 +751,7 @@ export default function GongsilDetailPanel({
               ))}
             </>
           ) : (
-            (["info", "realtor"] as const).map((tab) => (
+            ((siteContact ? ["info"] : ["info", "realtor"]) as ("info" | "realtor")[]).map((tab) => (
               <div
                 key={tab}
                 onClick={() => setActiveDetailTab(tab)}
@@ -1386,7 +1393,8 @@ const filteredFields = fields.filter(field => {
               </div>
             )}
 
-            {/* ──── 댓글상담 ──── */}
+            {/* ──── 댓글상담 ──── 중개사 홈페이지(siteContact)에서는 없음 (2026-12-01 사장님: 댓글상담은 필요 없음) */}
+            {!siteContact && (
             <GongsilComments
               targetProp={prop}
               comments={comments}
@@ -1399,6 +1407,7 @@ const filteredFields = fields.filter(field => {
               setReplyTarget={setReplyTarget}
               handleCommentSubmit={handleCommentSubmit}
             />
+            )}
           </>
         )}
 
@@ -1979,8 +1988,8 @@ const filteredFields = fields.filter(field => {
           </div>
         )}
 
-        {/* 등록자정보 탭 */}
-        {activeDetailTab === "realtor" && (
+        {/* 등록자정보 탭 — 홈페이지(siteContact)에서는 없음 */}
+        {activeDetailTab === "realtor" && !siteContact && (
           <>
             <div style={{ padding: "24px 20px", background: "#fff" }}>
               <div style={{ display: "flex", gap: 20, marginBottom: 16 }}>
@@ -2547,6 +2556,19 @@ const filteredFields = fields.filter(field => {
           >
             {(prop as any).metadata?.cltrMngNo || ""}
           </span>
+        ) : siteContact ? (
+          // 홈페이지: 홈페이지 주인 연락처 (2026-12-01 사장님)
+          siteContactOpen ? (
+            <a href={siteContact.phone ? `tel:${siteContact.phone}` : undefined}
+              style={{ background: accentColor || "#1a73e8", color: "#fff", padding: "10px 22px", borderRadius: 4, fontSize: 15, fontWeight: "bold", textDecoration: "none", whiteSpace: "nowrap" }}>
+              {siteContact.name} {siteContact.phone || "연락처 없음"}
+            </a>
+          ) : (
+            <button onClick={() => setSiteContactOpen(true)}
+              style={{ background: accentColor || "#1a73e8", color: "#fff", border: "none", padding: "10px 28px", borderRadius: 4, fontSize: 15, fontWeight: "bold", cursor: "pointer" }}>
+              연락처 보기
+            </button>
+          )
         ) : (
           <button
             onClick={() => {

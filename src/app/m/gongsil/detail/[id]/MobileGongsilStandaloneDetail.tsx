@@ -11,6 +11,8 @@ import PhotoViewer from "./PhotoViewer";
 
 interface MobileGongsilStandaloneDetailProps {
   vacancy: any;
+  /** 중개사 홈페이지: [등록자정보] 탭 빼고 [연락하기]는 홈페이지 주인 번호 (2026-12-01 사장님). 포털에서는 주지 않음 */
+  siteContact?: { name: string; phone: string };
   photos: any[];
   agencyInfo: any;
   ownerVacancies?: any[];
@@ -74,6 +76,7 @@ export default function MobileGongsilStandaloneDetail({
   shareSiteName,
   copyOnlyShare = false,
   accentColor,
+  siteContact,
 }: MobileGongsilStandaloneDetailProps) {
   const router = useRouter();
   const [reportOpen, setReportOpen] = useState(false); // 오류제보 창 (2026-11-17)
@@ -141,7 +144,7 @@ export default function MobileGongsilStandaloneDetail({
 
   const targetAgency = agencyInfo || (Array.isArray(selectedVacancy.members?.agencies) ? selectedVacancy.members.agencies[0] : selectedVacancy.members?.agencies);
   const targetPhone = targetAgency?.cell || targetAgency?.phone || selectedVacancy?.members?.phone || selectedVacancy?.client_phone || "";
-  const firstPhone = targetPhone.split(",")[0].trim();
+  const firstPhone = siteContact ? siteContact.phone : targetPhone.split(",")[0].trim();
 
   const itemMapRef = useRef<HTMLDivElement | null>(null);
   const roadviewRef = useRef<HTMLDivElement | null>(null);
@@ -438,12 +441,14 @@ export default function MobileGongsilStandaloneDetail({
           <button onClick={() => setDetailTab("info")} style={{ flex: 1, padding: "14px", fontSize: "15px", fontWeight: detailTab === "info" ? 800 : 500, color: detailTab === "info" ? "#111827" : "#6b7280", borderBottom: detailTab === "info" ? "3px solid #111827" : "3px solid transparent", background: "none", border: "none", cursor: "pointer" }}>
             공실광고정보
           </button>
-          <button onClick={() => setDetailTab("realtor")} style={{ flex: 1, padding: "14px", fontSize: "15px", fontWeight: detailTab === "realtor" ? 800 : 500, color: detailTab === "realtor" ? "#111827" : "#6b7280", borderBottom: detailTab === "realtor" ? "3px solid #111827" : "3px solid transparent", background: "none", border: "none", cursor: "pointer" }}>
+{!siteContact && (
+                    <button onClick={() => setDetailTab("realtor")} style={{ flex: 1, padding: "14px", fontSize: "15px", fontWeight: detailTab === "realtor" ? 800 : 500, color: detailTab === "realtor" ? "#111827" : "#6b7280", borderBottom: detailTab === "realtor" ? "3px solid #111827" : "3px solid transparent", background: "none", border: "none", cursor: "pointer" }}>
             등록자정보
           </button>
+          )}
         </div>
 
-        {detailTab === "info" ? (
+        {detailTab === "info" || siteContact ? (
           <div>
             {/* 용도 / 기본 스펙 테이블 디자인 (PC 버전 100% 대응) */}
             <div style={{ display: "grid", gridTemplateColumns: "110px 1fr", borderBottom: "10px solid #f5f5f5" }}>

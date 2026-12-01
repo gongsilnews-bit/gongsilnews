@@ -11,6 +11,7 @@ import VacancyCard from "../_components/VacancyCard";
 import { auctionPrices, type CatKey, type Vacancy } from "../_lib/gongsil";
 import { getListData } from "../_lib/store";
 import { C } from "../_lib/theme";
+import { useNetworkSite, useSiteBase } from "../_lib/site";
 
 const SORTS = [
   { key: "latest", label: "최신등록순" },
@@ -23,6 +24,8 @@ const STEP = 40; // 한 번에 그리는 칸 수 — 아래로 내리면 더
 
 export default function NetworkListPage() {
   const router = useRouter();
+  const site = useNetworkSite(); // 중개사 홈페이지 (2026-12-01) — 내 매물이 맨 위
+  const base = useSiteBase();
   const [got, setGot] = useState<{ cat: CatKey; title: string; items: Vacancy[] } | null | undefined>(undefined); // undefined = 아직 읽는 중
   useEffect(() => { setGot(getListData()); }, []);
   const cat = got?.cat || "apart";
@@ -36,11 +39,12 @@ export default function NetworkListPage() {
   const list = useMemo(() => {
     const arr = [...(got?.items || [])];
     const t = (v: Vacancy) => new Date(v.created_at || 0).getTime();
-    if (!auction || sort === "latest") return arr.sort((a, b) => t(b) - t(a));
+    const mineFirst = (a: Vacancy, b: Vacancy) => site ? Number((b as { owner_id?: string }).owner_id === site.ownerId) - Number((a as { owner_id?: string }).owner_id === site.ownerId) : 0;
+    if (!auction || sort === "latest") return arr.sort((a, b) => mineFirst(a, b) || t(b) - t(a));
     if (sort === "appraisal") return arr.sort((a, b) => auctionPrices(a).appraisal - auctionPrices(b).appraisal);
     if (sort === "bid") return arr.sort((a, b) => (auctionPrices(a).lowest || Infinity) - (auctionPrices(b).lowest || Infinity));
     return arr.sort((a, b) => String(auctionPrices(b).bidStart).localeCompare(String(auctionPrices(a).bidStart)));
-  }, [got, sort, auction]);
+  }, [got, sort, auction, site]);
 
   useEffect(() => {
     const el = more.current;
@@ -52,7 +56,7 @@ export default function NetworkListPage() {
 
   const head = title === "경공매" || title === "공실광고" ? title : `${title} ${auction ? "경공매" : "공실광고"}`;
   const label = SORTS.find((o) => o.key === sort)!.label;
-  const goBack = () => { if (window.history.length > 1) router.back(); else router.push("/m/network"); };
+  const goBack = () => { if (window.history.length > 1) router.back(); else router.push(`${base}/m/network`); };
 
   return (
     <div style={{ background: "#fff", minHeight: "100vh" }}>
@@ -74,7 +78,7 @@ export default function NetworkListPage() {
         <div style={{ textAlign: "center", color: C.sub, padding: "60px 16px", lineHeight: 1.7 }}>
           보여 드릴 공실 목록이 없어요.<br />지도에서 다시 골라 주세요.
           <div style={{ marginTop: 16 }}>
-            <Link href="/m/network" style={{ display: "inline-block", padding: "10px 20px", borderRadius: 10, background: C.navy, color: "#fff", fontWeight: 800, textDecoration: "none" }}>공실 지도로 가기</Link>
+            <Link href={`${base}/m/network`} style={{ display: "inline-block", padding: "10px 20px", borderRadius: 10, background: C.navy, color: "#fff", fontWeight: 800, textDecoration: "none" }}>공실 지도로 가기</Link>
           </div>
         </div>
       ) : got && !list.length ? (

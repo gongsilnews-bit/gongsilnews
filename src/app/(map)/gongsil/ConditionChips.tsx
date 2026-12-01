@@ -86,9 +86,11 @@ type Props = {
   themeList: string[];
   /** useGongsilFilterState 값·바꾸기 함수 그대로 */
   s: Record<string, any>;
+  /** 중개사 홈페이지: 부동산끼리 쓰는 조건(등록자·중개보수)은 손님에게 안 보인다 (2026-12-01) */
+  siteMode?: boolean;
 };
 
-export default function ConditionChips({ isAuctionMode, condCategory, allowedTradeTypes, optionList, themeList, s }: Props) {
+export default function ConditionChips({ isAuctionMode, condCategory, allowedTradeTypes, optionList, themeList, s, siteMode }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -316,7 +318,8 @@ export default function ConditionChips({ isAuctionMode, condCategory, allowedTra
   };
 
   // 칸 조건 전부를 칩으로 (2026-11-17 사장님: [상세매물검색] 없이) — 자주 쓰는 것 먼저(네이버 순서), 그다음 나머지
-  const keys = [...pcChipKeys(condCategory, isAuctionMode), ...pcDetailKeys(condCategory, isAuctionMode)];
+  const keys = [...pcChipKeys(condCategory, isAuctionMode), ...pcDetailKeys(condCategory, isAuctionMode)]
+    .filter((k) => !siteMode || (k !== "등록자" && k !== "중개보수"));
   // ↺ 조건삭제 — 상세조건 전부 (알약은 그대로)
   const clearAll = () => {
     setTrade([]); setPrice(null, null); setRent(null, null);

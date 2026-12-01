@@ -8,6 +8,10 @@ import PresaleLayer from "./PresaleLayer";
 import AgencyLayer from "./AgencyLayer";
 
 interface KakaoMapViewProps {
+  /** 중개사 홈페이지 공실네트워크: 실거래가·분양·부동산·우리동네뉴스 층 없음 (2026-12-01) */
+  siteMode?: boolean;
+  /** 중개사 홈페이지: 지도 처음 자리 = 사무소 (공실뉴스 공실열람의 기억 위치는 쓰지도 바꾸지도 않는다) */
+  siteStart?: { lat: number; lng: number } | null;
   activePills?: string[];
   onSwitchCategory?: (key: string) => void;
   kakaoMapRef: React.MutableRefObject<any>;
@@ -52,6 +56,8 @@ export default function KakaoMapView({
   filteredVacancies,
   activeCategory,
   toggleSlot,
+  siteMode = false,
+  siteStart = null,
   activeProperty,
   isAuctionMode,
   setIsAuctionMode,
@@ -131,7 +137,9 @@ export default function KakaoMapView({
       }
     }
 
-    const restored = mapStart("pc-gongsil-position", { lat: initialLat, lng: initialLng, level: 6 });
+    const restored = siteMode
+      ? { lat: siteStart?.lat ?? initialLat, lng: siteStart?.lng ?? initialLng, level: 5 }
+      : mapStart("pc-gongsil-position", { lat: initialLat, lng: initialLng, level: 6 });
     const initialLevel = Math.min(restored.level || 6, 10);
     kakaoMapRef.current = new kakao.maps.Map(mapRef.current, {
       center: new kakao.maps.LatLng(restored.lat, restored.lng),
@@ -247,7 +255,7 @@ export default function KakaoMapView({
     }
 
     kakao.maps.event.addListener(map, "idle", () => {
-      rememberMap("pc-gongsil-position", map);
+      if (!siteMode) rememberMap("pc-gongsil-position", map);
       setMapBounds(map.getBounds());
       // Reverse Geocoder for the center
       const center = map.getCenter();
@@ -947,7 +955,9 @@ export default function KakaoMapView({
       {/* 빌라 실거래 견본(논현동)은 내렸다 — 실제 자료가 [빌라 실거래가] 단추로 같은 지도에 (2026-11-03 사장님) */}
 
       {/* [아파트 시세] 켜기·끄기 + 단지 시세 (2026-11-02) — 신축/분양 칸에서는 [시세] 대신 [청약] (2026-11-26 사장님) */}
+      {/* 홈페이지 공실네트워크도 단지 시세는 보인다 — 단지 창에서 공실뉴스용 장치만 뺀다 (2026-12-01 사장님) */}
       {(isAuctionMode || activeCategory !== "sale") && <AptPriceLayer
+        siteMode={siteMode}
         buttonSlot={layerButtonSlot}
         // [아파트]·[오피스텔]·[빌라/주택] 칸은 그 종류 시세만 (2026-11-21 사장님) — [전체]는 [시세]를 눌러 고른다
         onlyKind={isAuctionMode ? undefined : activeCategory === "villa" ? "villa" : activeCategory === "apart" && activePills.length > 0 ? (activePills.every((p) => p.includes("오피스텔")) ? "offi" : activePills.some((p) => p.includes("오피스텔")) ? undefined : "apt") : undefined}
@@ -969,12 +979,12 @@ export default function KakaoMapView({
         onHideVacancies={(ids) => setHiddenVacancyIds((before) => (before.size === ids.size && [...ids].every((id) => before.has(id)) ? before : ids))}
       />}
       {/* [분양] — 신축/분양/재건축 칸에서 청약홈 분양 단지 (보라, 2026-11-26 사장님) · 오른쪽 [청약] 네모로 진행·마감 고르기 */}
-      <PresaleLayer kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} enabled={!isAuctionMode && activeCategory === "sale"} buttonSlot={layerButtonSlot} pcButton />
+      {<PresaleLayer kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} enabled={!isAuctionMode && activeCategory === "sale"} buttonSlot={layerButtonSlot} pcButton />}
       {/* [우리동네뉴스] 켜기·끄기 — 실거래가 단추 옆, 모든 기사를 지도 위 자리 그대로 (2026-11-04 사장님) */}
       {/* [부동산] 켜기·끄기 — 회원 부동산 집 모양 · 누르면 왼쪽 목록에 그 사무소 (2026-11-04 사장님) */}
-      <AgencyLayer kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} buttonSlot={layerButtonSlot} />
+      {!siteMode && <AgencyLayer kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} buttonSlot={layerButtonSlot} />}
       {/* [우리동네뉴스] — [부동산] 아래 (2026-11-21 사장님: 우리동네뉴스도 있어야지) */}
-      <NewsLayer kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} buttonSlot={layerButtonSlot} category={isAuctionMode ? "auction" : activeCategory} />
+      {!siteMode && <NewsLayer kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} buttonSlot={layerButtonSlot} category={isAuctionMode ? "auction" : activeCategory} />}
     </div>
   );
 }

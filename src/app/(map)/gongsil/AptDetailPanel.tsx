@@ -596,7 +596,7 @@ function AgencySection({ detail, h3, sectionStyle }: { detail: AptDetail; h3: Re
 }
 
 /** 맨 아래 개수 줄 (2026-11-04 사장님: 파란 등록 단추를 빼고 공실·뉴스 개수만 — 누르면 왼쪽 목록에). 입점부동산은 11-19 지도 아래 목록으로 */
-function BottomActions({ detail, vacancyCount, onShowVacancies, onShowAuctions, onShowNews }: { detail: AptDetail; vacancyCount: number; onShowVacancies?: () => void; onShowAuctions?: () => void; onShowNews?: () => void }) {
+function BottomActions({ detail, vacancyCount, onShowVacancies, onShowAuctions, onShowNews, siteMode = false }: { detail: AptDetail; vacancyCount: number; onShowVacancies?: () => void; onShowAuctions?: () => void; onShowNews?: () => void; siteMode?: boolean }) {
   const auctionCount = (detail.auction_ids || []).length;
   const newsCount = (detail.news || []).length;
   const agencyCount = (detail.agencies || []).length;
@@ -621,9 +621,12 @@ function BottomActions({ detail, vacancyCount, onShowVacancies, onShowAuctions, 
       {cell("공실", vacancyCount, vacancyCount ? onShowVacancies : undefined)}
       {bar}
       {/* 입점부동산이 있을 때만 — 누르면 지도 아래 입점부동산 칸으로 내려간다 (2026-11-19 사장님) */}
+      {/* 홈페이지(siteMode)는 공실만 — 다른 부동산·공실뉴스 기사·경매로 나가는 길 없음 (2026-12-01) */}
+      {!siteMode && <>
       {agencyCount > 0 && <>{cell("부동산", agencyCount, () => document.getElementById("apt-agencies")?.scrollIntoView({ behavior: "smooth", block: "start" }))}{bar}</>}
       {cell("뉴스", newsCount, onShowNews)}
       {auctionCount > 0 && <>{bar}{cell("경매", auctionCount, onShowAuctions)}</>}
+      </>}
     </div>
   );
 }
@@ -665,7 +668,9 @@ function ScriptPickBar({ detail }: { detail: AptDetail }) {
   );
 }
 
-export default function AptDetailPanel({ detail, onClose, vacancyCount = 0, onShowVacancies, onShowAuctions, onShowNews, mobile = false, side, flat = false, part }: {
+export default function AptDetailPanel({ detail, onClose, vacancyCount = 0, onShowVacancies, onShowAuctions, onShowNews, mobile = false, side, flat = false, part, siteMode = false }: {
+  /** 중개사 홈페이지 공실네트워크: 찜·입점부동산·뉴스·경매 없음 (2026-12-01) */
+  siteMode?: boolean;
   /** 캡처 한 장 — chart: 시세·그래프만 · trades: 실거래 내역만 (flat 일 때) */
   part?: "chart" | "trades";
   /** 캡처용 — 창 없이 페이지에 펼쳐 그린다 (대본 작성 › 단지/시세 화면 캡처, /apt-capture). 로드뷰·지도·거래비용·아래 단추는 뺀다 */
@@ -808,7 +813,7 @@ export default function AptDetailPanel({ detail, onClose, vacancyCount = 0, onSh
             actions={(dark) => (<>
               {side && <button onClick={onClose} aria-label="목록으로" title="공실 목록으로" style={heroBtn(dark)}>‹</button>}
               <span style={{ flex: 1 }} />
-              <AptStar id={detail.id} dark={dark} />
+              {!siteMode && <AptStar id={detail.id} dark={dark} />}
               <button onClick={close} aria-label="닫기" style={heroBtn(dark)}>✕</button>
             </>)} />
         )}
@@ -953,7 +958,7 @@ export default function AptDetailPanel({ detail, onClose, vacancyCount = 0, onSh
         </div>}
 
         {/* 입점부동산 — 지도 아래 (2026-11-19 사장님) */}
-        {!flat && <AgencySection detail={detail} h3={h3} sectionStyle={sectionStyle} />}
+        {!flat && !siteMode && <AgencySection detail={detail} h3={h3} sectionStyle={sectionStyle} />}
 
         {/* 거래비용 — 맨 아래 (2026-11-02 사장님) */}
         {!flat && <div style={sectionStyle}>
@@ -982,7 +987,7 @@ export default function AptDetailPanel({ detail, onClose, vacancyCount = 0, onSh
       </div>
 
       {/* 맨 아래 고정 — [이 단지 공실 n개 보기] [무료 공실등록] (2026-11-02 사장님: 단지가 보이면 부동산에게 공실등록 유도) */}
-      {!flat && <BottomActions detail={detail} vacancyCount={vacancyCount} onShowVacancies={onShowVacancies} onShowAuctions={onShowAuctions} onShowNews={(detail.news || []).length ? onShowNews : undefined} />}
+      {!flat && <BottomActions siteMode={siteMode} detail={detail} vacancyCount={vacancyCount} onShowVacancies={onShowVacancies} onShowAuctions={onShowAuctions} onShowNews={(detail.news || []).length ? onShowNews : undefined} />}
 
       {/* 평형 고르기 — 머리 바로 아래로 펼친다 (2026-11-02 사장님: 아래에서 올라오는 창 말고) */}
       {sheet && (

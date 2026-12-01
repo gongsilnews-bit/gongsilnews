@@ -1,0 +1,254 @@
+"use client";
+
+/**
+ * 공실네트워크 — 홈 화면의 지도 칸 (2026-12-01 사장님: 카드 대신 "지도 기반"이라는 것을 보여 주기)
+ * 계획서: docs/2026-12-01_realtor_homepage_renewal_plan.md 4-1 · 4-2
+ *
+ * · 추천공실(내 매물)과 공실네트워크(다른 부동산·일반인 매물)를 한 지도에 — 내 매물은 그 부동산 대표색 말풍선
+ * · 지도는 사무소 위치가 가운데 (주소 → 좌표), 없으면 내 매물·네트워크 매물 가운데
+ * · PC: 왼쪽 목록(지도에 보이는 매물, 내 매물이 "추천"으로 맨 위) + 오른쪽 지도
+ * · 폰: 지도 한 장 — 끌기·확대는 막는다(화면 스크롤과 엉키지 않게). 말풍선은 누를 수 있다
+ * · 카카오 지도는 이 칸까지 내려왔을 때 불러온다 (첫 화면이 무거워지지 않게)
+ * · 매물을 누르면 홈페이지 상세 — 등록자정보 없이, 연락은 홈페이지 주인에게
+ */
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import SectionTitle from "./SectionTitle";
+import { vacancyPrice, toPyeong, type Theme } from "../theme";
+
+interface Props {
+  officeName: string;
+  theme: Theme;
+  /** 사무소 주소 — 지도 가운데 */
+  address: string;
+  /** 내 매물 (추천공실) */
+  mine: any[];
+  /** 다른 부동산·일반인 매물 */
+  network: any[];
+  hrefFor: (path: string) => string;
+  /** 공실네트워크 페이지 주소 앞자리 (로컬 /sites/{주소}, 실제 "") — 편집기 미리보기는 undefined 로 단추를 숨긴다 */
+  pageHref?: string;
+}
+
+type Item = { v: any; mine: boolean };
+
+const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_APP_KEY || "435d3602201a49ea712e5f5a36fe6efc";
+
+/** 카카오 지도 SDK — 다른 화면이 이미 넣었으면 그것을 쓴다 */
+function loadKakao(): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const w = window as any;
+    const done = () => w.kakao.maps.load(() => resolve(w.kakao));
+    if (w.kakao?.maps?.LatLng) return resolve(w.kakao);
+    if (w.kakao?.maps) return done();
+    let s = document.querySelector('script[src*="dapi.kakao.com/v2/maps/sdk.js"]') as HTMLScriptElement | null;
+    if (!s) {
+      s = document.createElement("script");
+      s.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&libraries=services&autoload=false`;
+      s.async = true;
+      document.head.appendChild(s);
+    }
+    s.addEventListener("load", done);
+    s.addEventListener("error", () => reject(new Error("kakao")));
+  });
+}
+
+/** 매물 종류 이름 — 추천공실 카드와 같은 기준 (2차 분류 먼저) */
+const kindOf = (v: any) => String(v?.sub_category || "").trim() || String(v?.property_type || "").split("·")[0].trim() || "기타";
+
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+
+export default function NetworkMapSection({ officeName, theme, address, mine, network, hrefFor, pageHref }: Props) {
+  const all = useMemo<Item[]>(
+    () => [...mine.map((v) => ({ v, mine: true })), ...network.map((v) => ({ v, mine: false }))].filter((x) => Number(x.v?.lat) && Number(x.v?.lng)),
+    [mine, network]
+  );
+  const kinds = useMemo(() => {
+    const seen: string[] = [];
+    all.forEach((x) => { const k = kindOf(x.v); if (!seen.includes(k)) seen.push(k); });
+    return seen;
+  }, [all]);
+  const [kind, setKind] = useState("전체");
+  const shown = useMemo(() => (kind === "전체" ? all : all.filter((x) => kindOf(x.v) === kind)), [all, kind]);
+
+  const [isPhone, setIsPhone] = useState(false);
+  useEffect(() => {
+    const f = () => setIsPhone(window.innerWidth < 821);
+    f();
+    window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, []);
+
+  // 이 칸까지 내려왔을 때 지도를 불러온다
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: "400px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+
+  const openDetail = useCallback((v: any) => {
+    if (window.innerWidth < 821) {
+      window.location.assign(hrefFor(`/m/gongsil/detail/${v.id}`));
+      return;
+    }
+    const w = 620, h = 880;
+    const left = Math.max(20, window.screen.width - w - 40);
+    window.open(hrefFor(`/gongsil/detail/${v.id}`), `gongsil_popup_${v.id}`, `width=${w},height=${h},left=${left},top=60,resizable=yes,scrollbars=yes`);
+  }, [hrefFor]);
+
+  const mapEl = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<any>(null);
+  const kakaoRef = useRef<any>(null);
+  const overlays = useRef<any[]>([]);
+  const [inView, setInView] = useState<Item[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const shownRef = useRef<Item[]>(shown);
+
+  // 지도 만들기 (한 번)
+  useEffect(() => {
+    if (!near || !mapEl.current || mapRef.current) return;
+    let alive = true;
+    loadKakao().then((kakao) => {
+      if (!alive || !mapEl.current) return;
+      kakaoRef.current = kakao;
+      const first = all[0]?.v;
+      const center = first ? new kakao.maps.LatLng(Number(first.lat), Number(first.lng)) : new kakao.maps.LatLng(37.4979, 127.0276);
+      const map = new kakao.maps.Map(mapEl.current, { center, level: 6 });
+      if (window.innerWidth < 821) { map.setDraggable(false); map.setZoomable(false); }
+      mapRef.current = map;
+      setReady(true);
+      const refresh = () => {
+        const b = map.getBounds();
+        setInView(shownRef.current.filter((x) => b.contain(new kakao.maps.LatLng(Number(x.v.lat), Number(x.v.lng)))));
+      };
+      kakao.maps.event.addListener(map, "idle", refresh);
+      // 사무소 위치가 가운데 — 없으면 내 매물들 가운데
+      const toMine = () => {
+        const pts = (mine.length ? all.filter((x) => x.mine) : all).slice(0, 50);
+        if (!pts.length) return refresh();
+        const lat = pts.reduce((s, x) => s + Number(x.v.lat), 0) / pts.length;
+        const lng = pts.reduce((s, x) => s + Number(x.v.lng), 0) / pts.length;
+        map.setCenter(new kakao.maps.LatLng(lat, lng));
+      };
+      if (address && kakao.maps.services) {
+        new kakao.maps.services.Geocoder().addressSearch(address, (res: any[], st: string) => {
+          if (st === kakao.maps.services.Status.OK && res[0]) {
+            const pos = new kakao.maps.LatLng(Number(res[0].y), Number(res[0].x));
+            map.setCenter(pos);
+            new kakao.maps.CustomOverlay({
+              map, position: pos, yAnchor: 1.3, zIndex: 5,
+              content: `<div style="padding:5px 10px;border-radius:999px;background:#111827;color:#fff;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)">◉ ${esc(officeName)}</div>`,
+            });
+          } else toMine();
+        });
+      } else toMine();
+    }).catch(() => setFailed(true));
+    return () => { alive = false; };
+  }, [near]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 고른 종류의 말풍선 다시 찍기 (지도가 준비된 뒤)
+  useEffect(() => {
+    shownRef.current = shown;
+    const kakao = kakaoRef.current, map = mapRef.current;
+    if (!kakao || !map) return;
+    overlays.current.forEach((o) => o.setMap(null));
+    overlays.current = shown.map((x) => {
+      const div = document.createElement("div");
+      const bg = x.mine ? theme.primary : "#fff";
+      const fg = x.mine ? "#fff" : "#111827";
+      div.style.cssText = `padding:4px 8px;border-radius:6px;background:${bg};color:${fg};border:1px solid ${x.mine ? theme.primary : "#cbd5e1"};font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.18)`;
+      div.textContent = `${x.mine ? "★ " : ""}${x.v.trade_type || ""} ${vacancyPrice(x.v)}`.trim();
+      div.onclick = () => openDetail(x.v);
+      return new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(Number(x.v.lat), Number(x.v.lng)), content: div, yAnchor: 1.1, zIndex: x.mine ? 3 : 2, clickable: true });
+    });
+    const b = map.getBounds();
+    setInView(shown.filter((x) => b.contain(new kakao.maps.LatLng(Number(x.v.lat), Number(x.v.lng)))));
+  }, [shown, theme.primary, openDetail, ready]);
+
+  if (!all.length) return null;
+  const list = [...inView].sort((a, b) => Number(b.mine) - Number(a.mine)).slice(0, 40);
+  const H = isPhone ? 280 : 480;
+
+  return (
+    <section id="network" style={{ background: "#fff", padding: "56px 0 60px", scrollMarginTop: 54 }}>
+      <SectionTitle
+        theme={theme}
+        label="NETWORK LISTINGS"
+        title="공실네트워크"
+        desc={`제휴 부동산과 함께 소개하는 공동중개 매물입니다.\n궁금한 매물은 ${officeName}에 문의해 주세요.`}
+        badge={`${all.length}건`}
+      />
+
+      {kinds.length > 1 && (
+        <div className="gs-scroll-x" style={{ display: "flex", justifyContent: isPhone ? "flex-start" : "center", gap: 7, padding: "0 16px 16px", overflowX: "auto" }}>
+          {["전체", ...kinds].map((k) => {
+            const on = kind === k;
+            return (
+              <button key={k} type="button" onClick={() => setKind(k)}
+                style={{ flexShrink: 0, padding: "8px 15px", borderRadius: 999, border: on ? `1px solid ${theme.primary}` : "1px solid #dde3e9", background: on ? theme.primary : "#fff", color: on ? "#fff" : "#64748b", fontSize: 14, fontWeight: on ? 800 : 600, cursor: "pointer", whiteSpace: "nowrap" }}>
+                {k}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div ref={boxRef} style={{ maxWidth: 1160, margin: "0 auto", padding: "0 16px" }}>
+        <div style={{ display: "flex", border: "1px solid #e5e7eb", borderRadius: 8, overflow: "hidden", height: H, background: "#f1f3f5" }}>
+          {!isPhone && (
+            <div style={{ width: 320, flexShrink: 0, borderRight: "1px solid #e5e7eb", overflowY: "auto", background: "#fff" }}>
+              <div style={{ padding: "10px 14px", fontSize: 13, color: "#64748b", borderBottom: "1px solid #f1f3f5" }}>지도에 보이는 매물 <b style={{ color: "#111827" }}>{inView.length}</b>건</div>
+              {list.map((x) => {
+                const v = x.v;
+                const m2 = v.exclusive_m2 || v.supply_m2;
+                return (
+                  <button key={v.id} type="button" onClick={() => openDetail(v)}
+                    style={{ display: "flex", gap: 10, width: "100%", textAlign: "left", padding: "10px 14px", border: 0, borderBottom: "1px solid #f1f3f5", background: x.mine ? "#fbfaf7" : "#fff", cursor: "pointer", fontFamily: "inherit" }}>
+                    <div style={{ width: 64, height: 64, borderRadius: 6, flexShrink: 0, background: "#e5e7eb", backgroundImage: v.images?.[0] ? `url(${v.images[0]})` : undefined, backgroundSize: "cover", backgroundPosition: "center" }} />
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                        {x.mine && <span style={{ fontSize: 10.5, fontWeight: 800, color: "#fff", background: theme.primary, borderRadius: 3, padding: "1px 5px" }}>추천</span>}
+                        <span style={{ fontSize: 12, color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{kindOf(v)} · {[v.sigungu, v.dong].filter(Boolean).join(" ")}</span>
+                      </div>
+                      <div style={{ fontSize: 15, fontWeight: 800, color: "#111827", marginTop: 2 }}>{v.trade_type} {vacancyPrice(v)}</div>
+                      <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {[v.building_name, m2 ? toPyeong(m2) : "", v.current_floor ? `${v.current_floor}층` : ""].filter(Boolean).join(" · ")}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+              {!inView.length && <div style={{ padding: 24, fontSize: 13, color: "#94a3b8", textAlign: "center" }}>지도를 움직여 보세요</div>}
+            </div>
+          )}
+          <div style={{ flex: 1, position: "relative" }}>
+            <div ref={mapEl} style={{ position: "absolute", inset: 0 }} />
+            {failed && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 14 }}>지도를 불러오지 못했어요</div>}
+            {isPhone && inView.length > 0 && (
+              <div style={{ position: "absolute", left: 10, bottom: 10, zIndex: 10, background: "rgba(17,24,39,.85)", color: "#fff", fontSize: 12.5, fontWeight: 700, borderRadius: 999, padding: "5px 11px" }}>
+                이 지도에 매물 {inView.length}건 · 말풍선을 눌러 보세요
+              </div>
+            )}
+          </div>
+        </div>
+        {pageHref !== undefined && (
+          <div style={{ textAlign: "center", marginTop: 14 }}>
+            <a href={isPhone ? `${pageHref}/m/network` : `${pageHref}/network`}
+              style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "12px 26px", borderRadius: 999, background: theme.primary, color: "#fff", fontSize: 15, fontWeight: 800, textDecoration: "none" }}>
+              {isPhone ? "지도에서 매물 찾기" : "지도에서 크게 보기"} ›
+            </a>
+          </div>
+        )}
+        <div style={{ marginTop: 10, fontSize: 12.5, color: "#94a3b8", textAlign: "center" }}>
+          <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: theme.primary, marginRight: 5, verticalAlign: "-1px" }} />{officeName} 추천매물
+          <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "#fff", border: "1px solid #cbd5e1", margin: "0 5px 0 14px", verticalAlign: "-1px" }} />공실네트워크 매물
+        </div>
+      </div>
+    </section>
+  );
+}

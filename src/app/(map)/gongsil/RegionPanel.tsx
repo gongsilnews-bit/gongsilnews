@@ -22,7 +22,9 @@ const isNew = (d?: string | null) => !!d && Date.now() - new Date(d).getTime() <
 const sinceOf = (m: number) => { const f = new Date(); f.setMonth(f.getMonth() - m); return f.toISOString().slice(0, 10); };
 const won = (manwon: number | null | undefined) => (manwon ? shortPrice(manwon) : "");
 
-export default function RegionPanel({ level, region, kind, color, side, mobile, fullPage, onClose, onRegion, onComplex, subRegions }: {
+export default function RegionPanel({ level, region, kind, color, side, mobile, fullPage, onClose, onRegion, onComplex, subRegions, siteMode = false }: {
+  /** 중개사 홈페이지 공실네트워크: 시세·거래량만 — 공실뉴스 공실 목록·다른 부동산 목록은 없음 (2026-12-01) */
+  siteMode?: boolean;
   level: AggLevel; region: RegionAgg; kind: "apt" | "offi" | "villa"; color: string;
   side?: { left: number; top: number; height: number }; mobile?: boolean; fullPage?: boolean;
   onClose: () => void;
@@ -164,7 +166,7 @@ export default function RegionPanel({ level, region, kind, color, side, mobile, 
             {[
               [`${KIND_NAME[kind]} 단지`, comma(level === "dong" && cxs ? cxs.length : region.n)],
               [level === "sido" ? "평균 매매가 (대표 평형)" : "평균 매매가 (84㎡ 기준)", level === "sido" ? shortPrice(region.price) : cxs === null ? "…" : avg84 ? shortPrice(avg84) : "-"],
-              [`${KIND_NAME[kind]} 공실`, vacs === null ? "…" : comma(vacs.length)],
+              ...(siteMode ? [] : [[`${KIND_NAME[kind]} 공실`, vacs === null ? "…" : comma(vacs.length)]]),
             ].map(([l, v], i) => (
               <div key={l} style={{ flex: 1, padding: "14px 6px 12px", textAlign: "center", borderLeft: i ? "1px solid #f1f2f4" : "none" }}>
                 <div style={{ fontSize: 20, fontWeight: 900, color: NAVY }}>{v}</div>
@@ -224,6 +226,7 @@ export default function RegionPanel({ level, region, kind, color, side, mobile, 
           </>
         )}
 
+{!siteMode && (<>
         <Block title={`${KIND_NAME[kind]} 공실`}>
           {vacs === null ? loading : vacs.length ? vacs.slice(0, 5).map((v) => {
             const photo = [...(v.vacancy_photos || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0]?.url;
@@ -248,6 +251,7 @@ export default function RegionPanel({ level, region, kind, color, side, mobile, 
               onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("gs-agency-open", { detail: { id: a.owner_id, ownerId: a.owner_id, name: a.name, address: a.address || "", vacancies: a.n, articles: 0 } })); }} />
           )) : <Empty>이 {area}에 등록된 공실뉴스 부동산이 아직 없어요.</Empty>}
         </Block>
+</>)}
         <div style={{ height: 24 }} />
       </div>
     </div>

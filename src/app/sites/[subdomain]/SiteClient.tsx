@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import SiteHeader, { type NavItem } from "./sections/SiteHeader";
 import HeroSection from "./sections/HeroSection";
 import VacancySection from "./sections/VacancySection";
@@ -8,6 +8,7 @@ import ArticleSection from "./sections/ArticleSection";
 import IntakeFormSection from "./sections/IntakeFormSection";
 import IntakeCallSection from "./sections/IntakeCallSection";
 import ContactSection from "./sections/ContactSection";
+import NetworkMapSection from "./sections/NetworkMapSection";
 import MobileQuickActions from "./sections/MobileQuickActions";
 import { clampIntro, pickTheme, scrollToSection } from "./theme";
 import { isPermissionAlive, canUseHomepage } from "@/utils/planCheck";
@@ -21,6 +22,8 @@ interface Props {
   vacancies?: any[];
   /** 승인된 기사 */
   articles?: any[];
+  /** 공실네트워크 — 다른 부동산·일반인 매물 (2026-12-01) */
+  networkVacancies?: any[];
   /** 편집기 미리보기에서 렌더할 때. 화면에 붙는 요소를 틀 안에 가둔다 */
   preview?: "pc" | "mobile" | null;
 }
@@ -35,6 +38,8 @@ interface Props {
  * 대신 어느 위치에 있든 접수로 한 번에 갈 수 있게 세 군데(헤더·칩바·하단 고정바)에서
  * 같은 폼으로 보낸다. 매물·기사 상세는 새 창으로 띄워서, 이 탭에 폼이 그대로 남는다.
  */
+const noopSubscribe = () => () => {};
+
 export default function SiteClient({
   subdomain,
   settings,
@@ -42,6 +47,7 @@ export default function SiteClient({
   companyProfile,
   vacancies = [],
   articles = [],
+  networkVacancies = [],
   preview = null,
 }: Props) {
   // 편집기가 저장하는 값은 settings.intake 에 모여 있다
@@ -104,15 +110,18 @@ export default function SiteClient({
   // 눌렀더니 빈 칸이 나오는 것보다 없는 편이 낫다.
   const showVacancy = cfg.show_vacancy !== false && vacancies.length > 0;
   const showArticle = cfg.show_article !== false && articles.length > 0;
+  // 공실네트워크 지도 — 추천공실과 기사·칼럼 사이 (2026-12-01 사장님). 중개사가 끄면(show_network=false) 빠진다
+  const showNetwork = cfg.show_network !== false && networkVacancies.length > 0;
 
   const navItems = useMemo<NavItem[]>(() => {
     const items: NavItem[] = [{ id: "top", label: "홈" }];
     if (showVacancy) items.push({ id: "vacancy", label: "추천공실" });
+    if (showNetwork) items.push({ id: "network", label: "공실네트워크" });
     if (showArticle) items.push({ id: "article", label: "기사·칼럼" });
     items.push({ id: "intake", label: "물건 접수" });
     items.push({ id: "contact", label: "문의하기" });
     return items;
-  }, [showVacancy, showArticle]);
+  }, [showVacancy, showNetwork, showArticle]);
 
   const [activeId, setActiveId] = useState("top");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -127,6 +136,12 @@ export default function SiteClient({
    * 편집기 미리보기 — 에서는 미들웨어가 걸리지 않아 그 짧은 주소가 포털 화면으로
    * 떨어진다. 그 두 곳에서는 /sites/{주소} 를 앞에 붙여 같은 화면을 보게 한다.
    */
+  // 링크 앞자리 — 로컬(localhost:3000/sites/{주소})에서만 /sites/{주소}. 서버 그림과 브라우저 그림이 달라도 화면이 다시 맞춰지게 (2026-12-01)
+  const sitesBase = useSyncExternalStore(
+    noopSubscribe,
+    () => (window.location.pathname.startsWith(`/sites/${subdomain}`) ? `/sites/${subdomain}` : ""),
+    () => ""
+  );
   const hrefFor = useCallback(
     (path: string) => {
       const underSitesPath =
@@ -177,15 +192,23 @@ export default function SiteClient({
    * 방문 기록이 쌓여, 뒤로가기가 페이지를 벗어나지 못하고 섹션을 거슬러 오른다.
    */
   const anchor = useCallback((id: string) => ({
-    href: `#${id}`,
+    // [공실네트워크]는 PC 에서 공실열람 같은 지도 페이지로, 폰은 모바일 공실네트워크로 (2026-12-01 사장님)
+    href: id === "network" && !preview ? `${sitesBase}/network` : `#${id}`,
     onClick: (ev: React.MouseEvent) => {
+      if (id === "network" && !preview && typeof window !== "undefined" && window.innerWidth >= 821) return;
+      // 휴대폰은 모바일 공실네트워크(종류 칸 → 지도)로 (2026-12-01)
+      if (id === "network" && !preview && typeof window !== "undefined" && window.innerWidth < 821) {
+        ev.preventDefault();
+        window.location.assign(`${sitesBase}/m/network`);
+        return;
+      }
       if (typeof document === "undefined" || !document.getElementById(id)) return;
       ev.preventDefault();
       scrollToSection(id);
       window.history.replaceState(null, "", `#${id}`);
       setActiveId(id);
     },
-  }), []);
+  }), [sitesBase, preview]);
 
   // 보고 있는 섹션을 칩에 표시한다.
   // 미리보기는 스크롤 주체가 화면이 아니라 편집기 안쪽 상자라 관찰자를 걸지 않는다.
@@ -288,6 +311,8 @@ export default function SiteClient({
       <HeroSection officeName={officeName} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} />
 
       {showVacancy && <VacancySection officeName={officeName} theme={theme} vacancies={vacancies} hrefFor={hrefFor} phone={callNumber} anchor={anchor} />}
+
+      {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={networkVacancies} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
 
       {showArticle && <ArticleSection officeName={officeName} theme={theme} articles={articles} hrefFor={hrefFor} />}
 

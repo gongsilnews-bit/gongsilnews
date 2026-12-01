@@ -2658,6 +2658,11 @@ function MobileVacancyWrite() {
                 <div style={{ fontSize:11, color: exposureType==="부동산노출 + 일반인노출"?"#1a73e8":"#9ca3af" }}>모두에게 노출</div>
               </div>
             </div>
+            {/* 공실네트워크 안내 (2026-12-01 사장님: 광고중 = 네트워크 광고, 시작 전에 알리기) */}
+            <div style={{ margin:"-4px 0 14px", padding:"9px 11px", borderRadius:10, background:"#f0f7ff", border:"1px solid #cfe3ff", fontSize:12, lineHeight:1.55, color:"#1f2937", wordBreak:"keep-all" }}>
+              ⓘ <b>광고하면 공실네트워크에 참여한 부동산 홈페이지에도 공동중개 매물로 함께 보입니다.</b><br />
+              <span style={{ color:"#6b7280" }}>원하지 않으면 공실관리 목록의 광고설정에서 [홈페이지만]으로 바꿀 수 있어요.</span>
+            </div>
 
             {/* 임대인 정보 */}
             <div style={{ background:"#fff7ed", padding:12, borderRadius:10, border:"1px solid #fed7aa", borderLeft:"4px solid #ea580c" }}>

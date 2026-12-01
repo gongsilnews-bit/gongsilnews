@@ -5,7 +5,7 @@ export const supabase = createClient();
 
 /** 공실 목록 칸 — 임대인·의뢰인 연락처 같은 비공개 칸은 절대 넣지 않는다 (앱과 같은 칸) */
 export const VACANCY_LIST_FIELDS =
-  "id, vacancy_no, status, trade_type, address_exposure, property_type, sub_category, deposit, monthly_rent, maintenance_fee, sido, sigungu, dong, building_name, lat, lng, created_at, exposure_type, realtor_commission, commission_type, room_count, bath_count, exclusive_m2, supply_m2, direction, themes, options, metadata, parking, move_in_date, current_floor, total_floor, owner_role, complex_id, vacancy_photos(url, sort_order)";
+  "id, vacancy_no, owner_id, status, trade_type, address_exposure, property_type, sub_category, deposit, monthly_rent, maintenance_fee, sido, sigungu, dong, building_name, lat, lng, created_at, exposure_type, realtor_commission, commission_type, room_count, bath_count, exclusive_m2, supply_m2, direction, themes, options, metadata, parking, move_in_date, current_floor, total_floor, owner_role, complex_id, vacancy_photos(url, sort_order)";
 
 /** 대표 사진 — 순서가 가장 앞인 것 */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

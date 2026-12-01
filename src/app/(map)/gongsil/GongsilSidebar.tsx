@@ -10,6 +10,9 @@ import { ProTag } from "@/components/admin/ProBadge";
 type AuctionSortKey = "latest" | "appraisal" | "bid" | "bidDate";
 
 interface GongsilSidebarProps {
+  /** 중개사 홈페이지: 이 부동산 매물에 "추천" 딱지 (2026-12-01) */
+  siteOwnerId?: string;
+  siteAccent?: string;
   activeCategory: string;
   wishTab: "wish" | "recent";
   setWishTab: React.Dispatch<React.SetStateAction<"wish" | "recent">>;
@@ -63,6 +66,8 @@ export default function GongsilSidebar({
   setIsAuthModalOpen,
   setSelectedVacancyId,
   setShowCategoryModal,
+  siteOwnerId,
+  siteAccent,
 }: GongsilSidebarProps) {
   const [auctionSort, setAuctionSort] = useState<AuctionSortKey>("latest");
   // 단지 창에서 [이 단지 공실 보기]로 온 목록 — 제목 앞 [‹] = 뒤로가기 = 보던 단지 정보 (AptPriceLayer, 2026-11-03 사장님)
@@ -87,9 +92,10 @@ export default function GongsilSidebar({
         setAgency((a) => { if (a) { window.dispatchEvent(new CustomEvent("gs-agency-open", { detail: null })); window.dispatchEvent(new CustomEvent("gs-agency-close")); } return null; });
       }
     };
+    if (siteOwnerId) return; // 홈페이지 공실네트워크: 왼쪽 목록에 뉴스 없음 (2026-12-01 사장님)
     window.addEventListener("gs-news-select", on);
     return () => window.removeEventListener("gs-news-select", on);
-  }, []);
+  }, [siteOwnerId]);
   // 공실 보기를 누르면(단지 창 [공실] 등) — 전에 보던 뉴스·부동산 목록이 아니라 공실 목록으로 (11-04 사장님)
   useEffect(() => {
     const on = () => { setNewsMode(false); setNewsPicked(null); setAgListMode(false); };
@@ -616,7 +622,7 @@ export default function GongsilSidebar({
                   position: "relative",
                   transition: "background 0.2s, border-color 0.2s",
                   borderBottom: "1px solid #eee",
-                  borderLeft: activeProperty === prop.id ? (isAuctionMode ? "4px solid #1a4282" : "4px solid #1a73e8") : "4px solid transparent",
+                  borderLeft: activeProperty === prop.id ? (isAuctionMode ? "4px solid #1a4282" : `4px solid ${siteAccent || "#1a73e8"}`) : "4px solid transparent",
                   background: activeProperty === prop.id ? (isAuctionMode ? "#e3ecf5" : "#eaf4ff") : "#fff",
                 }}
               >
@@ -633,6 +639,9 @@ export default function GongsilSidebar({
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      {siteOwnerId && prop.owner_id === siteOwnerId && (
+                        <span style={{ fontSize: 11, fontWeight: 800, color: "#fff", background: siteAccent || "#1a73e8", borderRadius: 4, padding: "2px 7px", whiteSpace: "nowrap", flexShrink: 0, lineHeight: 1.4 }}>추천</span>
+                      )}
                       {isAuctionMode && (
                         <>
                           <span
@@ -666,7 +675,8 @@ export default function GongsilSidebar({
                           )}
                         </>
                       )}
-                      {showCommission && !isAuctionMode && (prop.realtor_commission || prop.commission_type) && (
+                      {/* 중개보수 조건(공동중개 등)은 부동산끼리 보는 것 — 홈페이지 손님에게는 안 보인다 (2026-12-01) */}
+                      {!siteOwnerId && showCommission && !isAuctionMode && (prop.realtor_commission || prop.commission_type) && (
                         <span
                           style={{
                             display: "inline-block",
@@ -715,7 +725,7 @@ export default function GongsilSidebar({
                     style={{
                       fontSize: 16,
                       fontWeight: 800,
-                      color: isAuctionMode ? "#1a4282" : "#1a73e8",
+                      color: isAuctionMode ? "#1a4282" : (siteAccent || "#1a73e8"),
                       marginBottom: isAuctionMode && lowestBidText ? 0 : 4,
                     }}
                   >

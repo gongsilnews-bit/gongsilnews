@@ -368,3 +368,18 @@ export function scrollToSection(id: string, offset = HEADER_H) {
     window.location.hash = id;
   }, 260);
 }
+
+
+/**
+ * 홈페이지 주인 연락처 — 손님이 거는 번호 (2026-12-01 사장님: 홈페이지 매물 상세의 [연락하기]는 홈페이지 주인에게)
+ * SiteClient 의 callNumber 와 같은 규칙: 중개사가 고른 쪽(call_target), 없으면 남은 쪽
+ */
+export function siteCallNumber(data: any): string {
+  const settings = data?.settings || {};
+  const cfg = settings.intake || {};
+  const cp = data?.companyProfile || {};
+  const member = data?.member || {};
+  const phone = settings.contact_phone || cp.phone || member.phone || "";
+  const mobile = cfg.contact_mobile != null ? cfg.contact_mobile : cp.cell || member.phone || "";
+  return String(cfg.call_target === "office" ? phone || mobile : mobile || phone).split(",")[0].trim();
+}

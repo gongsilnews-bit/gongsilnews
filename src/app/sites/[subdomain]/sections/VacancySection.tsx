@@ -72,13 +72,16 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
   const officeNameWithParticle = `${officeName}${hasBatchim ? "이" : "가"}`;
 
   // 실제로 가진 거래유형만 칩으로 만든다. 없는 칸을 눌러 빈 화면을 보게 할 이유가 없다.
+  //  순서는 늘 전체 · 매매 · 전세 · 월세 · 단기 (2026-12-01 사장님) — 그 밖의 값은 뒤에
   const tradeTypes = useMemo(() => {
+    const ORDER = ["매매", "전세", "월세", "단기"];
     const seen: string[] = [];
     vacancies.forEach((v) => {
       const t = v.trade_type;
       if (t && !seen.includes(t)) seen.push(t);
     });
-    return seen;
+    const rank = (t: string) => { const i = ORDER.indexOf(t); return i < 0 ? ORDER.length : i; };
+    return seen.sort((a, b) => rank(a) - rank(b));
   }, [vacancies]);
 
   const shown = filter === "전체" ? vacancies : vacancies.filter((v) => v.trade_type === filter);

@@ -833,7 +833,7 @@ export async function clearServerMapCache() {
 
 function getMapCacheKey(options?: any): string | null {
   if (!options) return "global";
-  if (options.ownerId) return null; // 특정 중개사 전용 조회는 캐시 생략
+  if (options.ownerId || options.siteOwnerId) return null; // 특정 중개사 전용 조회·홈페이지 공실네트워크는 캐시 생략
   if (options.bbox) {
     const swLat = options.bbox.swLat.toFixed(2);
     const swLng = options.bbox.swLng.toFixed(2);
@@ -861,10 +861,12 @@ export async function getVacanciesForMap(options?: {
   limit?: number; // ⚡️ 로딩 성능 비약적 향상을 위한 limit 파라미터 추가
   ownerId?: string; // 🏢 특정 중개사 매물 필터링용 옵션 추가
   includePhotos?: boolean;
+  /** 중개사 홈페이지 공실네트워크 (2026-12-01): 그 홈페이지 주인 매물(홈페이지만 포함) + 공실네트워크 매물만 */
+  siteOwnerId?: string;
 }) {
   const supabase = getAdminClient();
   try {
-    const isGlobalFetch = !options?.bbox && !options?.sido && !options?.sigungu && !options?.dong && options?.is_auction === undefined && !options?.ownerId;
+    const isGlobalFetch = !options?.bbox && !options?.sido && !options?.sigungu && !options?.dong && options?.is_auction === undefined && !options?.ownerId && !options?.siteOwnerId;
     
     // 1. 글로벌 캐시 확인
     if (isGlobalFetch) {
@@ -895,7 +897,10 @@ export async function getVacanciesForMap(options?: {
         .from('vacancies')
         .select(mapSelectFields)
         .eq('status', 'ACTIVE')
-        .or(`exposure_type.is.null,exposure_type.neq.${HOMEPAGE_ONLY}`) // 내 홈페이지만 공실은 공실뉴스 지도·목록에 안 나온다 (2026-11-09 사장님)
+        .or(options?.siteOwnerId
+          // 홈페이지 공실네트워크: 주인 매물 전부 + (관리자 아닌) 모두에게 노출 매물·일반인 매물 — getNetworkVacancies 와 같은 기준
+          ? `owner_id.eq.${options.siteOwnerId},and(owner_role.neq.ADMIN,or(exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER))`
+          : `exposure_type.is.null,exposure_type.neq.${HOMEPAGE_ONLY}`) // 내 홈페이지만 공실은 공실뉴스 지도·목록에 안 나온다 (2026-11-09 사장님)
         .not('lat', 'is', null)
         .not('lng', 'is', null);
 
@@ -948,7 +953,7 @@ export async function getVacanciesForMap(options?: {
     }
 
     // 공실뉴스 지도·목록에는 내 홈페이지 전용 공실을 넣지 않는다 (2026-11-04)
-    const lightData = combinedData.filter((v: any) => !isHomepageOnly(v)).map(v => {
+    const lightData = combinedData.filter((v: any) => (options?.siteOwnerId && v.owner_id === options.siteOwnerId) || !isHomepageOnly(v)).map(v => {
       const { metadata, vacancy_photos, ...rest } = v;
       const lightMetadata = metadata ? {
         cltrUsgLclsCtgrNm: metadata.cltrUsgLclsCtgrNm,
@@ -1046,6 +1051,50 @@ export async function getVacanciesByOwnerId(ownerId: string, opts?: { includeHom
   } catch (error: any) {
     return { success: false, error: error.message };
   }
+}
+
+/**
+ * 공실네트워크 — 부동산 홈페이지에 보이는 다른 부동산의 매물 (2026-12-01 사장님: 광고중 = 네트워크 광고)
+ *  · 부동산이 올린 매물: 광고중 + "부동산노출 + 일반인노출"만 (부동산노출·홈페이지전용은 빼기)
+ *  · 일반인(임대인 등)이 올린 매물: 광고중이면 **무조건** 공실네트워크 매물 (12-01 사장님)
+ *  · 홈페이지 주인 매물은 추천공실로 따로 오므로 빼고, 관리자(공실뉴스) 계정 자료도 뺀다
+ *  · 지도에 찍을 것이라 좌표 있는 것만, 카드·말풍선에 쓰는 칸만 읽는다
+ */
+const NETWORK_OR = 'exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER';
+export async function getNetworkVacancies(ownerId: string, limit = 500) {
+  if (!ownerId) return { success: false, data: [] as any[] };
+  const supabase = getAdminClient();
+  try {
+    const { data, error } = await supabase
+      .from('vacancies')
+      .select('id, vacancy_no, owner_id, owner_role, trade_type, property_type, sub_category, deposit, monthly_rent, sido, sigungu, dong, building_name, lat, lng, exclusive_m2, supply_m2, room_count, bath_count, current_floor, exposure_type, created_at, vacancy_photos(url, sort_order)')
+      .eq('status', 'ACTIVE')
+      .neq('owner_id', ownerId)
+      .neq('owner_role', 'ADMIN')
+      .or(NETWORK_OR)
+      .not('lat', 'is', null)
+      .not('lng', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) return { success: false, error: error.message, data: [] as any[] };
+    return {
+      success: true,
+      data: (data || []).map((v: any) => {
+        const { vacancy_photos, ...rest } = v;
+        return { ...rest, images: vacancy_photos ? [...vacancy_photos].sort((a: any, b: any) => a.sort_order - b.sort_order).map((p: any) => p.url).slice(0, 1) : [] };
+      }),
+    };
+  } catch (error: any) {
+    return { success: false, error: error.message, data: [] as any[] };
+  }
+}
+
+/** 이 매물을 이 홈페이지에서 공실네트워크 매물로 열어도 되나 — getNetworkVacancies 와 같은 기준 */
+export async function isNetworkVacancy(v: any, siteOwnerId: string) {
+  if (!v || !siteOwnerId || v.owner_id === siteOwnerId || v.status !== 'ACTIVE') return false;
+  const role = String(v.owner_role || '').toUpperCase();
+  if (role === 'ADMIN') return false;
+  return role === 'USER' || v.exposure_type === '부동산노출 + 일반인노출';
 }
 
 // ── 상세화면 '등록자' 탭 전용: 해당 등록자의 다른 공실 요약 ──

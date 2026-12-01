@@ -29,6 +29,8 @@ interface GongsilStandaloneDetailProps {
   shareUrl?: string;
   /** 공유 카드에 붙는 이름. 비우면 "공실뉴스" */
   shareSiteName?: string;
+  /** 중개사 홈페이지: 등록자정보 탭 빼고 연락처는 홈페이지 주인 (2026-12-01) */
+  siteContact?: { name: string; phone: string };
 }
 
 export default function GongsilStandaloneDetail({
@@ -43,6 +45,7 @@ export default function GongsilStandaloneDetail({
   accentColor,
   shareUrl,
   shareSiteName,
+  siteContact,
 }: GongsilStandaloneDetailProps) {
   // Combine photos to ensure images array is complete
   const [vacancy, setVacancy] = useState(() => {
@@ -490,6 +493,7 @@ export default function GongsilStandaloneDetail({
         hideWishlist={hideWishlist}
         copyOnlyShare={copyOnlyShare}
         accentColor={accentColor}
+        siteContact={siteContact}
       />
 
       {/* 갤러리 풀스크린 모달 */}

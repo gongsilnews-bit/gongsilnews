@@ -1,0 +1,94 @@
+"use client";
+
+/**
+ * 중개사 홈페이지 모바일 공실네트워크 첫 화면 — 공실뉴스 /m/network 과 같은 모양 (2026-12-01 사장님: "우리 모바일 같이")
+ *  위: ‹ 상호 / "공동중개 실매물 Network" / 종류 칸(경매/공매 없음) / [내 물건 내놓기] 카드
+ *  공실뉴스 쪽의 검색·알림, 부동산특강·공실등록 카드는 없다. 칸을 누르면 그 종류 지도
+ */
+
+import React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  TbBuildingSkyscraper, TbBuilding, TbHome, TbDoor, TbBriefcase,
+  TbBuildingStore, TbBuildingCommunity, TbBuildingFactory2, TbCrane,
+} from "react-icons/tb";
+import { CATS, type CatKey } from "@/app/m/network/_lib/gongsil";
+import { C } from "@/app/m/network/_lib/theme";
+import { useNetworkSite, useSiteBase } from "@/app/m/network/_lib/site";
+
+const TILES: { key: CatKey; Icon: React.ComponentType<{ size?: number; color?: string }> }[] = [
+  { key: "apart", Icon: TbBuildingSkyscraper },
+  { key: "offi", Icon: TbBuilding },
+  { key: "villa", Icon: TbHome },
+  { key: "one", Icon: TbDoor },
+  { key: "office", Icon: TbBriefcase },
+  { key: "shop", Icon: TbBuildingStore },
+  { key: "bldg", Icon: TbBuildingCommunity },
+  { key: "factory", Icon: TbBuildingFactory2 },
+  { key: "sale", Icon: TbCrane },
+];
+
+export default function SiteNetworkHome() {
+  const site = useNetworkSite()!;
+  const base = useSiteBase();
+  const router = useRouter();
+  const accent = site?.accent || C.orange;
+  const back = () => {
+    if (window.history.length > 1 && document.referrer.includes(window.location.host)) router.back();
+    else router.push(`${base}/`);
+  };
+
+  return (
+    <div style={{ background: "#fff", minHeight: "100vh", paddingBottom: 24, maxWidth: 600, margin: "0 auto" }}>
+      <style>{`.nw-tile:active,.nw-card:active{opacity:.6}`}</style>
+
+      {/* 위 — ‹ 상호 */}
+      <div style={{ position: "sticky", top: 0, zIndex: 40, background: "#fff", display: "flex", alignItems: "center", gap: 8, height: 52, padding: "0 12px 0 6px", borderBottom: "1px solid #f1f3f5" }}>
+        <button onClick={back} aria-label="뒤로가기" style={{ width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer", padding: 0, color: "#111827" }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+        </button>
+        <Link href={`${base}/`} style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 900, color: "#111827", textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{site?.officeName}</Link>
+      </div>
+
+      <h1 style={{ margin: "14px 16px 0", fontSize: 22, fontWeight: 800, lineHeight: "30px", color: C.text, letterSpacing: "-0.5px" }}>
+        <span style={{ color: accent }}>공</span>동중개 <span style={{ color: accent }}>실</span>매물 <span style={{ color: accent }}>Network</span><br />
+        <span style={{ color: "#111" }}>공실네트워크</span>
+      </h1>
+      <p style={{ margin: "6px 16px 0", fontSize: 13.5, color: "#6b7280", wordBreak: "keep-all" }}>
+        제휴 부동산과 함께 소개하는 공동중개 매물입니다. 궁금한 매물은 {site?.officeName}에 문의해 주세요.
+      </p>
+
+      {/* 종류 칸 — 2줄씩 */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, margin: "16px 16px 0" }}>
+        {TILES.map(({ key, Icon }, i) => (
+          <Link key={key} href={`${base}/m/network/map?cat=${key}${site?.start ? `&lat=${site.start.lat}&lng=${site.start.lng}&at=office` : ""}`} className="nw-tile"
+            style={{ gridColumn: i === TILES.length - 1 && TILES.length % 2 === 1 ? "1 / -1" : undefined, height: 56, borderRadius: 12, border: `0.7px solid ${C.line}`, background: "#fff", display: "flex", alignItems: "center", gap: 8, padding: "0 12px", textDecoration: "none", boxSizing: "border-box", minWidth: 0, boxShadow: "0 1px 3px rgba(0,0,0,.05)" }}>
+            <Icon size={22} color={accent} />
+            <span style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: "-0.5px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{CATS[key].name}</span>
+          </Link>
+        ))}
+      </div>
+
+      {/* 내 물건 내놓기 — 그 부동산 물건 접수 */}
+      <Link href={`${base}/#intake`} className="nw-card"
+        style={{ display: "flex", alignItems: "center", gap: 12, margin: "12px 16px 0", borderRadius: 14, padding: 14, textDecoration: "none", background: accent }}>
+        <span style={{ width: 42, height: 42, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, background: "rgba(255,255,255,0.2)" }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+        </span>
+        <span style={{ flex: 1 }}>
+          <span style={{ display: "block", fontSize: 17, fontWeight: 800, lineHeight: 1.3, color: "#fff" }}>내 물건 내놓기</span>
+          <span style={{ display: "block", fontSize: 12.5, marginTop: 2, opacity: 0.9, lineHeight: 1.3, color: "#fff" }}>매매·임대 물건을 {site?.officeName}에 접수</span>
+        </span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 5 16 12 9 19" /></svg>
+      </Link>
+
+      {site?.phone && (
+        <a href={`tel:${site.phone}`} className="nw-card"
+          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, margin: "10px 16px 0", borderRadius: 14, padding: 14, textDecoration: "none", border: `1.5px solid ${accent}`, color: accent, fontWeight: 800, fontSize: 15 }}>
+          전화 상담 {site.phone}
+        </a>
+      )}
+    </div>
+  );
+}

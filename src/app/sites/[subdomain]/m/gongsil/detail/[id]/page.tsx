@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { getVacancyDetail, getAgencyInfo } from "@/app/actions/vacancy";
+import { getVacancyDetail, getAgencyInfo, isNetworkVacancy } from "@/app/actions/vacancy";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import MobileGongsilStandaloneDetail from "@/app/m/gongsil/detail/[id]/MobileGongsilStandaloneDetail";
 import NotFoundVacancy from "@/app/(map)/gongsil/detail/[id]/NotFoundVacancy";
 import { getCleanAddrText, getPriceText } from "@/app/(map)/gongsil/gongsilHelpers";
-import { pickTheme } from "../../../../theme";
+import { pickTheme, siteCallNumber } from "../../../../theme";
 
 export const revalidate = 60;
 
@@ -13,13 +13,15 @@ interface PageProps {
 }
 
 export async function generateMetadata({ params }: PageProps) {
-  const { id } = await params;
+  const { id, subdomain } = await params;
   try {
-    const res = await getVacancyDetail(id);
+    const [res, site] = await Promise.all([getVacancyDetail(id), getHomepageSettingsBySubdomain(subdomain)]);
     if (res.success && res.data) {
       const v = res.data;
+      // 공실네트워크 매물(남의 매물)은 검색엔진에 올리지 않는다 — 같은 매물이 수백 홈페이지에 복제되면 모두 점수가 깎인다 (2026-12-01)
+      const robots = site.success && v.owner_id !== site.data?.member?.id ? { index: false, follow: true } : undefined;
       const title = `${getCleanAddrText(v)} ${getPriceText(v)}`;
-      return { title };
+      return { title, robots };
     }
   } catch (e) {
     console.error("Metadata generation failed:", e);
@@ -43,9 +45,10 @@ export default async function SubdomainMobileGongsilDetailPage({ params }: PageP
 
   const vacancy = res && res.success ? res.data : null;
 
-  // 남의 매물을 자기 주소로 띄우지 못하게 막는다
-  const mine = vacancy && siteRes.success && vacancy.owner_id === siteRes.data?.member?.id;
-  if (!mine) return <NotFoundVacancy />;
+  // 남의 매물을 자기 주소로 띄우지 못하게 막는다 — 공실네트워크 매물만 예외 (2026-12-01)
+  const siteOwnerId = siteRes.success ? String(siteRes.data?.member?.id || "") : "";
+  const mine = !!vacancy && !!siteOwnerId && vacancy.owner_id === siteOwnerId;
+  if (!mine && !(vacancy && (await isNetworkVacancy(vacancy, siteOwnerId)))) return <NotFoundVacancy />;
 
   let agencyInfo: any = null;
   if (vacancy.owner_id) {
@@ -72,6 +75,7 @@ export default async function SubdomainMobileGongsilDetailPage({ params }: PageP
       }
     >
       <MobileGongsilStandaloneDetail
+        siteContact={{ name: officeName, phone: siteCallNumber(siteRes.data) }} // 등록자정보 탭 빼고 연락은 홈페이지 주인에게 (2026-12-01)
         vacancy={vacancy}
         photos={(res as any)?.photos || []}
         agencyInfo={agencyInfo}

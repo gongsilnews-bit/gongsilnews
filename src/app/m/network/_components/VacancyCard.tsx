@@ -8,6 +8,7 @@ import { areaWithPy, auctionInfo, auctionPrices, cleanAddr, formatAmount, maskTe
 import { firstPhoto } from "../_lib/data";
 import { C } from "../_lib/theme";
 import { hiddenFor, mayBeHidden, useViewer } from "../_lib/useViewer";
+import { useNetworkSite, useSiteBase } from "../_lib/site";
 
 const isNew = (v: Vacancy) => v.created_at && Date.now() - new Date(v.created_at).getTime() < 3 * 86400000;
 // 입찰 시작일 — 2026.11.16 · 미정·보류는 "일정 미정"
@@ -26,7 +27,11 @@ export default function VacancyCard({ v }: { v: Vacancy }) {
   const who = useViewer();
   const masked = who.known ? hiddenFor(v, who) : mayBeHidden(v); // 누구인지 읽기 전에는 가려 둔다
   const addr = cleanAddr(v);
-  const href = `/m/gongsil/detail/${v.id}`;
+  // 중개사 홈페이지: 그 부동산 주소 안의 상세 · 내 매물 [추천] · 중개보수 딱지 없음 (2026-12-01)
+  const site = useNetworkSite();
+  const base = useSiteBase();
+  const mine = !!site && (v as { owner_id?: string }).owner_id === site.ownerId;
+  const href = `${base}/m/gongsil/detail/${v.id}`;
   if (v.trade_type === "경매") {
     // 사이트 경공매 카드와 같게 — 배지 · 주소 · 감정가 · 최저입찰가 ▼% · 입찰일 | 종류 | 면적
     const a = auctionPrices(v);
@@ -67,13 +72,14 @@ export default function VacancyCard({ v }: { v: Vacancy }) {
     <Link href={href} className="nw-card" style={s.card}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={s.badges}>
-          {(v.realtor_commission || v.commission_type) ? <span style={s.comm}>{v.realtor_commission || v.commission_type}</span> : null}
+          {mine && <span style={{ fontSize: 11, fontWeight: 800, color: "#fff", background: site!.accent, borderRadius: 4, padding: "1px 7px", whiteSpace: "nowrap" }}>추천</span>}
+          {!site && (v.realtor_commission || v.commission_type) ? <span style={s.comm}>{v.realtor_commission || v.commission_type}</span> : null}
           <span style={s.no}>{v.vacancy_no || "-"}</span>
           {/* 등록 날짜는 목록에서 뺌 (앱과 같음) — 상세 화면에는 그대로 */}
           {masked && <span style={s.lock}>🔒 중개업소 회원 전용</span>}
         </div>
         <div style={{ ...s.addr, ...one, ...(masked ? s.maskedText : null) }}>{masked ? maskText(addr) : addr}</div>
-        <div style={s.price}>{priceText(v)}</div>
+        <div style={{ ...s.price, ...(site ? { color: site.accent } : null) }}>{priceText(v)}</div>
         {!!spec1 && <div style={{ ...s.spec, ...one }}>{spec1}</div>}
         {!!spec2 && <div style={{ ...s.spec, ...one }}>{spec2}</div>}
         {Array.isArray(v.themes) && v.themes.length > 0 && (

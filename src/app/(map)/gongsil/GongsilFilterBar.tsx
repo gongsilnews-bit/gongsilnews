@@ -16,6 +16,10 @@ interface GongsilFilterBarProps {
   onPickGroupTab?: (id: GroupTabId) => void;
   /** 2줄 오른쪽 지도 단추 자리 (2026-11-17) */
   onToggleSlot?: (el: HTMLSpanElement | null) => void;
+  /** 중개사 홈페이지 공실네트워크: 1줄(공실뉴스 로고·검색·로그인) 대신 그 부동산 머리줄, 경매/공매·MY관심 탭 없음 (2026-12-01) */
+  siteHeader?: React.ReactNode;
+  /** 홈페이지: 탭 강조색 = 그 부동산 색 */
+  siteAccent?: string;
 }
 
 export default function GongsilFilterBar({
@@ -27,7 +31,10 @@ export default function GongsilFilterBar({
   groupTab = "apt",
   onPickGroupTab,
   onToggleSlot,
+  siteHeader,
+  siteAccent,
 }: GongsilFilterBarProps) {
+  const tabColor = siteAccent || "#1a73e8";
   // 큰 칸(apart·villa·one·biz)을 위쪽 9칸으로 (2026-11-16 아파트·오피스텔 → 2026-11-17 사장님 확정):
   //  아파트 · 오피스텔 · 빌라/주택 · 원룸투룸(풀옵션) · 사무실·지식산업센터 · 상가 · 빌딩/건물 매매 · 공장/토지/기타 · 신축/분양/재건축.
   //  예전 큰 칸 자리(apart)에 칸 전부를 넣고, 나머지 큰 칸(villa·one·biz·sale)은 따로 그리지 않는다. 경매/공매 · MY관심은 그대로
@@ -36,12 +43,14 @@ export default function GongsilFilterBar({
     ? (key === "apart"
       ? GROUP_TABS.map((t) => ({ id: `group:${t.id}`, name: t.name, on: activeCategory === t.base && groupTab === t.id, go: () => onPickGroupTab(t.id) }))
       : [])
-    : [{ id: key, name: cfg.name, on: activeCategory === key, go: () => handleCategoryChange(key) }]);
+    : [{ id: key, name: cfg.name, on: activeCategory === key, go: () => handleCategoryChange(key) }])
+    .filter((tb) => !siteHeader || (tb.id !== "auction" && tb.id !== "wish"));
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
 
   return (
     // 2026-11-17 사장님: 1줄 = 로고 · 공실열람 … 오른쪽 검색·알림·로그인 / 2줄 = 칸 탭(로고 아래 왼쪽부터)
     <div style={{ width: "100%" }}>
+    {siteHeader ? siteHeader : (
     <div style={{ display: "flex", alignItems: "center", width: "100%", padding: "0 20px" }}>
       <div style={{ display: "flex", alignItems: "center", flexShrink: 0, marginRight: 24 }}>
         <Link href="/" style={{ marginRight: 15, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
@@ -130,6 +139,7 @@ export default function GongsilFilterBar({
           </div>
         </div>
       </div>
+    )}
 
       {/* 2줄 — 왼쪽 칸 탭, 오른쪽 지도 켜기·끄기 단추(실거래가·우리동네뉴스·부동산, 지도 쪽에서 이 자리로 그려 넣음).
           좁으면 단추가 다음 줄로 내려간다 (가로 넘침 없음) */}
@@ -145,12 +155,12 @@ export default function GongsilFilterBar({
               border: "none",
               fontSize: 16,
               fontWeight: "bold",
-              color: tb.on ? "#1a73e8" : "#555",
+              color: tb.on ? tabColor : "#555",
               cursor: "pointer",
               padding: "16px 4px",
               position: "relative",
               whiteSpace: "nowrap",
-              borderBottom: tb.on ? "3px solid #1a73e8" : "3px solid transparent",
+              borderBottom: tb.on ? `3px solid ${tabColor}` : "3px solid transparent",
               fontFamily: "inherit",
               transition: "color 0.2s, border-color 0.2s",
             }}
