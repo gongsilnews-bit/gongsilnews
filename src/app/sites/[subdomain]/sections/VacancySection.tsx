@@ -21,6 +21,8 @@ interface Props {
   moreHref?: string;
   /** 추천물건 페이지: 제목·거래 칩·더보기 없이 받은 매물을 같은 카드로 바둑판에 (2026-12-01 사장님: "우리 홈에 있는 그 박스 디자인으로") */
   listGrid?: boolean;
+  /** 홈페이지 주소 — 있으면 PC 에서 넓은 상세 팝업(openWideDetail), 없으면(편집기 미리보기) 새 창 (2026-12-01 사장님: 부기사처럼 넓게) */
+  subdomain?: string;
 }
 
 /** 카드 스펙 칸에 쓰는 작은 아이콘. 글자만 늘어놓는 것보다 한눈에 구분된다. */
@@ -70,7 +72,7 @@ function SpecIcon({ kind }: { kind: "area" | "room" | "bath" | "floor" }) {
  * 주소는 카드에서 동까지만 쓴다. 상세주소 공개 여부는 매물마다 다르고,
  * 카드처럼 목록으로 깔리는 자리에서 정책을 어기기 가장 쉽다.
  */
-export default function VacancySection({ officeName, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid }: Props) {
+export default function VacancySection({ officeName, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid, subdomain }: Props) {
   const [filter, setFilter] = useState("전체");
   const lastCode = officeName.charCodeAt(officeName.length - 1);
   const hasBatchim = lastCode >= 0xac00 && lastCode <= 0xd7a3 && (lastCode - 0xac00) % 28 !== 0;
@@ -167,7 +169,9 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
     // PC: 새 창 대신 가운데 팝업 · 양옆 ‹ › 로 지금 보이는 목록의 앞뒤 (2026-12-01 사장님)
     const list = shown.filter((x) => !isLocked(x));
     void list;
-    openDetailWindow(hrefFor(`/gongsil/detail/${v.id}`), v.id); // PC: 새 창 — 여러 개 띄워 비교 (2026-12-01 사장님)
+    // PC: 넓은 상세 팝업 (2026-12-01 사장님: 부기사처럼) — 여러 개 비교는 팝업 안 ↗ 새 창. 편집기 미리보기는 새 창
+    if (subdomain) void import("./WideDetailModal").then((m) => m.openWideDetail(subdomain, String(v.id)));
+    else openDetailWindow(hrefFor(`/gongsil/detail/${v.id}`), v.id);
   };
 
   return (

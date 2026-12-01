@@ -200,6 +200,22 @@ export interface HeroCta {
 }
 
 /** 히어로 슬라이드 한 장. 사진이나 유튜브 중 하나를 배경으로 깐다 */
+/**
+ * 첫 화면 글자 모양 — 정해진 것 중에서 고른다 (2026-12-01 사장님 회의: 숫자·끌어놓기 대신 고르기, 공실뉴스부동산 전용)
+ *  비어 있으면 예전 모양 그대로(가운데 · 보통 · 기본 글꼴 · 대표색 강조 · 보통 어둡기 · 흰 유리 단추)
+ */
+export interface HeroStyle {
+  /** 9칸 위치 — 세로(t·m·b) + 가로(l·c·r) */
+  pos?: "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br";
+  size?: "s" | "m" | "l" | "xl";
+  font?: "base" | "bold" | "round" | "serif";
+  /** 둘째 줄(강조) 색 */
+  hl?: "theme" | "white" | "yellow";
+  /** 사진 어둡기 */
+  dim?: "light" | "normal" | "dark";
+  btn?: "glass" | "fill" | "white";
+}
+
 export interface HeroSlide {
   image?: string;
   youtube?: string;
@@ -207,7 +223,16 @@ export interface HeroSlide {
   highlight?: string;
   desc?: string;
   cta?: HeroCta;
+  style?: HeroStyle;
 }
+
+/** 글꼴 — 모두 무료 상업용(OFL). 기본은 프리텐다드, 나머지는 Google Fonts 에서 그 장에 쓸 때만 불러온다 */
+export const HERO_FONTS: Record<NonNullable<HeroStyle["font"]>, { label: string; family: string; weight: number; css?: string }> = {
+  base: { label: "기본", family: "inherit", weight: 900 },
+  bold: { label: "굵은 고딕", family: "'Black Han Sans', sans-serif", weight: 400, css: "Black+Han+Sans" },
+  round: { label: "둥근체", family: "'Jua', sans-serif", weight: 400, css: "Jua" },
+  serif: { label: "명조", family: "'Nanum Myeongjo', serif", weight: 800, css: "Nanum+Myeongjo:wght@800" },
+};
 
 /**
  * 매물·기사 상세를 여는 방식.
@@ -299,6 +324,7 @@ export function heroSlides(cfg: any, max: number = MAX_HERO_SLIDES): HeroSlide[]
           articleId: s?.cta?.articleId || "",
           url: s?.cta?.url || "",
         },
+        style: s?.style && typeof s.style === "object" ? (s.style as HeroStyle) : undefined,
       }))
       .filter((s) => s.image || s.youtube || s.title || s.highlight || s.desc);
   }

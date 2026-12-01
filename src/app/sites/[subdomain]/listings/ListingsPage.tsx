@@ -14,7 +14,6 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import { toPyeong, vacancyPrice, type Theme } from "../theme";
 import type { PortalVariant } from "../portal/PortalHeader";
 import VacancySection from "../sections/VacancySection";
-import { openDetailWindow } from "../sections/detailModal";
 import { loadKakao } from "../sections/NetworkMapSection";
 
 const noop = () => () => {};
@@ -221,7 +220,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
 
   const openDetail = (v: any) => {
     if (window.innerWidth < 821) { window.location.assign(`${base}/m/gongsil/detail/${v.id}`); return; }
-    openDetailWindow(`${base}/gongsil/detail/${v.id}`, v.id); // PC: 새 창 — 여러 개 띄워 비교 (2026-12-01)
+    void import("../sections/WideDetailModal").then((m) => m.openWideDetail(p.subdomain, String(v.id))); // PC: 넓은 상세 팝업 (2026-12-01 사장님: 부기사처럼), 비교는 팝업 안 ↗ 새 창
   };
   useEffect(() => { openRef.current = openDetail; });
 
@@ -368,7 +367,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
             <div style={{ padding: "60px 0", textAlign: "center", color: "#9ca3af", fontSize: 15 }}>조건에 맞는 물건이 없어요. 조건을 바꾸거나 <a href={`${base}/intake`} style={{ color: accent, fontWeight: 800 }}>찾는 집을 요청</a>해 주세요.</div>
           ) : view === "card" || isPhone ? (
             // 카드는 홈 추천물건 칸과 같은 모양 (2026-12-01 사장님: "우리 홈에 있는 그 박스 디자인으로")
-            <VacancySection listGrid officeName={p.officeName} theme={theme} vacancies={shown.slice(0, limit)} phone={p.phone}
+            <VacancySection listGrid subdomain={p.subdomain} officeName={p.officeName} theme={theme} vacancies={shown.slice(0, limit)} phone={p.phone}
               hrefFor={(path) => `${base}${path}`} anchor={(id) => ({ href: `${base}${id === "intake" ? "/intake" : "/"}`, onClick: () => {} })} />
           ) : (
             <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden" }}>

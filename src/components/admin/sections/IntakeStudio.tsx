@@ -406,6 +406,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                             addSlide={addSlide}
                             maxSlides={maxSlides}
                             allowVideo={allowHeroVideo}
+                            allowStyle={pro}
                             removeSlide={removeSlide}
                             onSlidePhoto={onSlidePhoto}
                             vacancies={vacancies}

@@ -333,6 +333,7 @@ function Editor({ memberId }: { memberId: string }) {
                           addSlide={e.addSlide}
                           maxSlides={e.maxSlides}
                           allowVideo={e.allowHeroVideo}
+                          allowStyle={e.pro}
                           removeSlide={e.removeSlide}
                           onSlidePhoto={e.onSlidePhoto}
                           vacancies={e.vacancies}

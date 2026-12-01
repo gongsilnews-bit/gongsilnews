@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { youtubeId, MAX_HERO_SLIDES, type HeroSlide } from "@/app/sites/[subdomain]/theme";
+import { youtubeId, MAX_HERO_SLIDES, HERO_FONTS, type HeroSlide, type HeroStyle } from "@/app/sites/[subdomain]/theme";
 
 export interface EditorSkin {
   field: React.CSSProperties;
@@ -22,6 +22,8 @@ interface Props {
   maxSlides?: number;
   /** 첫 화면에 영상을 넣을 수 있는가 */
   allowVideo?: boolean;
+  /** 글자 모양(위치·크기·글꼴…)을 고를 수 있는가 — 공실뉴스부동산 */
+  allowStyle?: boolean;
   removeSlide: (i: number) => void;
   onSlidePhoto: (i: number, e: React.ChangeEvent<HTMLInputElement>) => void;
   vacancies: any[];
@@ -42,12 +44,29 @@ export default function HeroSlidesEditor({
   addSlide,
   maxSlides = MAX_HERO_SLIDES,
   allowVideo = true,
+  allowStyle = false,
   removeSlide,
   onSlidePhoto,
   vacancies,
   articles,
 }: Props) {
   const { field, label, border, text, sub, dark } = skin;
+
+  // 글자 모양 고르기 (2026-12-01 사장님 회의) — 정해진 것 중에서. 고른 것이 없으면 예전 모양
+  const chip = (on: boolean): React.CSSProperties => ({
+    padding: "6px 10px", borderRadius: 6, fontSize: 12.5, fontWeight: on ? 800 : 600, cursor: "pointer",
+    border: on ? "1.5px solid #059669" : `1px solid ${border}`, background: on ? (dark ? "#064e3b" : "#ecfdf5") : "transparent", color: on ? (dark ? "#a7f3d0" : "#047857") : text,
+  });
+  const styleRow = (title: string, node: React.ReactNode) => (
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
+      <span style={{ width: 62, flexShrink: 0, fontSize: 12.5, fontWeight: 700, color: sub, paddingTop: 6 }}>{title}</span>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>{node}</div>
+    </div>
+  );
+  const picks = <K extends keyof HeroStyle>(i: number, st: HeroStyle, k: K, opts: [NonNullable<HeroStyle[K]>, string][], def: NonNullable<HeroStyle[K]>) =>
+    opts.map(([v, t]) => (
+      <button key={String(v)} type="button" style={chip((st[k] ?? def) === v)} onClick={() => setSlide(i, { style: { ...st, [k]: v } })}>{t}</button>
+    ));
 
   return (
     <div>
@@ -171,6 +190,45 @@ export default function HeroSlidesEditor({
                 onChange={(e) => setSlide(i, { desc: e.target.value })}
                 placeholder="연락처만 남겨 주시면 확인 후 바로 연락드립니다."
               />
+            </div>
+
+            {/* 글자 모양 — 공실뉴스부동산 */}
+            <div style={{ borderTop: `1px solid ${border}`, paddingTop: 12, marginBottom: 14 }}>
+              <label style={{ ...label, marginBottom: 10 }}>글자 모양</label>
+              {allowStyle ? (() => {
+                const st: HeroStyle = sl.style || {};
+                const pos = st.pos || "mc";
+                return (
+                  <>
+                    {styleRow("위치", (
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 30px)", gap: 4 }}>
+                        {(["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"] as const).map((p) => (
+                          <button key={p} type="button" aria-label={`위치 ${p}`} onClick={() => setSlide(i, { style: { ...st, pos: p } })}
+                            style={{ width: 30, height: 22, borderRadius: 4, cursor: "pointer", padding: 0, border: pos === p ? "1.5px solid #059669" : `1px solid ${border}`, background: pos === p ? "#059669" : "transparent" }} />
+                        ))}
+                      </div>
+                    ))}
+                    {styleRow("크기", picks(i, st, "size", [["s", "작게"], ["m", "보통"], ["l", "크게"], ["xl", "아주 크게"]], "m"))}
+                    {styleRow("글꼴", (Object.keys(HERO_FONTS) as (keyof typeof HERO_FONTS)[]).map((f) => (
+                      <button key={f} type="button" style={chip((st.font || "base") === f)} onClick={() => setSlide(i, { style: { ...st, font: f } })}>{HERO_FONTS[f].label}</button>
+                    )))}
+                    {styleRow("강조 색", picks(i, st, "hl", [["theme", "대표색"], ["white", "흰색"], ["yellow", "노랑"]], "theme"))}
+                    {styleRow("사진", picks(i, st, "dim", [["light", "밝게"], ["normal", "보통"], ["dark", "어둡게"]], "normal"))}
+                    {styleRow("단추", picks(i, st, "btn", [["glass", "흰 유리"], ["fill", "대표색"], ["white", "흰색"]], "glass"))}
+                    {sl.style && (
+                      <button type="button" onClick={() => setSlide(i, { style: undefined })} style={{ marginTop: 2, padding: "5px 10px", borderRadius: 6, border: `1px solid ${border}`, background: "transparent", color: sub, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                        처음 모양으로
+                      </button>
+                    )}
+                  </>
+                );
+              })() : (
+                <div style={{ padding: "12px 14px", border: `1px dashed ${border}`, borderRadius: 9, fontSize: 12.5, fontWeight: 700, color: sub, lineHeight: 1.6, textAlign: "center" }}>
+                  글자 위치 · 크기 · 글꼴 · 강조 색 · 단추 모양을 고를 수 있습니다
+                  <br />
+                  <span style={{ fontWeight: 600, fontSize: 12 }}>공실뉴스부동산 요금제에서 열립니다</span>
+                </div>
+              )}
             </div>
 
             {/* 버튼 — 장마다 보내는 곳이 다를 수 있다 */}

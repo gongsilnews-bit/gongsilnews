@@ -317,9 +317,9 @@ export default function SiteClient({
         preview={Boolean(preview)}
       />
 
-      <HeroSection officeName={officeName} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} />
+      <HeroSection officeName={officeName} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} allowStyle={pro} />
 
-      {showVacancy && <VacancySection officeName={officeName} theme={theme} vacancies={vacancies} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
+      {showVacancy && <VacancySection subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
 
       {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={networkVacancies} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
 

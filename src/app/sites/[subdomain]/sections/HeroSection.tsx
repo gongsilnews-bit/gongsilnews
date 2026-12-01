@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { heroSlides, openDetailFromHome, youtubeId, type HeroSlide, type Theme } from "../theme";
+import { heroSlides, openDetailFromHome, youtubeId, HERO_FONTS, type HeroSlide, type HeroStyle, type Theme } from "../theme";
 
 interface Props {
   /** 머리줄·메뉴 뒤까지 덮는다 (홈 공개 화면, 2026-12-01) — 위 118px 만큼 더 크게, 글자는 그만큼 아래로 */
@@ -13,6 +13,8 @@ interface Props {
   maxSlides?: number;
   /** 첫 화면에 영상을 넣을 수 있는가. 없으면 사진까지만 나온다 */
   allowVideo?: boolean;
+  /** 글자 모양(위치·크기·글꼴…)을 쓸 수 있는가 — 공실뉴스부동산. 없으면 저장된 값은 두고 기본 모양으로 */
+  allowStyle?: boolean;
   /** 섹션으로 보내는 진짜 링크. 스크립트가 막혀도 브라우저가 이동시킨다 */
   anchor: (id: string) => { href: string; onClick: (ev: React.MouseEvent) => void };
   /** 새 창 주소를 만든다. 로컬·미리보기에서는 /sites/{주소} 가 앞에 붙는다 */
@@ -36,7 +38,7 @@ const VIDEO_MS = 14000;
  * 문구는 편집기에 적힌 그대로만 그린다. 비어 있으면 그 줄은 없다 — 여기서 기본
  * 문구로 되돌리면 중개사가 지워도 계속 살아나서 지울 방법이 없어진다.
  */
-export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, maxSlides, allowVideo = true, underHeader = false }: Props) {
+export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, maxSlides, allowVideo = true, allowStyle = false, underHeader = false }: Props) {
   // 영상 권한이 없으면 저장된 유튜브 주소는 그대로 두고 화면에서만 뺀다.
   // 재결제하면 손대지 않은 그대로 다시 재생된다.
   const rawSlides: HeroSlide[] = heroSlides(cfg, maxSlides);
@@ -48,6 +50,28 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
 
   const current = slides[Math.min(idx, slides.length - 1)] || {};
   const currentVid = youtubeId(current.youtube);
+
+  // 글자 모양 (2026-12-01 사장님 회의) — 고른 것이 없으면 예전 모양 그대로
+  const st: HeroStyle = (allowStyle && current.style) || {};
+  const pos = st.pos || "mc";
+  const vAlign = pos[0] === "t" ? "flex-start" : pos[0] === "b" ? "flex-end" : "center";
+  const hAlign = pos[1] === "l" ? "flex-start" : pos[1] === "r" ? "flex-end" : "center";
+  const textAlign = pos[1] === "l" ? "left" : pos[1] === "r" ? "right" : "center";
+  const titleSize = { s: "clamp(24px, 6vw, 34px)", m: "clamp(30px, 8vw, 46px)", l: "clamp(34px, 9vw, 58px)", xl: "clamp(38px, 10vw, 72px)" }[st.size || "m"];
+  const font = HERO_FONTS[st.font || "base"] || HERO_FONTS.base;
+  const hlColor = st.hl === "white" ? "#fff" : st.hl === "yellow" ? "#ffd43b" : theme.secondary;
+  const veil = st.dim === "light"
+    ? `linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.3) 55%, ${theme.dark}99 100%)`
+    : st.dim === "dark"
+    ? `linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.72) 55%, ${theme.dark}f2 100%)`
+    : `linear-gradient(180deg, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.58) 55%, ${theme.dark}e6 100%)`;
+  const btnLook: React.CSSProperties = st.btn === "fill"
+    ? { background: theme.primary, border: `1.5px solid ${theme.primary}`, color: "#fff" }
+    : st.btn === "white"
+    ? { background: "#fff", border: "1.5px solid #fff", color: "#111827" }
+    : { background: "rgba(255,255,255,0.14)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", border: "1.5px solid rgba(255,255,255,0.85)", color: "#fff" };
+  // 고른 글꼴은 쓰는 장이 있을 때만 불러온다
+  const fontCss = allowStyle ? [...new Set(slides.map((x) => (x.style?.font ? HERO_FONTS[x.style.font]?.css : "")).filter(Boolean))] : [];
 
   // 자동 넘김. 장이 한 장뿐이면 돌릴 것이 없다.
   useEffect(() => {
@@ -145,10 +169,10 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
         position: "relative",
         minHeight: underHeader ? "min(92vh, 760px)" : "min(82vh, 640px)",
         display: "flex",
-        alignItems: "center",
+        alignItems: vAlign,
         justifyContent: "center",
         padding: underHeader ? "190px 20px 64px" : "72px 20px 64px",
-        textAlign: "center",
+        textAlign,
         background: theme.dark,
         overflow: "hidden",
       }}
@@ -206,25 +230,29 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
       })}
 
       <style>{`.gs-hero-cta:hover{background:#fff !important;color:#111827 !important}`}</style>
+      {fontCss.length > 0 && <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${fontCss.map((f) => `family=${f}`).join("&")}&display=swap`} />}
       {(current.image || currentVid) && (
         <span
           aria-hidden
           style={{
             position: "absolute",
             inset: 0,
-            background: `linear-gradient(180deg, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.58) 55%, ${theme.dark}e6 100%)`,
+            background: veil,
           }}
         />
       )}
 
+      {/* 가로 위치 — 머리줄과 같은 폭(1160) 안에서 왼쪽·가운데·오른쪽 */}
+      <div style={{ position: "relative", width: "100%", maxWidth: 1160, display: "flex", justifyContent: hAlign }}>
       <div style={{ position: "relative", maxWidth: 720, width: "100%" }}>
         {/* 상호 한 줄은 뺌 — 머리줄 로고와 겹침 (2026-12-01 사장님: "촌스럽지 않게") */}
 
         {(current.title || current.highlight) && (
           <h1
             style={{
-              fontSize: "clamp(30px, 8vw, 46px)",
-              fontWeight: 900,
+              fontSize: titleSize,
+              fontFamily: font.family,
+              fontWeight: font.weight,
               lineHeight: 1.35,
               letterSpacing: "-1px",
               color: "#fff",
@@ -235,7 +263,7 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
           >
             {current.title}
             {current.title && current.highlight && <br />}
-            {current.highlight && <span style={{ color: theme.secondary }}>{current.highlight}</span>}
+            {current.highlight && <span style={{ color: hlColor }}>{current.highlight}</span>}
           </h1>
         )}
 
@@ -245,7 +273,7 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
               fontSize: 16.5,
               lineHeight: 1.8,
               color: "rgba(255,255,255,0.86)",
-              margin: "0 auto 34px",
+              margin: textAlign === "center" ? "0 auto 34px" : textAlign === "right" ? "0 0 34px auto" : "0 0 34px",
               maxWidth: 520,
               wordBreak: "keep-all",
               textShadow: "0 1px 10px rgba(0,0,0,0.4)",
@@ -266,11 +294,7 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
               textDecoration: "none",
               // 흰 계열 단추 — 반투명 흰 유리 + 얇은 흰 테두리, 올리면 흰 바탕·진한 글씨 (2026-12-01 사장님: "단추를 하얀색 계통으로, 촌스럽지 않게")
               padding: "15px 34px",
-              background: "rgba(255,255,255,0.14)",
-              backdropFilter: "blur(6px)",
-              WebkitBackdropFilter: "blur(6px)",
-              color: "#fff",
-              border: "1.5px solid rgba(255,255,255,0.85)",
+              ...btnLook,
               borderRadius: 4,
               fontSize: 16,
               fontWeight: 700,
@@ -283,6 +307,7 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
             {ctaLabel} <span aria-hidden style={{ marginLeft: 8 }}>→</span>
           </a>
         )}
+      </div>
       </div>
 
       {/*

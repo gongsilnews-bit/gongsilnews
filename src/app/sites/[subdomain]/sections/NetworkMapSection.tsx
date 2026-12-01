@@ -164,7 +164,8 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
       } else toMine();
     }).catch(() => setFailed(true));
     return () => { alive = false; };
-  }, [near]); // eslint-disable-line react-hooks/exhaustive-deps
+    // isPhone — 지도 칸은 휴대폰에서만 그린다(PC 는 사진 타일). 처음엔 PC 로 잡혔다가 휴대폰으로 바뀌므로 그때 다시 (2026-12-01)
+  }, [near, isPhone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 고른 종류의 말풍선 다시 찍기 (지도가 준비된 뒤)
   useEffect(() => {
