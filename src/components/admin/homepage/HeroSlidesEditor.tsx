@@ -319,6 +319,18 @@ export default function HeroSlidesEditor({
               <p style={{ margin: "6px 0 12px", fontSize: 12, color: sub }}>비우면 이 장에는 버튼이 나오지 않습니다.</p>
               </>}
 
+              {/* 미리보기에는 버튼이 없으면 누를 곳이 없다 — 넣고 빼는 것은 여기서 (2026-12-02 사장님) */}
+              {inlineEdit && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: text }}>
+                    버튼 {sl.cta?.label ? <span style={{ fontWeight: 600, color: sub }}>· "{sl.cta.label}"</span> : <span style={{ fontWeight: 600, color: sub }}>없음</span>}
+                  </span>
+                  {sl.cta?.label
+                    ? <button type="button" onClick={() => setCta(i, { label: "" })} style={{ padding: "6px 11px", borderRadius: 6, border: "1px solid #fca5a5", background: "transparent", color: "#ef4444", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>버튼 빼기</button>
+                    : <button type="button" onClick={() => setCta(i, { label: "물건 접수하기", type: sl.cta?.type || "intake" })} style={{ padding: "6px 11px", borderRadius: 6, border: 0, background: "#059669", color: "#fff", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>+ 버튼 넣기</button>}
+                </div>
+              )}
+              {(!inlineEdit || sl.cta?.label) && <>
               <label style={{ ...label, marginBottom: 5 }}>{inlineEdit ? "버튼을 누르면" : "누르면"}</label>
               <select
                 style={field}
@@ -372,6 +384,7 @@ export default function HeroSlidesEditor({
                   placeholder="https://..."
                 />
               )}
+              </>}
             </div>
           </div>
         );
