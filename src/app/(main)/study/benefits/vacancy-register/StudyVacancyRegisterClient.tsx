@@ -47,7 +47,7 @@ export default function StudyVacancyRegisterClient() {
     {
       step: "04",
       title: "웹페이지 무료 연동",
-      desc: "등록한 공실 매물이 내 단독 물건접수 홈페이지에 실시간으로 자동 진열됩니다.",
+      desc: "등록한 공실 매물이 내 단독 공실홈페이지에 실시간으로 자동 진열됩니다.",
       tag: "100% 자동 동기화",
     },
   ];
@@ -637,11 +637,11 @@ export default function StudyVacancyRegisterClient() {
                     margin: "0 0 16px 0",
                   }}
                 >
-                  등록한 공실이 내 물건접수 홈페이지에 연동!<br />
+                  등록한 공실이 내 공실홈페이지에 연동!<br />
                   <span style={{ color: POINT }}>유튜브·블로그 링크 홍보 & 카톡 홈페이지 활용</span>
                 </h3>
                 <p style={{ fontSize: "15.5px", color: "#475569", lineHeight: 1.7, margin: "0 0 24px 0" }}>
-                  멤버십 회원에게는 나만의 독립된 &lsquo;물건접수 홈페이지(공인중개사 홈페이지)&rsquo;가 무료로 제공됩니다.
+                  멤버십 회원에게는 나만의 독립된 &lsquo;공실홈페이지(공인중개사 홈페이지)&rsquo;가 무료로 제공됩니다.
                   등록한 20건의 공실이 내 홈페이지에 실시간으로 자동 동기화되어 채워집니다.
                   유튜브 영상 더보기란이나 블로그 프로필에 링크만 걸어두면 매물 접수와 문의 실시간 연동되며,
                   카톡/문자로 임대인에게 공유할 수 있습니다.
@@ -683,7 +683,7 @@ export default function StudyVacancyRegisterClient() {
               >
                 <Image
                   src="/images/study/partner-webpage-sample.png"
-                  alt="나만의 물건접수 홈페이지 샘플"
+                  alt="나만의 공실홈페이지 샘플"
                   fill
                   style={{ objectFit: "contain", objectPosition: "center", padding: 8 }}
                 />

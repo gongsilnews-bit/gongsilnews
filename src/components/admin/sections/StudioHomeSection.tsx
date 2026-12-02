@@ -182,7 +182,7 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
     // 관리 화면으로 (2026-10-29 사장님) — 새 등록·작성은 아래 카드 줄 [+ 공실등록]·[+ 기사 작성]
     { label: "공실관리", color: "#e8590c", icon: <IconBuilding />, go: () => onMenuChange("gongsil") },
     { label: "기사관리", color: "#0b7285", icon: <IconArticle />, go: () => onMenuChange("article") },
-    { label: "물건접수홈페이지", color: "#d6336c", icon: <IconHomepage />, go: () => onMenuChange("homepage") },
+    { label: "공실홈페이지", color: "#d6336c", icon: <IconHomepage />, go: () => onMenuChange("homepage") },
     { label: "뉴스·SNS", color: "#1971c2", icon: <IconSend />, go: () => onMenuChange("sns") },
     { label: "매물보고서", color: "#5c3b2e", icon: <IconReport />, go: () => openMarketing("report") },
     { label: "유리창홍보지", color: "#2f9e44", icon: <IconFlyer />, go: () => openMarketing("flyer") },

@@ -18,7 +18,21 @@ export const THEMES: Record<string, { primary: string; secondary: string; dark: 
 
 export type Theme = (typeof THEMES)[string];
 
+/** 색 섞기 — w 만큼 to 쪽으로 (0~1) */
+function mixHex(hex: string, to: string, w: number): string {
+  const a = parseInt(hex.slice(1), 16), b = parseInt(to.slice(1), 16);
+  const ch = (sh: number) => Math.round(((a >> sh) & 255) * (1 - w) + ((b >> sh) & 255) * w);
+  return `#${[16, 8, 0].map((sh) => ch(sh).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * 테마 색 — 다섯 가지 이름, 또는 직접 고른 색(#rrggbb, 2026-12-01 사장님: "테마에 컬러 선택할 수 있게")
+ *  직접 고른 색은 그 색을 대표색으로, 밝은 색(강조)·진한 색(바탕)은 거기서 섞어 만든다
+ */
 export function pickTheme(name?: string): Theme {
+  if (name && /^#[0-9a-f]{6}$/i.test(name)) {
+    return { primary: name, secondary: mixHex(name, "#ffffff", 0.45), dark: mixHex(name, "#000000", 0.68) };
+  }
   return THEMES[name || ""] || THEMES.teal;
 }
 
@@ -207,10 +221,32 @@ export interface HeroCta {
 export interface HeroStyle {
   /** 9칸 위치 — 세로(t·m·b) + 가로(l·c·r) */
   pos?: "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br";
+  /** 예전 한꺼번에 크기 — 첫 줄·둘째 줄의 기본값으로만 쓴다 */
   size?: "s" | "m" | "l" | "xl";
+  /** 하나하나 크기 (2026-12-01 사장님: "버튼 크기 하나하나 조절") — t 첫 줄 · h 둘째 줄 · d 설명 · b 단추 */
+  sizes?: Partial<Record<"t" | "h" | "d" | "b", "s" | "m" | "l" | "xl">>;
+  /** 휴대폰 크기 (2026-12-01 사장님: PC 에서 고친 것이 휴대폰과 같으면 안 됨) — 없으면 PC 크기(sizes) */
+  sizesM?: Partial<Record<"t" | "h" | "d" | "b", "s" | "m" | "l" | "xl">>;
+  /**
+   * 줄마다 따로 놓은 자리 (2026-12-01 사장님: "묶여서 같이 움직이잖아") — 화면 안 가운데점 %(x 가로 · y 세로)
+   *  하나라도 있으면 pos(9칸) 대신 이 자리로 그린다. 글자 폭은 화면 안쪽으로 묶어 휴대폰에서도 밖으로 안 나감
+   */
+  free?: Partial<Record<"t" | "h" | "d" | "b", { x: number; y: number }>>;
+  /** 휴대폰 화면 자리 (2026-12-01 사장님: "PC 모바일 위치를 다르게") — 없으면 PC 자리(free)를 그대로 */
+  freeM?: Partial<Record<"t" | "h" | "d" | "b", { x: number; y: number }>>;
+  /**
+   * 글자 크기 숫자 (2026-12-01 사장님 회의 1단계: "크기를 부드럽게") — PC 는 폭 1200 기준 px, 휴대폰(pxM)은 폭 390 기준 px
+   *  화면 폭에 맞춰 같은 비율로 줄었다 늘었다 한다. 없으면 sizes 단계 값
+   */
+  px?: Partial<Record<"t" | "h" | "d" | "b", number>>;
+  pxM?: Partial<Record<"t" | "h" | "d" | "b", number>>;
+  /** 글상자마다 굵게 · 색 · 줄 맞춤 */
+  box?: Partial<Record<"t" | "h" | "d" | "b", { bold?: boolean; color?: string; align?: "left" | "center" | "right"; font?: "base" | "bold" | "round" | "serif" }>>;
   font?: "base" | "bold" | "round" | "serif";
-  /** 둘째 줄(강조) 색 */
-  hl?: "theme" | "white" | "yellow";
+  /** 둘째 줄(강조) 색 — custom 이면 hlc */
+  hl?: "theme" | "white" | "yellow" | "custom";
+  /** 직접 고른 강조 색 (#rrggbb) */
+  hlc?: string;
   /** 사진 어둡기 */
   dim?: "light" | "normal" | "dark";
   btn?: "glass" | "fill" | "white";
@@ -219,11 +255,15 @@ export interface HeroStyle {
 export interface HeroSlide {
   image?: string;
   youtube?: string;
+  /** 공실뉴스 드론 영상 (/api/drone/{id}) — 오픈자료에서 고른다. 유튜브처럼 영상 권한이 있어야 화면에 나온다 */
+  video?: string;
   title?: string;
   highlight?: string;
   desc?: string;
   cta?: HeroCta;
   style?: HeroStyle;
+  /** 편집기 장 번호 (빈 장을 걸러도 미리보기에서 고친 것이 맞는 장으로 가게) */
+  index?: number;
 }
 
 /** 글꼴 — 모두 무료 상업용(OFL). 기본은 프리텐다드, 나머지는 Google Fonts 에서 그 장에 쓸 때만 불러온다 */
@@ -261,6 +301,20 @@ export function openDetailFromHome(opts: {
 }
 
 export const MAX_HERO_SLIDES = 3;
+
+/**
+ * 홈페이지 메뉴 — 홈 화면·메뉴 페이지·지도 페이지가 같은 기준을 쓴다.
+ * 중개사가 [섹션]에서 끈 칸과 내용이 없는 칸은 빠진다 (2026-12-02 사장님: 섹션 다 고르게)
+ */
+export function siteNavItems(cfg: any, has: { vacancy: boolean; network: boolean; article: boolean }): { id: string; label: string }[] {
+  const items = [{ id: "top", label: "홈" }];
+  if (cfg?.show_vacancy !== false && has.vacancy) items.push({ id: "vacancy", label: "추천물건" });
+  if (cfg?.show_network !== false && has.network) items.push({ id: "network", label: "공실네트워크" });
+  if (cfg?.show_article !== false && has.article) items.push({ id: "article", label: "기사·칼럼" });
+  if (cfg?.show_intake !== false) items.push({ id: "intake", label: "물건 접수" });
+  if (cfg?.show_contact !== false) items.push({ id: "contact", label: "Contact Us" });
+  return items;
+}
 
 /**
  * 첫 화면 기본 문구.
@@ -309,9 +363,11 @@ export function heroSlides(cfg: any, max: number = MAX_HERO_SLIDES): HeroSlide[]
     // 새 형식 — 저장된 그대로 쓴다. 비워둔 줄은 비워둔 대로 화면에서 빠진다.
     return raw
       .slice(0, limit)
-      .map((s) => ({
+      .map((s, index) => ({
+        index,
         image: s?.image || "",
         youtube: s?.youtube || "",
+        video: s?.video || "",
         title: s?.title || "",
         highlight: s?.highlight || "",
         desc: s?.desc || "",
@@ -326,7 +382,7 @@ export function heroSlides(cfg: any, max: number = MAX_HERO_SLIDES): HeroSlide[]
         },
         style: s?.style && typeof s.style === "object" ? (s.style as HeroStyle) : undefined,
       }))
-      .filter((s) => s.image || s.youtube || s.title || s.highlight || s.desc);
+      .filter((s) => s.image || s.youtube || s.video || s.title || s.highlight || s.desc);
   }
 
   // 슬라이드가 생기기 전에 저장한 중개사는 hero_image·hero_title 같은 낱개 값만

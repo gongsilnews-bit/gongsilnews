@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { useHomepageEditor } from "@/hooks/useHomepageEditor";
 import HeroSlidesEditor from "@/components/admin/homepage/HeroSlidesEditor";
+import NetworkKindsEditor from "@/components/admin/homepage/NetworkKindsEditor";
+import IntakeSectionEditor from "@/components/admin/homepage/IntakeSectionEditor";
+import AboutEditor from "@/components/admin/homepage/AboutEditor";
 import SiteClient from "@/app/sites/[subdomain]/SiteClient";
 import { INTRO_MAX } from "@/app/sites/[subdomain]/theme";
 
@@ -17,13 +20,15 @@ const THEME_COLORS = [
   { id: "orange", name: "오렌지", primary: "#f27405" },
 ];
 
-type PanelKey = "basic" | "design" | "sections" | "fields" | "company";
+type PanelKey = "basic" | "design" | "hero" | "sections" | "network" | "fields" | "company";
 
 const PANELS: { key: PanelKey; label: string; icon: string }[] = [
   { key: "basic", label: "기본설정", icon: "🔗" },
   { key: "design", label: "디자인", icon: "🎨" },
+  { key: "hero", label: "첫 화면", icon: "🖼️" },
   { key: "sections", label: "섹션", icon: "🧱" },
-  { key: "fields", label: "접수항목", icon: "📝" },
+  { key: "network", label: "공실네트워크", icon: "🗺️" },
+  { key: "fields", label: "물건 접수", icon: "📝" },
   { key: "company", label: "회사정보", icon: "🏢" },
 ];
 
@@ -118,7 +123,7 @@ function Editor({ memberId }: { memberId: string }) {
           <button onClick={() => router.back()} aria-label="뒤로" style={{ background: "none", border: "none", cursor: "pointer", padding: 4, display: "flex" }}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M15 18L9 12L15 6" stroke="#333" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
-          <h1 style={{ fontSize: 17, fontWeight: 800, color: text, margin: 0, whiteSpace: "nowrap" }}>물건접수홈페이지</h1>
+          <h1 style={{ fontSize: 17, fontWeight: 800, color: text, margin: 0, whiteSpace: "nowrap" }}>공실홈페이지</h1>
           {/* PC 와 같은 자리, 같은 역할. 딱지가 아니라 눌러서 여닫는 스위치다 */}
           <button
             type="button"
@@ -322,9 +327,24 @@ function Editor({ memberId }: { memberId: string }) {
                                 </button>
                               );
                             })}
+                            {/* 직접 고르기 — 공실뉴스부동산 (2026-12-01) */}
+                            {e.pro && (() => {
+                              const own = /^#[0-9a-f]{6}$/i.test(e.intake.theme_color || "");
+                              return (
+                                <label aria-label="색 직접 고르기" style={{ position: "relative", width: 42, height: 42, borderRadius: "50%", background: own ? e.intake.theme_color : "conic-gradient(red,yellow,lime,cyan,blue,magenta,red)", border: own ? `2px solid ${text}` : "2px solid transparent", boxShadow: own ? "0 0 0 3px #e5e7eb" : "0 1px 3px rgba(0,0,0,.15)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                                  {own && <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#fff" }} />}
+                                  <input type="color" value={own ? e.intake.theme_color : "#3b82f6"} onChange={(ev) => e.setIntake({ ...e.intake, theme_color: ev.target.value })} style={{ position: "absolute", inset: 0, opacity: 0 }} />
+                                </label>
+                              );
+                            })()}
                           </div>
                         </div>
+                      </div>
+                    )}
 
+                    {/* 첫 화면(히어로) — 디자인에서 따로 뺌 (2026-12-02 사장님) */}
+                    {p.key === "hero" && (
+                      <div style={{ paddingTop: 10 }}>
                         <HeroSlidesEditor
                           skin={{ field, label, border, text, sub }}
                           slides={e.slides}
@@ -336,6 +356,7 @@ function Editor({ memberId }: { memberId: string }) {
                           allowStyle={e.pro}
                           removeSlide={e.removeSlide}
                           onSlidePhoto={e.onSlidePhoto}
+                          onSlideFile={e.onSlideFile}
                           vacancies={e.vacancies}
                           articles={e.articles}
                         />
@@ -345,17 +366,28 @@ function Editor({ memberId }: { memberId: string }) {
                     {p.key === "sections" && (
                       <div style={{ paddingTop: 10 }}>
                         <p style={{ margin: "6px 0 4px", fontSize: 12.5, color: sub, lineHeight: 1.6 }}>
-                          순서는 고정입니다 — 첫 화면 → 추천공실 → 기사 → 오시는 길 → 접수 → 문의하기.
+                          순서는 고정입니다 — 첫 화면 → 추천공실 → 공실네트워크 → 기사·칼럼 → 물건 접수 → Contact Us.
                           내용이 없는 섹션은 켜 두어도 자동으로 숨습니다.
                         </p>
+                        {toggle("show_hero", "첫 화면", "맨 위 큰 사진·영상과 문구")}
                         {toggle("show_vacancy", "추천공실", "공실등록에 올린 매물을 그대로 보여줍니다")}
+                        {toggle("show_network", "공실네트워크", "우리 동네 공실을 지도로 보여줍니다")}
                         {toggle("show_article", "기사 · 칼럼", "승인된 기사 최신 4건을 보여줍니다")}
-                        {toggle("show_location", "오시는 길", "주소 · 전화 · 영업시간과 길찾기 버튼")}
+                        {toggle("show_intake", "물건 접수", "집주인이 물건을 맡기는 칸 · 머리줄 [물건 접수] 단추")}
+                        {toggle("show_contact", "Contact Us", "연락처 · 오시는 길 (바닥줄 법정 표시는 늘 나옵니다)")}
+                      </div>
+                    )}
+
+                    {p.key === "network" && (
+                      <div style={{ paddingTop: 10 }}>
+                        <NetworkKindsEditor skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} network={e.networkVacancies} uploadImage={e.uploadImage} />
                       </div>
                     )}
 
                     {p.key === "fields" && (
                       <div style={{ paddingTop: 10 }}>
+                        <IntakeSectionEditor skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} uploadImage={e.uploadImage} />
+                        <label style={{ ...label, marginBottom: 4 }}>입력 칸</label>
                         <p style={{ margin: "6px 0 4px", fontSize: 12.5, color: sub, lineHeight: 1.6 }}>
                           이름과 연락처는 항상 받습니다. 나머지는 접수 후에 묻는 칸입니다.
                         </p>
@@ -461,6 +493,7 @@ function Editor({ memberId }: { memberId: string }) {
                             </span>
                           </div>
                         </div>
+                        <AboutEditor skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} uploadImage={e.uploadImage} officeName={e.siteTitle || e.agency?.name || "부동산"} ceo={e.agency?.ceo_name} />
                       </div>
                     )}
                   </div>
@@ -489,8 +522,11 @@ function Editor({ memberId }: { memberId: string }) {
               member={e.member}
               companyProfile={e.agency}
               vacancies={e.vacancies}
+              networkVacancies={e.networkVacancies}
               articles={e.articles}
               preview="mobile"
+              onHeroText={e.pro ? (i, f, v) => (f === "cta" ? e.setCta(i, { label: v }) : e.setSlide(i, { [f]: v })) : undefined}
+              onHeroStyle={e.pro ? (i, patch) => e.setSlide(i, { style: patch === null ? undefined : { ...(e.slides[i]?.style || {}), ...patch } }) : undefined}
             />
           </div>
         </div>

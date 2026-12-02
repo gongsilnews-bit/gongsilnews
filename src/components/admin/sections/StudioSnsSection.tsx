@@ -98,7 +98,7 @@ const NEWS_CATEGORIES = [
 // 웹은 등록한 공실만 (2026-11-21 사장님: 블로그·SNS 글쓰기·뉴스칼럼 없앰, 기사는 공실 카드의 [뉴스기사]로) — 코드는 그대로, 다시 보이려면 "column"·"free" 넣기
 // 하나만 남으면 왼쪽 작은 목록 칸은 통째로 숨긴다
 const WEB_CATEGORIES = ["gongsil"]; // 경매공매 숨김 · 자유 글쓰기는 "SNS 글만" 메뉴로 따로 (2026-11-10 사장님: "sns 글만 따로 빼자") // 경매·공매도 웹에 (2026-11-09 사장님: 온비드 물건을 따로 불러오게)
-const WEB_LEAD: Record<string, string> = { auction: "온비드 공매 물건 하나로 기사·네이버 블로그·SNS 글을 소장님 AI가 씁니다. 지역·종류·반값 이하·마감 임박으로 골라 찾습니다.", column: "내가 쓴 공실뉴스 기사 하나로 네이버 블로그·SNS 글·유튜브 대본을 소장님 AI가 씁니다. 글 속 링크는 내 물건접수 홈페이지의 그 기사로 갑니다." };
+const WEB_LEAD: Record<string, string> = { auction: "온비드 공매 물건 하나로 기사·네이버 블로그·SNS 글을 소장님 AI가 씁니다. 지역·종류·반값 이하·마감 임박으로 골라 찾습니다.", column: "내가 쓴 공실뉴스 기사 하나로 네이버 블로그·SNS 글·유튜브 대본을 소장님 AI가 씁니다. 글 속 링크는 내 공실홈페이지의 그 기사로 갑니다." };
 const LAST_KEY = "studio_last_vacancy"; // 마지막으로 작업한 공실·탭 (이 기기)
 const CATEGORY_KEY = "studio_news_category"; // 마지막으로 연 카테고리
 const KIND_LABEL: Record<string, string> = { photo: "등록 사진", proof: "공실열람 화면", detail: "매물 정보", map: "지도", roadview: "로드뷰", sky: "스카이뷰", ai: "AI 생성", upload: "내 사진" }; // detail·sky — 웹 실제 화면 찍기 (2026-11-09)

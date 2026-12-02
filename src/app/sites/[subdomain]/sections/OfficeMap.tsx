@@ -10,7 +10,7 @@ import { loadKakao } from "./NetworkMapSection";
 import { SnsCards } from "./SnsLinks";
 import type { Theme } from "../theme";
 
-export default function OfficeMap({ theme, officeName, address, phone, ceo, regNum, intro, image, mobile, snsLinks }: { snsLinks?: any; theme: Theme; officeName: string; address: string; phone?: string; ceo?: string; regNum?: string; intro?: string; image?: string | null; mobile?: string }) {
+export default function OfficeMap({ theme, officeName, address, phone, ceo, regNum, intro, image, mobile, snsLinks, about }: { about?: Record<string, any>; snsLinks?: any; theme: Theme; officeName: string; address: string; phone?: string; ceo?: string; regNum?: string; intro?: string; image?: string | null; mobile?: string }) {
   const el = useRef<HTMLDivElement>(null);
   const [found, setFound] = useState<boolean | null>(null);
   useEffect(() => {
@@ -47,7 +47,13 @@ export default function OfficeMap({ theme, officeName, address, phone, ceo, regN
   const secHead = (t: string) => (
     <h2 style={{ margin: "0 0 26px", paddingLeft: 12, borderLeft: `4px solid ${theme.primary}`, fontSize: 24, fontWeight: 800, color: "#111827", letterSpacing: "-0.5px", lineHeight: 1.2 }}>{t}</h2>
   );
-  const paras = String(intro || "").split("\n").map((x) => x.trim()).filter(Boolean);
+  // 편집기 [회사정보] › Contact Us 회사소개에서 채운 것 (2026-12-02 사장님) — 비우면 기본
+  const greet = String(about?.about_greet || "").trim() || "안녕하십니까?";
+  const nameLine = String(about?.about_name || "").trim();
+  const sign = String(about?.about_sign || "").trim() || (ceo ? `${officeName} 대표 ${ceo}` : "");
+  const photo = String(about?.about_photo || "").trim() || image;
+  const aboutText = String(about?.about_text || "").trim();
+  const paras = String(aboutText || intro || "").split("\n").map((x) => x.trim()).filter(Boolean);
 
   return (
     <>
@@ -59,7 +65,7 @@ export default function OfficeMap({ theme, officeName, address, phone, ceo, regN
         <div className="gs-ab">
           <div style={{ paddingLeft: 4 }}>
             <p style={{ margin: 0, fontSize: 30, lineHeight: 1.35, color: theme.primary, letterSpacing: "-1px", wordBreak: "keep-all" }}>
-              안녕하십니까?<br /><b style={{ color: "#111827" }}>{officeName}</b> 입니다
+              {greet}<br />{nameLine ? <b style={{ color: "#111827" }}>{nameLine}</b> : <><b style={{ color: "#111827" }}>{officeName}</b> 입니다</>}
             </p>
             <div style={{ width: 90, height: 4, background: "#111827", margin: "22px 0 26px" }} />
             {paras.length ? paras.map((t, k) => (
@@ -69,9 +75,9 @@ export default function OfficeMap({ theme, officeName, address, phone, ceo, regN
                 고객님의 소중한 부동산을 내 일처럼 살피겠습니다. 매매·임대 물건 접수와 상담은 언제든 편하게 연락 주세요.
               </p>
             )}
-            {ceo && <p style={{ margin: "22px 0 0", fontSize: 18, fontWeight: 800, color: "#111827" }}>{officeName} 대표 {ceo}</p>}
+            {sign && <p style={{ margin: "22px 0 0", fontSize: 18, fontWeight: 800, color: "#111827" }}>{sign}</p>}
           </div>
-          {image && <div style={{ width: "100%", aspectRatio: "4/5", maxHeight: 460, borderRadius: 4, background: `#e5e7eb center/cover no-repeat url(${image})` }} />}
+          {photo && <div style={{ width: "100%", aspectRatio: "4/5", maxHeight: 460, borderRadius: 4, background: `#e5e7eb center/cover no-repeat url('${String(photo).replace(/'/g, "%27")}')` }} />}
         </div>
       </div>
     </section>

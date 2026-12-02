@@ -1280,7 +1280,7 @@ function gradeDefaults(p: any, role: string, planType?: string) {
             {/* 홈페이지는 딸린 항목이 여섯이라 한 줄에 같이 두면 읽히지 않는다.
                 등급별 한도 설정 화면도 이것만 따로 떼어놓았다 — 두 화면을 같은 모양으로 둔다. */}
             <div style={rowStyle}>
-              <div style={labelStyle}>물건접수홈페이지</div>
+              <div style={labelStyle}>공실홈페이지</div>
               <div style={{ ...contentStyle, flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, cursor: isAdmin ? 'pointer' : 'default' }}>
                   <input type="checkbox" name="can_homepage" checked={!!formData.can_homepage} onChange={handleMemberChange} disabled={!isAdmin} style={{ accentColor: '#3b82f6', width: 16, height: 16 }} />

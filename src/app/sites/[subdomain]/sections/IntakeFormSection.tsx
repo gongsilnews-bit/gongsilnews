@@ -16,6 +16,36 @@ import {
   type Theme,
 } from "../theme";
 
+/** 물건 접수 오른쪽 안내 기본 문구 — 편집기 칸의 placeholder 로도 쓴다 */
+export const INTAKE_WHY_DEFAULT = {
+  title: "공실네트워크로 함께 중개합니다",
+  call: "급하시면 연락주세요",
+  desc: "제휴 부동산들과 매물을 함께 나눕니다. 내놓으신 물건은 더 많은 손님에게, 찾으시는 물건은 네트워크 매물까지 넓혀 찾아 드립니다.",
+  items: [
+    { t: "이름과 연락처만 남기세요", d: "물건 주소나 원하시는 조건은 나중에 알려 주셔도 됩니다." },
+    { t: "확인 후 바로 연락드립니다", d: "남겨 주신 번호로 담당자가 직접 전화드립니다." },
+    { t: "공실네트워크로 함께 중개합니다", d: "제휴 부동산들이 함께 움직여 혼자 알릴 때보다 빠르게 맞는 손님과 물건을 찾습니다." },
+  ],
+};
+
+/** 안내 줄 그림(픽토그램) — 편집기에서 고른다. 0 사람 · 1 전화 · 2 네트워크(강조) · 3 체크 · 4~ 더 고를 것 */
+export const WHY_ICONS = [
+  "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6",
+  "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z",
+  "M9.5 5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M2.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M16.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M10.8 7.2 6.2 15.8M13.2 7.2l4.6 8.6M7.5 18h9",
+  "M20 6 9 17l-5-5",
+  "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", // 집
+  "M15.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM12 11v10M12 15h3M12 18h2", // 열쇠
+  "M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", // 위치
+  "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2", // 시계
+  "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4", // 안심
+  "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z", // 말풍선
+  "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h4", // 서류
+  "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z", // 별
+  "M3 7h18v12H3zM8 7V5h8v2M3 12h18", // 가방(사업)
+  "M4 20V10M10 20V4M16 20v-7M22 20H2", // 그래프
+];
+
 interface Props {
   subdomain: string;
   theme: Theme;
@@ -351,25 +381,46 @@ export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowP
     </p>
   ) : null;
 
+  // 편집기 [물건 접수]에서 고친 것 (2026-12-02 사장님) — 비우면 기본
+  const ikPhoto = String(cfg?.intake_photo || "").replace(/[()'"\\]/g, "") || "/images/homepage-kinds/intake.jpg";
+  const ikTitle = String(cfg?.intake_title || "").trim() || "물건 접수";
+  const ikDesc = String(cfg?.intake_desc || "").trim() || "이름과 연락처만 남겨 주시면 됩니다";
+  const whyShow = cfg?.intake_why_show !== false;
+  const whyTitle = String(cfg?.intake_why_title || "").trim();
+  const whyDesc = String(cfg?.intake_why_desc || "").trim() || INTAKE_WHY_DEFAULT.desc;
+  // 안내 줄 — 편집기에서 지우고 더할 수 있다. 저장한 목록이 없으면 기본 3줄 (icon: 0 사람 · 1 전화 · 2 네트워크 · 3 체크)
+  const whyList: { t: string; d: string; icon: number }[] = Array.isArray(cfg?.intake_why_items)
+    ? cfg.intake_why_items.map((x: any, n: number) => {
+        const icon = Number.isInteger(x?.icon) ? x.icon : Math.min(n, 3);
+        const t = String(x?.t || "").trim(), d = String(x?.d || "").trim();
+        // 두 칸 다 빈 기본 줄(1·2·3)은 원래 문구 (편집기와 같은 기준)
+        const def = !t && !d && icon < 3 ? INTAKE_WHY_DEFAULT.items[icon] : null;
+        return { t: def ? def.t : t, d: def ? def.d : d, icon };
+      }).filter((x: any) => x.t || x.d)
+    : INTAKE_WHY_DEFAULT.items.map((x, n) => ({ ...x, icon: n }));
+
   return (
     <section id="intake" className="gs-ik" style={{ background: "#fff", scrollMarginTop: 54 }}>
       {/* PC: 왼쪽 반은 실사 사진 위에 접수 상자, 오른쪽 반은 진행 순서 (2026-12-01 사장님: "사진 위에 넣을 수 있게") · 폰은 예전 그대로 */}
       <style>{`.gs-ik-ph{padding:${pageMode ? "32px 0 64px" : "56px 0 64px"}}.gs-ik-why{display:none}
-@media(min-width:1024px){.gs-ik{display:grid;grid-template-columns:1.45fr 1fr;gap:56px;align-items:stretch;max-width:1192px;margin:0 auto;padding:${pageMode ? "40px 16px 72px" : "64px 16px 72px"};box-sizing:border-box}.gs-ik-ph .gs-ik-box{max-width:none!important}.gs-ik-ph{border-radius:6px;overflow:hidden;padding:52px 56px 60px;background:#e5e7eb url(/images/homepage-kinds/intake.jpg) center/cover no-repeat;position:relative}.gs-ik-ph>*{position:relative}.gs-ik-ph::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18)}.gs-ik-ph form,.gs-ik-ph .gs-ik-card{box-shadow:0 18px 50px rgba(15,23,42,.18)!important;border:0!important}.gs-ik-why{display:flex;flex-direction:column;justify-content:center;padding:0}}`}</style>
+@media(min-width:1024px){.gs-ik{display:grid;grid-template-columns:1.45fr 1fr;gap:56px;align-items:stretch;max-width:1192px;margin:0 auto;padding:${pageMode ? "40px 16px 72px" : "64px 16px 72px"};box-sizing:border-box}.gs-ik-ph .gs-ik-box{max-width:none!important}.gs-ik-ph{border-radius:6px;overflow:hidden;padding:52px 56px 60px;background:#e5e7eb url('${ikPhoto}') center/cover no-repeat;position:relative}.gs-ik-ph>*{position:relative}.gs-ik-ph::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.5)}.gs-ik-tt h2{color:#fff!important}.gs-ik-tt p{color:rgba(255,255,255,.88)!important}.gs-ik-tt>div>span:first-child{color:#fff!important;opacity:.85}.gs-ik-ph form,.gs-ik-ph .gs-ik-card{box-shadow:0 18px 50px rgba(15,23,42,.18)!important;border:0!important}.gs-ik-why{display:flex;flex-direction:column;justify-content:center;padding:0}${whyShow ? "" : ".gs-ik{grid-template-columns:1fr}"}}`}</style>
       <div className="gs-ik-ph">
 {!(pageMode && step !== "detail" && step !== "done") && (
+      // PC 는 사진 위에 검은 막을 깔고 글씨를 희게 — 어떤 사진이든 글씨가 보이게 (2026-12-02 사장님)
+      <div className="gs-ik-tt">
       <SectionTitle
         theme={theme}
         label="SUBMIT"
-        title={step === "detail" ? "접수되었습니다" : "물건 접수"}
+        title={step === "detail" ? "접수되었습니다" : ikTitle}
         desc={
           step === "detail"
             ? "조금만 더 알려주시면 더 빠르게 맞춰드릴 수 있습니다"
             : step === "done"
             ? undefined
-            : "이름과 연락처만 남겨 주시면 됩니다"
+            : ikDesc
         }
       />
+      </div>
       )}
 
       <div style={{ padding: "0 16px" }}>
@@ -1007,21 +1058,17 @@ export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowP
       </div>
 
       {/* 오른쪽 — 진행 순서 (PC만) */}
-      <div className="gs-ik-why">
+      {whyShow && <div className="gs-ik-why">
         {/* 네트워크 강조 (2026-12-01 사장님: "네트워크로 중개합니다, 네트워크가 강조되면 좋을 것 같아") */}
         <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: "3px", color: theme.primary, marginBottom: 10 }}>NETWORK</div>
         <h3 style={{ margin: "0 0 14px", fontSize: 32, fontWeight: 800, color: "#111827", letterSpacing: "-1px", wordBreak: "keep-all" }}>
-          <span style={{ color: theme.primary }}>공실네트워크</span>로 함께 중개합니다
+          {whyTitle || <><span style={{ color: theme.primary }}>공실네트워크</span>로 함께 중개합니다</>}
         </h3>
         <p style={{ margin: "0 0 36px", fontSize: 16, lineHeight: 1.7, color: "#4b5563", wordBreak: "keep-all", maxWidth: 470 }}>
-          제휴 부동산들과 매물을 함께 나눕니다. 내놓으신 물건은 더 많은 손님에게, 찾으시는 물건은 네트워크 매물까지 넓혀 찾아 드립니다.
+          {whyDesc}
         </p>
-        {[
-          { t: "이름과 연락처만 남기세요", d: "물건 주소나 원하시는 조건은 나중에 알려 주셔도 됩니다.", i: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6", hl: false },
-          { t: "확인 후 바로 연락드립니다", d: "남겨 주신 번호로 담당자가 직접 전화드립니다.", hl: false, i: "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" },
-          { t: "공실네트워크로 함께 중개합니다", d: "제휴 부동산들이 함께 움직여 혼자 알릴 때보다 빠르게 맞는 손님과 물건을 찾습니다.", i: "M9.5 5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M2.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M16.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M10.8 7.2 6.2 15.8M13.2 7.2l4.6 8.6M7.5 18h9", hl: true },
-        ].map((x) => (
-          <div key={x.t} style={{ display: "flex", gap: 22, marginBottom: 30, maxWidth: 480 }}>
+        {whyList.map((x0) => ({ ...x0, i: WHY_ICONS[x0.icon] || WHY_ICONS[3], hl: x0.icon === 2 })).map((x, n) => (
+          <div key={n} style={{ display: "flex", gap: 22, marginBottom: 30, maxWidth: 480 }}>
             <div style={{ position: "relative", width: 64, height: 64, flexShrink: 0 }}>
               <div style={{ position: "absolute", left: 8, top: 8, width: 64, height: 64, borderRadius: 4, background: `${theme.primary}1f` }} />
               <div style={{ position: "absolute", inset: 0, borderRadius: 4, border: `1.5px solid ${theme.primary}`, background: x.hl ? theme.primary : "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -1036,10 +1083,10 @@ export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowP
         ))}
         {phone && (
           <a href={`tel:${phone}`} style={{ marginTop: 6, fontSize: 15, color: "#4b5563", textDecoration: "none" }}>
-            급하시면 전화 주세요 <b style={{ marginLeft: 6, fontSize: 22, color: theme.primary, letterSpacing: "-0.3px" }}>{phone}</b>
+            {String(cfg?.intake_why_call || "").trim() || INTAKE_WHY_DEFAULT.call} <b style={{ marginLeft: 6, fontSize: 22, color: theme.primary, letterSpacing: "-0.3px" }}>{phone}</b>
           </a>
         )}
-      </div>
+      </div>}
     </section>
   );
 }

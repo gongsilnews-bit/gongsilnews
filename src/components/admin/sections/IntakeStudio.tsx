@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import { usePathname } from "next/navigation";
 import SiteClient from "@/app/sites/[subdomain]/SiteClient";
 import HeroSlidesEditor from "@/components/admin/homepage/HeroSlidesEditor";
+import NetworkKindsEditor from "@/components/admin/homepage/NetworkKindsEditor";
+import IntakeSectionEditor from "@/components/admin/homepage/IntakeSectionEditor";
+import AboutEditor from "@/components/admin/homepage/AboutEditor";
+import PreviewFrame from "@/components/admin/homepage/PreviewFrame";
 import { useHomepageEditor } from "@/hooks/useHomepageEditor";
 import { INTRO_MAX } from "@/app/sites/[subdomain]/theme";
 
@@ -36,13 +40,15 @@ interface Props {
 /** Pro 안내로 — 금액안내 (2026-10-30 무료 홈페이지 → Pro 유도) */
 const PRO_URL = "/newsrealty/pricing";
 
-type PanelKey = "basic" | "design" | "sections" | "fields" | "company";
+type PanelKey = "basic" | "design" | "hero" | "sections" | "network" | "fields" | "company";
 
 const PANELS: { key: PanelKey; label: string; icon: string }[] = [
   { key: "basic", label: "기본설정", icon: "🔗" },
   { key: "design", label: "디자인", icon: "🎨" },
+  { key: "hero", label: "첫 화면", icon: "🖼️" },
   { key: "sections", label: "섹션", icon: "🧱" },
-  { key: "fields", label: "접수항목", icon: "📝" },
+  { key: "network", label: "공실네트워크", icon: "🗺️" },
+  { key: "fields", label: "물건 접수", icon: "📝" },
   { key: "company", label: "회사정보", icon: "🏢" },
 ];
 
@@ -95,6 +101,8 @@ export default function IntakeStudio({ theme, memberId }: Props) {
     setCompanyIntro,
     intake,
     setIntake,
+    networkVacancies,
+    uploadImage,
     slides,
     maxSlides,
     pro,
@@ -106,6 +114,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
     addSlide,
     removeSlide,
     onSlidePhoto,
+    onSlideFile,
     handleSave,
     handleShare,
     previewSettings,
@@ -170,7 +179,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
       <div style={{ width: 400, flexShrink: 0, display: "flex", flexDirection: "column", background: cardBg, border: `1px solid ${border}`, borderRadius: 12, overflow: "hidden" }}>
         <div style={{ padding: "18px 20px 14px", borderBottom: `1px solid ${border}` }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: text }}>물건접수홈페이지</h2>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: text }}>공실홈페이지</h2>
             <button
               type="button"
               role="switch"
@@ -393,10 +402,43 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                                 </button>
                               );
                             })}
+                            {/* 직접 고르기 — 공실뉴스부동산 (2026-12-01 사장님: "테마에 컬러 선택할 수 있게") */}
+                            {(() => {
+                              const own = /^#[0-9a-f]{6}$/i.test(intake.theme_color || "");
+                              return (
+                                <label
+                                  title={pro ? "색 직접 고르기" : "색 직접 고르기 — 공실뉴스부동산부터"}
+                                  style={{
+                                    position: "relative",
+                                    width: 38,
+                                    height: 38,
+                                    borderRadius: "50%",
+                                    background: own ? intake.theme_color : "conic-gradient(red,yellow,lime,cyan,blue,magenta,red)",
+                                    border: own ? `2px solid ${text}` : "2px solid transparent",
+                                    boxShadow: own ? `0 0 0 3px ${dark ? "#4b5563" : "#e5e7eb"}` : "0 1px 3px rgba(0,0,0,.15)",
+                                    cursor: pro ? "pointer" : "not-allowed",
+                                    opacity: pro ? 1 : 0.35,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    overflow: "hidden",
+                                  }}
+                                >
+                                  {own && <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#fff" }} />}
+                                  {!pro && <span style={{ fontSize: 13 }}>🔒</span>}
+                                  {pro && <input type="color" value={own ? intake.theme_color : "#3b82f6"} onChange={(ev) => setIntake({ ...intake, theme_color: ev.target.value })} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />}
+                                </label>
+                              );
+                            })()}
                           </div>
                           {!pro && <div style={{ marginTop: 12 }}>{proLock("색상 고르기는 공실뉴스부동산부터", "무료 홈페이지는 기본색 하나로 보여요. 공실뉴스부동산은 다섯 가지 색 중에 고를 수 있어요.")}</div>}
                         </div>
+                      </>
+                    )}
 
+                    {/* 첫 화면(히어로) — 디자인에서 따로 뺌 (2026-12-02 사장님) */}
+                    {p.key === "hero" && (
+                      <>
                         <div style={group}>
                           <HeroSlidesEditor
                             skin={{ field, label, border, text, sub, dark }}
@@ -409,6 +451,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                             allowStyle={pro}
                             removeSlide={removeSlide}
                             onSlidePhoto={onSlidePhoto}
+                            onSlideFile={onSlideFile}
                             vacancies={vacancies}
                             articles={articles}
                           />
@@ -420,17 +463,27 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                     {p.key === "sections" && (
                       <>
                         <p style={{ margin: "0 0 6px", fontSize: 12.5, color: sub, lineHeight: 1.6 }}>
-                          순서는 고정입니다 — 첫 화면 → 추천공실 → 기사 → 접수 → 문의하기.
+                          순서는 고정입니다 — 첫 화면 → 추천공실 → 공실네트워크 → 기사·칼럼 → 물건 접수 → Contact Us.
                           내용이 없는 섹션은 켜 두어도 자동으로 숨습니다.
                         </p>
+                        {toggle("show_hero", "첫 화면", "맨 위 큰 사진·영상과 문구")}
                         {toggle("show_vacancy", "추천공실", "공실등록에 올린 매물을 그대로 보여줍니다")}
+                        {toggle("show_network", "공실네트워크", "우리 동네 공실을 지도로 보여줍니다")}
                         {toggle("show_article", "기사 · 칼럼", "승인된 기사 최신 4건을 보여줍니다")}
+                        {toggle("show_intake", "물건 접수", "집주인이 물건을 맡기는 칸 · 머리줄 [물건 접수] 단추")}
+                        {toggle("show_contact", "Contact Us", "연락처 · 오시는 길 (바닥줄 법정 표시는 늘 나옵니다)")}
                       </>
+                    )}
+
+                    {p.key === "network" && (
+                      <NetworkKindsEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} network={networkVacancies} uploadImage={uploadImage} />
                     )}
 
                     {p.key === "fields" && !pro && proLock("집주인 접수는 공실뉴스부동산부터", "무료 홈페이지는 이 자리에 [전화하기] · [문자 보내기] 단추가 보여요. 공실뉴스부동산으로 바꾸면 집주인이 이름·연락처·사진·희망 금액을 남겨 바로 물건을 맡기고, 전화를 못 받을 때도 접수를 놓치지 않아요.")}
                     {p.key === "fields" && pro && (
                       <>
+                        <IntakeSectionEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} uploadImage={uploadImage} />
+                        <label style={{ ...label, marginBottom: 4 }}>입력 칸</label>
                         <p style={{ margin: "0 0 6px", fontSize: 12.5, color: sub, lineHeight: 1.6 }}>
                           이름과 연락처는 항상 받습니다. 칸이 적을수록 접수가 많아집니다.
                         </p>
@@ -554,6 +607,9 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                             </span>
                           </div>
                         </div>
+                        <div style={group}>
+                          <AboutEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} uploadImage={uploadImage} officeName={siteTitle || agency?.name || "부동산"} ceo={agency?.ceo_name} />
+                        </div>
                       </>
                     )}
                   </div>
@@ -608,6 +664,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
           <div
             style={{
               width: device === "mobile" ? 390 : "100%",
+              height: device === "mobile" ? "100%" : undefined,
               margin: "0 auto",
               background: "#fff",
               borderRadius: 10,
@@ -616,15 +673,24 @@ export default function IntakeStudio({ theme, memberId }: Props) {
             }}
           >
             {/* 실제 공개 페이지를 그대로 그린다 — 편집 화면과 실물이 어긋나지 않는다 */}
-            <SiteClient
-              subdomain={subdomain || "preview"}
-              settings={previewSettings}
-              member={member}
-              companyProfile={agency}
-              vacancies={vacancies}
-              articles={articles}
-              preview={device}
-            />
+            {/* 휴대폰 미리보기는 휴대폰 폭 화면(iframe) 안에 — 넓은 편집 창에서도 진짜 휴대폰 모양으로 (2026-12-02) */}
+            {(() => {
+              const site = (
+                <SiteClient
+                  subdomain={subdomain || "preview"}
+                  settings={previewSettings}
+                  member={member}
+                  companyProfile={agency}
+                  vacancies={vacancies}
+                  networkVacancies={networkVacancies}
+                  articles={articles}
+                  preview={device}
+                  onHeroText={pro ? (i, f, v) => (f === "cta" ? setCta(i, { label: v }) : setSlide(i, { [f]: v })) : undefined}
+                  onHeroStyle={pro ? (i, patch) => setSlide(i, { style: patch === null ? undefined : { ...(slides[i]?.style || {}), ...patch } }) : undefined}
+                />
+              );
+              return device === "mobile" ? <PreviewFrame>{site}</PreviewFrame> : site;
+            })()}
           </div>
         </div>
       </div>

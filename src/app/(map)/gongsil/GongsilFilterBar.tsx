@@ -20,6 +20,8 @@ interface GongsilFilterBarProps {
   siteHeader?: React.ReactNode;
   /** 홈페이지: 탭 강조색 = 그 부동산 색 */
   siteAccent?: string;
+  /** 홈페이지: 주인이 숨긴 종류 칸은 그리지 않는다 */
+  siteKindsOff?: string[];
 }
 
 export default function GongsilFilterBar({
@@ -33,6 +35,7 @@ export default function GongsilFilterBar({
   onToggleSlot,
   siteHeader,
   siteAccent,
+  siteKindsOff,
 }: GongsilFilterBarProps) {
   const tabColor = siteAccent || "#1a73e8";
   // 큰 칸(apart·villa·one·biz)을 위쪽 9칸으로 (2026-11-16 아파트·오피스텔 → 2026-11-17 사장님 확정):
@@ -41,7 +44,7 @@ export default function GongsilFilterBar({
   const groupBases = new Set(GROUP_TABS.map((t) => t.base));
   const tabs = Object.entries(CATEGORY_CONFIG).flatMap(([key, cfg]) => onPickGroupTab && groupBases.has(key)
     ? (key === "apart"
-      ? GROUP_TABS.map((t) => ({ id: `group:${t.id}`, name: t.name, on: activeCategory === t.base && groupTab === t.id, go: () => onPickGroupTab(t.id) }))
+      ? GROUP_TABS.filter((t) => !siteKindsOff?.includes(t.id)).map((t) => ({ id: `group:${t.id}`, name: t.name, on: activeCategory === t.base && groupTab === t.id, go: () => onPickGroupTab(t.id) }))
       : [])
     : [{ id: key, name: cfg.name, on: activeCategory === key, go: () => handleCategoryChange(key) }])
     .filter((tb) => !siteHeader || (tb.id !== "auction" && tb.id !== "wish"));

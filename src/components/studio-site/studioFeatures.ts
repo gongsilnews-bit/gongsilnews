@@ -384,7 +384,7 @@ export const FEATURES: StudioFeature[] = [
     end: "강의 녹화, 편집까지 한 번에.",
   },
   {
-    slug: "intake", name: "물건접수홈페이지",
+    slug: "intake", name: "공실홈페이지",
     title: ["임대인이 물건을 맡기는", "나만의 홈페이지"],
     lead: "대표님 사무소 이름으로 된 홈페이지를 엽니다. 임대인 · 매도인이 이 홈페이지에서 직접 물건을 접수합니다.",
     promise: "물건 접수를 전화 대신 홈페이지로",

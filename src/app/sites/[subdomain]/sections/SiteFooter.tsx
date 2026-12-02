@@ -36,7 +36,9 @@ export default function SiteFooter({ theme, info }: { theme: Theme; info: Footer
   return (
     <>
     {/* 공공기관 바로가기 — 공실뉴스와 같은 띠 (인터넷등기소 · 부동산거래관리 · 국세청 · 서울부동산정보광장 · 세움터 · 토지이음 · 정부24) */}
-    <PublicLinksBand />
+    {/* 휴대폰에서는 뺀다 (2026-12-02 사장님) — PC(1024 이상)만 */}
+    <style>{`.gs-pl-band{display:none}@media(min-width:1024px){.gs-pl-band{display:block}}`}</style>
+    <div className="gs-pl-band"><PublicLinksBand /></div>
     {/* 바닥줄 색은 테마와 상관없이 늘 같은 진한 회색 (2026-12-01 사장님: 참고 homepress) — 링크 강조만 연한 하늘색 */}
     <footer style={{ background: "#2f3542", color: "#fff" }}>
       <style>{`
@@ -45,6 +47,8 @@ export default function SiteFooter({ theme, info }: { theme: Theme; info: Footer
         @media(min-width:1024px){.gs-ft-cols{grid-template-columns:1.3fr 1.3fr 1fr 1fr;gap:40px}}
         .gs-ft-link:hover{color:#fff !important}
         @media(min-width:1024px){.gs-mobile-only{display:none}}
+        .gs-ft-sns{width:100%}@media(min-width:1024px){.gs-ft-sns{width:auto}}
+        .gs-pc-only{display:none}@media(min-width:1024px){.gs-pc-only{display:block}} /* 매물·바로가기 칸은 PC 만 (2026-12-02 사장님) */
       `}</style>
       {/* 위 — 상호 · SNS */}
       <div style={{ borderBottom: "1px solid rgba(255,255,255,.1)" }}>
@@ -61,7 +65,19 @@ export default function SiteFooter({ theme, info }: { theme: Theme; info: Footer
               </a>
             )}
           </div>
-          {hasSns && <SnsLinks theme={theme} snsLinks={i.snsLinks} dark align="flex-end" />}
+          {/* 오시는 길 + SNS (2026-12-02 사장님: 휴대폰은 대표전화 아래 한 줄로 깔끔하게) */}
+          {(hasSns || i.address) && (
+            <div className="gs-ft-sns" style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
+              {i.address && (
+                <a href={`https://map.kakao.com/link/search/${encodeURIComponent(i.address)}`} target="_blank" rel="noopener noreferrer"
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 42, padding: "0 16px", borderRadius: 999, background: "rgba(255,255,255,.1)", border: "1px solid rgba(255,255,255,.14)", color: "#fff", fontSize: 14, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                  오시는 길
+                </a>
+              )}
+              {hasSns && <SnsLinks theme={theme} snsLinks={i.snsLinks} dark align="flex-start" />}
+            </div>
+          )}
         </div>
       </div>
 
@@ -87,9 +103,9 @@ export default function SiteFooter({ theme, info }: { theme: Theme; info: Footer
                 </React.Fragment>
               ))}
             </dl>
-            {i.intro && <p style={{ ...txt, marginTop: 12, fontSize: 13.5 }}>{i.intro}</p>}
+            {/* 소개 멘트는 바닥줄에 넣지 않는다 (2026-12-02 사장님) — Contact Us 회사소개에서 보인다 */}
           </div>
-          <div>
+          <div className="gs-pc-only">
             <h4 style={head}>연락처</h4>
             <p style={txt}>
               {i.ceo && <>대표 공인중개사 {i.ceo}<br /></>}
@@ -103,14 +119,14 @@ export default function SiteFooter({ theme, info }: { theme: Theme; info: Footer
                 style={{ ...link, display: "inline-block", marginTop: 6, color: ACCENT, fontWeight: 700 }}>오시는 길 ›</a>
             )}
           </div>
-          <div>
+          <div className="gs-pc-only">
             <h4 style={head}>매물</h4>
             {(i.kinds && i.kinds.length ? i.kinds.slice(0, 6) : ["추천물건"]).map((k) => (
               <a key={k} href={i.listingsHref} className="gs-ft-link" style={link}>{k}</a>
             ))}
             <a href={i.listingsHref} className="gs-ft-link" style={{ ...link, color: ACCENT, fontWeight: 700 }}>전체 보기 ›</a>
           </div>
-          <div>
+          <div className="gs-pc-only">
             <h4 style={head}>바로가기</h4>
             {i.menu.map((m) => <a key={m.label} href={m.href} className="gs-ft-link" style={link}>{m.label}</a>)}
           </div>
@@ -120,7 +136,8 @@ export default function SiteFooter({ theme, info }: { theme: Theme; info: Footer
       {/* 아래 — 법정 표시 */}
       <div style={{ borderTop: "1px solid rgba(255,255,255,.1)" }}>
         <div style={{ maxWidth: 1200, margin: "0 auto", padding: "20px 20px 28px", fontSize: 12.5, lineHeight: 1.9, color: "rgba(255,255,255,.55)", textAlign: "center", wordBreak: "keep-all" }}>
-          {[`상호 ${i.legalName}`, i.ceo && `대표 ${i.ceo}`, i.regNum && `중개사무소 등록번호 ${i.regNum}`, i.bizNum && `사업자등록번호 ${i.bizNum}`, i.address && `소재지 ${i.address}`].filter(Boolean).join(" · ")}
+          {/* 휴대폰은 위 [중개사무소 정보]에 같은 내용이 있어 뺀다 (2026-12-02 사장님) */}
+          <div className="gs-pc-only">{[`상호 ${i.legalName}`, i.ceo && `대표 ${i.ceo}`, i.regNum && `중개사무소 등록번호 ${i.regNum}`, i.bizNum && `사업자등록번호 ${i.bizNum}`, i.address && `소재지 ${i.address}`].filter(Boolean).join(" · ")}</div>
           <div style={{ marginTop: 6, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
             <span>© {new Date().getFullYear()} {i.officeName}</span>
             {i.onAdmin && (

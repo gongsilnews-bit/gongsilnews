@@ -749,7 +749,7 @@ function MemberPolicySettings({ theme, darkMode }: { theme: any, darkMode: boole
           <span style={{ fontSize: 13, fontWeight: 700, color: textSecondary, width: 100, textAlign: "center" }}>최대 강의 등록</span>
           <span style={{ fontSize: 13, fontWeight: 700, color: textSecondary, width: 140, textAlign: "center" }}>기사 배너광고 권한</span>
           <span style={{ fontSize: 13, fontWeight: 700, color: textSecondary, width: 140, textAlign: "center" }}>기사 공실배너 권한</span>
-          <span style={{ fontSize: 13, fontWeight: 700, color: textSecondary, width: 140, textAlign: "center" }}>물건접수홈페이지 권한</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color: textSecondary, width: 140, textAlign: "center" }}>공실홈페이지 권한</span>
         </div>
       </div>
 
@@ -822,9 +822,9 @@ function MemberPolicySettings({ theme, darkMode }: { theme: any, darkMode: boole
           위 표는 등급이 가로로 늘어나 있어서 항목을 더 붙이면 화면 밖으로 나간다.
           홈페이지 쪽은 등급을 세로로 놓고 따로 본다. */}
       <div style={{ marginTop: 32, paddingTop: 24, borderTop: `2px solid ${border}` }}>
-        <h3 style={{ fontSize: 16, fontWeight: 800, color: textPrimary, margin: "0 0 6px 0" }}>물건접수홈페이지</h3>
+        <h3 style={{ fontSize: 16, fontWeight: 800, color: textPrimary, margin: "0 0 6px 0" }}>공실홈페이지</h3>
         <p style={{ fontSize: 13, color: textSecondary, margin: "0 0 18px 0" }}>
-          물건접수홈페이지는 공실뉴스부동산(비즈니스회원 포함)만 쓰고, 여기서 기능으로 등급을 나눕니다.
+          공실홈페이지는 공실뉴스부동산(비즈니스회원 포함)만 쓰고, 여기서 기능으로 등급을 나눕니다.
           추천공실·기사 노출은 위의 공실·기사 한도를 그대로 따라가므로 따로 설정하지 않습니다.
         </p>
 

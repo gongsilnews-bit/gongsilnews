@@ -36,6 +36,7 @@ export default async function SiteNetworkLayout({ children, params }: { children
         accent: pickTheme(pro ? cfg.theme_color : undefined).primary,
         phone: siteCallNumber(d),
         start: await officeStart(String(d.companyProfile?.address || "")),
+        kindsOff: Array.isArray(cfg.network_kinds_off) ? cfg.network_kinds_off : [],
       }}
     >
       {children}

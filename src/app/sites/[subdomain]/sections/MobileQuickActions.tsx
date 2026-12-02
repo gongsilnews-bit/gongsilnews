@@ -10,6 +10,11 @@ interface Props {
   anchor: (id: string) => { href: string; onClick: (ev: React.MouseEvent) => void };
   /** 편집기 미리보기에서는 화면이 아니라 미리보기 틀 안에 붙인다 */
   preview?: boolean;
+  /** 아래 메뉴가 여는 곳 — 추천매물·네트워크·물건접수·홈 (메뉴와 같은 페이지) */
+  nav?: (id: string) => { href: string; onClick: (ev: React.MouseEvent) => void };
+  /** 문자 받을 번호 (휴대폰 먼저) */
+  smsNumber?: string;
+  officeName?: string;
 }
 
 /**
@@ -28,7 +33,18 @@ interface Props {
  *
  * 아래에서 위로: 전화 → 물건접수 → (즐겨찾기) → 맨위로
  */
-export default function MobileQuickActions({ theme, phone, anchor, preview }: Props) {
+export default function MobileQuickActions({ theme, phone, anchor, preview, showIntake = true, nav, smsNumber, officeName }: Props & { showIntake?: boolean }) {
+  // 글자 입력 중(키보드가 올라온 동안)에는 아래 메뉴를 숨긴다 — 입력 칸을 가리지 않게 (2026-12-02 사장님)
+  const [typing, setTyping] = React.useState(false);
+  React.useEffect(() => {
+    const isField = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !["checkbox", "radio", "button", "submit", "file"].includes((t as HTMLInputElement).type);
+    const on = (e: FocusEvent) => { if (isField(e.target)) setTyping(true); };
+    const off = () => setTimeout(() => setTyping(isField(document.activeElement)), 50);
+    document.addEventListener("focusin", on);
+    document.addEventListener("focusout", off);
+    return () => { document.removeEventListener("focusin", on); document.removeEventListener("focusout", off); };
+  }, []);
+  const go = nav || anchor;
   const [showTop, setShowTop] = React.useState(false);
 
   /*
@@ -117,13 +133,50 @@ export default function MobileQuickActions({ theme, phone, anchor, preview }: Pr
     boxShadow: "0 4px 14px rgba(16,24,40,.22)",
   };
 
+  const sms = String(smsNumber || phone || "").replace(/[^0-9+]/g, "");
+  const smsBody = `[${officeName || "홈페이지"} 홈페이지 보고 연락드립니다]\n`;
+  const ic = (d: string) => (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
+  );
+  const tab: React.CSSProperties = { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, height: 62, textDecoration: "none", color: "#4b5563", fontSize: 11.5, fontWeight: 700, background: "none", border: 0, cursor: "pointer", fontFamily: "inherit" };
+  const center = showIntake ? { id: "intake", label: "물건접수" } : { id: "top", label: "홈" };
+
   return (
+    <>
+    {/*
+      아래 메뉴 (2026-12-02 사장님: 공실뉴스 앱처럼 늘 떠 있게) — 휴대폰만
+      추천매물 · 네트워크 · [＋ 물건접수] · 전화하기 · 문자하기. 왼쪽은 "보기", 오른쪽은 "연락하기"
+    */}
+    <style>{`.gs-bnav{display:flex}.gs-bnav-space{height:calc(64px + env(safe-area-inset-bottom))}@media(min-width:821px){.gs-bnav,.gs-bnav-space{display:none}}`}</style>
+    <div className="gs-bnav-space" aria-hidden />
+    {!typing && (
+      <nav className="gs-bnav" aria-label="빠른 메뉴"
+        style={{ position: preview ? "sticky" : "fixed", left: 0, right: 0, bottom: 0, zIndex: 55, alignItems: "stretch", background: "#fff", borderTop: "1px solid #e5e7eb", boxShadow: "0 -2px 10px rgba(16,24,40,.06)", paddingBottom: preview ? 0 : "env(safe-area-inset-bottom)" }}>
+        <a {...go("vacancy")} style={tab}>{ic("M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z")}추천매물</a>
+        <a {...go("network")} style={tab}>{ic("M9.5 5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M2.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M16.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M10.8 7.2 6.2 15.8M13.2 7.2l4.6 8.6M7.5 18h9")}네트워크</a>
+        <a {...go(center.id)} style={{ ...tab, justifyContent: "flex-end", paddingBottom: 7, color: theme.primary, fontWeight: 800 }}>
+          <span style={{ width: 52, height: 52, marginTop: -22, borderRadius: "50%", background: theme.primary, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(16,24,40,.25)", border: "3px solid #fff" }}>
+            {showIntake
+              ? <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+              : ic("M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z")}
+          </span>
+          {center.label}
+        </a>
+        {phone
+          ? <a href={`tel:${phone}`} style={tab}>{ic("M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z")}전화하기</a>
+          : <span style={{ ...tab, opacity: 0.35 }}>{ic("M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z")}전화하기</span>}
+        {sms
+          ? <a href={`sms:${sms}?body=${encodeURIComponent(smsBody)}`} style={tab}>{ic("M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z")}문자하기</a>
+          : <span style={{ ...tab, opacity: 0.35 }}>{ic("M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z")}문자하기</span>}
+      </nav>
+    )}
     <div
       className={preview ? undefined : "gs-quickstack"}
       style={{
         position: preview ? "sticky" : "fixed",
         right: 14,
-        bottom: preview ? 14 : "calc(16px + env(safe-area-inset-bottom))",
+        // 아래 메뉴(64px) 위로
+        bottom: preview ? 76 : "calc(76px + env(safe-area-inset-bottom))",
         zIndex: 50,
         display: "flex",
         flexDirection: "column-reverse",
@@ -131,24 +184,6 @@ export default function MobileQuickActions({ theme, phone, anchor, preview }: Pr
         gap: 10,
       }}
     >
-      {/* 맨 아래 — 급한 사람은 여기서 끝난다 */}
-      {phone && (
-        <a href={`tel:${phone}`} aria-label="전화하기" style={{ ...round, background: "#16202b", color: "#fff" }}>
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-          </svg>
-          전화
-        </a>
-      )}
-
-      <a {...anchor("intake")} aria-label="물건 접수하기" style={{ ...round, background: theme.primary, color: "#fff" }}>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <path d="M14 2v6h6" />
-        </svg>
-        접수
-      </a>
-
       {/* 깔 수 있을 때만 보인다. 이미 깔았거나 지원하지 않으면 자리도 안 잡는다 */}
       {canInstall && (
         <button
@@ -238,5 +273,6 @@ export default function MobileQuickActions({ theme, phone, anchor, preview }: Pr
         </div>
       )}
     </div>
+    </>
   );
 }

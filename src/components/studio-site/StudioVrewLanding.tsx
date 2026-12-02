@@ -312,7 +312,7 @@ const ART = {
 const MORE = [ // 공실뉴스부동산 혜택 (2026-11-05 사장님) — 쇼츠·릴스 편집기 더해 6가지
   { t: "공실등록 20건 · 뉴스 월 4건", d: "광고 공실 20건을 올리고\n내 지역 소식을 공실뉴스 기사로 냅니다.", a: ART.news },
   { t: "AI 매물보고서 · 유리창 홍보지", d: "공실 하나로 손님에게 보낼 보고서와\n사무소 유리창 홍보지를 만듭니다.", a: ART.flyer },
-  { t: "물건접수홈페이지", d: "임대인이 물건을 맡기는\n나만의 홈페이지를 엽니다.", a: ART.intake },
+  { t: "공실홈페이지", d: "임대인이 물건을 맡기는\n나만의 홈페이지를 엽니다.", a: ART.intake },
   { t: "부동산 디자인 편집 프로그램", d: "포토샵 파일(PSD)까지 여는 편집기로\n홍보 이미지를 직접 만듭니다.", a: ART.design },
   { t: "쇼츠·릴스 편집기", d: "공실 하나로 60초 쇼츠를 만들고\n유튜브·인스타그램에 바로 올립니다.", a: ART.video },
   { t: "단지 실시간 실거래 알림", d: "찜한 단지에 새 실거래가 뜨면\n바로 알려 드립니다.", a: ART.alert },
@@ -463,12 +463,12 @@ export default function StudioVrewLanding() {
       <section className="sv-sec">
         <h2 className="sv-h2">부동산 홈페이지를<br />무료로 드립니다</h2>
         <p className="sv-p">
-          공실뉴스부동산 회원에게 <b>물건접수홈페이지</b>를 만들어 드려요. 내 공실이 저절로 올라가고,<br />
+          공실뉴스부동산 회원에게 <b>공실홈페이지</b>를 만들어 드려요. 내 공실이 저절로 올라가고,<br />
           집주인은 <b>[물건 접수]</b>로 직접 물건을 맡깁니다. 로고 · 색상 · 첫 화면 사진 · 영상도 내 마음대로.<br />
           블로그 · SNS 글의 링크도 모두 <b>내 홈페이지</b>로 모입니다.
         </p>
         {btns}
-        <Shot label="물건접수홈페이지 화면" src="/studio-shots/f-intake.webp" />
+        <Shot label="공실홈페이지 화면" src="/studio-shots/f-intake.webp" />
       </section>
 
       {/* 5 디자인 편집 */}
@@ -533,7 +533,7 @@ export default function StudioVrewLanding() {
           {[
             // 설명도 사진에 맞게 두 문장으로 (2026-11-26 사장님: 내용이 하다가 만 것 같다)
             { t: "사무실 · 상가 전문", d: "손님 브리핑 전에 AI 매물보고서를 바로 뽑으세요. 위치·실거래·투자 요약까지 한 장에 담겨, 출력해서 건네기만 하면 됩니다.", src: "/images/study/recommend_2026_office_report.jpg" },
-            { t: "아파트 · 오피스텔 입점", d: "등록한 공실을 인스타그램·스레드·페이스북에 한 번에 올리세요. 물건접수 홈페이지로 집주인 매물까지 직접 받습니다.", src: "/images/study/recommend_2026_apt_sns.jpg" },
+            { t: "아파트 · 오피스텔 입점", d: "등록한 공실을 인스타그램·스레드·페이스북에 한 번에 올리세요. 공실홈페이지로 집주인 매물까지 직접 받습니다.", src: "/images/study/recommend_2026_apt_sns.jpg" },
             { t: "빌라 · 주택 · 건물", d: "공실 하나로 60초 쇼츠를 만들어 유튜브·인스타 릴스에 올리세요. 블로그 글까지 이어 써서 내 동네에 꾸준히 알릴 수 있습니다.", src: "/images/study/recommend_2026_villa_youtube.jpg" },
           ].map((c) => (
             // eslint-disable-next-line @next/next/no-img-element

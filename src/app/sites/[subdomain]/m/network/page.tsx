@@ -39,6 +39,10 @@ export default function SiteNetworkHome() {
     else router.push(`${base}/`);
   };
 
+  // 주인이 [공실네트워크]에서 숨긴 종류는 칸도 뺀다 (모바일 칸 이름 apart = 홈페이지 apt)
+  const off = new Set(site?.kindsOff || []);
+  const tiles = TILES.filter(({ key }) => !off.has(key === "apart" ? "apt" : key));
+
   return (
     <div style={{ background: "#fff", minHeight: "100vh", paddingBottom: 24, maxWidth: 600, margin: "0 auto" }}>
       <style>{`.nw-tile:active,.nw-card:active{opacity:.6}`}</style>
@@ -61,9 +65,9 @@ export default function SiteNetworkHome() {
 
       {/* 종류 칸 — 2줄씩 */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, margin: "16px 16px 0" }}>
-        {TILES.map(({ key, Icon }, i) => (
+        {tiles.map(({ key, Icon }, i) => (
           <Link key={key} href={`${base}/m/network/map?cat=${key}${site?.start ? `&lat=${site.start.lat}&lng=${site.start.lng}&at=office` : ""}`} className="nw-tile"
-            style={{ gridColumn: i === TILES.length - 1 && TILES.length % 2 === 1 ? "1 / -1" : undefined, height: 56, borderRadius: 12, border: `0.7px solid ${C.line}`, background: "#fff", display: "flex", alignItems: "center", gap: 8, padding: "0 12px", textDecoration: "none", boxSizing: "border-box", minWidth: 0, boxShadow: "0 1px 3px rgba(0,0,0,.05)" }}>
+            style={{ gridColumn: i === tiles.length - 1 && tiles.length % 2 === 1 ? "1 / -1" : undefined, height: 56, borderRadius: 12, border: `0.7px solid ${C.line}`, background: "#fff", display: "flex", alignItems: "center", gap: 8, padding: "0 12px", textDecoration: "none", boxSizing: "border-box", minWidth: 0, boxShadow: "0 1px 3px rgba(0,0,0,.05)" }}>
             <Icon size={22} color={accent} />
             <span style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: "-0.5px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{CATS[key].name}</span>
           </Link>

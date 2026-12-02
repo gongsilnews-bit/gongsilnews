@@ -17,7 +17,7 @@ import {
   type HeroSlide,
 } from "@/app/sites/[subdomain]/theme";
 import { adminGetMemberDetail } from "@/app/admin/actions";
-import { getVacanciesByOwnerId } from "@/app/actions/vacancy";
+import { getVacanciesByOwnerId, getNetworkVacancies } from "@/app/actions/vacancy";
 import { getMyArticles } from "@/app/actions/article";
 import { isPermissionAlive, canUseHomepage, canOpenHomepage } from "@/utils/planCheck";
 
@@ -60,6 +60,8 @@ export function useHomepageEditor(memberId: string) {
   const [agency, setAgency] = useState<any>(null);
   // 미리보기에도 실제 매물·기사를 넣는다. 빈 화면을 보고 "안 나온다"는 문의가 온다.
   const [vacancies, setVacancies] = useState<any[]>([]);
+  // 공실네트워크 매물 — 미리보기와 [공실네트워크] 칸의 종류별 수 (숨긴 종류도 다 받아 둔다)
+  const [networkVacancies, setNetworkVacancies] = useState<any[]>([]);
   const [articles, setArticles] = useState<any[]>([]);
 
   const [subdomain, setSubdomain] = useState("");
@@ -149,10 +151,12 @@ export function useHomepageEditor(memberId: string) {
         }
       }
 
-      const [vacRes, artRes] = await Promise.all([
+      const [vacRes, artRes, netRes] = await Promise.all([
         getVacanciesByOwnerId(memberId, { includeHomepageOnly: true }), // 내 홈페이지 전용 공실도 (2026-11-04)
         getMyArticles(memberId),
+        getNetworkVacancies(memberId, 500, { allKinds: true }),
       ]);
+      if (netRes.success) setNetworkVacancies(netRes.data as any[]);
       if (vacRes.success && vacRes.data) setVacancies((vacRes.data as any[]).slice(0, 12));
       if (artRes.success && artRes.data) {
         setArticles((artRes.data as any[]).filter((a: any) => a.status === "APPROVED").slice(0, 4));
@@ -274,6 +278,11 @@ export function useHomepageEditor(memberId: string) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    await onSlideFile(i, file);
+  };
+
+  /** 첫 화면 사진 한 장 올리기 — PC 에서 고른 것도, 오픈자료(공실뉴스 사진·Pixabay·드론 장면)에서 고른 것도 여기로 */
+  const onSlideFile = async (i: number, file: File) => {
     setError("");
     // 첫 화면은 화면을 가득 채우는 자리다. 폰으로 찍은 4~8MB 사진을 그대로 올리면
     // 방문자가 그걸 다 받고 나서야 문구가 보인다. 긴 변 1280px WebP 로 줄여 보낸다.
@@ -282,8 +291,21 @@ export function useHomepageEditor(memberId: string) {
     fd.append("file", shrunk);
     fd.append("path", `hero/${memberId}_${i}_${Date.now()}.webp`);
     const up = await uploadHomepageFile(fd);
-    if (up.success) setSlide(i, { image: (up as any).url });
+    if (up.success) setSlide(i, { image: (up as any).url, video: "" });
     else setError((up as any).error || "사진 업로드에 실패했습니다.");
+  };
+
+  /** 사진 한 장 올리고 주소 돌려주기 — 공실네트워크 종류 타일 등 */
+  const uploadImage = async (file: File, folder: string): Promise<string | null> => {
+    setError("");
+    const shrunk = await shrinkToWebp(file);
+    const fd = new FormData();
+    fd.append("file", shrunk);
+    fd.append("path", `${folder}/${memberId}_${Date.now()}.webp`);
+    const up = await uploadHomepageFile(fd);
+    if (up.success) return (up as any).url;
+    setError((up as any).error || "사진 업로드에 실패했습니다.");
+    return null;
   };
 
   const handleSave = async () => {
@@ -316,7 +338,7 @@ export function useHomepageEditor(memberId: string) {
     if (!liveUrl) return;
     setShareNotice("");
     try {
-      const result = await shareHomepageUrl(liveUrl, siteTitle || "물건접수홈페이지");
+      const result = await shareHomepageUrl(liveUrl, siteTitle || "공실홈페이지");
       if (result === "aborted") return;
       setShareNotice(result === "shared" ? "공유 완료" : "주소 복사됨");
       window.setTimeout(() => setShareNotice(""), 2000);
@@ -344,6 +366,7 @@ export function useHomepageEditor(memberId: string) {
     member,
     agency,
     vacancies,
+    networkVacancies,
     articles,
     subdomain,
     initialSubdomain,
@@ -376,6 +399,8 @@ export function useHomepageEditor(memberId: string) {
     addSlide,
     removeSlide,
     onSlidePhoto,
+    onSlideFile,
+    uploadImage,
     handleSave,
     handleShare,
     previewSettings,

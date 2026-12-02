@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import { canUseHomepage, isPermissionAlive } from "@/utils/planCheck";
-import { clampIntro, pickTheme, siteCallNumber } from "./theme";
+import { clampIntro, pickTheme, siteCallNumber, siteNavItems } from "./theme";
 import { getVacanciesByOwnerId, getNetworkVacancies } from "@/app/actions/vacancy";
 import { getMyArticles } from "@/app/actions/article";
 
@@ -27,11 +27,7 @@ export async function loadSiteInfo(subdomain: string, opts?: { withListings?: bo
   ]);
   const listings = vacRes.success && vacRes.data ? (vacRes.data as any[]) : [];
   const articles = artRes.success && artRes.data ? (artRes.data as any[]).filter((a: any) => a.status === "APPROVED") : [];
-  const navItems: { id: string; label: string }[] = [{ id: "top", label: "홈" }];
-  if (cfg.show_vacancy !== false && listings.length) navItems.push({ id: "vacancy", label: "추천물건" });
-  if (cfg.show_network !== false && netRes.success && (netRes.data as any[]).length) navItems.push({ id: "network", label: "공실네트워크" });
-  if (cfg.show_article !== false && articles.length) navItems.push({ id: "article", label: "기사·칼럼" });
-  navItems.push({ id: "intake", label: "물건 접수" }, { id: "contact", label: "Contact Us" });
+  const navItems = siteNavItems(cfg, { vacancy: listings.length > 0, network: !!(netRes.success && (netRes.data as any[]).length), article: articles.length > 0 });
   return {
     d,
     ownerId,

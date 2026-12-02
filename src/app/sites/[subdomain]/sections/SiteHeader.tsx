@@ -34,6 +34,8 @@ interface Props {
  * 햄버거로 감추면 탭이 한 번 더 들고 대부분은 열어보지 않는다.
  */
 export default function SiteHeader({ officeName, logoUrl, brandMode = "both", logoSize = "medium", theme, items, activeId, anchor, preview, wide, overlay }: Props) {
+  // [섹션]에서 물건 접수를 끄면 머리줄 접수 단추도 뺀다
+  const hasIntake = items.some((it) => it.id === "intake");
   const barRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
@@ -149,10 +151,10 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
             );
           })}
         </nav>
-        <a {...anchor("intake")}
+        {hasIntake && <a {...anchor("intake")}
           style={{ flexShrink: 0, padding: "10px 18px", borderRadius: 999, border: `1.5px solid ${theme.primary}`, color: theme.primary, background: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
           ＋ 물건 접수
-        </a>
+        </a>}
       </div>
 
       {/* 로고 줄 (휴대폰·좁은 화면) */}
@@ -205,7 +207,7 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
           </span>}
         </a>
 
-        <a
+        {hasIntake && <a
           {...anchor("intake")}
           style={{
             flexShrink: 0,
@@ -223,7 +225,7 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
           }}
         >
           물건 접수
-        </a>
+        </a>}
       </div>
 
       {/* 카테고리 칩 줄 (휴대폰·좁은 화면) */}

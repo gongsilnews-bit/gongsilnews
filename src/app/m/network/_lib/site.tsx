@@ -20,6 +20,8 @@ export type NetworkSite = {
   phone: string;
   /** 지도 첫 자리 = 사무소 (없으면 공실뉴스 기본) */
   start?: { lat: number; lng: number } | null;
+  /** 주인이 숨긴 종류 (편집기 [공실네트워크]) — 다른 사람 매물에만 */
+  kindsOff?: string[];
 };
 
 const Ctx = createContext<NetworkSite | null>(null);

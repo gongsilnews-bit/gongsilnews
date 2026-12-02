@@ -585,7 +585,7 @@ function PromoRows({ theme, v, promo, homepage = "", onMake, onListing, onPaste,
 
   const slots: Slot[] = [
     // 내 홈페이지(Pro · Studio)가 있으면 물건접수 홈페이지의 그 매물 화면으로 (2026-10-29 사장님)
-    { id: "listing", label: homepage ? "물건접수 홈페이지 매물" : "공실뉴스 매물", bg: BG.listing, glyph: G.listing, state: v.active ? "on" : "off", url: v.active ? `${homepage || origin}/gongsil/detail/${v.id}` : undefined, note: v.active ? undefined : "공개 전 — 누르면 공실 수정" },
+    { id: "listing", label: homepage ? "공실홈페이지 매물" : "공실뉴스 매물", bg: BG.listing, glyph: G.listing, state: v.active ? "on" : "off", url: v.active ? `${homepage || origin}/gongsil/detail/${v.id}` : undefined, note: v.active ? undefined : "공개 전 — 누르면 공실 수정" },
     // 공실뉴스 기사 칸 되살림 (2026-11-21 사장님: 뉴스칼럼을 빼서 기사 쓰는 곳이 없으니 홈 옆에 "뉴스기사")
     // 발행됨 = ✓ · 검토 중이거나 써 둠 = 흐림 · 없음 = 회색(누르면 그 공실 기사 탭)
     (() => {

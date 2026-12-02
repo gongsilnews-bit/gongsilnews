@@ -6,6 +6,7 @@ import SectionTitle from "./SectionTitle";
 import { vacancyPrice, toPyeong, type Theme } from "../theme";
 import OpenVeil from "./OpenVeil";
 import { openDetailWindow } from "./detailModal";
+import { usePreviewPhone, isPhoneNow } from "../previewDevice";
 
 interface Props {
   officeName: string;
@@ -73,6 +74,7 @@ function SpecIcon({ kind }: { kind: "area" | "room" | "bath" | "floor" }) {
  * 카드처럼 목록으로 깔리는 자리에서 정책을 어기기 가장 쉽다.
  */
 export default function VacancySection({ officeName, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid, subdomain }: Props) {
+  const forcedPhone = usePreviewPhone();
   const [filter, setFilter] = useState("전체");
   const lastCode = officeName.charCodeAt(officeName.length - 1);
   const hasBatchim = lastCode >= 0xac00 && lastCode <= 0xd7a3 && (lastCode - 0xac00) % 28 !== 0;
@@ -146,7 +148,7 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
       setLocked(v);
       return;
     }
-    const isPhone = typeof window !== "undefined" && window.innerWidth < 821;
+    const isPhone = isPhoneNow(forcedPhone);
     if (isPhone) {
       // 같은 탭으로 이동해야 뒤로가기로 원래 홈페이지와 스크롤 위치에 복귀한다.
       /*

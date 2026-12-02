@@ -4,6 +4,7 @@ import React from "react";
 import SectionTitle from "./SectionTitle";
 import type { Theme } from "../theme";
 import OpenVeil from "./OpenVeil";
+import { usePreviewPhone, isPhoneNow } from "../previewDevice";
 
 interface Props {
   officeName: string;
@@ -36,6 +37,7 @@ function pressDate(v?: string): string {
  * 이 서브도메인 안이다 — 포털 기사 화면에는 다른 중개사의 기사와 광고가 붙어 있다.
  */
 export default function ArticleSection({ officeName, theme, articles, hrefFor, moreHref, noTitle }: Props) {
+  const forcedPhone = usePreviewPhone();
   /**
    * 매물과 같은 방식으로 새 창에 띄운다. 기사는 읽는 물건이라 창을 좀 더 넓게 잡는다.
    * 폰에는 팝업 창이 없으므로 모바일 서식(/m)으로 보낸다.
@@ -59,7 +61,7 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor, m
 
   const open = (a: any, card?: HTMLElement | null) => {
     const key = a.article_no || a.id;
-    const isPhone = typeof window !== "undefined" && window.innerWidth < 821;
+    const isPhone = isPhoneNow(forcedPhone);
     if (isPhone) {
       // 같은 탭으로 이동해야 뒤로가기로 원래 홈페이지와 스크롤 위치에 돌아온다.
       /*

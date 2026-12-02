@@ -60,7 +60,7 @@ export default function HomepageHeaderBar({ memberId, darkMode, onDark = false }
 
   const share = async () => {
     try {
-      const result = await shareHomepageUrl(liveUrl, siteTitle || "물건접수홈페이지");
+      const result = await shareHomepageUrl(liveUrl, siteTitle || "공실홈페이지");
       if (result !== "aborted") flash(result === "shared" ? "공유 완료" : "주소 복사됨");
     } catch {
       flash("공유 실패");
@@ -69,7 +69,7 @@ export default function HomepageHeaderBar({ memberId, darkMode, onDark = false }
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-      <span style={{ fontSize: 15, fontWeight: 800, color: text, whiteSpace: "nowrap" }}>물건접수홈페이지</span>
+      <span style={{ fontSize: 15, fontWeight: 800, color: text, whiteSpace: "nowrap" }}>공실홈페이지</span>
       <button
         type="button"
         role="switch"

@@ -29,6 +29,7 @@ import { C } from "../_lib/theme";
 import AptDetailPanel, { type AptDetail } from "@/app/(map)/gongsil/AptDetailPanel";
 import RegionPanel from "@/app/(map)/gongsil/RegionPanel";
 import { siteNetworkOr, useNetworkSite, useSiteBase } from "../_lib/site";
+import { networkKindShown } from "@/utils/networkKinds";
 
 // 일반 공실: 그 종류 전체를 한 번에 / 경공매: 수가 많아 지금 지도 범위만
 async function fetchRows(cat: CatKey, r: Region, siteOwnerId?: string): Promise<{ data: Vacancy[]; error: boolean }> {
@@ -250,9 +251,10 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
     setLoading(false);
     if (res.error) { setErr("공실을 불러오지 못했어요."); return; }
     setErr("");
-    setRows(res.data);
+    // 홈페이지: 주인이 숨긴 종류의 다른 사람 매물은 뺀다
+    setRows(site ? res.data.filter((v) => (v as { owner_id?: string }).owner_id === site.ownerId || networkKindShown(v, site.kindsOff)) : res.data);
     if (!auction && !gotoRef.current) { const f = fitRegion(res.data); if (f) mapRef.current?.moveTo(f); }
-  }, [auction]);
+  }, [auction, site]);
 
   // 다른 종류에서 넘어왔으면 보던 자리로 (동네 크기로) — 단지를 골랐으면 단지가 보이는 크기로 가까이
   useEffect(() => {

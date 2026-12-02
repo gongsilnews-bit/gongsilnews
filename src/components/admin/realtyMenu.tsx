@@ -30,7 +30,7 @@ export const REALTY_MENU_CATALOG: MenuItem[] = [
   ...(SHOW_STUDY ? [{ key: "study", label: "특강관리", icon: <IconStudy /> }] : []),
   { key: "inquiry_board", label: "1:1문의", icon: <IconCustomer /> },
   { key: "point", label: "포인트", icon: <IconPoint /> },
-  { key: "homepage", label: "물건접수홈페이지", icon: <IconHomepage /> },
+  { key: "homepage", label: "공실홈페이지", icon: <IconHomepage /> },
   { key: "manual", label: "매뉴얼", icon: <IconManual /> },
 ];
 

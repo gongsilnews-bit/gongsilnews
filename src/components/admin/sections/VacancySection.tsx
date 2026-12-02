@@ -542,7 +542,7 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
                               <div style={{ position: "fixed", top: menuAt.y, left: menuAt.x, transform: "translateX(-50%)", zIndex: 9991, minWidth: 150, padding: 6, borderRadius: 10, background: cardBg, border: `1px solid ${border}`, boxShadow: "0 8px 24px rgba(0,0,0,0.14)", display: "flex", flexDirection: "column", gap: 4 }}>
                                 {([
                                   { k: "광고중", c: "#10b981", d: "공실뉴스 지도·목록에 광고" },
-                                  { k: "홈페이지만", c: "#1a3a6b", d: "내 물건접수홈페이지에만 (공실뉴스부동산)" },
+                                  { k: "홈페이지만", c: "#1a3a6b", d: "내 공실홈페이지에만 (공실뉴스부동산)" },
                                   { k: "광고종료", c: "#ef4444", d: "광고를 내립니다" },
                                 ] as const).map((o) => (
                                   <button key={o.k} type="button" onClick={() => void setAdState(row, o.k)}
@@ -553,7 +553,7 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
                                 ))}
                               </div>
                             </>, document.body)}
-                            <button onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenuAt({ x: r.left + r.width / 2, y: r.bottom + 6 }); setStatusMenu(statusMenu === row.id ? null : row.id); }} className="gs-al-badge" data-k={isActive ? (isHomepageOnly(row) ? "홈페이지만" : "광고중") : "광고종료"} title={isActive && isHomepageOnly(row) ? "내 물건접수홈페이지에만 보여요 (공실뉴스 지도·목록에는 안 보임)" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", borderRadius: 4, border: "none", cursor: "pointer", background: isActive ? (isHomepageOnly(row) ? "#1a3a6b" : "#10b981") : "#ef4444", color: "#fff", fontWeight: 700, fontSize: 12 }}>
+                            <button onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenuAt({ x: r.left + r.width / 2, y: r.bottom + 6 }); setStatusMenu(statusMenu === row.id ? null : row.id); }} className="gs-al-badge" data-k={isActive ? (isHomepageOnly(row) ? "홈페이지만" : "광고중") : "광고종료"} title={isActive && isHomepageOnly(row) ? "내 공실홈페이지에만 보여요 (공실뉴스 지도·목록에는 안 보임)" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", borderRadius: 4, border: "none", cursor: "pointer", background: isActive ? (isHomepageOnly(row) ? "#1a3a6b" : "#10b981") : "#ef4444", color: "#fff", fontWeight: 700, fontSize: 12 }}>
                               {isActive && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>}
                               {isActive ? (isHomepageOnly(row) ? "홈페이지만" : "광고중") : "광고종료"}
                             </button>

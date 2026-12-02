@@ -260,7 +260,7 @@ export async function submitPropertyIntake(subdomain: string, input: IntakeInput
       area: input.area?.trim() || undefined,
       budget: input.budget?.trim() || undefined,
       notes: input.notes?.trim() || undefined,
-      source: "물건접수홈페이지",
+      source: "공실홈페이지",
       attach_to_customer_id: input.customerId || undefined,
       photo_urls: photoUrls,
       submit_ip_hash: ipHash || undefined,

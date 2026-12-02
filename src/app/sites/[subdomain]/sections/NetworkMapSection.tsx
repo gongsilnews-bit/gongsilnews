@@ -17,14 +17,23 @@ import SectionTitle from "./SectionTitle";
 import { openDetailWindow } from "./detailModal";
 import { vacancyPrice, toPyeong, type Theme } from "../theme";
 import { GROUP_TABS, groupOfVacancy } from "@/app/(map)/gongsil/gongsilHelpers";
+import { usePreviewPhone, isPhoneNow } from "../previewDevice";
 
 /** PC 종류 사진 타일 — 사진은 Pixabay 실사 (public/images/homepage-kinds, 출처 CREDITS.txt) · 2026-12-01 사장님 */
-const KIND_TILE: Record<string, string> = {
+export const KIND_TILE: Record<string, string> = {
   apt: "아파트", offi: "오피스텔", villa: "빌라·주택", one: "원룸·투룸", office: "사무실·지식산업센터",
   shop: "상가", bldg: "빌딩·건물", factory: "공장·창고·토지", sale: "신축·분양",
 };
 
+/** 종류 타일 설정 — 편집기 [공실네트워크] (2026-12-02 사장님): 숨긴 종류 · 바꾼 사진 */
+export interface KindTileCfg {
+  off?: string[];
+  photos?: Record<string, string>;
+}
+export const kindTilePhoto = (id: string, photos?: Record<string, string>) => photos?.[id] || `/images/homepage-kinds/${id}.jpg`;
+
 interface Props {
+  tiles?: KindTileCfg;
   officeName: string;
   theme: Theme;
   /** 사무소 주소 — 지도 가운데 */
@@ -66,7 +75,7 @@ const kindOf = (v: any) => String(v?.sub_category || "").trim() || String(v?.pro
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
 
-export default function NetworkMapSection({ officeName, theme, address, mine, network, hrefFor, pageHref }: Props) {
+export default function NetworkMapSection({ officeName, theme, address, mine, network, hrefFor, pageHref, tiles: tileCfg }: Props) {
   const all = useMemo<Item[]>(
     () => [...mine.map((v) => ({ v, mine: true })), ...network.map((v) => ({ v, mine: false }))].filter((x) => Number(x.v?.lat) && Number(x.v?.lng)),
     [mine, network]
@@ -79,13 +88,14 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
   const [kind, setKind] = useState("전체");
   const shown = useMemo(() => (kind === "전체" ? all : all.filter((x) => kindOf(x.v) === kind)), [all, kind]);
 
-  const [isPhone, setIsPhone] = useState(false);
+  const forcedPhone = usePreviewPhone();
+  const [isPhone, setIsPhone] = useState(!!forcedPhone);
   useEffect(() => {
-    const f = () => setIsPhone(window.innerWidth < 821);
+    const f = () => setIsPhone(isPhoneNow(forcedPhone));
     f();
     window.addEventListener("resize", f);
     return () => window.removeEventListener("resize", f);
-  }, []);
+  }, [forcedPhone]);
 
   // 이 칸까지 내려왔을 때 지도를 불러온다
   const boxRef = useRef<HTMLDivElement>(null);
@@ -100,7 +110,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
 
   const inViewRef = useRef<Item[]>([]); // 팝업 앞뒤 넘기기 — 지금 지도에 보이는 매물
   const openDetail = useCallback((v: any) => {
-    if (window.innerWidth < 821) {
+    if (isPhoneNow(forcedPhone)) {
       window.location.assign(hrefFor(`/m/gongsil/detail/${v.id}`));
       return;
     }
@@ -112,7 +122,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
     const at = seq.findIndex((x) => x.id === v.id);
     void at;
     openDetailWindow(hrefFor(`/gongsil/detail/${v.id}`), v.id); // PC: 새 창 — 여러 개 띄워 비교 (2026-12-01)
-  }, [hrefFor]);
+  }, [hrefFor, forcedPhone]);
 
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
@@ -133,8 +143,9 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
       kakaoRef.current = kakao;
       const first = all[0]?.v;
       const center = first ? new kakao.maps.LatLng(Number(first.lat), Number(first.lng)) : new kakao.maps.LatLng(37.4979, 127.0276);
-      const map = new kakao.maps.Map(mapEl.current, { center, level: 6 });
-      if (window.innerWidth < 821) { map.setDraggable(false); map.setZoomable(false); }
+      // 휴대폰은 한 단계 넓게 — 동그라미에 숫자가 모여 보이게 (경공매 지도와 같은 배율, 2026-12-02)
+      const map = new kakao.maps.Map(mapEl.current, { center, level: isPhoneNow(forcedPhone) ? 7 : 6 });
+      if (isPhoneNow(forcedPhone)) { map.setDraggable(false); map.setZoomable(false); }
       mapRef.current = map;
       setReady(true);
       const refresh = () => {
@@ -142,6 +153,8 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
         setInView(shownRef.current.filter((x) => b.contain(new kakao.maps.LatLng(Number(x.v.lat), Number(x.v.lng)))));
       };
       kakao.maps.event.addListener(map, "idle", refresh);
+      // 사무소 자리로 옮긴 뒤에도 동그라미를 다시 묶는다
+      kakao.maps.event.addListener(map, "idle", () => drawRef.current());
       // 사무소 위치가 가운데 — 없으면 내 매물들 가운데
       const toMine = () => {
         const pts = (mine.length ? all.filter((x) => x.mine) : all).slice(0, 50);
@@ -167,24 +180,60 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
     // isPhone — 지도 칸은 휴대폰에서만 그린다(PC 는 사진 타일). 처음엔 PC 로 잡혔다가 휴대폰으로 바뀌므로 그때 다시 (2026-12-01)
   }, [near, isPhone]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 고른 종류의 말풍선 다시 찍기 (지도가 준비된 뒤)
+  // 휴대폰 지도 — 가까운 매물끼리 숫자 동그라미로 묶는다 (2026-12-02 사장님: "동그라미 숫자, 버벅거림 없이")
+  //  지도는 끌기·확대가 막혀 있어 한 번 묶으면 끝 — 묶음 라이브러리 없이 화면 칸(70px)으로 나눠 센다
+  //  동그라미를 누르면 그 자리·그 종류로 모바일 공실네트워크 지도 (편집기 미리보기에서는 움직이지 않는다)
+  const drawRef = useRef<() => void>(() => {});
+  drawRef.current = () => {
+    const kakao = kakaoRef.current, map = mapRef.current;
+    if (!kakao || !map) return;
+    overlays.current.forEach((o) => o.setMap(null));
+    const proj = map.getProjection();
+    const G = 70;
+    const cells = new Map<string, Item[]>();
+    shownRef.current.forEach((x) => {
+      const pt = proj.containerPointFromCoords(new kakao.maps.LatLng(Number(x.v.lat), Number(x.v.lng)));
+      const key = `${Math.floor(pt.x / G)}:${Math.floor(pt.y / G)}`;
+      const arr = cells.get(key);
+      if (arr) arr.push(x); else cells.set(key, [x]);
+    });
+    overlays.current = [...cells.values()].map((items) => {
+      const lat = items.reduce((a, x) => a + Number(x.v.lat), 0) / items.length;
+      const lng = items.reduce((a, x) => a + Number(x.v.lng), 0) / items.length;
+      const n = items.length;
+      const size = n >= 100 ? 54 : n >= 10 ? 46 : 38;
+      const hasMine = items.some((x) => x.mine);
+      const div = document.createElement("div");
+      div.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;background:${theme.primary};color:#fff;display:flex;align-items:center;justify-content:center;font-size:${n >= 100 ? 15 : 16}px;font-weight:800;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.28);cursor:pointer;position:relative;font-family:inherit`;
+      div.textContent = String(n);
+      if (hasMine) {
+        const star = document.createElement("span");
+        star.textContent = "★";
+        star.style.cssText = "position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#fbbf24;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;border:2px solid #fff";
+        div.appendChild(star);
+      }
+      div.onclick = () => {
+        if (forcedPhone !== undefined || pageHref === undefined) return; // 편집기 미리보기
+        // 동그라미에 가장 많은 종류로 연다 (모바일 칸 이름: 아파트 = apart)
+        const cnt = new Map<string, number>();
+        items.forEach((x) => { const g = groupOfVacancy(x.v)?.group.id; if (g) cnt.set(g, (cnt.get(g) || 0) + 1); });
+        const top = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "apt";
+        const cat = top === "apt" ? "apart" : top;
+        window.location.assign(`${pageHref}/m/network/map?cat=${cat}&lat=${lat.toFixed(6)}&lng=${lng.toFixed(6)}`);
+      };
+      return new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(lat, lng), content: div, xAnchor: 0.5, yAnchor: 0.5, zIndex: hasMine ? 3 : 2, clickable: true });
+    });
+  };
+
+  // 고른 종류로 다시 묶기 (지도가 준비된 뒤)
   useEffect(() => {
     shownRef.current = shown;
     const kakao = kakaoRef.current, map = mapRef.current;
     if (!kakao || !map) return;
-    overlays.current.forEach((o) => o.setMap(null));
-    overlays.current = shown.map((x) => {
-      const div = document.createElement("div");
-      const bg = x.mine ? theme.primary : "#fff";
-      const fg = x.mine ? "#fff" : "#111827";
-      div.style.cssText = `padding:4px 8px;border-radius:6px;background:${bg};color:${fg};border:1px solid ${x.mine ? theme.primary : "#cbd5e1"};font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.18)`;
-      div.textContent = `${x.mine ? "★ " : ""}${x.v.trade_type || ""} ${vacancyPrice(x.v)}`.trim();
-      div.onclick = () => openDetail(x.v);
-      return new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(Number(x.v.lat), Number(x.v.lng)), content: div, yAnchor: 1.1, zIndex: x.mine ? 3 : 2, clickable: true });
-    });
+    drawRef.current();
     const b = map.getBounds();
     setInView(shown.filter((x) => b.contain(new kakao.maps.LatLng(Number(x.v.lat), Number(x.v.lng)))));
-  }, [shown, theme.primary, openDetail, ready]);
+  }, [shown, theme.primary, ready]);
 
   if (!all.length) return null;
   const list = [...inView].sort((a, b) => Number(b.mine) - Number(a.mine)).slice(0, 40);
@@ -215,7 +264,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
       )}
 
       <div ref={boxRef} style={{ maxWidth: 1192, margin: "0 auto", padding: "0 16px" }}>
-        {!isPhone && <KindTiles mine={mine} network={network} pageHref={pageHref} />}
+        {!isPhone && <KindTiles mine={mine} network={network} pageHref={pageHref} cfg={tileCfg} />}
         {isPhone && <div style={{ display: "flex", border: "1px solid #e5e7eb", borderRadius: 8, overflow: "hidden", height: H, background: "#f1f3f5" }}>
           {!isPhone && (
             <div style={{ width: 320, flexShrink: 0, borderRight: "1px solid #e5e7eb", overflowY: "auto", background: "#fff" }}>
@@ -248,7 +297,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
             {failed && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 14 }}>지도를 불러오지 못했어요</div>}
             {isPhone && inView.length > 0 && (
               <div style={{ position: "absolute", left: 10, bottom: 10, zIndex: 10, background: "rgba(17,24,39,.85)", color: "#fff", fontSize: 12.5, fontWeight: 700, borderRadius: 999, padding: "5px 11px" }}>
-                이 지도에 매물 {inView.length}건 · 말풍선을 눌러 보세요
+                이 지도에 매물 {inView.length}건 · 동그라미를 눌러 보세요
               </div>
             )}
           </div>
@@ -276,7 +325,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
  *  모든 종류, 두 개씩 한 줄(넓은 것·좁은 것 엇갈려), 남은 게 셋·하나면 그 줄에 다
  *  누르면 공실네트워크 지도 페이지가 그 종류로 열린다 (/network?kind=apt)
  */
-function KindTiles({ mine, network, pageHref }: { mine: any[]; network: any[]; pageHref?: string }) {
+function KindTiles({ mine, network, pageHref, cfg }: { mine: any[]; network: any[]; pageHref?: string; cfg?: KindTileCfg }) {
   const counts = new Map<string, number>();
   [...mine, ...network].forEach((v) => {
     if (v?.trade_type === "경매") return;
@@ -284,7 +333,9 @@ function KindTiles({ mine, network, pageHref }: { mine: any[]; network: any[]; p
     if (g) counts.set(g, (counts.get(g) || 0) + 1);
   });
   // 모든 종류를 늘 보여 준다 (2026-12-01 사장님: "모든 카테고리를 일단 타일블럭으로") — 매물이 없으면 수만 안 쓴다
-  const tiles = GROUP_TABS.map((t) => ({ id: t.id, name: KIND_TILE[t.id] || t.name, n: counts.get(t.id) || 0 }));
+  // 중개사가 숨긴 종류는 뺀다 (편집기 [공실네트워크])
+  const off = new Set(cfg?.off || []);
+  const tiles = GROUP_TABS.filter((t) => !off.has(t.id)).map((t) => ({ id: t.id, name: KIND_TILE[t.id] || t.name, n: counts.get(t.id) || 0 }));
   if (!tiles.length) return null;
 
   // 줄 나누기 — 2개씩, 남은 게 3·1이면 그 줄에 다
@@ -307,7 +358,7 @@ function KindTiles({ mine, network, pageHref }: { mine: any[]; network: any[]; p
           <div key={r} style={{ display: "grid", gridTemplateColumns: cols, gap: 24 }}>
             {row.map((t) => {
               const inner = (<>
-                <span className="gs-kt-bg" style={{ backgroundImage: `url(/images/homepage-kinds/${t.id}.jpg)` }} />
+                <span className="gs-kt-bg" style={{ backgroundImage: `url(${kindTilePhoto(t.id, cfg?.photos)})` }} />
                 <span className="gs-kt-sh" />
                 <span className="gs-kt-tx">
                   <span className="gs-kt-nm">{t.name}<span className="gs-kt-ar">›</span></span>

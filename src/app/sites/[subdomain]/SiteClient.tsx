@@ -11,7 +11,9 @@ import ContactSection from "./sections/ContactSection";
 import NetworkMapSection from "./sections/NetworkMapSection";
 import SiteFooter from "./sections/SiteFooter";
 import MobileQuickActions from "./sections/MobileQuickActions";
-import { clampIntro, pickTheme, scrollToSection } from "./theme";
+import { clampIntro, pickTheme, scrollToSection, siteNavItems } from "./theme";
+import { networkKindShown } from "@/utils/networkKinds";
+import { PreviewPhoneCtx } from "./previewDevice";
 import { isPermissionAlive, canUseHomepage } from "@/utils/planCheck";
 
 interface Props {
@@ -27,6 +29,10 @@ interface Props {
   networkVacancies?: any[];
   /** 편집기 미리보기에서 렌더할 때. 화면에 붙는 요소를 틀 안에 가둔다 */
   preview?: "pc" | "mobile" | null;
+  /** 편집기 미리보기에서 첫 화면 글자를 마우스로 고칠 때 (2026-12-01) */
+  onHeroStyle?: (slideIndex: number, patch: Partial<import("./theme").HeroStyle> | null) => void;
+  /** 편집기 미리보기에서 첫 화면 글자를 바로 고쳐 쓸 때 */
+  onHeroText?: (slideIndex: number, field: "title" | "highlight" | "desc" | "cta", value: string) => void;
 }
 
 /**
@@ -50,6 +56,8 @@ export default function SiteClient({
   articles = [],
   networkVacancies = [],
   preview = null,
+  onHeroStyle,
+  onHeroText,
 }: Props) {
   // 편집기가 저장하는 값은 settings.intake 에 모여 있다
   const cfg = settings?.intake || {};
@@ -112,17 +120,16 @@ export default function SiteClient({
   const showVacancy = cfg.show_vacancy !== false && vacancies.length > 0;
   const showArticle = cfg.show_article !== false && articles.length > 0;
   // 공실네트워크 지도 — 추천공실과 기사·칼럼 사이 (2026-12-01 사장님). 중개사가 끄면(show_network=false) 빠진다
-  const showNetwork = cfg.show_network !== false && networkVacancies.length > 0;
+  // 주인이 숨긴 종류 — 서버에서도 거르지만 편집기 미리보기는 저장 전 값으로 여기서 거른다
+  const netShown = useMemo(() => networkVacancies.filter((v: any) => networkKindShown(v, cfg.network_kinds_off)), [networkVacancies, cfg.network_kinds_off]);
+  const showNetwork = cfg.show_network !== false && netShown.length > 0;
+  const showHero = cfg.show_hero !== false;
+  const showIntake = cfg.show_intake !== false;
+  const showContact = cfg.show_contact !== false;
 
   const navItems = useMemo<NavItem[]>(() => {
-    const items: NavItem[] = [{ id: "top", label: "홈" }];
-    if (showVacancy) items.push({ id: "vacancy", label: "추천물건" });
-    if (showNetwork) items.push({ id: "network", label: "공실네트워크" });
-    if (showArticle) items.push({ id: "article", label: "기사·칼럼" });
-    items.push({ id: "intake", label: "물건 접수" });
-    items.push({ id: "contact", label: "Contact Us" });
-    return items;
-  }, [showVacancy, showNetwork, showArticle]);
+    return siteNavItems(cfg, { vacancy: showVacancy, network: showNetwork, article: showArticle }) as NavItem[];
+  }, [showVacancy, showNetwork, showArticle, showIntake, showContact]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [activeId, setActiveId] = useState("top");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -203,7 +210,19 @@ export default function SiteClient({
         window.location.assign(`${sitesBase}/m/network`);
         return;
       }
-      if (typeof document === "undefined" || !document.getElementById(id)) return;
+      if (typeof document === "undefined") return;
+      // 편집기 미리보기 — 화면이 아니라 미리보기 상자 안에서 그 칸으로 (주소창은 건드리지 않는다, 2026-12-02)
+      if (preview) {
+        ev.preventDefault();
+        const root = rootRef.current;
+        let el = id === "top" ? root : (root?.querySelector(`[id="${id}"]`) as HTMLElement | null);
+        // PC 는 Contact Us 칸이 숨어 있고 바닥줄에 크게 있다 → 바닥줄로
+        if (el && !el.offsetParent && id !== "top") el = (root?.querySelector("footer") as HTMLElement | null) || el;
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+        setActiveId(id);
+        return;
+      }
+      if (!document.getElementById(id)) return;
       ev.preventDefault();
       scrollToSection(id);
       window.history.replaceState(null, "", `#${id}`);
@@ -243,6 +262,7 @@ export default function SiteClient({
   }, [navItems, preview]);
 
   return (
+    <PreviewPhoneCtx.Provider value={preview ? preview === "mobile" : undefined}>
     <div
       ref={rootRef}
       style={{ fontFamily: "'Pretendard Variable', -apple-system, sans-serif", color: "#16202b", background: "#fff" }}
@@ -317,22 +337,40 @@ export default function SiteClient({
         preview={Boolean(preview)}
       />
 
-      <HeroSection officeName={officeName} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} allowStyle={pro} />
+      {/* 편집기 미리보기 — 메뉴를 누르면 그 칸으로 내려가고, 그 메뉴 페이지를 새 탭으로 여는 단추가 뜬다 (2026-12-02 사장님) */}
+      {preview && activeId !== "top" && (() => {
+        const page: Record<string, string> = { vacancy: "/listings", network: preview === "mobile" ? "/m/network" : "/network", article: "/news", intake: "/intake", contact: "/contact" };
+        const path = page[activeId];
+        const name = navItems.find((n) => n.id === activeId)?.label;
+        if (!path || !name) return null;
+        const local = typeof window !== "undefined" && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+        const href = local ? `/sites/${subdomain}${path}` : `https://${subdomain}.gongsilnews.com${path}`;
+        return (
+          <div style={{ position: "sticky", top: preview === "mobile" ? 112 : 88, height: 0, zIndex: 60 }}>
+            <a href={href} target="_blank" rel="noopener noreferrer" title="저장한 내용으로 열립니다"
+              style={{ position: "absolute", right: 14, top: 0, display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "#111827", color: "#fff", fontSize: 13, fontWeight: 800, textDecoration: "none", boxShadow: "0 6px 18px rgba(0,0,0,.25)", whiteSpace: "nowrap" }}>
+              {name} 페이지 열기 ↗
+            </a>
+          </div>
+        );
+      })()}
+
+      {showHero &&<HeroSection officeName={officeName} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} allowStyle={pro} onStyleEdit={preview ? onHeroStyle : undefined} onTextEdit={preview ? onHeroText : undefined} mobileView={preview ? preview === "mobile" : undefined} />}
 
       {showVacancy && <VacancySection subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
 
-      {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={networkVacancies} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
+      {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={netShown} tiles={{ off: cfg.network_kinds_off, photos: cfg.network_tile_photos }} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
 
       {showArticle && <ArticleSection officeName={officeName} theme={theme} articles={articles} hrefFor={hrefFor} moreHref={preview ? undefined : `${sitesBase}/news`} />}
 
-      {pro ? (
+      {showIntake && (pro ? (
         <IntakeFormSection subdomain={subdomain} theme={theme} cfg={cfg} phone={phone} allowPhoto={allowIntakePhoto} />
       ) : (
         <IntakeCallSection theme={theme} phone={callNumber} />
-      )}
+      ))}
 
       {/* 연락처 칸은 휴대폰만 — PC 는 바닥줄에 크게 (2026-12-01 사장님) */}
-      <div className="gs-mobile-only">
+      {showContact && <div className="gs-mobile-only">
       <ContactSection
         officeName={officeName}
         theme={theme}
@@ -346,7 +384,7 @@ export default function SiteClient({
         snsLinks={member?.sns_links}
         allowSns={allowSns}
       />
-      </div>
+      </div>}
 
       {/* 바닥줄 — 소개 · 연락처 · 매물 · 바로가기 · SNS · 법정 표시 (2026-12-01 사장님: 참고 homepress) */}
       <SiteFooter theme={theme} info={{
@@ -365,8 +403,13 @@ export default function SiteClient({
           phone={callNumber}
           anchor={anchor}
           preview={Boolean(preview)}
+          showIntake={showIntake}
+          nav={navAnchor}
+          smsNumber={agentMobile || phone}
+          officeName={officeName}
         />
       )}
     </div>
+    </PreviewPhoneCtx.Provider>
   );
 }

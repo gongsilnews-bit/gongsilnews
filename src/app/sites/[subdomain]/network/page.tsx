@@ -7,7 +7,7 @@ import { getMyArticles } from "@/app/actions/article";
 import { isPermissionAlive, canUseHomepage } from "@/utils/planCheck";
 import GongsilClient from "@/app/(map)/gongsil/GongsilClient";
 import NetworkSiteHeader from "./NetworkSiteHeader";
-import { pickTheme, siteCallNumber } from "../theme";
+import { pickTheme, siteCallNumber, siteNavItems } from "../theme";
 import { officeStart } from "../officeStart";
 
 /**
@@ -53,11 +53,11 @@ export default async function SubdomainNetworkPage({ params }: PageProps) {
   ]);
   const mineXY = ((vacRes.success ? (vacRes.data as any[]) : []) || []).filter((v: any) => Number(v.lat) && Number(v.lng));
   const center = start || (mineXY.length ? { lat: mineXY.reduce((s: number, v: any) => s + Number(v.lat), 0) / mineXY.length, lng: mineXY.reduce((s: number, v: any) => s + Number(v.lng), 0) / mineXY.length } : null);
-  const items = [{ id: "top", label: "홈" }];
-  if (cfg.show_vacancy !== false && vacRes.success && (vacRes.data as any[])?.length) items.push({ id: "vacancy", label: "추천물건" });
-  if (cfg.show_network !== false && netRes.success && (netRes.data as any[])?.length) items.push({ id: "network", label: "공실네트워크" });
-  if (cfg.show_article !== false && artRes.success && (artRes.data as any[])?.some((a: any) => a.status === "APPROVED")) items.push({ id: "article", label: "기사·칼럼" });
-  items.push({ id: "intake", label: "물건 접수" }, { id: "contact", label: "Contact Us" });
+  const items = siteNavItems(cfg, {
+    vacancy: !!(vacRes.success && (vacRes.data as any[])?.length),
+    network: !!(netRes.success && (netRes.data as any[])?.length),
+    article: !!(artRes.success && (artRes.data as any[])?.some((a: any) => a.status === "APPROVED")),
+  });
 
   return (
     <Suspense fallback={<div style={{ padding: 50, textAlign: "center" }}>지도를 불러오는 중…</div>}>
@@ -69,6 +69,7 @@ export default async function SubdomainNetworkPage({ params }: PageProps) {
           contact: { name: officeName, phone: siteCallNumber(d) },
           start: center,
           title: `공실네트워크 | ${officeName}`,
+          kindsOff: Array.isArray(cfg.network_kinds_off) ? cfg.network_kinds_off : [],
           header: (
             <NetworkSiteHeader
               subdomain={subdomain}

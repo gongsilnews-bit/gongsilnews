@@ -66,7 +66,7 @@ export default function SitePageShell({ subdomain, officeName, logoUrl, brandMod
         },
       }} />
 
-      <MobileQuickActions theme={theme} phone={callNumber} anchor={anchor} />
+      <MobileQuickActions theme={theme} phone={callNumber} anchor={anchor} nav={anchor} smsNumber={footer.mobile || callNumber} officeName={officeName} showIntake={items.some((n) => n.id === "intake")} />
     </div>
   );
 }

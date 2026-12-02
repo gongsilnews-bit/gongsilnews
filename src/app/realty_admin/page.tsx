@@ -50,7 +50,7 @@ const REALTY_MENU: MenuItem[] = [
   { key: "dashboard", label: "대시보드", icon: <IconDashboard /> },
   { key: "gongsil", label: "공실관리", icon: <IconBuilding /> },
   { key: "article", label: "기사관리", icon: <IconArticle /> },
-  { key: "homepage", label: "물건접수홈페이지", icon: <IconHomepage /> },
+  { key: "homepage", label: "공실홈페이지", icon: <IconHomepage /> },
   // 보고서·홍보지(매물보고서·홍보지) — 웹에서도 (2026-11-04 사장님)
   { key: "marketing", label: "보고서·홍보지", icon: <IconSend /> },
   // 뉴스·SNS자동화 — 앱의 공실뉴스 부분을 웹에서도 (2026-11-03 사장님: 기사관리 아래). 회원 AI 복사·붙여넣기 · 작업은 이 브라우저에
@@ -635,7 +635,7 @@ function RealtyAdminContent() {
             </div>
           )}
           {/* 물건접수홈페이지 · 고객관리 · 포토studio · 기사 작성은 PRO 전용 (2026-11-04 사장님 등급 회의) */}
-          {activeMenu === "homepage" && memberId && (studioPaid ? <IntakeStudio theme={theme} memberId={memberId} planType={planType} /> : <ProCover what="물건접수홈페이지" message="공실뉴스부동산이 되시면 내 부동산 홈페이지를 바로 열어 드립니다." onUpgrade={askUpgrade}><IntakeStudio theme={theme} memberId={memberId} planType={planType} /></ProCover>)}
+          {activeMenu === "homepage" && memberId && (studioPaid ? <IntakeStudio theme={theme} memberId={memberId} planType={planType} /> : <ProCover what="공실홈페이지" message="공실뉴스부동산이 되시면 내 부동산 홈페이지를 바로 열어 드립니다." onUpgrade={askUpgrade}><IntakeStudio theme={theme} memberId={memberId} planType={planType} /></ProCover>)}
           {activeMenu === "inquiry_board" && memberId && <InquiryBoardSection theme={theme} memberId={memberId} replyAuthorId={memberId} replyAuthorName={userName} />}
           {activeMenu === "customer" && memberId && (() => { const cs = <CustomerSection theme={theme} role={userRole === "ADMIN" ? "admin" : userRole === "REALTOR" ? "realtor" : "user"} memberId={memberId} />;
             return studioPaid ? cs : <ProCover what="고객관리" message="공실뉴스부동산이 되시면 손님 연락처 · 찾는 물건 · 메모를 한곳에서 관리하실 수 있습니다." onUpgrade={askUpgrade}>{cs}</ProCover>; })()}

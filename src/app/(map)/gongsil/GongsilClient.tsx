@@ -72,7 +72,7 @@ import {
  *  · 실거래가·분양·부동산·우리동네뉴스 층과 화면캡처는 없음 · 상세는 등록자정보 없이 연락은 홈페이지 주인
  *  공실뉴스 공실열람에서는 주지 않으므로 지금 그대로
  */
-export type GongsilSiteMode = { ownerId: string; accent: string; contact: { name: string; phone: string }; header: React.ReactNode; start?: { lat: number; lng: number } | null; title?: string };
+export type GongsilSiteMode = { ownerId: string; accent: string; contact: { name: string; phone: string }; header: React.ReactNode; start?: { lat: number; lng: number } | null; title?: string; /** 주인이 [공실네트워크]에서 숨긴 종류 — 위쪽 칸에서도 뺀다 */ kindsOff?: string[] };
 
 export default function GongsilClient({ initialVacancies, ownerId, site }: { initialVacancies: any[]; ownerId?: string; site?: GongsilSiteMode }) {
   /* ── State & Refs ── */
@@ -1634,8 +1634,18 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
   // 홈페이지 공실네트워크 — 홈 종류 사진 타일에서 들어오면 그 종류로 연다 (/network?kind=apt · 2026-12-01)
   const siteKind = site ? searchParams.get("kind") : null;
   useEffect(() => {
-    if (siteKind && getGroupTab(siteKind)) pickGroupTab(siteKind as GroupTabId);
+    if (siteKind && getGroupTab(siteKind) && !site?.kindsOff?.includes(siteKind)) pickGroupTab(siteKind as GroupTabId);
   }, [siteKind]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 홈페이지: 숨긴 종류 칸에 머물러 있으면 보이는 첫 칸으로 (2026-12-02 사장님: "선택 안 했으면 나오면 안 됨")
+  useEffect(() => {
+    const off = site?.kindsOff || [];
+    if (!off.length) return;
+    const cur = getGroupTab(groupTab);
+    if (cur && activeCategory === cur.base && off.includes(groupTab)) {
+      const first = GROUP_TABS.find((t) => !off.includes(t.id));
+      if (first) pickGroupTab(first.id);
+    }
+  }, [groupTab, activeCategory]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const togglePill = (p: string) => {
     setActivePills((prev) => {
@@ -2005,6 +2015,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         <GongsilFilterBar
           siteHeader={site?.header}
           siteAccent={site?.accent}
+          siteKindsOff={site?.kindsOff}
           activeCategory={activeCategory}
           handleCategoryChange={handleCategoryChange}
           groupTab={groupTab}

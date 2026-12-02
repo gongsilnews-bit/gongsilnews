@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import ArticleStockModal, { type StockPick } from "@/components/admin/ArticleStockModal";
 import { youtubeId, MAX_HERO_SLIDES, HERO_FONTS, type HeroSlide, type HeroStyle } from "@/app/sites/[subdomain]/theme";
 
 export interface EditorSkin {
@@ -26,6 +27,8 @@ interface Props {
   allowStyle?: boolean;
   removeSlide: (i: number) => void;
   onSlidePhoto: (i: number, e: React.ChangeEvent<HTMLInputElement>) => void;
+  /** 오픈자료(공실뉴스 사진·Pixabay·드론 장면)에서 고른 사진 올리기 */
+  onSlideFile?: (i: number, file: File) => Promise<void>;
   vacancies: any[];
   articles: any[];
 }
@@ -47,10 +50,29 @@ export default function HeroSlidesEditor({
   allowStyle = false,
   removeSlide,
   onSlidePhoto,
+  onSlideFile,
   vacancies,
   articles,
 }: Props) {
   const { field, label, border, text, sub, dark } = skin;
+  // 오픈자료 창 — 몇 번째 장에 넣을지
+  const [stockFor, setStockFor] = useState<number | null>(null);
+  const [busyAt, setBusyAt] = useState<number | null>(null);
+  const onStockPick = async (p: StockPick) => {
+    const i = stockFor;
+    if (i == null) return;
+    if (p.kind === "drone") {
+      // 드론 영상은 R2 에서 바로 재생 — 저장은 주소만
+      setSlide(i, { video: `/api/drone/${p.id}`, image: "" });
+      setStockFor(null);
+      return;
+    }
+    if (!onSlideFile) return;
+    setStockFor(null);
+    setBusyAt(i);
+    try { await onSlideFile(i, p.file); } finally { setBusyAt(null); }
+  };
+  const mediaBtn: React.CSSProperties = { flex: 1, display: "flex", alignItems: "center", justifyContent: "center", height: 56, border: `1px dashed ${border}`, borderRadius: 8, fontSize: 13, fontWeight: 700, color: sub, cursor: "pointer", background: "transparent" };
 
   // 글자 모양 고르기 (2026-12-01 사장님 회의) — 정해진 것 중에서. 고른 것이 없으면 예전 모양
   const chip = (on: boolean): React.CSSProperties => ({
@@ -80,7 +102,7 @@ export default function HeroSlidesEditor({
 
       {slides.map((sl, i) => {
         const vid = youtubeId(sl.youtube);
-        const filled = sl.image || sl.youtube || sl.title || sl.highlight || sl.desc;
+        const filled = sl.image || sl.youtube || sl.video || sl.title || sl.highlight || sl.desc;
 
         return (
           <div
@@ -104,7 +126,7 @@ export default function HeroSlidesEditor({
                 {filled && (
                   <button
                     type="button"
-                    onClick={() => setSlide(i, { image: "", youtube: "", title: "", highlight: "", desc: "" })}
+                    onClick={() => setSlide(i, { image: "", youtube: "", video: "", title: "", highlight: "", desc: "" })}
                     style={{ padding: "5px 10px", borderRadius: 6, border: `1px solid ${border}`, background: "transparent", color: sub, fontSize: 12, fontWeight: 700, cursor: "pointer" }}
                   >
                     비우기
@@ -122,19 +144,7 @@ export default function HeroSlidesEditor({
               </span>
             </div>
 
-            {sl.image && !vid ? (
-              <div style={{ position: "relative", borderRadius: 8, overflow: "hidden", border: `1px solid ${border}`, marginBottom: 12 }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={sl.image} alt="" style={{ width: "100%", height: 104, objectFit: "cover", display: "block" }} />
-                <button
-                  type="button"
-                  onClick={() => setSlide(i, { image: "" })}
-                  style={{ position: "absolute", top: 8, right: 8, padding: "5px 10px", borderRadius: 6, border: "none", background: "rgba(0,0,0,.66)", color: "#fff", fontSize: 12, fontWeight: 800, cursor: "pointer" }}
-                >
-                  사진 빼기
-                </button>
-              </div>
-            ) : vid ? (
+            {vid ? (
               <div style={{ position: "relative", borderRadius: 8, overflow: "hidden", border: `1px solid ${border}`, marginBottom: 12 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`https://img.youtube.com/vi/${vid}/mqdefault.jpg`} alt="" style={{ width: "100%", height: 104, objectFit: "cover", display: "block" }} />
@@ -142,13 +152,51 @@ export default function HeroSlidesEditor({
                   유튜브
                 </span>
               </div>
+            ) : sl.video || sl.image ? (
+              <div style={{ position: "relative", borderRadius: 8, overflow: "hidden", border: `1px solid ${border}`, marginBottom: 12 }}>
+                {sl.video ? (
+                  <video src={sl.video} poster={`${sl.video}?thumb=1`} muted loop playsInline autoPlay style={{ width: "100%", height: 104, objectFit: "cover", display: "block" }} />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={sl.image} alt="" style={{ width: "100%", height: 104, objectFit: "cover", display: "block" }} />
+                )}
+                {sl.video && (
+                  <span style={{ position: "absolute", left: 8, top: 8, padding: "4px 9px", borderRadius: 5, background: "#059669", color: "#fff", fontSize: 11.5, fontWeight: 800 }}>
+                    드론 영상
+                  </span>
+                )}
+                <span style={{ position: "absolute", top: 8, right: 8, display: "flex", gap: 6 }}>
+                  <button
+                    type="button"
+                    onClick={() => setStockFor(i)}
+                    style={{ padding: "5px 10px", borderRadius: 6, border: "none", background: "rgba(0,0,0,.66)", color: "#fff", fontSize: 12, fontWeight: 800, cursor: "pointer" }}
+                  >
+                    바꾸기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlide(i, { image: "", video: "" })}
+                    style={{ padding: "5px 10px", borderRadius: 6, border: "none", background: "rgba(0,0,0,.66)", color: "#fff", fontSize: 12, fontWeight: 800, cursor: "pointer" }}
+                  >
+                    {sl.video ? "영상 빼기" : "사진 빼기"}
+                  </button>
+                </span>
+                {sl.video && !allowVideo && (
+                  <p style={{ margin: 0, padding: "6px 10px", fontSize: 12, color: "#ef4444", fontWeight: 700 }}>영상은 공실뉴스부동산 요금제에서 화면에 나옵니다.</p>
+                )}
+              </div>
+            ) : busyAt === i ? (
+              <div style={{ ...mediaBtn, flex: "none", marginBottom: 12, cursor: "default" }}>사진 올리는 중…</div>
             ) : (
-              <label
-                style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 64, border: `1px dashed ${border}`, borderRadius: 8, fontSize: 13, fontWeight: 700, color: sub, cursor: "pointer", marginBottom: 12 }}
-              >
-                + 사진 올리기
-                <input type="file" accept="image/*" hidden onChange={(e) => onSlidePhoto(i, e)} />
-              </label>
+              <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+                <label style={mediaBtn}>
+                  + 내 사진 올리기
+                  <input type="file" accept="image/*" hidden onChange={(e) => onSlidePhoto(i, e)} />
+                </label>
+                <button type="button" style={mediaBtn} onClick={() => setStockFor(i)}>
+                  오픈자료에서 고르기
+                </button>
+              </div>
             )}
 
             {allowVideo ? (
@@ -175,12 +223,12 @@ export default function HeroSlidesEditor({
             )}
 
             <div style={{ marginBottom: 12 }}>
-              <label style={{ ...label, marginBottom: 5 }}>첫 줄</label>
-              <input style={field} value={sl.title || ""} onChange={(e) => setSlide(i, { title: e.target.value })} placeholder="내놓을 물건이 있으신가요?" />
+              <label style={{ ...label, marginBottom: 5 }}>첫 줄 <span style={{ fontWeight: 600, color: sub }}>(Enter 로 줄 바꿈)</span></label>
+              <textarea rows={Math.min(3, (sl.title || "").split(String.fromCharCode(10)).length)} style={{ ...field, resize: "none", fontFamily: "inherit", lineHeight: 1.5 }} value={sl.title || ""} onChange={(e) => setSlide(i, { title: e.target.value })} placeholder="내놓을 물건이 있으신가요?" />
             </div>
             <div style={{ marginBottom: 12 }}>
-              <label style={{ ...label, marginBottom: 5 }}>둘째 줄 (강조)</label>
-              <input style={field} value={sl.highlight || ""} onChange={(e) => setSlide(i, { highlight: e.target.value })} placeholder="여기에 접수해 주세요" />
+              <label style={{ ...label, marginBottom: 5 }}>둘째 줄 (강조) <span style={{ fontWeight: 600, color: sub }}>(Enter 로 줄 바꿈)</span></label>
+              <textarea rows={Math.min(3, (sl.highlight || "").split(String.fromCharCode(10)).length)} style={{ ...field, resize: "none", fontFamily: "inherit", lineHeight: 1.5 }} value={sl.highlight || ""} onChange={(e) => setSlide(i, { highlight: e.target.value })} placeholder="여기에 접수해 주세요" />
             </div>
             <div style={{ marginBottom: 14 }}>
               <label style={{ ...label, marginBottom: 5 }}>설명</label>
@@ -203,23 +251,39 @@ export default function HeroSlidesEditor({
                     {styleRow("위치", (
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 30px)", gap: 4 }}>
                         {(["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"] as const).map((p) => (
-                          <button key={p} type="button" aria-label={`위치 ${p}`} onClick={() => setSlide(i, { style: { ...st, pos: p } })}
+                          <button key={p} type="button" aria-label={`위치 ${p}`} onClick={() => setSlide(i, { style: { ...st, pos: p, free: undefined, freeM: undefined } })}
                             style={{ width: 30, height: 22, borderRadius: 4, cursor: "pointer", padding: 0, border: pos === p ? "1.5px solid #059669" : `1px solid ${border}`, background: pos === p ? "#059669" : "transparent" }} />
                         ))}
                       </div>
                     ))}
-                    {styleRow("크기", picks(i, st, "size", [["s", "작게"], ["m", "보통"], ["l", "크게"], ["xl", "아주 크게"]], "m"))}
+                    {([["t", "첫 줄"], ["h", "둘째 줄"], ["d", "설명"], ["b", "단추"]] as const).map(([el, name]) => {
+                      const cur = st.px?.[el] != null ? "" : st.sizes?.[el] || ((el === "t" || el === "h") ? st.size : undefined) || "m";
+                      return (
+                        <React.Fragment key={el}>
+                          {styleRow(`${name} 크기`, ([["s", "작게"], ["m", "보통"], ["l", "크게"], ["xl", "아주 크게"]] as const).map(([v, t]) => (
+                            <button key={v} type="button" style={chip(cur === v)} onClick={() => setSlide(i, { style: { ...st, sizes: { ...st.sizes, [el]: v }, px: { ...st.px, [el]: undefined } } })}>{t}</button>
+                          )))}
+                        </React.Fragment>
+                      );
+                    })}
                     {styleRow("글꼴", (Object.keys(HERO_FONTS) as (keyof typeof HERO_FONTS)[]).map((f) => (
                       <button key={f} type="button" style={chip((st.font || "base") === f)} onClick={() => setSlide(i, { style: { ...st, font: f } })}>{HERO_FONTS[f].label}</button>
                     )))}
-                    {styleRow("강조 색", picks(i, st, "hl", [["theme", "대표색"], ["white", "흰색"], ["yellow", "노랑"]], "theme"))}
+                    {styleRow("강조 색", <>
+                      {picks(i, st, "hl", [["theme", "대표색"], ["white", "흰색"], ["yellow", "노랑"]], "theme")}
+                      <label style={{ ...chip(st.hl === "custom"), position: "relative", display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <span style={{ width: 12, height: 12, borderRadius: "50%", background: st.hl === "custom" && st.hlc ? st.hlc : "conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" }} />
+                        직접
+                        <input type="color" value={st.hlc || "#ff6b6b"} onChange={(e) => setSlide(i, { style: { ...st, hl: "custom", hlc: e.target.value } })} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
+                      </label>
+                    </>)}
                     {styleRow("사진", picks(i, st, "dim", [["light", "밝게"], ["normal", "보통"], ["dark", "어둡게"]], "normal"))}
                     {styleRow("단추", picks(i, st, "btn", [["glass", "흰 유리"], ["fill", "대표색"], ["white", "흰색"]], "glass"))}
-                    {sl.style && (
-                      <button type="button" onClick={() => setSlide(i, { style: undefined })} style={{ marginTop: 2, padding: "5px 10px", borderRadius: 6, border: `1px solid ${border}`, background: "transparent", color: sub, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
-                        처음 모양으로
-                      </button>
-                    )}
+                    <p style={{ margin: "0 0 10px", fontSize: 12, color: sub, lineHeight: 1.6 }}>오른쪽 미리보기에서 첫 줄·둘째 줄·설명·단추를 하나씩 끌어 원하는 자리에 놓을 수 있습니다. 줄을 누르면 모서리 손잡이로 크기를, 위 도구 막대로 글꼴·색을 바꿉니다. PC와 모바일은 자리와 크기를 따로 저장합니다(아래 크기 칸은 PC 크기 · 미리보기 도구 막대에서 숫자로 더 곱게) — 미리보기 위 [PC]·[모바일]을 바꿔 가며 각각 옮기세요(모바일에서 안 옮기면 휴대폰은 겹치지 않게 한 묶음으로). 위 9칸을 누르면 둘 다 다시 한 묶음으로 모입니다.</p>
+                    <button type="button" disabled={!sl.style} onClick={() => setSlide(i, { style: undefined })}
+                      style={{ marginTop: 2, padding: "7px 12px", borderRadius: 6, border: `1px solid ${border}`, background: "transparent", color: sl.style ? text : sub, fontSize: 12.5, fontWeight: 800, cursor: sl.style ? "pointer" : "default", opacity: sl.style ? 1 : 0.5 }}>
+                      ↺ 초기 설정 (처음 모양으로)
+                    </button>
                   </>
                 );
               })() : (
@@ -309,6 +373,8 @@ export default function HeroSlidesEditor({
           + 장 추가 ({slides.length}/{maxSlides})
         </button>
       )}
+
+      {stockFor !== null && <ArticleStockModal imagesOnly={!allowVideo} onClose={() => setStockFor(null)} onPick={onStockPick} />}
 
       {/* 더 쓸 수 있다는 것을 보여준다. 잠긴 자리를 본 사람만 열고 싶어진다. */}
       {maxSlides < MAX_HERO_SLIDES && (

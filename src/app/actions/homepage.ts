@@ -137,8 +137,12 @@ export async function saveHomepageSettings(ownerId: string, inputData: {
     /** 폰 하단 [전화] 버튼이 어느 번호로 걸릴지. 기본은 휴대폰 */
     call_target?: "office" | "mobile";
     /** 섹션 노출. 내용이 없으면 켜 두어도 화면에서 자동으로 빠진다 */
+    show_hero?: boolean;
     show_vacancy?: boolean;
+    show_network?: boolean;
     show_article?: boolean;
+    show_intake?: boolean;
+    show_contact?: boolean;
     show_location?: boolean;
     show_seeking?: boolean;
     show_photos?: boolean;

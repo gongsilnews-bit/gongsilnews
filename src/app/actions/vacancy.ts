@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@supabase/supabase-js"
+import { networkKindShown } from "@/utils/networkKinds";
 import { getEffectivePlan } from "@/utils/planCheck"
 import { getTierLimits } from "@/utils/tierLimits";
 import { memberTier, isHomepageOnly, HOMEPAGE_ONLY } from "@/utils/tier"
@@ -953,7 +954,9 @@ export async function getVacanciesForMap(options?: {
     }
 
     // 공실뉴스 지도·목록에는 내 홈페이지 전용 공실을 넣지 않는다 (2026-11-04)
-    const lightData = combinedData.filter((v: any) => (options?.siteOwnerId && v.owner_id === options.siteOwnerId) || !isHomepageOnly(v)).map(v => {
+    // 홈페이지 공실네트워크: 주인이 숨긴 종류는 뺀다 (주인 매물은 그대로)
+    const kindsOff = options?.siteOwnerId ? await siteKindsOff(supabase, options.siteOwnerId) : [];
+    const lightData = combinedData.filter((v: any) => (options?.siteOwnerId && v.owner_id === options.siteOwnerId) || (!isHomepageOnly(v) && (!options?.siteOwnerId || networkKindShown(v, kindsOff)))).map(v => {
       const { metadata, vacancy_photos, ...rest } = v;
       const lightMetadata = metadata ? {
         cltrUsgLclsCtgrNm: metadata.cltrUsgLclsCtgrNm,
@@ -1060,8 +1063,17 @@ export async function getVacanciesByOwnerId(ownerId: string, opts?: { includeHom
  *  · 홈페이지 주인 매물은 추천공실로 따로 오므로 빼고, 관리자(공실뉴스) 계정 자료도 뺀다
  *  · 지도에 찍을 것이라 좌표 있는 것만, 카드·말풍선에 쓰는 칸만 읽는다
  */
+/** 홈페이지 주인이 공실네트워크에서 숨긴 종류 (편집기 [공실네트워크]) */
+async function siteKindsOff(supabase: any, ownerId: string): Promise<string[]> {
+  try {
+    const { data } = await supabase.from('homepage_settings').select('design_settings').eq('owner_id', ownerId).maybeSingle();
+    const off = data?.design_settings?.intake?.network_kinds_off;
+    return Array.isArray(off) ? off : [];
+  } catch { return []; }
+}
+
 const NETWORK_OR = 'exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER';
-export async function getNetworkVacancies(ownerId: string, limit = 500) {
+export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: { allKinds?: boolean }) {
   if (!ownerId) return { success: false, data: [] as any[] };
   const supabase = getAdminClient();
   try {
@@ -1077,9 +1089,11 @@ export async function getNetworkVacancies(ownerId: string, limit = 500) {
       .order('created_at', { ascending: false })
       .limit(limit);
     if (error) return { success: false, error: error.message, data: [] as any[] };
+    // 편집기 미리보기는 저장 전 고른 것으로 거르므로 다 받는다 (allKinds)
+    const kindsOff = opts?.allKinds ? [] : await siteKindsOff(supabase, ownerId);
     return {
       success: true,
-      data: (data || []).map((v: any) => {
+      data: (data || []).filter((v: any) => networkKindShown(v, kindsOff)).map((v: any) => {
         const { vacancy_photos, ...rest } = v;
         return { ...rest, images: vacancy_photos ? [...vacancy_photos].sort((a: any, b: any) => a.sort_order - b.sort_order).map((p: any) => p.url).slice(0, 1) : [] };
       }),
@@ -1094,7 +1108,8 @@ export async function isNetworkVacancy(v: any, siteOwnerId: string) {
   if (!v || !siteOwnerId || v.owner_id === siteOwnerId || v.status !== 'ACTIVE') return false;
   const role = String(v.owner_role || '').toUpperCase();
   if (role === 'ADMIN') return false;
-  return role === 'USER' || v.exposure_type === '부동산노출 + 일반인노출';
+  if (!(role === 'USER' || v.exposure_type === '부동산노출 + 일반인노출')) return false;
+  return networkKindShown(v, await siteKindsOff(getAdminClient(), siteOwnerId));
 }
 
 // ── 상세화면 '등록자' 탭 전용: 해당 등록자의 다른 공실 요약 ──
