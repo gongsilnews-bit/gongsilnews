@@ -89,7 +89,8 @@ export default async function SubdomainPage({ params }: PageProps) {
     getNetworkVacancies(ownerId), // 공실네트워크 — 다른 부동산·일반인 매물 (2026-12-01)
   ]);
 
-  const vacancies = vacRes.success && vacRes.data ? (vacRes.data as any[]).slice(0, MAX_VACANCIES) : [];
+  const allVac = vacRes.success && vacRes.data ? (vacRes.data as any[]) : [];
+  const vacancies = allVac.slice(0, MAX_VACANCIES); // 홈 화면 카드는 50개까지 — [매물 더보기] 숫자는 전체 (vacancyTotal)
   // getMyArticles 는 임시저장·반려까지 주므로 승인된 것만 거른다.
   const articles = artRes.success && artRes.data
     ? (artRes.data as any[]).filter((a) => a.status === "APPROVED").slice(0, MAX_ARTICLES)
@@ -102,6 +103,7 @@ export default async function SubdomainPage({ params }: PageProps) {
       member={res.data.member}
       companyProfile={res.data.companyProfile}
       vacancies={vacancies}
+      vacancyTotal={allVac.length}
       articles={articles}
       networkVacancies={netRes.success ? (netRes.data as any[]) : []}
     />

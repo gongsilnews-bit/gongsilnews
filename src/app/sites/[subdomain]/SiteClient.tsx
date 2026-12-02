@@ -28,6 +28,8 @@ interface Props {
   articles?: any[];
   /** 공실네트워크 — 다른 부동산·일반인 매물 (2026-12-01) */
   networkVacancies?: any[];
+  /** 내가 등록한 매물 전체 수 (홈 카드는 50개까지만 받는다) */
+  vacancyTotal?: number;
   /** 편집기 미리보기에서 렌더할 때. 화면에 붙는 요소를 틀 안에 가둔다 */
   preview?: "pc" | "mobile" | null;
   /** 편집기 미리보기에서 첫 화면 글자를 마우스로 고칠 때 (2026-12-01) */
@@ -56,6 +58,7 @@ export default function SiteClient({
   vacancies = [],
   articles = [],
   networkVacancies = [],
+  vacancyTotal,
   preview = null,
   onHeroStyle,
   onHeroText,
@@ -360,7 +363,7 @@ export default function SiteClient({
 
       {showHero &&<HeroSection officeName={officeName} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} allowStyle={pro} onStyleEdit={preview ? onHeroStyle : undefined} onTextEdit={preview ? onHeroText : undefined} mobileView={preview ? preview === "mobile" : undefined} />}
 
-      {showVacancy && <VacancySection subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
+      {showVacancy && <VacancySection subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} total={vacancyTotal} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
 
       {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={netShown} tiles={{ off: cfg.network_kinds_off, photos: cfg.network_tile_photos }} kakaoKey={preview ? undefined : siteKakaoKey(cfg)} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
 

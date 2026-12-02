@@ -16,6 +16,8 @@ interface Props {
   /** 섹션으로 보내는 진짜 링크. 스크립트가 막혀도 브라우저가 이동시킨다 */
   anchor: (id: string) => { href: string; onClick: (ev: React.MouseEvent) => void };
   vacancies: any[];
+  /** 전체 매물 수 — [매물 더보기 (전체 N건)] (없으면 받은 개수) */
+  total?: number;
   /** 새 창 주소를 만든다. 로컬·미리보기에서는 /sites/{주소} 가 앞에 붙는다 */
   hrefFor: (path: string) => string;
   /** [매물 더보기]를 누르면 갈 추천물건 페이지 (2026-12-01 사장님) — 없으면(편집기 미리보기) 예전처럼 그 자리에서 더 펼친다 */
@@ -73,7 +75,7 @@ function SpecIcon({ kind }: { kind: "area" | "room" | "bath" | "floor" }) {
  * 주소는 카드에서 동까지만 쓴다. 상세주소 공개 여부는 매물마다 다르고,
  * 카드처럼 목록으로 깔리는 자리에서 정책을 어기기 가장 쉽다.
  */
-export default function VacancySection({ officeName, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid, subdomain }: Props) {
+export default function VacancySection({ officeName, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid, subdomain , total }: Props) {
   const forcedPhone = usePreviewPhone();
   const [filter, setFilter] = useState("전체");
   const lastCode = officeName.charCodeAt(officeName.length - 1);
@@ -425,7 +427,7 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
       {moreHref && !listGrid && (
         <div style={{ display: "flex", justifyContent: "center", marginTop: 24 }}>
           <a href={moreHref} style={{ padding: "13px 30px", borderRadius: 999, border: `1px solid ${theme.primary}`, background: "#fff", color: theme.primary, fontSize: 15, fontWeight: 800, textDecoration: "none" }}>
-            매물 더보기{vacancies.length ? ` (전체 ${vacancies.length}건)` : ""} ›
+            매물 더보기{(total ?? vacancies.length) ? ` (전체 ${total ?? vacancies.length}건)` : ""} ›
           </a>
         </div>
       )}
