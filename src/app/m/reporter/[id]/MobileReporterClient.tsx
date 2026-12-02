@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AuthModal from "@/components/AuthModal";
 import { toggleSubscription, getSubscriptionStatus, cheerReporter, getCheerStatus, getSubscriptionCount, getCheerCount } from "@/app/actions/subscription";
+import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
 
 // 분류 탭은 그 기자 기사의 실제 분류로 만든다 — utils/reporterTabs (2026-11-26)
 
@@ -153,10 +154,10 @@ export default function MobileReporterClient({
         title: `${agencyInfo?.agency_name || profile.name} 기자 프로필`,
         description: '공실뉴스에서 기자의 기사와 공실을 확인해보세요.',
         imageUrl: profile.profile_image_url || 'https://gongsilnews.com/logo.png',
-        link: { mobileWebUrl: url, webUrl: url },
+        link: { mobileWebUrl: kakaoShareUrl(url), webUrl: kakaoShareUrl(url) },
       },
       buttons: [
-        { title: '프로필 보기', link: { mobileWebUrl: url, webUrl: url } },
+        { title: '프로필 보기', link: { mobileWebUrl: kakaoShareUrl(url), webUrl: kakaoShareUrl(url) } },
       ],
     });
     setShowShareDropdown(false);

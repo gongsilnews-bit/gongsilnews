@@ -7,6 +7,7 @@ import { getVacancies, updateVacancyStatus, deleteVacancy, updateVacancy } from 
 import { generateReportHtml, COLORS as REPORT_COLORS, LAYOUTS as REPORT_LAYOUTS } from "@/components/mobile/report-generator";
 import { generateFlyerHtml, COLORS as FLYER_COLORS, LAYOUTS as FLYER_LAYOUTS } from "@/components/mobile/flyer-generator";
 import MobileAdminLoading from "@/components/mobile/MobileAdminLoading";
+import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
 
 function MobileVacancyAdmin() {
   const router = useRouter();
@@ -138,10 +139,10 @@ function MobileVacancyAdmin() {
         title,
         description,
         imageUrl,
-        link: { mobileWebUrl: shareUrl, webUrl: shareUrl },
+        link: { mobileWebUrl: kakaoShareUrl(shareUrl), webUrl: kakaoShareUrl(shareUrl) },
       },
       buttons: [
-        { title: type === "report" ? "물건보고서 열람하기" : "전단지 보기", link: { mobileWebUrl: shareUrl, webUrl: shareUrl } },
+        { title: type === "report" ? "물건보고서 열람하기" : "전단지 보기", link: { mobileWebUrl: kakaoShareUrl(shareUrl), webUrl: kakaoShareUrl(shareUrl) } },
       ],
     });
     setShareTarget(null);

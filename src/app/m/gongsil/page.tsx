@@ -23,6 +23,7 @@ import PresaleLayer from "@/app/(map)/gongsil/PresaleLayer";
 import type { MapAgency } from "@/app/actions/mapAgencies";
 import MobileNewsDetailPanel from "../_components/MobileNewsDetailPanel";
 import { keepAptMark } from "@/utils/aptHistory";
+import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
 
 /**
  * 부동산 이름표 [상세보기] → 그 사무소가 올린 공실 전부를 공실 목록 화면("공실광고 N개")에 (2026-11-11)
@@ -692,9 +693,9 @@ function MobileGongsilContent() {
         title: getCleanAddrText(selectedVacancy) || "공실광고 상세",
         description: `${selectedVacancy.trade_type} ${formatPrice(selectedVacancy)}`,
         imageUrl: selectedVacancy.images?.[0] || "https://gongsilnews.com/new_logo.png",
-        link: { mobileWebUrl: shareUrl, webUrl: shareUrl },
+        link: { mobileWebUrl: kakaoShareUrl(shareUrl), webUrl: kakaoShareUrl(shareUrl) },
       },
-      buttons: [{ title: "공실광고 보기", link: { mobileWebUrl: shareUrl, webUrl: shareUrl } }],
+      buttons: [{ title: "공실광고 보기", link: { mobileWebUrl: kakaoShareUrl(shareUrl), webUrl: kakaoShareUrl(shareUrl) } }],
     });
     setShowShareDropdown(false);
   };

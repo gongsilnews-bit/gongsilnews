@@ -65,6 +65,7 @@ import {
   getAuctionInfo,
   getJitteredCoords,
 } from "./gongsilHelpers";
+import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
 
 /**
  * 중개사 홈페이지 공실네트워크 페이지에서 쓸 때 (2026-12-01 사장님, 계획서 docs/2026-12-01_realtor_homepage_renewal_plan.md 5)
@@ -1378,9 +1379,9 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         title: `${addrText} ${priceText}`,
         description: `${prop.property_type} · ${prop.direction || "방향없음"} · ${prop.exclusive_m2 || 0}㎡`,
         imageUrl: imageUrl,
-        link: { mobileWebUrl: shareUrl, webUrl: shareUrl },
+        link: { mobileWebUrl: kakaoShareUrl(shareUrl), webUrl: kakaoShareUrl(shareUrl) },
       },
-      buttons: [{ title: "공실광고 보기", link: { mobileWebUrl: shareUrl, webUrl: shareUrl } }],
+      buttons: [{ title: "공실광고 보기", link: { mobileWebUrl: kakaoShareUrl(shareUrl), webUrl: kakaoShareUrl(shareUrl) } }],
     });
     setShowShareDropdown(false);
   };
