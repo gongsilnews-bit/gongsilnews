@@ -243,9 +243,6 @@ export default function HeroSlidesEditor({
                   );
                 })}
               </div>
-              <p style={{ margin: "0 0 12px", padding: "10px 12px", borderRadius: 8, background: dark ? "#0b1220" : "#f0fdf4", color: dark ? "#a7f3d0" : "#047857", fontSize: 12.5, fontWeight: 700, lineHeight: 1.6 }}>
-                💡 넣은 글자는 오른쪽 미리보기에서 눌러 바로 고치고, 끌어서 옮기세요. 글꼴·색·크기는 글자를 누르면 나오는 도구 막대에서.
-              </p>
             </>) : (<>
             <div style={{ marginBottom: 12 }}>
               <label style={{ ...label, marginBottom: 5 }}>첫 줄 <span style={{ fontWeight: 600, color: sub }}>(Enter 로 줄 바꿈)</span></label>
