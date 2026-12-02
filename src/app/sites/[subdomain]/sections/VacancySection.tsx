@@ -257,6 +257,8 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
             <article
               key={v.id}
               onClick={(ev) => openDetail(v, ev.currentTarget as HTMLElement)}
+              // 마우스를 올리면 상세를 미리 받아 둔다 — 누르면 바로 뜨게 (2026-12-02 사장님: "뜨는 속도가 너무 늦어")
+              onMouseEnter={subdomain ? () => { if (window.innerWidth >= 821) void import("./WideDetailModal").then((m) => m.prefetchWideDetail(subdomain, String(v.id))); } : undefined}
               className={`gs-vacancy-card${!listGrid && i >= deskLimit ? " gs-desk-hide" : ""}`}
               style={{
                 flex: "0 0 auto",

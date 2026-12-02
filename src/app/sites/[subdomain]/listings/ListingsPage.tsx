@@ -381,7 +381,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
           ) : (
             <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden" }}>
               {shown.slice(0, limit).map((v) => (
-                <button key={v.id} type="button" onClick={() => openDetail(v)}
+                <button key={v.id} type="button" onClick={() => openDetail(v)} onMouseEnter={() => { if (window.innerWidth >= 821) void import("../sections/WideDetailModal").then((m) => m.prefetchWideDetail(p.subdomain, String(v.id))); }}
                   style={{ display: "flex", alignItems: "center", gap: 16, width: "100%", textAlign: "left", padding: "12px 18px", border: 0, borderBottom: "1px solid #f1f3f5", background: "#fff", cursor: "pointer", fontFamily: "inherit" }}>
                   <div style={{ width: 120, height: 80, borderRadius: 6, flexShrink: 0, background: `#e5e7eb center/cover no-repeat ${photoOf(v) ? `url(${photoOf(v)})` : ""}` }} />
                   <span style={{ width: 70, fontSize: 13, fontWeight: 800, color: "#9ca3af" }}>{v.vacancy_no}</span>

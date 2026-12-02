@@ -12,6 +12,28 @@ import { createRoot, type Root } from "react-dom/client";
 import WideDetail from "../gongsil/view/[id]/WideDetail";
 import { loadWideDetail, type WideProps } from "../gongsil/view/[id]/loadWideDetail";
 
+/**
+ * 미리 받아 두기 (2026-12-02 사장님: "뜨는 속도가 너무 늦어")
+ *  카드에 마우스를 올리면 받기 시작하고, 누를 때는 받아 둔 것을 바로 쓴다. 한 번 받은 매물은 1분 동안 다시 묻지 않는다
+ */
+const cache = new Map<string, { at: number; p: Promise<WideProps | null> }>();
+function fetchWide(subdomain: string, id: string): Promise<WideProps | null> {
+  const key = `${subdomain}/${id}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.p;
+  const p = loadWideDetail(subdomain, id).catch(() => { cache.delete(key); return null; });
+  cache.set(key, { at: Date.now(), p });
+  return p;
+}
+export function prefetchWideDetail(subdomain: string, id: string) {
+  if (typeof window === "undefined") return;
+  void fetchWide(subdomain, id).then((d) => {
+    // 큰 사진 첫 장도 미리
+    const u = d?.vacancy?.photos?.[0];
+    if (u) { const im = new Image(); im.src = u; }
+  });
+}
+
 function WideModal({ subdomain, id: firstId, onDone }: { subdomain: string; id: string; onDone: () => void }) {
   const [id, setId] = useState(firstId);
   const [data, setData] = useState<{ id: string; d: WideProps | null } | null>(null);
@@ -19,7 +41,7 @@ function WideModal({ subdomain, id: firstId, onDone }: { subdomain: string; id: 
 
   useEffect(() => {
     let alive = true;
-    loadWideDetail(subdomain, id).then((d) => { if (alive) setData({ id, d }); }).catch(() => { if (alive) setData({ id, d: null }); });
+    fetchWide(subdomain, id).then((d) => { if (alive) setData({ id, d }); });
     wrapRef.current?.scrollTo({ top: 0 });
     return () => { alive = false; };
   }, [subdomain, id]);
