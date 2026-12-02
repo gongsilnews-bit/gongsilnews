@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useMapFields } from "@/utils/useMapFields";
 import { useSearchParams } from "next/navigation";
-import { getVacancies, getAgencyInfo, getVacancyDetail, getVacanciesForMap, getVacancyByVacancyNo, getAuctionByMngNo } from "@/app/actions/vacancy";
+import { getVacancies, getAgencyInfo, getVacancyDetail, getVacanciesForMap, getVacancyByVacancyNo, getAuctionByMngNo, isNetworkVacancy } from "@/app/actions/vacancy";
 import { searchMapPlaces, announceMapPin, levelFor } from "@/utils/mapAddressSearch";
 import { getVacancyComments, createVacancyComment } from "@/app/actions/vacancyComments";
 import { getVacancyUserData, toggleWishlistToDB, addRecentViewToDB } from "@/app/actions/vacancyUserData";
@@ -1686,7 +1686,9 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         beginFetchingIndicator();
         try {
           const res = await getVacancyByVacancyNo(numVal);
-          if (res.success && res.data) {
+          // 홈페이지 공실네트워크: 그 홈페이지에서 볼 수 있는 매물만 (주인 매물·공실네트워크 매물) — 2026-12-02
+          const allowed = !site || !res.data || res.data.owner_id === site.ownerId || (await isNetworkVacancy(res.data, site.ownerId));
+          if (res.success && res.data && allowed) {
             const data = res.data;
             const withImages = {
               ...data,

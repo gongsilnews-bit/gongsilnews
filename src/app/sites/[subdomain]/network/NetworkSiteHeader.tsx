@@ -9,7 +9,7 @@
  */
 
 import React, { useEffect, useSyncExternalStore } from "react";
-import { SearchByNo, type NavItem } from "../sections/SiteHeader";
+import type { NavItem } from "../sections/SiteHeader";
 import { pickTheme } from "../theme";
 
 const noop = () => () => {};
@@ -61,8 +61,11 @@ export default function NetworkSiteHeader({ subdomain, officeName, logoUrl, bran
             );
           })}
         </nav>
-        {/* 공실번호 검색 — 다른 페이지 머리줄과 같은 단추 (2026-12-02 사장님) */}
-        <SearchByNo theme={theme} search={{ subdomain, base }} pc />
+        {/* 검색 — 공실뉴스 공실네트워크와 같은 큰 검색 창(물건번호·경매번호·지역·단지)을 연다 (2026-12-02 사장님) */}
+        <button type="button" aria-label="검색" onClick={() => window.dispatchEvent(new Event("gs-network-search"))}
+          style={{ flexShrink: 0, width: 42, height: 42, borderRadius: "50%", border: `1.5px solid ${theme.primary}`, background: "#fff", color: theme.primary, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        </button>
         <a href={hrefOf("intake")}
           style={{ flexShrink: 0, padding: "10px 18px", borderRadius: 999, border: `1.5px solid ${theme.primary}`, color: theme.primary, background: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap" }}>
           ＋ 물건 접수

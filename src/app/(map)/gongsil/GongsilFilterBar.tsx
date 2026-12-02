@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import MapTopAuthButtons from "@/components/MapTopAuthButtons";
 import { CATEGORY_CONFIG, GROUP_TABS, type GroupTabId } from "./gongsilHelpers";
@@ -49,6 +49,13 @@ export default function GongsilFilterBar({
     : [{ id: key, name: cfg.name, on: activeCategory === key, go: () => handleCategoryChange(key) }])
     .filter((tb) => !siteHeader || (tb.id !== "auction" && tb.id !== "wish"));
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  // 홈페이지 공실네트워크: 그 부동산 머리줄의 검색 단추가 이 검색 창을 연다 (2026-12-02)
+  useEffect(() => {
+    if (!siteHeader) return;
+    const open = () => setIsSearchModalOpen(true);
+    window.addEventListener("gs-network-search", open);
+    return () => window.removeEventListener("gs-network-search", open);
+  }, [siteHeader]);
 
   return (
     // 2026-11-17 사장님: 1줄 = 로고 · 공실열람 … 오른쪽 검색·알림·로그인 / 2줄 = 칸 탭(로고 아래 왼쪽부터)
