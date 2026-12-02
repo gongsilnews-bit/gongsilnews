@@ -1100,6 +1100,10 @@ export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: {
   if (!ownerId) return { success: false, data: [] as any[] };
   const supabase = getAdminClient();
   try {
+    // 편집기 미리보기는 저장 전 고른 것으로 거르므로 다 받는다 (allKinds)
+    const kindsOff = opts?.allKinds ? [] : await siteKindsOff(supabase, ownerId);
+    // 숨긴 종류가 있으면 넉넉히 받아 거른 뒤 자른다 — 1건만 받아 거르면 0건이 되어 메뉴에서 공실네트워크가 빠졌다 (2026-12-02)
+    const fetchN = kindsOff.length ? Math.max(limit, 500) : limit;
     const { data, error } = await supabase
       .from('vacancies')
       .select('id, vacancy_no, owner_id, owner_role, trade_type, property_type, sub_category, deposit, monthly_rent, sido, sigungu, dong, building_name, lat, lng, exclusive_m2, supply_m2, room_count, bath_count, current_floor, exposure_type, created_at, vacancy_photos(url, sort_order)')
@@ -1110,13 +1114,11 @@ export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: {
       .not('lat', 'is', null)
       .not('lng', 'is', null)
       .order('created_at', { ascending: false })
-      .limit(limit);
+      .limit(fetchN);
     if (error) return { success: false, error: error.message, data: [] as any[] };
-    // 편집기 미리보기는 저장 전 고른 것으로 거르므로 다 받는다 (allKinds)
-    const kindsOff = opts?.allKinds ? [] : await siteKindsOff(supabase, ownerId);
     return {
       success: true,
-      data: (data || []).filter((v: any) => networkKindShown(v, kindsOff)).map((v: any) => {
+      data: (data || []).filter((v: any) => networkKindShown(v, kindsOff)).slice(0, limit).map((v: any) => {
         const { vacancy_photos, ...rest } = v;
         return { ...rest, images: vacancy_photos ? [...vacancy_photos].sort((a: any, b: any) => a.sort_order - b.sort_order).map((p: any) => p.url).slice(0, 1) : [] };
       }),
