@@ -206,12 +206,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
       const div = document.createElement("div");
       div.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;background:${theme.primary};color:#fff;display:flex;align-items:center;justify-content:center;font-size:${n >= 100 ? 15 : 16}px;font-weight:800;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.28);cursor:pointer;position:relative;font-family:inherit`;
       div.textContent = String(n);
-      if (hasMine) {
-        const star = document.createElement("span");
-        star.textContent = "★";
-        star.style.cssText = "position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#fbbf24;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;border:2px solid #fff";
-        div.appendChild(star);
-      }
+      // 내 매물 표시(노란 별)는 뺐다 — 원과 숫자만 깔끔하게 (2026-12-02 사장님: "지저분하니까")
       div.onclick = () => {
         if (forcedPhone !== undefined || pageHref === undefined) return; // 편집기 미리보기
         // 동그라미에 가장 많은 종류로 연다 (모바일 칸 이름: 아파트 = apart)
