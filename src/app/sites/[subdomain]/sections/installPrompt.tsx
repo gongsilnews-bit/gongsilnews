@@ -83,6 +83,20 @@ const STEPS: Record<GuideKind, { title: string; steps: React.ReactNode[] }> = {
 export function InstallGuide({ kind, theme, onClose }: { kind: GuideKind; theme: Theme; onClose: () => void }) {
   const g = STEPS[kind];
   const pc = kind === "pc";
+  // 안내를 보는 동안 크롬이 "이제 깔 수 있다" 신호를 주면 맨 위에 [지금 바로 추가] 단추를 띄운다
+  //  (크롬은 처음 온 손님이 화면을 한 번 누르고 30초쯤 지나야 신호를 준다)
+  const [, force] = React.useReducer((n: number) => n + 1, 0);
+  React.useEffect(() => { subs.add(force); return () => { subs.delete(force); }; }, []);
+  const quick = async () => {
+    const ev = saved;
+    if (!ev) return;
+    saved = null;
+    ev.prompt();
+    const res = await ev.userChoice.catch(() => null);
+    if (res?.outcome === "accepted") installedNow = true;
+    ping();
+    onClose();
+  };
   // 아래 메뉴(고정 막대) 안에서 그리면 그 막대 높이에 갇혀 메뉴 뒤로 숨는다 → 문서 맨 위(body)에 그린다 (2026-12-02 사장님)
   if (typeof document === "undefined") return null;
   return createPortal(
@@ -90,6 +104,12 @@ export function InstallGuide({ kind, theme, onClose }: { kind: GuideKind; theme:
       <div onClick={(e) => e.stopPropagation()}
         style={{ width: pc ? "min(440px, calc(100% - 32px))" : "100%", background: "#fff", borderRadius: pc ? 14 : "16px 16px 0 0", padding: pc ? "26px 24px 22px" : "22px 20px calc(22px + env(safe-area-inset-bottom))", textAlign: "left", boxShadow: "0 20px 50px rgba(0,0,0,.25)" }}>
         <p style={{ margin: "0 0 14px", fontSize: 17, fontWeight: 900, color: theme.dark }}>{g.title}</p>
+        {saved && kind !== "ios" && kind !== "inapp" && (
+          <button type="button" onClick={quick}
+            style={{ width: "100%", marginBottom: 14, padding: "13px 0", border: "none", borderRadius: 10, background: theme.primary, color: "#fff", fontSize: 15.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+            지금 바로 추가하기
+          </button>
+        )}
         <ol style={{ margin: 0, paddingLeft: 20, fontSize: 15, color: "#475569", lineHeight: 1.9 }}>
           {g.steps.map((s, i) => <li key={i} style={{ marginBottom: 4 }}>{s}</li>)}
         </ol>
