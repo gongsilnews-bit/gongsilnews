@@ -80,7 +80,6 @@ export default async function SubdomainMobileGongsilDetailPage({ params }: PageP
         photos={(res as any)?.photos || []}
         agencyInfo={agencyInfo}
         hideFalseListingReport
-        copyOnlyShare
         shareUrl={shareUrl}
         shareSiteName={officeName}
         accentColor={pickTheme(siteRes.data?.settings?.intake?.theme_color).primary}

@@ -10,6 +10,7 @@ import type { Theme } from "../../../theme";
 import { formatAmount } from "@/app/(map)/gongsil/gongsilHelpers";
 import { loadKakao } from "../../../sections/NetworkMapSection";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
+import ShareMenu from "../../../sections/ShareMenu";
 
 export type WideVacancy = {
   id: string; no: number | null; title: string; price: string; trade: string; deposit: number; rent: number; fee: number | null;
@@ -56,7 +57,6 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
   // 로드뷰 — 주소를 공개한 매물만 (공실뉴스 매물 상세와 같은 장치, 2026-12-02 사장님)
   const rvEl = useRef<HTMLDivElement>(null);
   const [mapFail, setMapFail] = useState(false);
-  const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!v.lat || !v.lng || !mapEl.current) return;
     let alive = true;
@@ -117,16 +117,8 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
         <div style={{ fontSize: 19, fontWeight: 800 }}>매물번호 : {v.no ?? "-"}</div>
         {v.network && <span style={{ fontSize: 12, fontWeight: 800, color: accent, border: `1px solid ${accent}`, borderRadius: 4, padding: "2px 7px" }}>공실네트워크</span>}
         <div style={{ flex: 1 }} />
-        {/* 공유 = 이 매물 주소 복사 (2026-12-02 사장님) — 카톡·문자에 붙여넣으면 PC 는 상세, 휴대폰은 모바일 상세로 열린다 */}
-        {copied && <span style={{ fontSize: 13, fontWeight: 700, color: accent }}>주소가 복사되었습니다</span>}
-        <button type="button" title="공유하기 (주소 복사)" aria-label="공유하기" style={iconBtn}
-          onClick={async () => {
-            const url = `${window.location.origin}${base}/gongsil/detail/${v.id}`;
-            try { await navigator.clipboard.writeText(url); } catch { window.prompt("아래 주소를 복사해 주세요", url); return; }
-            setCopied(true); setTimeout(() => setCopied(false), 2000);
-          }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
-        </button>
+        {/* 공유 — 카카오톡 · 페이스북 · 문자 · 링크 복사 (2026-12-02 사장님: "링크 복사만 말고") */}
+        <ShareMenu url={typeof window !== "undefined" ? `${window.location.origin}${base}/gongsil/detail/${v.id}` : ""} title={`${v.title} ${v.price}`.trim()} description={[v.kind, v.address].filter(Boolean).join(" · ")} image={v.photos[0] || null} accent={accent} size={40} />
         <button type="button" aria-label="닫기" onClick={close} style={{ ...iconBtn, border: 0, background: accent, color: "#fff" }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>

@@ -91,7 +91,6 @@ export default async function SubdomainArticlePage({ params }: PageProps) {
         showBookmark={false}
         showAuthorLinks={false}
         copyrightName={officeName}
-        copyOnlyShare
         showBackToList={false}
         showEngagement={false}
         showAuthorAd={false}
