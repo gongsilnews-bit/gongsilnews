@@ -76,11 +76,10 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor, m
       window.location.assign(hrefFor(`/m/news/${key}`));
       return;
     }
-    const popupW = Math.min(1180, Math.max(900, window.screen.width - 260));
-    const popupH = Math.max(700, window.screen.height - 160);
-    const left = Math.max(20, Math.round((window.screen.width - popupW) / 2));
-    const features = `width=${popupW},height=${popupH},left=${left},top=50,resizable=yes,scrollbars=yes,status=no,toolbar=no,menubar=no,location=no`;
-    window.open(hrefFor(`/news/${key}`), `gongsil_article_popup_${key}`, features);
+    // PC 도 같은 창에서 — 홈페이지 머리줄·메뉴·바닥줄이 그대로 있는 기사 페이지로 (2026-12-02 사장님: 새 창 말고 그 창에서)
+    if (forcedPhone !== undefined) return; // 편집기 미리보기에서는 움직이지 않는다
+    setOpening(true);
+    window.location.assign(hrefFor(`/news/${key}`));
   };
 
   return (

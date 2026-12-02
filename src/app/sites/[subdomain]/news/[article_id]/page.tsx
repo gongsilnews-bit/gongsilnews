@@ -2,6 +2,8 @@ import NewsReadContent from "@/components/NewsReadContent";
 import { loadSubdomainArticle } from "../loadArticle";
 import SubdomainArticleBar from "./SubdomainArticleBar";
 import { pickTheme } from "../../theme";
+import SitePageShell from "../../sections/SitePageShell";
+import { loadSiteInfo } from "../../siteInfo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -64,7 +66,13 @@ export default async function SubdomainArticlePage({ params }: PageProps) {
   const shareUrl = `https://${subdomain}.gongsilnews.com/news/${article.article_no || article.id}`;
   const theme = pickTheme(site.settings?.intake?.theme_color);
 
+  const info = await loadSiteInfo(subdomain);
   return (
+    // 홈페이지 머리줄·메뉴·바닥줄·빠른메뉴 안에서 읽는다 (2026-12-02 사장님: 새 창이 아니라 그 창에서)
+    <SitePageShell subdomain={subdomain} officeName={info.officeName} logoUrl={info.logoUrl} brandMode={info.brandMode} logoSize={info.logoSize} theme={info.theme}
+      items={info.navItems} activeId="article" legalName={info.legalName} callNumber={info.callNumber} hideFooterBadge={info.hideFooterBadge}
+      footer={{ logoUrl: info.logoUrl, intro: info.intro, ceo: info.ceo, phone: info.phone, mobile: info.agentMobile, address: info.address, regNum: info.regNum, bizNum: info.bizNum, snsLinks: info.snsLinks, allowSns: info.allowSns, kinds: info.kinds }}
+      title="기사·칼럼" noTitle>
     <div className="subdomain-article-view mobile-news-detail-wrapper">
       {/*
         말머리 색만 중개사 테마로 덮는다. 포털에서는 공실뉴스 남색이지만
@@ -72,7 +80,6 @@ export default async function SubdomainArticlePage({ params }: PageProps) {
         퍼온 화면처럼 보인다. 전역 CSS 는 건드리지 않고 이 화면 안에서만 덮는다.
       */}
       <style>{`.subdomain-article-view .detail-breadcrumb { color: ${theme.primary}; }`}</style>
-      <SubdomainArticleBar subdomain={subdomain} settings={site.settings} member={site.member} companyProfile={site.companyProfile} />
       <NewsReadContent
         article={article}
         popularArticles={[]}
@@ -93,5 +100,6 @@ export default async function SubdomainArticlePage({ params }: PageProps) {
         initialAttachedVacancy={attachedVacancy}
       />
     </div>
+    </SitePageShell>
   );
 }
