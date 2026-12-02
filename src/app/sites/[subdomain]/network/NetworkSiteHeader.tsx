@@ -9,7 +9,7 @@
  */
 
 import React, { useEffect, useSyncExternalStore } from "react";
-import type { NavItem } from "../sections/SiteHeader";
+import { SearchByNo, type NavItem } from "../sections/SiteHeader";
 import { pickTheme } from "../theme";
 
 const noop = () => () => {};
@@ -61,6 +61,8 @@ export default function NetworkSiteHeader({ subdomain, officeName, logoUrl, bran
             );
           })}
         </nav>
+        {/* 공실번호 검색 — 다른 페이지 머리줄과 같은 단추 (2026-12-02 사장님) */}
+        <SearchByNo theme={theme} search={{ subdomain, base }} pc />
         <a href={hrefOf("intake")}
           style={{ flexShrink: 0, padding: "10px 18px", borderRadius: 999, border: `1.5px solid ${theme.primary}`, color: theme.primary, background: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap" }}>
           ＋ 물건 접수

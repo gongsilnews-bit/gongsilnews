@@ -306,7 +306,7 @@ export default function SiteHeader({ search, officeName, logoUrl, brandMode = "b
  * 공실번호 검색 (2026-12-02 사장님: "물건 접수 옆에 검색하기 · 공실번호 넣으면 그 물건")
  *  돋보기 → 번호 칸 → 이 홈페이지에서 열 수 있는 공실이면 그 상세 화면으로, 아니면 "찾는 공실이 없습니다"
  */
-function SearchByNo({ theme, search, preview, pc }: { theme: Theme; search: { subdomain: string; base: string }; preview?: boolean; pc?: boolean }) {
+export function SearchByNo({ theme, search, preview, pc }: { theme: Theme; search: { subdomain: string; base: string }; preview?: boolean; pc?: boolean }) {
   const [open, setOpen] = React.useState(false);
   const [no, setNo] = React.useState("");
   const [msg, setMsg] = React.useState("");
