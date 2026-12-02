@@ -201,6 +201,27 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
   const [sel, setSel] = useState<El | null>(null);
   const [dragging, setDragging] = useState<"move" | "size" | null>(null);
   const [tools, setTools] = useState(false);
+  // 도구 막대 자리 — 고른 글자 오른쪽 (2026-12-02 사장님: "조정은 텍스트 우측에"). 오른쪽이 모자라면 왼쪽
+  const toolRef = useRef<HTMLDivElement | null>(null);
+  const [toolPos, setToolPos] = useState<{ left: number; top: number } | null>(null);
+  useEffect(() => {
+    if (!tools || !sel || dragging) { if (!sel) setToolPos(null); return; }
+    const place = () => {
+      const sec = sectionRef.current;
+      const node = sec?.querySelector(`[data-el="${sel}"]`) as HTMLElement | null;
+      if (!sec || !node) { setToolPos(null); return; }
+      const sr = sec.getBoundingClientRect(), r = node.getBoundingClientRect();
+      const W = 250, H = toolRef.current?.offsetHeight || 170, gap = 14;
+      let left = r.right - sr.left + gap;
+      if (left + W > sr.width - 8) left = Math.max(8, r.left - sr.left - W - gap); // 오른쪽이 모자라면 글자 왼쪽
+      const top = Math.min(Math.max(8, r.top - sr.top + r.height / 2 - H / 2), Math.max(8, sr.height - H - 8));
+      setToolPos({ left, top });
+    };
+    place();
+    const id = requestAnimationFrame(place); // 막대 높이를 잰 뒤 한 번 더
+    window.addEventListener("resize", place);
+    return () => { cancelAnimationFrame(id); window.removeEventListener("resize", place); };
+  }, [tools, sel, dragging, idx]); // eslint-disable-line react-hooks/exhaustive-deps
   // 맞춤 안내선 (% 자리) — 가운데선이나 다른 글상자와 줄이 맞으면 보이고 붙는다
   const [guide, setGuide] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
   const slideNo = current.index ?? idx;
@@ -576,8 +597,8 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
 
       {/* 도구 막대 — 고른 글상자(크기 숫자 · 굵게 · 색 · 줄 맞춤) + 전체(글꼴 · 사진 · 단추) */}
       {editing && tools && (
-        <div onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}
-          style={{ position: "absolute", top: 14, left: "50%", transform: "translateX(-50%)", zIndex: 6, display: "flex", flexDirection: "column", gap: 6, maxWidth: "calc(100% - 24px)", padding: "8px 10px", borderRadius: 10, background: "#fff", boxShadow: "0 8px 24px rgba(0,0,0,.3)", fontSize: 12.5, color: "#111827", textAlign: "left" }}>
+        <div ref={toolRef} onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}
+          style={{ position: "absolute", ...(toolPos ? { top: toolPos.top, left: toolPos.left } : { top: 14, left: "50%", transform: "translateX(-50%)" }), zIndex: 6, display: "flex", flexDirection: "column", gap: 6, width: toolPos ? 250 : undefined, maxWidth: "calc(100% - 24px)", padding: "8px 10px", borderRadius: 10, background: "#fff", boxShadow: "0 8px 24px rgba(0,0,0,.3)", fontSize: 12.5, color: "#111827", textAlign: "left" }}>
           {(() => {
             const b = (on: boolean): React.CSSProperties => ({ padding: "5px 9px", borderRadius: 6, border: on ? "1.5px solid #059669" : "1px solid #e5e7eb", background: on ? "#ecfdf5" : "#fff", color: on ? "#047857" : "#111827", fontWeight: on ? 800 : 600, fontSize: 12.5, cursor: "pointer", lineHeight: 1.2 });
             const sep = <span style={{ width: 1, height: 22, background: "#e5e7eb", margin: "0 2px" }} />;
