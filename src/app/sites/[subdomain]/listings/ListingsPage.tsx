@@ -120,6 +120,15 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
     };
     return arr.sort(by[sort]);
   }, [matched, bounds, sort]);
+  // 아래로 내려 [더 보기] 자리에 닿으면 저절로 다음 매물 (기사·칼럼과 같게, 2026-12-02 사장님) — 단추는 그대로 두어 눌러도 된다
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setLimit((n) => n + STEP); }, { rootMargin: "300px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [limit, shown.length]);
 
   // ── 지도 ──
   const mapEl = useRef<HTMLDivElement>(null);
@@ -385,8 +394,9 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
               ))}
             </div>
           )}
+          {limit < shown.length && <style>{`html{overflow-anchor:none}`}</style>}
           {limit < shown.length && (
-            <div style={{ textAlign: "center", marginTop: 22 }}>
+            <div ref={moreRef} style={{ textAlign: "center", marginTop: 22 }}>
               <button type="button" onClick={() => setLimit((n) => n + STEP)} style={{ padding: "12px 32px", borderRadius: 999, border: `1px solid ${accent}`, background: "#fff", color: accent, fontSize: 15, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
                 더 보기 ({shown.length - limit}건 남음)
               </button>
