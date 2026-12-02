@@ -495,7 +495,7 @@ function Editor({ memberId }: { memberId: string }) {
                             </span>
                           </div>
                         </div>
-                        <AboutEditor skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} uploadImage={e.uploadImage} officeName={e.siteTitle || e.agency?.name || "부동산"} ceo={e.agency?.ceo_name} />
+                        <AboutEditor skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} uploadImage={e.uploadImage} officeName={e.siteTitle || e.agency?.name || "부동산"} ceo={e.agency?.ceo_name} address={e.agency?.address} />
                       </div>
                     )}
                   </div>

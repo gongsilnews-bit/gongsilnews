@@ -612,7 +612,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                           </div>
                         </div>
                         <div style={group}>
-                          <AboutEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} uploadImage={uploadImage} officeName={siteTitle || agency?.name || "부동산"} ceo={agency?.ceo_name} />
+                          <AboutEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} uploadImage={uploadImage} officeName={siteTitle || agency?.name || "부동산"} ceo={agency?.ceo_name} address={agency?.address} />
                         </div>
                       </>
                     )}
