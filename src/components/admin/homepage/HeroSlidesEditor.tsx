@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import ArticleStockModal, { type StockPick } from "@/components/admin/ArticleStockModal";
-import { youtubeId, MAX_HERO_SLIDES, HERO_FONTS, type HeroSlide, type HeroStyle } from "@/app/sites/[subdomain]/theme";
+import { youtubeId, MAX_HERO_SLIDES, HERO_FONTS, HERO_DEFAULTS, type HeroSlide, type HeroStyle } from "@/app/sites/[subdomain]/theme";
 
 export interface EditorSkin {
   field: React.CSSProperties;
@@ -226,11 +226,27 @@ export default function HeroSlidesEditor({
               </div>
             )}
 
-            {inlineEdit ? (
+            {inlineEdit ? (<>
+              {/* 첫 줄·둘째 줄·설명 — 넣고 빼는 것만 여기서, 글자는 미리보기에서 (2026-12-02 사장님: 비어 있으면 미리보기에 누를 곳이 없다) */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
+                {([["title", "첫 줄", HERO_DEFAULTS.title], ["highlight", "둘째 줄", HERO_DEFAULTS.highlight], ["desc", "설명", HERO_DEFAULTS.desc]] as const).map(([k, name, def]) => {
+                  const v = String((sl as any)[k] || "");
+                  return (
+                    <div key={k} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span style={{ width: 48, flexShrink: 0, fontSize: 12.5, fontWeight: 800, color: text }}>{name}</span>
+                      <input style={{ ...field, flex: 1, minWidth: 0, height: 36, padding: "0 10px", fontSize: 13 }} value={v} placeholder="없음 (화면에 안 나옴)"
+                        onChange={(e) => setSlide(i, { [k]: e.target.value } as any)} />
+                      {v
+                        ? <button type="button" onClick={() => setSlide(i, { [k]: "" } as any)} style={{ padding: "5px 9px", borderRadius: 6, border: "1px solid #fca5a5", background: "transparent", color: "#ef4444", fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>빼기</button>
+                        : <button type="button" onClick={() => setSlide(i, { [k]: def } as any)} style={{ padding: "5px 9px", borderRadius: 6, border: 0, background: "#059669", color: "#fff", fontSize: 12, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" }}>+ 넣기</button>}
+                    </div>
+                  );
+                })}
+              </div>
               <p style={{ margin: "0 0 12px", padding: "10px 12px", borderRadius: 8, background: dark ? "#0b1220" : "#f0fdf4", color: dark ? "#a7f3d0" : "#047857", fontSize: 12.5, fontWeight: 700, lineHeight: 1.6 }}>
-                💡 글자·버튼 글자는 오른쪽 미리보기에서 눌러 바로 고치고, 끌어서 옮기세요. 글꼴·색·크기는 글자를 누르면 나오는 도구 막대에서.
+                💡 넣은 글자는 오른쪽 미리보기에서 눌러 바로 고치고, 끌어서 옮기세요. 글꼴·색·크기는 글자를 누르면 나오는 도구 막대에서.
               </p>
-            ) : (<>
+            </>) : (<>
             <div style={{ marginBottom: 12 }}>
               <label style={{ ...label, marginBottom: 5 }}>첫 줄 <span style={{ fontWeight: 600, color: sub }}>(Enter 로 줄 바꿈)</span></label>
               <textarea rows={Math.min(3, (sl.title || "").split(String.fromCharCode(10)).length)} style={{ ...field, resize: "none", fontFamily: "inherit", lineHeight: 1.5 }} value={sl.title || ""} onChange={(e) => setSlide(i, { title: e.target.value })} placeholder="내놓을 물건이 있으신가요?" />

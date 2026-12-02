@@ -125,7 +125,13 @@ export function useHomepageEditor(memberId: string) {
         if (d.intake) {
           // 슬라이드가 생기기 전에 저장한 중개사는 hero_image·hero_title 만 가지고 있다.
           // 그 값을 1번 칸으로 옮겨줘야 편집기에서 지금 쓰는 화면이 그대로 보인다.
-          const filled = heroSlides(d.intake);
+          // 글자가 하나도 없는 장은 편집기에서 임시 기본 글자를 채워 둔다 — 미리보기에서 바로 고칠 수 있게 (2026-12-02 사장님)
+          //  [저장하기]를 눌러야 홈페이지에 반영된다. 일부러 지운 줄 하나하나는 건드리지 않는다(셋 다 빈 장만)
+          const filled = heroSlides(d.intake).map((sl) =>
+            !sl.title && !sl.highlight && !sl.desc
+              ? { ...sl, title: HERO_DEFAULTS.title, highlight: HERO_DEFAULTS.highlight }
+              : sl
+          );
           setIntake((prev) => ({
             ...prev,
             ...d.intake,
@@ -271,7 +277,8 @@ export function useHomepageEditor(memberId: string) {
     });
   };
 
-  const addSlide = () => editSlides((list) => [...list, { cta: { type: "intake", label: "" } }]);
+  // 새 장은 기본 글자·버튼을 넣어 둔다 — 비어 있으면 미리보기에 고칠 글자가 없다 (2026-12-02 사장님)
+  const addSlide = () => editSlides((list) => [...list, { title: HERO_DEFAULTS.title, highlight: HERO_DEFAULTS.highlight, desc: "", cta: { type: "intake", label: HERO_DEFAULTS.cta } }]);
   const removeSlide = (i: number) => editSlides((list) => list.filter((_, n) => n !== i));
 
   const onSlidePhoto = async (i: number, e: React.ChangeEvent<HTMLInputElement>) => {
