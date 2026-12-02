@@ -84,7 +84,7 @@ interface GongsilDetailPanelProps {
    */
   siteContact?: { name: string; phone: string };
   /** 홈페이지: 부동산에게만 보이는 매물은 [물건열람신청] */
-  siteGate?: { subdomain: string; accent: string };
+  siteGate?: { subdomain: string; accent: string; phone?: string };
 }
 
 /** 번호 옆 작은 복사 아이콘 (연한 회색) — 누르면 매물번호·경매번호를 복사하고 잠깐 "복사됨" */

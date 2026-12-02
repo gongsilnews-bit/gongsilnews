@@ -9,7 +9,9 @@ import { formatPhone } from "../theme"; // 숫자만 넣어도 010-0000-0000 으
  *  공실번호를 크게 · 문구 · 이름·연락처·동의 → 공실번호와 함께 그 부동산에 손님 접수
  *  홈페이지 주인 매물이든 다른 부동산·일반인 매물이든 "중개업소 공개"면 똑같이
  */
-export default function ViewRequestGate({ subdomain, vacancyNo, accent, summary, onClose, compact }: {
+export default function ViewRequestGate({ subdomain, vacancyNo, accent, summary, onClose, compact, phone: callPhone }: {
+  /** 바로 상담할 번호 — 전화·문자 단추 */
+  phone?: string;
   subdomain: string;
   vacancyNo: number | string | null | undefined;
   accent: string;
@@ -75,6 +77,27 @@ export default function ViewRequestGate({ subdomain, vacancyNo, accent, summary,
           </button>
         </form>
       )}
+      {/* 바로 상담하기 — 전화·문자 (2026-12-02 사장님: 특히 휴대폰은 바로 되게) */}
+      {callPhone && (() => {
+        const tel = callPhone.replace(/[^0-9+]/g, "");
+        const body = encodeURIComponent(`[공실번호 ${no}] 매물 정보가 궁금합니다.`);
+        const btn: React.CSSProperties = { flex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, height: 46, borderRadius: 12, fontSize: 15, fontWeight: 800, textDecoration: "none" };
+        return (
+          <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid #eef0f3" }}>
+            <div style={{ fontSize: 14, color: "#4b5563", fontWeight: 700, marginBottom: 10 }}>
+              바로 상담하기 <a href={`tel:${tel}`} style={{ marginLeft: 4, fontSize: 19, fontWeight: 900, color: accent, textDecoration: "none" }}>{callPhone}</a>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <a href={`tel:${tel}`} style={{ ...btn, background: accent, color: "#fff" }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>전화
+              </a>
+              <a href={`sms:${tel}?body=${body}`} style={{ ...btn, background: "#fff", color: accent, border: `1.5px solid ${accent}` }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>문자
+              </a>
+            </div>
+          </div>
+        );
+      })()}
       {onClose && <button type="button" onClick={onClose} style={{ marginTop: 14, border: 0, background: "transparent", color: "#6b7280", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>닫기 (다른 매물 둘러보기)</button>}
     </div>
   );

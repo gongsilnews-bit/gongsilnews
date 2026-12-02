@@ -482,7 +482,7 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
           {/* 공실번호 + [물건열람신청] (2026-12-02 사장님) — 상세 화면과 같은 안내 */}
           <div onClick={(ev) => ev.stopPropagation()} style={{ width: "100%", maxWidth: 440, maxHeight: "92vh", overflowY: "auto", background: "#fff", borderRadius: 12, boxShadow: "0 12px 40px rgba(0,0,0,.25)" }}>
             {subdomain
-              ? <ViewRequestGate subdomain={subdomain} vacancyNo={locked.vacancy_no} accent={theme.primary} onClose={() => setLocked(null)} />
+              ? <ViewRequestGate subdomain={subdomain} vacancyNo={locked.vacancy_no} accent={theme.primary} phone={phone} onClose={() => setLocked(null)} />
               : <div style={{ padding: 30, textAlign: "center", fontSize: 14.5, color: "#4b5563" }}>미리보기에서는 열람신청을 받지 않습니다.<br /><button type="button" onClick={() => setLocked(null)} style={{ marginTop: 12, border: 0, background: "none", color: "#6b7280", fontWeight: 700, cursor: "pointer" }}>닫기</button></div>}
           </div>
         </div>

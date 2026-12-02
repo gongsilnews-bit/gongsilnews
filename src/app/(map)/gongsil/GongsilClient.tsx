@@ -2796,7 +2796,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         <style>{".gs-wish-detail > *{pointer-events:auto}"}</style>
         <GongsilDetailPanel
           siteContact={site?.contact}
-          siteGate={site?.subdomain ? { subdomain: site.subdomain, accent: site.accent } : undefined}
+          siteGate={site?.subdomain ? { subdomain: site.subdomain, accent: site.accent, phone: site.contact?.phone } : undefined}
           {...(site ? { accentColor: site.accent } : {})}
           showDetail={showDetail}
           activeProperty={activeProperty}

@@ -113,7 +113,7 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
   if (gated) return (
     <div style={{ background: "#fff", padding: "40px 20px", position: "relative" }}>
       {onClose && <button type="button" aria-label="닫기" onClick={onClose} style={{ position: "absolute", top: 16, right: 16, width: 40, height: 40, borderRadius: "50%", border: 0, background: theme.primary, color: "#fff", fontSize: 20, fontWeight: 900, cursor: "pointer" }}>×</button>}
-      <ViewRequestGate subdomain={subdomain} vacancyNo={v.no} accent={theme.primary} summary={[v.kind, v.price].filter(Boolean).join(" · ")} />
+      <ViewRequestGate subdomain={subdomain} vacancyNo={v.no} accent={theme.primary} phone={office.phone} summary={[v.kind, v.price].filter(Boolean).join(" · ")} />
     </div>
   );
 

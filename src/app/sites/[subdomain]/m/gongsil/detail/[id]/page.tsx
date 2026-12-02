@@ -56,7 +56,7 @@ export default async function SubdomainMobileGongsilDetailPage({ params }: PageP
     const cfgT = (siteRes as any).data?.settings?.intake?.theme_color;
     return (
       <div style={{ minHeight: "100vh", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <ViewRequestGate subdomain={subdomain} vacancyNo={vacancy.vacancy_no} accent={pickTheme(cfgT).primary} />
+        <ViewRequestGate subdomain={subdomain} vacancyNo={vacancy.vacancy_no} accent={pickTheme(cfgT).primary} phone={siteCallNumber((siteRes as any).data)} />
       </div>
     );
   }

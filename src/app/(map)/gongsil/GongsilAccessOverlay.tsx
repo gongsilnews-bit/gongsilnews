@@ -17,7 +17,7 @@ interface GongsilAccessOverlayProps {
   isStandalone?: boolean;
   isAuthChecking?: boolean;
   /** 홈페이지: 가입 유도 대신 [물건열람신청] (2026-12-02 사장님) */
-  siteGate?: { subdomain: string; accent: string };
+  siteGate?: { subdomain: string; accent: string; phone?: string };
 }
 
 export default function GongsilAccessOverlay({
@@ -48,7 +48,7 @@ export default function GongsilAccessOverlay({
     if (isAuctionProperty) return null;
     return (
       <div style={{ position: "absolute", inset: 0, background: "rgba(255,255,255,0.97)", zIndex: 90, display: "flex", alignItems: "center", justifyContent: "center", overflowY: "auto" }}>
-        <ViewRequestGate subdomain={siteGate.subdomain} vacancyNo={(property as any).vacancy_no} accent={siteGate.accent} onClose={onBack} />
+        <ViewRequestGate subdomain={siteGate.subdomain} vacancyNo={(property as any).vacancy_no} accent={siteGate.accent} phone={siteGate.phone} onClose={onBack} />
       </div>
     );
   }
