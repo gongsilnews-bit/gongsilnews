@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Theme } from "../theme";
+import { InstallGuide, InstallIcon, useInstall } from "./installPrompt";
 
 export interface NavItem {
   id: string;
@@ -157,6 +158,7 @@ export default function SiteHeader({ phone, search, officeName, logoUrl, brandMo
           })}
         </nav>
         {search && <SearchByNo theme={theme} search={search} preview={preview} pc />}
+        <PcInstallButton theme={theme} preview={preview} />
         {/* 큰 전화번호(검은 바탕) · [물건 접수](대표색 바탕 흰 글씨) — 2026-12-02 사장님 */}
         {phone && (
           <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} aria-label="전화하기"
@@ -378,6 +380,24 @@ export function SearchByNo({ theme, search, preview, pc }: { theme: Theme; searc
         </div>,
         (btnRef.current?.ownerDocument || document).body,
       )}
+    </>
+  );
+}
+
+/**
+ * PC 머리줄 [바탕화면] 단추 — 검색 옆 동그라미 (2026-12-02 사장님: "화면 맨위에 안보이는데")
+ *  빠른메뉴 안에만 있으면 잘 안 보여 맨 위 머리줄에도 둔다. 이미 깔아 창으로 연 화면·미리보기에서는 안 보인다
+ */
+function PcInstallButton({ theme, preview }: { theme: Theme; preview?: boolean }) {
+  const inst = useInstall(preview);
+  if (!inst.show) return null;
+  return (
+    <>
+      <button type="button" aria-label="바탕화면에 추가" title="바탕화면에 추가" onClick={inst.install}
+        style={{ flexShrink: 0, height: 42, borderRadius: 999, border: `1.5px solid ${theme.primary}`, background: "#fff", color: theme.primary, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", padding: "0 14px", marginLeft: -20, marginRight: 8, fontSize: 14, fontWeight: 800, whiteSpace: "nowrap", fontFamily: "inherit" }}>
+        <InstallIcon size={17} />바탕화면
+      </button>
+      {inst.guide && <InstallGuide kind={inst.guide} theme={theme} onClose={inst.closeGuide} />}
     </>
   );
 }
