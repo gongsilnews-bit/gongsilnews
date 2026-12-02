@@ -25,6 +25,9 @@ interface Props {
   allowVideo?: boolean;
   /** 글자 모양(위치·크기·글꼴…)을 고를 수 있는가 — 공실뉴스부동산 */
   allowStyle?: boolean;
+  /** 문구·글자 모양·버튼 글자는 오른쪽 미리보기에서 바로 고친다 — 왼쪽에는 사진·버튼 갈 곳만 (2026-12-02 사장님: 첫 화면 정신없음)
+   *  PC 편집기 + 공실뉴스부동산(미리보기에서 고칠 수 있는 회원)만. 휴대폰 편집기·무료는 문구 칸을 그대로 둔다 */
+  inlineEdit?: boolean;
   removeSlide: (i: number) => void;
   onSlidePhoto: (i: number, e: React.ChangeEvent<HTMLInputElement>) => void;
   /** 오픈자료(공실뉴스 사진·Pixabay·드론 장면)에서 고른 사진 올리기 */
@@ -48,6 +51,7 @@ export default function HeroSlidesEditor({
   maxSlides = MAX_HERO_SLIDES,
   allowVideo = true,
   allowStyle = false,
+  inlineEdit = false,
   removeSlide,
   onSlidePhoto,
   onSlideFile,
@@ -97,7 +101,7 @@ export default function HeroSlidesEditor({
         한 장으로 시작합니다. 아래 <strong>[+ 장 추가]</strong>로 최대 {MAX_HERO_SLIDES}장까지 늘릴 수 있고,
         두 장 이상이면 6초(영상은 14초)마다 저절로 넘어갑니다. 사진도 영상도 안 넣으면 고른 색으로 채워집니다.
         <br />
-        <strong>문구 칸을 비우면 그 줄은 화면에 나오지 않습니다.</strong> 사진만 크게 보이게 하려면 문구를 모두 비우세요.
+        {inlineEdit ? <strong>글자는 오른쪽 미리보기에서 바로 고칩니다. 글자를 다 지우면 그 줄은 나오지 않습니다.</strong> : <><strong>문구 칸을 비우면 그 줄은 화면에 나오지 않습니다.</strong> 사진만 크게 보이게 하려면 문구를 모두 비우세요.</>}
       </p>
 
       {slides.map((sl, i) => {
@@ -222,6 +226,11 @@ export default function HeroSlidesEditor({
               </div>
             )}
 
+            {inlineEdit ? (
+              <p style={{ margin: "0 0 12px", padding: "10px 12px", borderRadius: 8, background: dark ? "#0b1220" : "#f0fdf4", color: dark ? "#a7f3d0" : "#047857", fontSize: 12.5, fontWeight: 700, lineHeight: 1.6 }}>
+                💡 글자·버튼 글자는 오른쪽 미리보기에서 눌러 바로 고치고, 끌어서 옮기세요. 글꼴·색·크기는 글자를 누르면 나오는 도구 막대에서.
+              </p>
+            ) : (<>
             <div style={{ marginBottom: 12 }}>
               <label style={{ ...label, marginBottom: 5 }}>첫 줄 <span style={{ fontWeight: 600, color: sub }}>(Enter 로 줄 바꿈)</span></label>
               <textarea rows={Math.min(3, (sl.title || "").split(String.fromCharCode(10)).length)} style={{ ...field, resize: "none", fontFamily: "inherit", lineHeight: 1.5 }} value={sl.title || ""} onChange={(e) => setSlide(i, { title: e.target.value })} placeholder="내놓을 물건이 있으신가요?" />
@@ -295,8 +304,11 @@ export default function HeroSlidesEditor({
               )}
             </div>
 
+            </>)}
+
             {/* 버튼 — 장마다 보내는 곳이 다를 수 있다 */}
             <div style={{ borderTop: `1px solid ${border}`, paddingTop: 12, marginBottom: 14 }}>
+              {!inlineEdit && <>
               <label style={{ ...label, marginBottom: 5 }}>버튼 문구</label>
               <input
                 style={field}
@@ -305,8 +317,9 @@ export default function HeroSlidesEditor({
                 placeholder="1분이면 접수 끝"
               />
               <p style={{ margin: "6px 0 12px", fontSize: 12, color: sub }}>비우면 이 장에는 버튼이 나오지 않습니다.</p>
+              </>}
 
-              <label style={{ ...label, marginBottom: 5 }}>누르면</label>
+              <label style={{ ...label, marginBottom: 5 }}>{inlineEdit ? "버튼을 누르면" : "누르면"}</label>
               <select
                 style={field}
                 value={sl.cta?.type || "intake"}

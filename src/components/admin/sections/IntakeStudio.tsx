@@ -444,6 +444,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                             maxSlides={maxSlides}
                             allowVideo={allowHeroVideo}
                             allowStyle={pro}
+                            inlineEdit={pro}
                             removeSlide={removeSlide}
                             onSlidePhoto={onSlidePhoto}
                             onSlideFile={onSlideFile}
