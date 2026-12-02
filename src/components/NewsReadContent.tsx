@@ -22,6 +22,7 @@ import BookmarkCategoryModal from "./BookmarkCategoryModal";
 import { formatSection1 } from "@/utils/formatCategory";
 import { getPermissionLevel, isAdminRole } from "@/utils/permissionCheck";
 import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
+import { prepareSiteKakao } from "@/utils/siteKakao";
 
 interface NewsReadContentProps {
   article: any;
@@ -600,22 +601,23 @@ export default function NewsReadContent({
   const outboundSite = shareSiteName || "공실뉴스";
 
   // 카카오톡 공유
-  const handleKakaoShare = () => {
+  const handleKakaoShare = async () => {
     const Kakao = (window as any).Kakao;
     if (!Kakao || !Kakao.isInitialized()) {
       setToastMessage("카카오 SDK 로드 중입니다. 잠시 후 시도해 주세요.");
       return;
     }
+    const link = await prepareSiteKakao(); // 그 부동산 카카오 키가 있으면 그 앱으로 (카드 아래 이름이 그 부동산)
     Kakao.Share.sendDefault({
       objectType: "feed",
       content: {
         title: article.title,
         description: article.subtitle || `${formatSection1(article.section1)} | ${outboundSite}`,
         imageUrl: article.thumbnail_url || "",
-        link: { mobileWebUrl: kakaoShareUrl(outboundUrl), webUrl: kakaoShareUrl(outboundUrl) },
+        link: { mobileWebUrl: link(outboundUrl), webUrl: link(outboundUrl) },
       },
       buttons: [
-        { title: "기사 보기", link: { mobileWebUrl: kakaoShareUrl(outboundUrl), webUrl: kakaoShareUrl(outboundUrl) } },
+        { title: "기사 보기", link: { mobileWebUrl: link(outboundUrl), webUrl: link(outboundUrl) } },
       ],
     });
     setShowShareDropdown(false);

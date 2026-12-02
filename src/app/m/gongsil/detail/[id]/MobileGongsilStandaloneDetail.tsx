@@ -9,6 +9,7 @@ import { getInfrastructureEntries } from "@/utils/infrastructure";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
 import PhotoViewer from "./PhotoViewer";
 import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
+import { prepareSiteKakao } from "@/utils/siteKakao";
 
 interface MobileGongsilStandaloneDetailProps {
   vacancy: any;
@@ -119,13 +120,14 @@ export default function MobileGongsilStandaloneDetail({
     }
   };
 
-  const handleKakaoShare = () => {
+  const handleKakaoShare = async () => {
     if (typeof window !== "undefined" && (window as any).Kakao) {
       const kakao = (window as any).Kakao;
       if (!kakao.isInitialized()) {
         const key = process.env.NEXT_PUBLIC_KAKAO_APP_KEY || "435d3602201a49ea712e5f5a36fe6efc";
         kakao.init(key);
       }
+    const link = await prepareSiteKakao(); // 그 부동산 카카오 키가 있으면 그 앱으로 (카드 아래 이름이 그 부동산)
       kakao.Share.sendDefault({
         objectType: "feed",
         content: {
@@ -133,8 +135,8 @@ export default function MobileGongsilStandaloneDetail({
           description: `${selectedVacancy.trade_type} ${formatPrice(selectedVacancy)} | ${shareSiteName || "공실뉴스"}`,
           imageUrl: selectedVacancy.images?.[0] || "",
           link: {
-            mobileWebUrl: kakaoShareUrl(shareUrl || window.location.href),
-            webUrl: kakaoShareUrl(shareUrl || window.location.href),
+            mobileWebUrl: link(shareUrl || window.location.href),
+            webUrl: link(shareUrl || window.location.href),
           },
         },
       });

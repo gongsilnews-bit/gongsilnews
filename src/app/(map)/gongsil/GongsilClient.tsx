@@ -66,6 +66,7 @@ import {
   getJitteredCoords,
 } from "./gongsilHelpers";
 import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
+import { prepareSiteKakao } from "@/utils/siteKakao";
 
 /**
  * 중개사 홈페이지 공실네트워크 페이지에서 쓸 때 (2026-12-01 사장님, 계획서 docs/2026-12-01_realtor_homepage_renewal_plan.md 5)
@@ -1362,7 +1363,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
   };
 
   // ── 카카오톡 공유 ──
-  const handleKakaoShare = (prop: any) => {
+  const handleKakaoShare = async (prop: any) => {
     const Kakao = (window as any).Kakao;
     if (!Kakao || !Kakao.isInitialized()) {
       alert("카카오 SDK가 로드되지 않았습니다. 잠시 후 다시 시도해 주세요.");
@@ -1370,8 +1371,10 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
     }
     const addrText = getCleanAddrText(prop);
     const priceText = getPriceText(prop);
-    const shareUrl = `https://gongsilnews.com/gongsil?id=${prop.id}`;
+    // 홈페이지 공실네트워크는 그 홈페이지 매물 주소로 (2026-12-02 사장님: 공실뉴스가 아니라 그 부동산으로)
+    const shareUrl = site?.subdomain ? `https://${site.subdomain}.gongsilnews.com/gongsil/detail/${prop.id}` : `https://gongsilnews.com/gongsil?id=${prop.id}`;
     const imageUrl = prop.images?.[0] || "";
+    const link = await prepareSiteKakao();
 
     Kakao.Share.sendDefault({
       objectType: "feed",
@@ -1379,16 +1382,16 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         title: `${addrText} ${priceText}`,
         description: `${prop.property_type} · ${prop.direction || "방향없음"} · ${prop.exclusive_m2 || 0}㎡`,
         imageUrl: imageUrl,
-        link: { mobileWebUrl: kakaoShareUrl(shareUrl), webUrl: kakaoShareUrl(shareUrl) },
+        link: { mobileWebUrl: link(shareUrl), webUrl: link(shareUrl) },
       },
-      buttons: [{ title: "공실광고 보기", link: { mobileWebUrl: kakaoShareUrl(shareUrl), webUrl: kakaoShareUrl(shareUrl) } }],
+      buttons: [{ title: site ? "매물 보기" : "공실광고 보기", link: { mobileWebUrl: link(shareUrl), webUrl: link(shareUrl) } }],
     });
     setShowShareDropdown(false);
   };
 
   // ── URL 복사 ──
   const handleCopyUrl = (propId: any) => {
-    const url = `https://gongsilnews.com/gongsil?id=${propId}`;
+    const url = site?.subdomain ? `https://${site.subdomain}.gongsilnews.com/gongsil/detail/${propId}` : `https://gongsilnews.com/gongsil?id=${propId}`;
     navigator.clipboard
       .writeText(url)
       .then(() => {

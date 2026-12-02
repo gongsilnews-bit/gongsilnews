@@ -7,6 +7,7 @@ import { createClient } from "@/utils/supabase/client";
 import { getPermissionLevel, isAdminRole } from "@/utils/permissionCheck";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
 import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
+import { prepareSiteKakao } from "@/utils/siteKakao";
 
 interface GongsilStandaloneDetailProps {
   initialVacancy: any;
@@ -365,12 +366,13 @@ export default function GongsilStandaloneDetail({
   };
 
   // Kakao Share handler
-  const handleKakaoShare = (prop: any) => {
+  const handleKakaoShare = async (prop: any) => {
     const Kakao = (window as any).Kakao;
     if (!Kakao || !Kakao.isInitialized()) {
       alert("카카오 SDK가 준비되지 않았습니다.");
       return;
     }
+    const link = await prepareSiteKakao(); // 그 부동산 카카오 키가 있으면 그 앱으로 (카드 아래 이름이 그 부동산)
     const addrText = getCleanAddrText(prop);
     const priceText = getPriceText(prop);
     const outboundUrl = shareUrl || `https://gongsilnews.com/gongsil/detail/${prop.id}`;
@@ -383,9 +385,9 @@ export default function GongsilStandaloneDetail({
         title: `${addrText} ${priceText}`,
         description: `${prop.property_type || "부동산"} · ${prop.exclusive_m2 || 0}㎡ | ${outboundSite}`,
         imageUrl: imageUrl,
-        link: { mobileWebUrl: kakaoShareUrl(outboundUrl), webUrl: kakaoShareUrl(outboundUrl) },
+        link: { mobileWebUrl: link(outboundUrl), webUrl: link(outboundUrl) },
       },
-      buttons: [{ title: "공실 상세 보기", link: { mobileWebUrl: kakaoShareUrl(outboundUrl), webUrl: kakaoShareUrl(outboundUrl) } }],
+      buttons: [{ title: "공실 상세 보기", link: { mobileWebUrl: link(outboundUrl), webUrl: link(outboundUrl) } }],
     });
     setShowShareDropdown(false);
   };
