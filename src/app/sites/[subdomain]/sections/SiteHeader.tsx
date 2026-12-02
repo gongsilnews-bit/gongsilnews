@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Theme } from "../theme";
 
 export interface NavItem {
@@ -310,6 +311,21 @@ function SearchByNo({ theme, search, preview, pc }: { theme: Theme; search: { su
   const [no, setNo] = React.useState("");
   const [msg, setMsg] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const btnRef = React.useRef<HTMLButtonElement>(null);
+  // 휴대폰 뒤로가기·Esc 로도 닫는다
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    window.history.pushState({ gsSearch: 1 }, "");
+    const onPop = () => setOpen(false);
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("popstate", onPop);
+      if (window.history.state?.gsSearch) window.history.back();
+    };
+  }, [open]);
   const go = async (e: React.FormEvent) => {
     e.preventDefault();
     const n = Number(no.replace(/[^0-9]/g, ""));
@@ -326,14 +342,19 @@ function SearchByNo({ theme, search, preview, pc }: { theme: Theme; search: { su
   };
   return (
     <>
-      <button type="button" aria-label="공실번호로 찾기" onClick={() => { setOpen(true); setMsg(""); }}
+      <button ref={btnRef} type="button" aria-label="공실번호로 찾기" onClick={() => { setOpen(true); setMsg(""); }}
         style={{ flexShrink: 0, width: pc ? 42 : 38, height: pc ? 42 : 38, borderRadius: "50%", border: `1.5px solid ${theme.primary}`, background: "#fff", color: theme.primary, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0, marginRight: pc ? 8 : 6 }}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
       </button>
-      {open && (
+      {/* 화면 전체 위에 띄운다 — 머리줄 안에 두면 어두운 막이 머리줄만 덮어 바깥을 눌러도 안 닫혔다 (2026-12-02) */}
+      {open && createPortal(
         <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(15,23,42,.45)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "90px 16px 0" }}>
           <form onSubmit={go} onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "#fff", borderRadius: 14, padding: "20px 18px 18px", boxShadow: "0 12px 40px rgba(0,0,0,.25)" }}>
-            <div style={{ fontSize: 17, fontWeight: 900, color: "#111827", marginBottom: 12 }}>공실번호로 찾기</div>
+            <div style={{ display: "flex", alignItems: "center", marginBottom: 12 }}>
+              <span style={{ flex: 1, fontSize: 17, fontWeight: 900, color: "#111827" }}>공실번호로 찾기</span>
+              <button type="button" aria-label="닫기" onClick={() => setOpen(false)}
+                style={{ width: 32, height: 32, border: 0, background: "transparent", color: "#6b7280", fontSize: 24, lineHeight: 1, cursor: "pointer", padding: 0 }}>×</button>
+            </div>
             <div style={{ display: "flex", gap: 8 }}>
               <input autoFocus inputMode="numeric" value={no} onChange={(e) => setNo(e.target.value)} placeholder="예: 87890"
                 style={{ flex: 1, minWidth: 0, height: 46, padding: "0 14px", borderRadius: 10, border: "1px solid #d1d5db", fontSize: 16, outline: "none" }} />
@@ -344,7 +365,8 @@ function SearchByNo({ theme, search, preview, pc }: { theme: Theme; search: { su
             </div>
             {msg && <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "#ef4444", fontWeight: 700 }}>{msg}</p>}
           </form>
-        </div>
+        </div>,
+        (btnRef.current?.ownerDocument || document).body,
       )}
     </>
   );
