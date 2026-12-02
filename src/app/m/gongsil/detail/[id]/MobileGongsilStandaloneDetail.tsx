@@ -10,6 +10,7 @@ import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
 import PhotoViewer from "./PhotoViewer";
 import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
 import { prepareSiteKakao } from "@/utils/siteKakao";
+import { loadKakaoShare } from "@/utils/loadKakaoShare";
 
 interface MobileGongsilStandaloneDetailProps {
   vacancy: any;
@@ -120,13 +121,13 @@ export default function MobileGongsilStandaloneDetail({
     }
   };
 
+  // 공유 메뉴를 열면 카카오 도구를 미리 받아 둔다 — 누를 때 기다리지 않게
+  useEffect(() => { if (showShareDropdown) void loadKakaoShare().catch(() => {}); }, [showShareDropdown]);
+
   const handleKakaoShare = async () => {
-    if (typeof window !== "undefined" && (window as any).Kakao) {
-      const kakao = (window as any).Kakao;
-      if (!kakao.isInitialized()) {
-        const key = process.env.NEXT_PUBLIC_KAKAO_APP_KEY || "435d3602201a49ea712e5f5a36fe6efc";
-        kakao.init(key);
-      }
+    // 카카오 도구가 없으면(회원 홈페이지 화면) 먼저 불러온다 — 전엔 없으면 바로 주소 복사로 넘어갔다 (2026-12-02)
+    const kakao = await loadKakaoShare().catch(() => null);
+    if (kakao) {
     const link = await prepareSiteKakao(); // 그 부동산 카카오 키가 있으면 그 앱으로 (카드 아래 이름이 그 부동산)
       kakao.Share.sendDefault({
         objectType: "feed",

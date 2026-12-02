@@ -7,6 +7,7 @@ import { createClient } from "@/utils/supabase/client";
 import { getPermissionLevel, isAdminRole } from "@/utils/permissionCheck";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
 import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
+import { loadKakaoShare } from "@/utils/loadKakaoShare";
 import { prepareSiteKakao } from "@/utils/siteKakao";
 
 interface GongsilStandaloneDetailProps {
@@ -367,9 +368,10 @@ export default function GongsilStandaloneDetail({
 
   // Kakao Share handler
   const handleKakaoShare = async (prop: any) => {
-    const Kakao = (window as any).Kakao;
-    if (!Kakao || !Kakao.isInitialized()) {
-      alert("카카오 SDK가 준비되지 않았습니다.");
+    // 카카오 도구가 없으면(회원 홈페이지 화면) 그때 불러온다 (2026-12-02)
+    const Kakao = await loadKakaoShare().catch(() => null);
+    if (!Kakao) {
+      alert("카카오톡을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
       return;
     }
     const link = await prepareSiteKakao(); // 그 부동산 카카오 키가 있으면 그 앱으로 (카드 아래 이름이 그 부동산)
