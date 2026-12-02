@@ -1,6 +1,12 @@
 import { loadSiteInfo } from "../siteInfo";
 import SitePageShell from "../sections/SitePageShell";
 import ListingsPage from "./ListingsPage";
+import { siteMeta } from "../siteMeta";
+
+export async function generateMetadata({ params }: { params: Promise<{ subdomain: string }> }) {
+  const { subdomain } = await params;
+  return siteMeta(subdomain, "추천물건");
+}
 
 /**
  * 추천물건 페이지 (2026-12-01 사장님: 메뉴를 누르면 원페이지 이동이 아니라 개별 페이지) — 지금 홈 디자인 그대로

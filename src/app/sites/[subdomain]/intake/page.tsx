@@ -1,6 +1,12 @@
 import { loadSiteInfo } from "../siteInfo";
 import SitePageShell from "../sections/SitePageShell";
 import IntakeFormSection from "../sections/IntakeFormSection";
+import { siteMeta } from "../siteMeta";
+
+export async function generateMetadata({ params }: { params: Promise<{ subdomain: string }> }) {
+  const { subdomain } = await params;
+  return siteMeta(subdomain, "물건 접수");
+}
 
 // 물건 접수 페이지 (2026-12-01 사장님: 개별 페이지) — 지금 홈의 접수 폼 그대로
 export default async function SiteIntakePage({ params }: { params: Promise<{ subdomain: string }> }) {

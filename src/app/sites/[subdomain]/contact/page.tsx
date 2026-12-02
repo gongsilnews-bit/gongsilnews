@@ -2,6 +2,12 @@ import { loadSiteInfo } from "../siteInfo";
 import SitePageShell from "../sections/SitePageShell";
 import OfficeMap from "../sections/OfficeMap";
 import { heroSlides, siteKakaoKey } from "../theme";
+import { siteMeta } from "../siteMeta";
+
+export async function generateMetadata({ params }: { params: Promise<{ subdomain: string }> }) {
+  const { subdomain } = await params;
+  return siteMeta(subdomain, "회사소개");
+}
 
 // 오시는 길 페이지 (2026-12-01 사장님: 메뉴 "문의하기" 대신 "오시는 길") — 사무소 지도 · 주소 · 전화 · 길찾기
 export default async function SiteContactPage({ params }: { params: Promise<{ subdomain: string }> }) {

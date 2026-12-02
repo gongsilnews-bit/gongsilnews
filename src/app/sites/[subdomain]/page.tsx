@@ -4,6 +4,7 @@ import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import { getVacanciesByOwnerId, getNetworkVacancies } from "@/app/actions/vacancy";
 import { getMyArticles } from "@/app/actions/article";
 import SiteClient from "./SiteClient";
+import { siteMeta } from "./siteMeta";
 
 interface PageProps {
   params: Promise<{ subdomain: string }>;
@@ -21,8 +22,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { subdomain } = await params;
   const res = await getHomepageSettingsBySubdomain(subdomain);
   if (res.success && res.data) {
-    const title = res.data.settings.site_title || `${res.data.companyProfile?.name || res.data.companyProfile?.company_name || '부동산'} - 공실뉴스`;
-    const desc = res.data.settings.company_intro || `${res.data.companyProfile?.name || res.data.companyProfile?.company_name || '부동산'}의 프리미엄 홈페이지입니다.`;
+    const base = await siteMeta(subdomain);
+    const title = String(base.title || "부동산");
+    const desc = String(base.description || "");
     return {
       title,
       description: desc,
@@ -36,11 +38,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         icon: [{ url: "/icon/192", sizes: "192x192", type: "image/png" }],
         apple: [{ url: "/icon/192", sizes: "192x192" }],
       },
-      openGraph: {
-        title,
-        description: desc,
-        images: res.data.settings.logo_url ? [res.data.settings.logo_url] : [],
-      },
+      // 미리보기 제목·설명·그림은 메뉴별 페이지와 같은 기준 (siteMeta)
+      openGraph: base.openGraph,
+      twitter: base.twitter,
     };
   }
   return {
