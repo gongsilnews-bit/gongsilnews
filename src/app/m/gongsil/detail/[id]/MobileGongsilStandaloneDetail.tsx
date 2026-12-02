@@ -82,6 +82,7 @@ export default function MobileGongsilStandaloneDetail({
   const [reportOpen, setReportOpen] = useState(false); // 오류제보 창 (2026-11-17)
   const [detailTab, setDetailTab] = useState<"info" | "realtor">("info");
   const [galleryIndex, setGalleryIndex] = useState(0);
+  const [noCopied, setNoCopied] = useState(false);
   const [viewer, setViewer] = useState<number | null>(null); // 사진 크게 보기 (2026-11-30 사장님: 앱과 같이)
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [showShareDropdown, setShowShareDropdown] = useState(false);
@@ -369,6 +370,15 @@ export default function MobileGongsilStandaloneDetail({
                 <span style={{ fontSize: "15px", fontWeight: 800, color: "#ef4444" }}>
                   {selectedVacancy.vacancy_no || '-'}
                 </span>
+                {/* 물건번호 복사 (2026-12-02 사장님) — 전화·문자로 "이 번호" 말할 때 */}
+                {selectedVacancy.vacancy_no && (
+                  <button type="button" aria-label="물건번호 복사"
+                    onClick={async () => { try { await navigator.clipboard.writeText(String(selectedVacancy.vacancy_no)); setNoCopied(true); setTimeout(() => setNoCopied(false), 1500); } catch { /* 복사 막힘 */ } }}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "3px 7px", border: "1px solid #e5e7eb", borderRadius: 6, background: "#fff", color: noCopied ? "#059669" : "#6b7280", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                    {noCopied ? "복사됨" : "복사"}
+                  </button>
+                )}
               </div>
               {/* 등록 날짜 — 오른쪽 위 (2026-11-17 사장님: 허위공실광고신고 자리로, 앱과 같게) */}
               <span style={{ fontSize: "13px", color: "#888" }}>
