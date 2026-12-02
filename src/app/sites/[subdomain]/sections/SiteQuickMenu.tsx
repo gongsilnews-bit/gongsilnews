@@ -53,11 +53,6 @@ export default function SiteQuickMenu({ theme, nav, items, phone }: {
         {rows.map((r) => (
           <a key={r.id} {...nav(r.id)} style={row} {...hover}>{ic(r.d)}{r.label}</a>
         ))}
-        {inst.show && (
-          <button type="button" onClick={inst.install} style={{ ...row, width: "100%", border: 0, borderBottom: "1px solid #f0f0f0", textAlign: "left", fontFamily: "inherit" }} {...hover}>
-            <InstallIcon color={theme.primary} />바탕화면에 추가
-          </button>
-        )}
         {phone && (
           <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} style={{ ...row, borderBottom: "none", flexDirection: "column", alignItems: "flex-start", gap: 4 }} {...hover}>
             <span style={{ display: "flex", alignItems: "center", gap: 10 }}>{ic("M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z")}전화 상담</span>
@@ -70,6 +65,14 @@ export default function SiteQuickMenu({ theme, nav, items, phone }: {
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><polyline points="18 15 12 9 6 15" /></svg>
         TOP
       </button>
+      {/* TOP 아래 동그라미 [바탕화면에 추가] (2026-12-02 사장님: "Top 아래 동그라미로") */}
+      {inst.show && (
+        <button type="button" onClick={inst.install} title="바탕화면에 추가" aria-label="바탕화면에 추가"
+          style={{ alignSelf: "center", marginTop: 12, width: 64, height: 64, borderRadius: "50%", border: "none", background: theme.primary, color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, cursor: "pointer", boxShadow: "0 6px 16px rgba(16,24,40,.22)", fontSize: 11, fontWeight: 800, lineHeight: 1.15, fontFamily: "inherit", padding: 0 }}>
+          <InstallIcon size={18} color="#fff" />
+          바탕화면
+        </button>
+      )}
     </div>
     </>
   );
