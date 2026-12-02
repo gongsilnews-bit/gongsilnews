@@ -282,7 +282,7 @@ export async function submitPropertyIntake(subdomain: string, input: IntakeInput
     await createNotification({
       recipientId: hs.owner_id,
       type: "intake_new",
-      title: input.type === "매물구해요" ? "물건 의뢰가 접수되었습니다" : "물건이 접수되었습니다",
+      title: input.notes?.startsWith("[물건열람신청]") ? "물건열람신청이 접수되었습니다" : input.type === "매물구해요" ? "물건 의뢰가 접수되었습니다" : "물건이 접수되었습니다",
       body: `${name} · ${phone}${input.area ? ` · ${input.area}` : ""}`,
       link: "/realty_admin?menu=customer",
       mobileLink: "/m/admin/customer",
@@ -307,6 +307,8 @@ export async function submitViewRequest(subdomain: string, input: { vacancyNo: n
     type: "매물구해요",
     name: input.name,
     phone: input.phone,
+    // 고객 카드 위 요약(희망지역 자리)·알림에 공실번호가 바로 보이게 (2026-12-02 사장님)
+    area: `공실번호 ${no || "-"} 열람신청`,
     notes: `[물건열람신청] 공실번호 ${no || "-"} — 매물 정보를 문자로 받고 싶어요`,
     phase: "lead",
     website: input.website,
