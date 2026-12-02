@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { Theme } from "../theme";
+import { InstallGuide, InstallIcon, useInstall } from "./installPrompt";
 
 /**
  * 부동산 홈페이지 오른쪽 빠른메뉴 — 공실뉴스 빠른메뉴(QuickFloatingMenu)와 같은 모양 (2026-12-02 사장님)
@@ -16,6 +17,7 @@ export default function SiteQuickMenu({ theme, nav, items, phone }: {
   phone?: string;
 }) {
   const [open, setOpen] = useState(true);
+  const inst = useInstall(); // 바탕화면에 추가 (2026-12-02 사장님)
   const has = (id: string) => items.some((n) => n.id === id);
   const ic = (d: string) => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={theme.primary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }} aria-hidden><path d={d} /></svg>
@@ -30,6 +32,16 @@ export default function SiteQuickMenu({ theme, nav, items, phone }: {
   const hover = { onMouseEnter: (e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.background = "#f4f6fa"; }, onMouseLeave: (e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.background = "#fff"; } };
 
   return (
+    <>
+    {/* 빠른메뉴가 안 보이는 PC 화면(821~1479)에서는 오른쪽 아래 작은 단추로 */}
+    {inst.show && (
+      <button type="button" className="gs-inst-pill" onClick={inst.install}
+        style={{ position: "fixed", right: 20, bottom: 24, zIndex: 60, alignItems: "center", gap: 7, padding: "10px 16px", borderRadius: 999, border: `1px solid ${theme.primary}55`, background: "#fff", color: theme.primary, fontSize: 13.5, fontWeight: 800, cursor: "pointer", boxShadow: "0 6px 18px rgba(16,24,40,.16)", fontFamily: "inherit" }}>
+        <InstallIcon size={17} />바탕화면에 추가
+      </button>
+    )}
+    <style>{`.gs-inst-pill{display:none}@media(min-width:821px) and (max-width:1479px){.gs-inst-pill{display:inline-flex}}`}</style>
+    {inst.guide && <InstallGuide kind={inst.guide} theme={theme} onClose={inst.closeGuide} />}
     <div className="gs-sqm" style={{ position: "fixed", top: 250, left: "50%", marginLeft: 610, width: 130, zIndex: 60, flexDirection: "column" }}>
       <style>{`.gs-sqm{display:none}@media(min-width:1480px){.gs-sqm{display:flex}}`}</style>
       <button type="button" onClick={() => setOpen(!open)}
@@ -41,6 +53,11 @@ export default function SiteQuickMenu({ theme, nav, items, phone }: {
         {rows.map((r) => (
           <a key={r.id} {...nav(r.id)} style={row} {...hover}>{ic(r.d)}{r.label}</a>
         ))}
+        {inst.show && (
+          <button type="button" onClick={inst.install} style={{ ...row, width: "100%", border: 0, borderBottom: "1px solid #f0f0f0", textAlign: "left", fontFamily: "inherit" }} {...hover}>
+            <InstallIcon color={theme.primary} />바탕화면에 추가
+          </button>
+        )}
         {phone && (
           <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} style={{ ...row, borderBottom: "none", flexDirection: "column", alignItems: "flex-start", gap: 4 }} {...hover}>
             <span style={{ display: "flex", alignItems: "center", gap: 10 }}>{ic("M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z")}전화 상담</span>
@@ -54,5 +71,6 @@ export default function SiteQuickMenu({ theme, nav, items, phone }: {
         TOP
       </button>
     </div>
+    </>
   );
 }
