@@ -10,6 +10,7 @@ import IntakeSectionEditor from "@/components/admin/homepage/IntakeSectionEditor
 import AboutEditor from "@/components/admin/homepage/AboutEditor";
 import KakaoKeyField from "@/components/admin/homepage/KakaoKeyField";
 import VacancyIntroEditor from "@/components/admin/homepage/VacancyIntroEditor";
+import { PANEL_GROUPS, type PanelKey } from "@/components/admin/homepage/editorPanels";
 import SiteClient from "@/app/sites/[subdomain]/SiteClient";
 import { INTRO_MAX } from "@/app/sites/[subdomain]/theme";
 
@@ -22,19 +23,7 @@ const THEME_COLORS = [
   { id: "orange", name: "오렌지", primary: "#f27405" },
 ];
 
-type PanelKey = "basic" | "design" | "hero" | "sections" | "network" | "intro" | "fields" | "company" | "kakao";
 
-const PANELS: { key: PanelKey; label: string; icon: string }[] = [
-  { key: "basic", label: "기본설정", icon: "🔗" },
-  { key: "design", label: "디자인", icon: "🎨" },
-  { key: "hero", label: "첫 화면", icon: "🖼️" },
-  { key: "sections", label: "섹션", icon: "🧱" },
-  { key: "network", label: "공실네트워크", icon: "🗺️" },
-  { key: "intro", label: "매물 소개글", icon: "📝" },
-  { key: "fields", label: "물건 접수", icon: "📝" },
-  { key: "company", label: "회사소개", icon: "🏢" },
-  { key: "kakao", label: "카카오 지도", icon: "📍" }, // 기본설정에서 따로 뺌 (2026-12-02 사장님)
-];
 
 const border = "#e5e7eb";
 const text = "#111827";
@@ -172,7 +161,9 @@ function Editor({ memberId }: { memberId: string }) {
       {/* ── 편집 ── */}
       {mode === "edit" && (
         <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
-          {PANELS.map((p) => {
+          {PANEL_GROUPS.map((g) => (<React.Fragment key={g.title}>
+          <div style={{ padding: "6px 4px 0", fontSize: 12, fontWeight: 800, color: sub, letterSpacing: "0.5px" }}>{g.title}</div>
+          {g.items.map((p) => {
             const on = open === p.key;
             return (
               <div key={p.key} style={{ background: "#fff", border: `1px solid ${border}`, borderRadius: 12, overflow: "hidden" }}>
@@ -181,7 +172,7 @@ function Editor({ memberId }: { memberId: string }) {
                   style={{ width: "100%", padding: "15px 16px", background: "none", border: "none", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer" }}
                 >
                   <span style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 15, fontWeight: 800, color: text }}>
-                    <span>{p.icon}</span>
+                    {p.icon(on ? "#059669" : "#6b7280")}
                     {p.label}
                   </span>
                   <span style={{ color: sub, fontSize: 12 }}>{on ? "▲" : "▼"}</span>
@@ -387,15 +378,14 @@ function Editor({ memberId }: { memberId: string }) {
                       </div>
                     )}
 
-                    {p.key === "intro" && (
-                      <div style={{ paddingTop: 10 }}>
-                        <VacancyIntroEditor skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} subdomain={e.liveSubdomain || e.subdomain} officeName={e.siteTitle || e.agency?.name || "부동산"} />
-                      </div>
-                    )}
-
                     {p.key === "network" && (
                       <div style={{ paddingTop: 10 }}>
                         <NetworkKindsEditor skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} network={e.networkVacancies} uploadImage={e.uploadImage} />
+                        {/* 매물 소개글 — 공실네트워크 안으로 (2026-12-02) */}
+                        <div style={{ borderTop: `1px solid ${border}`, marginTop: 14, paddingTop: 14 }}>
+                          <div style={{ fontSize: 14, fontWeight: 800, color: text, marginBottom: 8 }}>매물 소개글</div>
+                          <VacancyIntroEditor skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} subdomain={e.liveSubdomain || e.subdomain} officeName={e.siteTitle || e.agency?.name || "부동산"} />
+                        </div>
                       </div>
                     )}
 
@@ -516,6 +506,7 @@ function Editor({ memberId }: { memberId: string }) {
               </div>
             );
           })}
+          </React.Fragment>))}
 
           <p style={{ margin: "4px 2px 0", fontSize: 12.5, color: sub, lineHeight: 1.7 }}>
             회사 정보(대표·등록번호·주소)는 <strong>[정보설정]</strong>에 넣은 내용을 그대로 씁니다.

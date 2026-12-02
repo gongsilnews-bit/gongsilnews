@@ -10,6 +10,7 @@ import AboutEditor from "@/components/admin/homepage/AboutEditor";
 import PreviewFrame from "@/components/admin/homepage/PreviewFrame";
 import KakaoKeyField from "@/components/admin/homepage/KakaoKeyField";
 import VacancyIntroEditor from "@/components/admin/homepage/VacancyIntroEditor";
+import { PANEL_GROUPS, type PanelKey } from "@/components/admin/homepage/editorPanels";
 import { useHomepageEditor } from "@/hooks/useHomepageEditor";
 import { INTRO_MAX } from "@/app/sites/[subdomain]/theme";
 
@@ -42,19 +43,7 @@ interface Props {
 /** Pro 안내로 — 금액안내 (2026-10-30 무료 홈페이지 → Pro 유도) */
 const PRO_URL = "/newsrealty/pricing";
 
-type PanelKey = "basic" | "design" | "hero" | "sections" | "network" | "intro" | "fields" | "company" | "kakao";
 
-const PANELS: { key: PanelKey; label: string; icon: string }[] = [
-  { key: "basic", label: "기본설정", icon: "🔗" },
-  { key: "design", label: "디자인", icon: "🎨" },
-  { key: "hero", label: "첫 화면", icon: "🖼️" },
-  { key: "sections", label: "섹션", icon: "🧱" },
-  { key: "network", label: "공실네트워크", icon: "🗺️" },
-  { key: "intro", label: "매물 소개글", icon: "📝" },
-  { key: "fields", label: "물건 접수", icon: "📝" },
-  { key: "company", label: "회사소개", icon: "🏢" },
-  { key: "kakao", label: "카카오 지도", icon: "📍" }, // 기본설정에서 따로 뺌 (2026-12-02 사장님)
-];
 
 export default function IntakeStudio({ theme, memberId }: Props) {
   const dark = theme?.darkMode;
@@ -224,7 +213,10 @@ export default function IntakeStudio({ theme, memberId }: Props) {
         </div>
 
         <div style={{ flex: 1, overflowY: "auto", padding: "8px 0" }}>
-          {PANELS.map((p) => {
+          {PANEL_GROUPS.map((g) => (<React.Fragment key={g.title}>
+          {/* 묶음 제목 — 기본 / 페이지 꾸미기 / 연결 (2026-12-02 사장님: 산만해서 정리) */}
+          <div style={{ padding: "14px 20px 6px", fontSize: 11.5, fontWeight: 800, color: sub, letterSpacing: "0.5px" }}>{g.title}</div>
+          {g.items.map((p) => {
             const isOpen = open === p.key;
             return (
               <div key={p.key} style={{ borderBottom: `1px solid ${border}` }}>
@@ -246,7 +238,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                   }}
                 >
                   <span style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                    <span>{p.icon}</span>
+                    {p.icon(isOpen ? "#059669" : sub)}
                     {p.label}
                   </span>
                   <span style={{ fontSize: 12, color: sub, transform: isOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▾</span>
@@ -482,12 +474,16 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                       <KakaoKeyField skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} subdomain={subdomain} />
                     )}
 
-                    {p.key === "intro" && (
-                      <VacancyIntroEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} subdomain={subdomain} officeName={siteTitle || agency?.name || "부동산"} />
-                    )}
 
                     {p.key === "network" && (
-                      <NetworkKindsEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} network={networkVacancies} uploadImage={uploadImage} />
+                      <>
+                        <NetworkKindsEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} network={networkVacancies} uploadImage={uploadImage} />
+                        {/* 매물 소개글 — 공실네트워크 안으로 (2026-12-02) */}
+                        <div style={{ borderTop: `1px solid ${border}`, marginTop: 14, paddingTop: 14 }}>
+                          <div style={{ fontSize: 14, fontWeight: 800, color: text, marginBottom: 8 }}>매물 소개글</div>
+                          <VacancyIntroEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} subdomain={subdomain} officeName={siteTitle || agency?.name || "부동산"} />
+                        </div>
+                      </>
                     )}
 
                     {p.key === "fields" && !pro && proLock("집주인 접수는 공실뉴스부동산부터", "무료 홈페이지는 이 자리에 [전화하기] · [문자 보내기] 단추가 보여요. 공실뉴스부동산으로 바꾸면 집주인이 이름·연락처·사진·희망 금액을 남겨 바로 물건을 맡기고, 전화를 못 받을 때도 접수를 놓치지 않아요.")}
@@ -628,6 +624,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
               </div>
             );
           })}
+          </React.Fragment>))}
         </div>
 
         <div style={{ padding: "14px 20px", borderTop: `1px solid ${border}`, background: dark ? "#111827" : "#fafafa" }}>
