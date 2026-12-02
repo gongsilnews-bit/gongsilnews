@@ -19,7 +19,7 @@ const photoUrls = (res: any, v: any): string[] => {
 };
 
 export async function loadWideDetail(subdomain: string, id: string): Promise<WideProps | null> {
-  const [s, res] = await Promise.all([loadSiteInfo(subdomain, { withListings: true }), getVacancyDetail(id).catch(() => null)]);
+  const [s, res] = await Promise.all([loadSiteInfo(subdomain, { withListings: true, light: true }), getVacancyDetail(id).catch(() => null)]);
   const v: any = res && res.success ? res.data : null;
 
   // 남의 매물을 자기 주소로 띄우지 못하게 — 내 매물이거나 공실네트워크 매물만 (기존 상세와 같은 규칙)

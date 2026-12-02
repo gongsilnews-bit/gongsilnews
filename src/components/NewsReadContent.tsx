@@ -819,10 +819,16 @@ export default function NewsReadContent({
                   
                   <span
                     className="meta-icon"
-                    title={copyOnlyShare ? "URL 복사" : "공유하기"}
+                    title={copyOnlyShare ? "공유하기 (주소 복사)" : "공유하기"}
                     onClick={() => {
                       setShowFontSizePopup(false);
-                      if (copyOnlyShare) handleCopyUrl();
+                      if (copyOnlyShare) {
+                        // 휴대폰은 공유창(카톡·문자·밴드…)을 바로 띄우고, 공유창이 없는 PC 는 주소 복사 (2026-12-02 사장님)
+                        const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+                        if (touch && typeof navigator !== "undefined" && (navigator as any).share) {
+                          (navigator as any).share({ title: article?.title || "", url: outboundUrl }).catch(() => {});
+                        } else handleCopyUrl();
+                      }
                       else setShowShareDropdown(!showShareDropdown);
                     }}
                     style={{ cursor: "pointer", color: showShareDropdown ? "#1a73e8" : "#222", display: "flex", alignItems: "center" }}

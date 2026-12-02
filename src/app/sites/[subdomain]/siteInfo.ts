@@ -6,7 +6,7 @@ import { getVacanciesByOwnerId, getNetworkVacancies } from "@/app/actions/vacanc
 import { getMyArticles } from "@/app/actions/article";
 
 /** 메뉴별 개별 페이지(추천공실·기사·칼럼·물건 접수·문의하기)가 같이 쓰는 그 부동산 정보 (2026-12-01) — 홈(SiteClient)과 같은 규칙 */
-export async function loadSiteInfo(subdomain: string, opts?: { withListings?: boolean; withArticles?: boolean }) {
+export async function loadSiteInfo(subdomain: string, opts?: { withListings?: boolean; withArticles?: boolean; /** 메뉴 계산 없이 (넓은 상세 팝업 — 기사·공실네트워크를 다시 받지 않는다) */ light?: boolean }) {
   const res = await getHomepageSettingsBySubdomain(subdomain);
   if (!res.success || !res.data) notFound();
   const d: any = res.data;
@@ -22,8 +22,9 @@ export async function loadSiteInfo(subdomain: string, opts?: { withListings?: bo
   // 메뉴는 홈과 같은 기준 — 켜져 있고 내용이 있는 칸만
   const [vacRes, artRes, netRes] = await Promise.all([
     getVacanciesByOwnerId(ownerId, { includeHomepageOnly: true }),
-    getMyArticles(ownerId),
-    getNetworkVacancies(ownerId, 1),
+    // 넓은 상세 팝업은 메뉴가 필요 없다 — 기사 전부·공실네트워크 매물(최대 500건)을 매번 다시 받느라 상세가 늦게 떴다 (2026-12-02)
+    opts?.light ? Promise.resolve({ success: true, data: [] as any[] }) : getMyArticles(ownerId),
+    opts?.light ? Promise.resolve({ success: true, data: [] as any[] }) : getNetworkVacancies(ownerId, 1),
   ]);
   const listings = vacRes.success && vacRes.data ? (vacRes.data as any[]) : [];
   const articles = artRes.success && artRes.data ? (artRes.data as any[]).filter((a: any) => a.status === "APPROVED") : [];
