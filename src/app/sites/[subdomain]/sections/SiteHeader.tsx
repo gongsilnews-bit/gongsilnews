@@ -241,6 +241,10 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
           maxWidth: wide ? 1320 : 1100,
           margin: "0 auto",
           borderTop: clear ? "1px solid transparent" : "1px solid #f4f6f8", // 히어로 위에서는 선 없음 (12-01 사장님)
+          // 옆으로 밀기 — 홈 화면(SiteClient)에만 있던 .gs-scroll-x 규칙이 메뉴별 페이지에는 없어 안 밀렸다 (2026-12-02)
+          overflowX: "auto",
+          WebkitOverflowScrolling: "touch",
+          scrollbarWidth: "none",
         }}
       >
         {items.map((it) => {
