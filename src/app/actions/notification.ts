@@ -3,6 +3,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { after } from "next/server";
 import { sendPushFor } from "@/utils/push";
+import { timeoutFetch } from "@/utils/supabase/timeoutFetch";
 
 /**
  * 알림 생성/조회

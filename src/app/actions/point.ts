@@ -3,12 +3,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { createClient as createSessionClient } from "@/utils/supabase/server";
 import { isAdminRole } from "@/utils/permissionCheck";
+import { timeoutFetch } from "@/utils/supabase/timeoutFetch";
 
 function getAdminClient() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
+    { auth: { autoRefreshToken: false, persistSession: false },
+    global: { fetch: timeoutFetch } } // 10초 넘는 조회는 끊는다 (2026-12-02)
   );
 }
 

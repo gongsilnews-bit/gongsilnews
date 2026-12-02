@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { sendPpurioSms } from "@/utils/ppurio";
 import { createNotification } from "./notification";
 import { checkExistingNewsrealtyApplication } from "./newsrealtyApply";
+import { timeoutFetch } from "@/utils/supabase/timeoutFetch";
 
 /**
  * 공실스터디 멤버십 신청

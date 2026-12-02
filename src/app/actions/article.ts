@@ -12,6 +12,7 @@ import { isAdminRole } from "@/utils/permissionCheck";
 import { formatSection1, formatSection2, getSection2Aliases } from "@/utils/formatCategory";
 import { createNotification } from "./notification";
 import { webpForUpload } from "@/utils/serverWebp";
+import { timeoutFetch } from "@/utils/supabase/timeoutFetch";
 
 function getAdminClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;

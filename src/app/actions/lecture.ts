@@ -11,6 +11,7 @@ import { getLectureActor, getLectureAdmin, lectureQuotaFor } from '@/utils/lectu
 import { createNotification } from '@/app/actions/notification';
 import { isAiHtml, aiHtmlSource, renderAiHtml } from '@/utils/aiHtml/renderAiHtml';
 import { webpForUpload } from "@/utils/serverWebp";
+import { timeoutFetch } from "@/utils/supabase/timeoutFetch";
 
 async function lectureEditor(lectureAuthor?: string | null) {
   const session = await createSessionClient();

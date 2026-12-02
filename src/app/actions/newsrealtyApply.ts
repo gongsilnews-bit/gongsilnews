@@ -6,6 +6,7 @@ import { createNotification } from "./notification";
 import { createClient as createSessionClient } from "@/utils/supabase/server";
 import { isAdminRole } from "@/utils/permissionCheck";
 import { adminUpdateMember } from "@/app/admin/actions";
+import { timeoutFetch } from "@/utils/supabase/timeoutFetch";
 
 function getAdminClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;

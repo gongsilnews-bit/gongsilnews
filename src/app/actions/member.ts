@@ -13,6 +13,7 @@ function getAdminClient() {
 
 import { createNotification } from "./notification";
 import { getGradeDefaults } from "@/app/admin/actions";
+import { timeoutFetch } from "@/utils/supabase/timeoutFetch";
 
 export async function completeMemberSignup(params: {
   userId: string;

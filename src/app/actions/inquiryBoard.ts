@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { INQUIRY_PAGE_SIZE } from "@/constants/inquiry";
 import { saveBoardComment } from "./board";
+import { timeoutFetch } from "@/utils/supabase/timeoutFetch";
 
 /**
  * 1:1 문의 전용 조회/답변 액션

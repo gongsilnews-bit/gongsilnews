@@ -2,6 +2,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { webpForUpload } from "@/utils/serverWebp";
+import { timeoutFetch } from "@/utils/supabase/timeoutFetch";
 
 function getAdminClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;

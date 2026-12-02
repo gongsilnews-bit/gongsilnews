@@ -1,12 +1,14 @@
 "use server"
 
 import { createClient } from "@supabase/supabase-js"
+import { timeoutFetch } from "@/utils/supabase/timeoutFetch";
 
 function getAdminClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
   return createClient(supabaseUrl, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false }
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { fetch: timeoutFetch }, // 10초 넘는 조회는 끊는다 (2026-12-02)
   });
 }
 
