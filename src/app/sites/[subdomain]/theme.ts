@@ -359,10 +359,19 @@ export const fillOffice = (t: string | undefined, officeName: string, address?: 
  * 첫 화면 기본 3장 (2026-12-02 사장님: "디폴트로 3장 임시로") — {동네}·{상호}는 화면에서 그 부동산 것으로
  *  사진은 공용 실사(public/images/homepage-kinds, Pixabay). 회원이 바꾸면 그대로 쓴다
  */
+/** 기본 둘째 장 사진 자리 — 화면에서 내 추천물건 첫 사진으로 바뀐다 (없으면 공용 사진) */
+export const HERO_LISTING_PHOTO = "auto:listing";
+export function heroImageOf(image: string | undefined, listings?: any[]): string {
+  if (image !== HERO_LISTING_PHOTO) return image || "";
+  const p = (listings || []).map((v: any) => (Array.isArray(v?.images) ? v.images[0] : null) || v?.vacancy_photos?.[0]?.url).find(Boolean);
+  return p || "/images/homepage-kinds/apt.jpg";
+}
+
+// 2026-12-02 사장님: 드론 영상 1장 · 매물 사진 1장 · 배경 없이 1장
 export const HERO_DEFAULT_SLIDES: HeroSlide[] = [
-  { image: "/images/homepage-kinds/apt.jpg", title: "{동네}의 믿을 수 있는 부동산", highlight: "{상호}에 매물의뢰하세요!", desc: "네트워크로 빠르게 중개하고, SNS·뉴스로 홍보합니다", cta: { type: "intake", label: "물건 접수하기" } },
-  { image: "/images/homepage-kinds/office.jpg", title: "내놓을 물건이 있으신가요?", highlight: "1분이면 접수 끝", desc: "연락처만 남겨 주시면 확인 후 바로 연락드립니다", cta: { type: "intake", label: "1분 접수하기" } },
-  { image: "/images/homepage-kinds/bldg.jpg", title: "공실네트워크로 함께 찾습니다", highlight: "제휴 부동산 매물까지 한 번에", desc: "원하시는 조건에 더 빨리 맞춰 드립니다", cta: { type: "location", label: "오시는 길" } },
+  { video: "/api/drone/f9b0accfa732", title: "{동네}의 믿을 수 있는 부동산", highlight: "{상호}에 매물의뢰하세요!", desc: "네트워크로 빠르게 중개하고, SNS·뉴스로 홍보합니다", cta: { type: "intake", label: "물건 접수하기" } },
+  { image: HERO_LISTING_PHOTO, title: "내놓을 물건이 있으신가요?", highlight: "1분이면 접수 끝", desc: "연락처만 남겨 주시면 확인 후 바로 연락드립니다", cta: { type: "intake", label: "1분 접수하기" } },
+  { title: "공실네트워크로 함께 찾습니다", highlight: "제휴 부동산 매물까지 한 번에", desc: "원하시는 조건에 더 빨리 맞춰 드립니다", cta: { type: "location", label: "오시는 길" } },
 ];
 
 export const HERO_DEFAULTS = {

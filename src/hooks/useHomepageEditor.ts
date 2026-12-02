@@ -125,10 +125,13 @@ export function useHomepageEditor(memberId: string) {
             const def = HERO_DEFAULT_SLIDES[n] || HERO_DEFAULT_SLIDES[0];
             return !sl.title && !sl.highlight && !sl.desc ? { ...sl, title: def.title, highlight: def.highlight, desc: def.desc } : sl;
           });
+          // 첫 화면은 무조건 3장 — 모자란 장은 기본 장(드론 영상·매물 사진·배경 없음)으로 채운다 (2026-12-02 사장님)
+          //  무료 회원은 화면에 1장만 나가지만 편집기에서는 3장을 다 본다. [저장하기]를 눌러야 반영된다
+          while (filled.length < MAX_HERO_SLIDES) filled.push({ ...HERO_DEFAULT_SLIDES[filled.length] });
           setIntake((prev) => ({
             ...prev,
             ...d.intake,
-            hero_slides: filled.length ? filled : prev.hero_slides,
+            hero_slides: filled,
           }));
         }
       }

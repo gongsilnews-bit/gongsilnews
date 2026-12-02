@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import ArticleStockModal, { type StockPick } from "@/components/admin/ArticleStockModal";
-import { youtubeId, MAX_HERO_SLIDES, HERO_FONTS, HERO_DEFAULTS, type HeroSlide, type HeroStyle } from "@/app/sites/[subdomain]/theme";
+import { youtubeId, MAX_HERO_SLIDES, HERO_FONTS, HERO_DEFAULTS, heroImageOf, type HeroSlide, type HeroStyle } from "@/app/sites/[subdomain]/theme";
 
 export interface EditorSkin {
   field: React.CSSProperties;
@@ -162,7 +162,7 @@ export default function HeroSlidesEditor({
                   <video src={sl.video} poster={`${sl.video}?thumb=1`} muted loop playsInline autoPlay style={{ width: "100%", height: 104, objectFit: "cover", display: "block" }} />
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={sl.image} alt="" style={{ width: "100%", height: 104, objectFit: "cover", display: "block" }} />
+                  <img src={heroImageOf(sl.image, vacancies)} alt="" style={{ width: "100%", height: 104, objectFit: "cover", display: "block" }} />
                 )}
                 {sl.video && (
                   <span style={{ position: "absolute", left: 8, top: 8, padding: "4px 9px", borderRadius: 5, background: "#059669", color: "#fff", fontSize: 11.5, fontWeight: 800 }}>
