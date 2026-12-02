@@ -243,7 +243,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
         theme={theme}
         label="NETWORK LISTINGS"
         title="공실네트워크"
-        desc={`제휴 부동산과 함께 소개하는 공동중개 매물입니다.\n궁금한 매물은 ${officeName}에 문의해 주세요.`}
+        desc="제휴 부동산과 함께하는 공동중개 실매물 네트워크 물건입니다."
         badge={`${all.length}건`}
       />
 
