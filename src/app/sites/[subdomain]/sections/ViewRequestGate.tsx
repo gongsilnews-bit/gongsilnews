@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { submitViewRequest } from "@/app/actions/intake";
+import { formatPhone } from "../theme"; // 숫자만 넣어도 010-0000-0000 으로 (2026-12-02)
 
 /**
  * 부동산에게만 보이는 매물 — 손님용 홈페이지에서는 내용을 가리고 [물건열람신청]을 받는다 (2026-12-02 사장님)
@@ -62,7 +63,7 @@ export default function ViewRequestGate({ subdomain, vacancyNo, accent, summary,
       ) : (
         <form onSubmit={send} style={{ display: "flex", flexDirection: "column", gap: 8, textAlign: "left" }}>
           <input style={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="이름" autoComplete="name" />
-          <input style={field} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="연락처 (010-0000-0000)" inputMode="tel" autoComplete="tel" />
+          <input style={field} value={phone} onChange={(e) => setPhone(formatPhone(e.target.value))} placeholder="연락처 (010-0000-0000)" maxLength={13} inputMode="tel" autoComplete="tel" />
           <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, color: "#4b5563", margin: "2px 0 4px", cursor: "pointer" }}>
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 16, height: 16, accentColor: accent }} />
             매물 안내를 위한 개인정보(이름·연락처) 수집·이용에 동의합니다
