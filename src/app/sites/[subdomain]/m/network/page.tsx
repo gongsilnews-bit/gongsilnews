@@ -16,6 +16,8 @@ import {
 import { CATS, type CatKey } from "@/app/m/network/_lib/gongsil";
 import { C } from "@/app/m/network/_lib/theme";
 import { useNetworkSite, useSiteBase } from "@/app/m/network/_lib/site";
+import SiteHeader from "../../sections/SiteHeader";
+import MobileQuickActions from "../../sections/MobileQuickActions";
 
 const TILES: { key: CatKey; Icon: React.ComponentType<{ size?: number; color?: string }> }[] = [
   { key: "apart", Icon: TbBuildingSkyscraper },
@@ -39,6 +41,11 @@ export default function SiteNetworkHome() {
     else router.push(`${base}/`);
   };
 
+  // 홈페이지 머리줄·아래 메뉴가 여는 곳 — 메뉴마다 그 페이지, 공실네트워크는 지금 화면
+  const hd = site?.header;
+  const PAGE: Record<string, string> = { top: "/", vacancy: "/listings", network: "/m/network", article: "/news", intake: "/intake", contact: "/contact" };
+  const nav = (id: string) => ({ href: `${base}${PAGE[id] || "/"}`, onClick: () => {} });
+
   // 주인이 [공실네트워크]에서 숨긴 종류는 칸도 뺀다 (모바일 칸 이름 apart = 홈페이지 apt)
   const off = new Set(site?.kindsOff || []);
   const tiles = TILES.filter(({ key }) => !off.has(key === "apart" ? "apt" : key));
@@ -47,13 +54,18 @@ export default function SiteNetworkHome() {
     <div style={{ background: "#fff", minHeight: "100vh", paddingBottom: 24, maxWidth: 600, margin: "0 auto" }}>
       <style>{`.nw-tile:active,.nw-card:active{opacity:.6}`}</style>
 
-      {/* 위 — ‹ 상호 */}
+      {/* 위 — 홈페이지와 같은 머리줄·메뉴 (2026-12-02 사장님: 공실네트워크에도 상단 메뉴가 있어야) */}
+      {hd ? (
+        <SiteHeader officeName={site.officeName} logoUrl={hd.logoUrl} brandMode={hd.brandMode} logoSize={hd.logoSize} theme={hd.theme}
+          items={hd.items} activeId="network" anchor={nav} search={{ subdomain: site.subdomain, base }} />
+      ) : (
       <div style={{ position: "sticky", top: 0, zIndex: 40, background: "#fff", display: "flex", alignItems: "center", gap: 8, height: 52, padding: "0 12px 0 6px", borderBottom: "1px solid #f1f3f5" }}>
         <button onClick={back} aria-label="뒤로가기" style={{ width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer", padding: 0, color: "#111827" }}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
         </button>
         <Link href={`${base}/`} style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 900, color: "#111827", textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{site?.officeName}</Link>
       </div>
+      )}
 
       <h1 style={{ margin: "14px 16px 0", fontSize: 22, fontWeight: 800, lineHeight: "30px", color: C.text, letterSpacing: "-0.5px" }}>
         <span style={{ color: accent }}>공</span>동중개 <span style={{ color: accent }}>실</span>매물 <span style={{ color: accent }}>Network</span><br />
@@ -87,12 +99,8 @@ export default function SiteNetworkHome() {
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 5 16 12 9 19" /></svg>
       </Link>
 
-      {site?.phone && (
-        <a href={`tel:${site.phone}`} className="nw-card"
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, margin: "10px 16px 0", borderRadius: 14, padding: 14, textDecoration: "none", border: `1.5px solid ${accent}`, color: accent, fontWeight: 800, fontSize: 15 }}>
-          전화 상담 {site.phone}
-        </a>
-      )}
+      {/* 아래 메뉴 — 추천매물 · 네트워크 · 물건접수 · 전화 · 문자 (홈페이지와 같게) */}
+      {hd && <MobileQuickActions theme={hd.theme} phone={site.phone} anchor={nav} nav={nav} smsNumber={hd.smsNumber} officeName={site.officeName} showIntake={hd.items.some((n) => n.id === "intake")} />}
     </div>
   );
 }

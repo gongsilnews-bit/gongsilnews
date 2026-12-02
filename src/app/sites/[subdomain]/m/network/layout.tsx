@@ -5,6 +5,7 @@ import { NetworkSiteProvider } from "@/app/m/network/_lib/site";
 import type { Metadata } from "next";
 import { pickTheme, siteCallNumber, siteKakaoKey } from "../../theme";
 import { officeStart } from "../../officeStart";
+import { loadSiteInfo } from "../../siteInfo";
 
 /**
  * 중개사 홈페이지 모바일 공실네트워크 (2026-12-01 사장님: "모바일도 만들어줘야지 · 우리 모바일 같이")
@@ -26,6 +27,7 @@ export default async function SiteNetworkLayout({ children, params }: { children
   const d: any = res.data;
   const cfg = d.settings?.intake || {};
   const pro = canUseHomepage(d.member, d.member?.can_homepage);
+  const info = await loadSiteInfo(subdomain).catch(() => null);
   const officeName = d.settings?.site_title || d.companyProfile?.name || d.companyProfile?.company_name || d.member?.name || "부동산";
   return (
     <NetworkSiteProvider
@@ -38,6 +40,7 @@ export default async function SiteNetworkLayout({ children, params }: { children
         start: await officeStart(String(d.companyProfile?.address || "")),
         kindsOff: Array.isArray(cfg.network_kinds_off) ? cfg.network_kinds_off : [],
         kakaoKey: siteKakaoKey(cfg),
+        header: info ? { logoUrl: info.logoUrl, brandMode: info.brandMode, logoSize: info.logoSize, theme: info.theme, items: info.navItems, smsNumber: info.agentMobile || info.callNumber } : undefined,
       }}
     >
       {children}

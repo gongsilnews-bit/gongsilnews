@@ -24,6 +24,15 @@ export type NetworkSite = {
   kindsOff?: string[];
   /** 부동산 카카오 지도 키 — 지도 틀에 넘긴다 */
   kakaoKey?: string;
+  /** 홈페이지 머리줄·아래 메뉴 (2026-12-02 사장님: 공실네트워크에도 상단 메뉴와 전화가 있어야) */
+  header?: {
+    logoUrl: string | null;
+    brandMode: "text" | "logo" | "both";
+    logoSize: "small" | "medium" | "large";
+    theme: any;
+    items: { id: string; label: string }[];
+    smsNumber: string;
+  };
 };
 
 const Ctx = createContext<NetworkSite | null>(null);
