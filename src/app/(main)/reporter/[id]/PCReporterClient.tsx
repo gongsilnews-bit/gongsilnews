@@ -507,7 +507,7 @@ export default function PCReporterClient({
                     if (realtorTradeType === "단기") return v.trade_type === "단기" || v.trade_type === "단기임대" || v.trade_type?.includes("단기");
                     return v.trade_type === realtorTradeType;
                   }).map((prop: any, i: number) => {
-                    const cardMasked = prop.exposure_type === '부동산노출' && (prop.trade_type === '경매' || prop.trade_type === '공매' ? userLevel < 1 : userLevel < 2);
+                    const cardMasked = prop.exposure_type === '부동산노출' && (prop.trade_type === '경매' || prop.trade_type === '공매' ? userLevel < 1 : userLevel < 2) && !(currentUserId && prop.owner_id === currentUserId); // 예외: 본인 매물 (2026-12-02)
                     const cardAddr = prop.building_name || [prop.dong, prop.sigungu].filter(Boolean).join(" ") || "이름없는 공실";
                     const title = cardMasked ? cardAddr.replace(/[^\s]/g, "X") : cardAddr;
 

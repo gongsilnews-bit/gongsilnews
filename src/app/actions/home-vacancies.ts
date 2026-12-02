@@ -19,7 +19,7 @@ export async function getHomeVacancies(category = "") {
       registrationHref = `${level === 5 ? "/admin" : ["REALTOR", "부동산회원"].includes(member?.role || "") ? "/realty_admin" : "/user_admin"}?menu=gongsil&action=write`;
     }
     let query = admin.from("vacancies")
-      .select("id, trade_type, property_type, deposit, monthly_rent, dong, building_name, hosu, exposure_type, direction, exclusive_m2, room_count, bath_count, realtor_commission, commission_type, created_at, metadata, vacancy_photos(url, sort_order)")
+      .select("id, owner_id, trade_type, property_type, deposit, monthly_rent, dong, building_name, hosu, exposure_type, direction, exclusive_m2, room_count, bath_count, realtor_commission, commission_type, created_at, metadata, vacancy_photos(url, sort_order)")
       .eq("status", "ACTIVE")
       .or("exposure_type.is.null,exposure_type.neq.홈페이지전용"); // 내 홈페이지 전용 공실은 공실뉴스 첫 화면에 안 보인다 (2026-11-04)
     if (category === "경매") query = query.eq("trade_type", "경매");
@@ -30,7 +30,8 @@ export async function getHomeVacancies(category = "") {
     ]);
     if (error) return { success: false as const, data: [] };
     return { success: true as const, registrationHref, auctionCount: auctionResult.error ? null : auctionResult.count, data: (data || []).map(item => {
-      const masked = item.exposure_type === "부동산노출" && level < (["경매", "공매"].includes(item.trade_type) ? 1 : 2);
+      // 예외: 등록한 본인은 등급과 상관없이 자기 매물을 다 본다 (2026-12-02 사장님)
+      const masked = item.exposure_type === "부동산노출" && level < (["경매", "공매"].includes(item.trade_type) ? 1 : 2) && !(user && item.owner_id === user.id);
       const meta = item.metadata || {};
       const address = [item.dong, item.building_name, item.hosu].filter(Boolean).join(" ") || "공실광고";
       const managementNo = meta.cltrMngNo || meta.cltr_mng_no;

@@ -221,6 +221,7 @@ export default function HomepagePage() {
   const [mapLoaded, setMapLoaded] = useState(false);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const [userLevel, setUserLevel] = useState<number>(0);
+  const [myId, setMyId] = useState<string | null>(null); // 예외: 본인 매물은 가리지 않는다 (2026-12-02)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isDetailFilterOpen, setIsDetailFilterOpen] = useState(false);
   const [geoData, setGeoData] = useState<any>(null);
@@ -241,6 +242,7 @@ export default function HomepagePage() {
       const client = createClient();
       const { data } = await client.auth.getUser();
       if (data?.user) {
+        setMyId(data.user.id);
         const { data: memberData } = await client.from('members').select('role, plan_type, agencies(status)').eq('id', data.user.id).single();
         if (memberData) {
           setUserLevel(getPermissionLevel(memberData));
@@ -1530,7 +1532,7 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {paged.map((v) => {
-                const isMasked = v.exposure_type === '부동산노출' && (v.trade_type === '경매' || v.trade_type === '공매' ? userLevel < 1 : userLevel < 2);
+                const isMasked = v.exposure_type === '부동산노출' && (v.trade_type === '경매' || v.trade_type === '공매' ? userLevel < 1 : userLevel < 2) && !(myId && v.owner_id === myId);
                 const showCommission = userLevel >= 2;
                 const addrText = v.building_name || `${v.sigungu || ""} ${v.dong || ""} 공실`;
                 const isExpanded = expandedIds.includes(v.id);
