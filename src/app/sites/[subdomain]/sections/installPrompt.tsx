@@ -58,7 +58,8 @@ export function useInstall(preview?: boolean) {
     }
     setGuide(guideKind());
   };
-  return { show, install, guide, closeGuide: () => setGuide(null) };
+  // ready: 누르면 바로 설치 창이 뜨는 상태 (안드로이드 크롬·삼성인터넷 등이 신호를 준 뒤). 아이폰·카톡 안은 늘 false
+  return { show, ready: show && !!saved, install, guide, closeGuide: () => setGuide(null) };
 }
 
 const STEPS: Record<GuideKind, { title: string; steps: React.ReactNode[] }> = {

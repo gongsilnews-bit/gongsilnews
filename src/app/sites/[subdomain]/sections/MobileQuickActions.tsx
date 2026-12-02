@@ -129,7 +129,8 @@ export default function MobileQuickActions({ theme, phone, anchor, preview, show
       }}
     >
       {/* 깔 수 있을 때만 보인다. 이미 깔았거나 지원하지 않으면 자리도 안 잡는다 */}
-      {inst.show && (
+      {/* 휴대폰은 누르면 바로 깔리는 때(안드로이드 크롬 등)만 보인다 — 아이폰·카톡 안은 안내뿐이라 숨김 (2026-12-02 사장님) */}
+      {inst.ready && (
         <button
           type="button"
           onClick={inst.install}
