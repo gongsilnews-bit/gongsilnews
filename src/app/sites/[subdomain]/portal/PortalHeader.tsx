@@ -21,7 +21,7 @@ export default function PortalHeader({ variant, base, officeName, logoUrl, phone
     { id: "network", label: "공실네트워크", href: isPhone ? `${base}/m/network` : `${base}/network` },
     { id: "article", label: "기사·칼럼", href: `${base}/news${q}` },
     { id: "intake", label: "물건 접수", href: `${base}/intake${q}` },
-    { id: "contact", label: "Contact Us", href: `${base}/contact${q}` },
+    { id: "contact", label: "회사소개", href: `${base}/contact${q}` },
   ];
   return (
     <header style={{ background: "#fff", borderBottom: biz ? "2px solid #111" : "1px solid #eef1f4", position: "sticky", top: 0, zIndex: 50 }}>

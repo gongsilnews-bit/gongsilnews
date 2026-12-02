@@ -48,9 +48,9 @@ export default function AboutEditor({ skin, intake, setIntake, uploadImage, offi
 
   return (
     <div>
-      <label style={{ ...label, marginBottom: 4 }}>Contact Us 회사소개</label>
+      <label style={{ ...label, marginBottom: 4 }}>회사소개 페이지</label>
       <p style={{ margin: "0 0 12px", fontSize: 12.5, color: sub, lineHeight: 1.6 }}>
-        메뉴 [Contact Us] 페이지 맨 위에 나옵니다. 비워 둔 칸은 흐린 글씨(기본 문구)대로 나옵니다.
+        메뉴 [회사소개] 페이지 맨 위에 나옵니다. 비워 둔 칸은 흐린 글씨(기본 문구)대로 나옵니다.
       </p>
       {row("인사말 첫 줄", <input style={field} value={intake.about_greet || ""} onChange={(e) => set({ about_greet: e.target.value })} placeholder="안녕하십니까?" />)}
       {row("인사말 둘째 줄", <input style={field} value={intake.about_name || ""} onChange={(e) => set({ about_name: e.target.value })} placeholder={`${officeName} 입니다`} />)}

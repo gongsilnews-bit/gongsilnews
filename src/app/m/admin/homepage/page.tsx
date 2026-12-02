@@ -30,7 +30,7 @@ const PANELS: { key: PanelKey; label: string; icon: string }[] = [
   { key: "sections", label: "섹션", icon: "🧱" },
   { key: "network", label: "공실네트워크", icon: "🗺️" },
   { key: "fields", label: "물건 접수", icon: "📝" },
-  { key: "company", label: "회사정보", icon: "🏢" },
+  { key: "company", label: "회사소개", icon: "🏢" },
 ];
 
 const border = "#e5e7eb";
@@ -368,7 +368,7 @@ function Editor({ memberId }: { memberId: string }) {
                     {p.key === "sections" && (
                       <div style={{ paddingTop: 10 }}>
                         <p style={{ margin: "6px 0 4px", fontSize: 12.5, color: sub, lineHeight: 1.6 }}>
-                          순서는 고정입니다 — 첫 화면 → 추천공실 → 공실네트워크 → 기사·칼럼 → 물건 접수 → Contact Us.
+                          순서는 고정입니다 — 첫 화면 → 추천공실 → 공실네트워크 → 기사·칼럼 → 물건 접수 → 회사소개.
                           내용이 없는 섹션은 켜 두어도 자동으로 숨습니다.
                         </p>
                         {toggle("show_hero", "첫 화면", "맨 위 큰 사진·영상과 문구")}
@@ -376,7 +376,7 @@ function Editor({ memberId }: { memberId: string }) {
                         {toggle("show_network", "공실네트워크", "우리 동네 공실을 지도로 보여줍니다")}
                         {toggle("show_article", "기사 · 칼럼", "승인된 기사 최신 4건을 보여줍니다")}
                         {toggle("show_intake", "물건 접수", "집주인이 물건을 맡기는 칸 · 머리줄 [물건 접수] 단추")}
-                        {toggle("show_contact", "Contact Us", "연락처 · 오시는 길 (바닥줄 법정 표시는 늘 나옵니다)")}
+                        {toggle("show_contact", "회사소개", "인사말 · 연락처 · 오시는 길 (바닥줄 법정 표시는 늘 나옵니다)")}
                       </div>
                     )}
 
