@@ -12,7 +12,7 @@ window.MANUAL = {
         { id: "start-3", file: "start-3-approve.html", title: "승인 확인하기", summary: "서류 검토중 → 정상승인", keywords: "승인 심사 대기 반려" },
         { id: "start-4", file: "start-4-gongsil.html", title: "첫 공실 등록하기", summary: "매물을 지도와 홈페이지에 올리기", keywords: "공실 매물 사진 주소 금액 광고등록" },
         { id: "start-5", file: "start-5-article.html", title: "첫 기사 쓰기", summary: "AI 초안으로 매물 기사 쓰고 승인신청", keywords: "기사 AI 초안 승인신청 사진" },
-        { id: "start-6", file: "start-6-homepage.html", title: "물건접수웹페이지 열기", summary: "임대인이 물건을 맡기는 내 사무소 페이지", keywords: "홈페이지 주소 공유 로고 접수" }
+        { id: "start-6", file: "start-6-homepage.html", title: "공실홈페이지 만들기", summary: "기본설정부터 저장까지 1~10 순서대로", keywords: "홈페이지 공실홈페이지 주소 공유 로고 접수 첫화면 공실네트워크 카카오 지도 회사소개" }
       ]
     },
     {

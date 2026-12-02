@@ -627,6 +627,16 @@ export default function IntakeStudio({ theme, memberId }: Props) {
             );
           })}
           </React.Fragment>))}
+          {/* 매뉴얼 — 칸 목록 아래 빈자리 (2026-12-02 사장님: 1·2·3·4 순서대로 이미지와 함께) */}
+          <a href="/manual/realtor/start-6-homepage.html" target="_blank" rel="noreferrer"
+            style={{ margin: "18px 20px 10px", padding: "13px 14px", display: "flex", alignItems: "center", gap: 10, borderRadius: 10, border: `1px dashed ${dark ? "#4b5563" : "#cbd5e1"}`, background: dark ? "#1f2937" : "#f8fafc", color: text, textDecoration: "none" }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z" /></svg>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 14, fontWeight: 800 }}>매뉴얼 보기</span>
+              <span style={{ display: "block", fontSize: 11.5, color: sub, marginTop: 2 }}>기본설정부터 저장까지 1~10 순서대로 · 사진과 함께</span>
+            </span>
+            <span aria-hidden style={{ color: sub, fontSize: 13 }}>↗</span>
+          </a>
         </div>
 
         <div style={{ padding: "14px 20px", borderTop: `1px solid ${border}`, background: dark ? "#111827" : "#fafafa" }}>
