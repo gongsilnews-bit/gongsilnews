@@ -517,6 +517,7 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
       <style>{`.gs-hero-cta:hover{background:#fff !important;color:#111827 !important}
 /* PC 첫 화면 글씨 — 왼쪽에서 오른쪽으로 스르르 나타난다 (2026-12-02 사장님). 장이 바뀔 때마다 다시. 줄마다 조금씩 늦게 */
 @keyframes gsHeroIn{from{opacity:0;transform:translateX(-36px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes gsHeroInFree{from{opacity:0;transform:translate(calc(-50% - 36px),-50%);filter:blur(4px)}to{opacity:1;transform:translate(-50%,-50%);filter:none}}
 @media (min-width:1024px) and (prefers-reduced-motion:no-preference){
   .gs-hero-anim>*{animation:gsHeroIn .9s cubic-bezier(.22,.61,.36,1) both}
   .gs-hero-anim>*:nth-child(2){animation-delay:.18s}
@@ -524,7 +525,8 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
   .gs-hero-anim>*:nth-child(4){animation-delay:.54s}
   .gs-hero-anim h1>*{display:inline-block;animation:gsHeroIn .9s cubic-bezier(.22,.61,.36,1) both}
   .gs-hero-anim h1>*:nth-child(3){animation-delay:.18s}
-  .gs-hero-free{animation:gsHeroIn .9s cubic-bezier(.22,.61,.36,1) both}
+  /* 줄마다 놓은 자리는 translate(-50%,-50%) 로 가운데를 잡는다 — 움직임이 그 자리 잡기를 지우면 글씨가 오른쪽으로 밀렸다 (2026-12-02) */
+  .gs-hero-free{animation:gsHeroInFree .9s cubic-bezier(.22,.61,.36,1) both}
 }`}</style>
       {fontCss.length > 0 && <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${fontCss.map((f) => `family=${f}`).join("&")}&display=swap`} />}
       {(current.image || currentVid || currentDrone) && (
