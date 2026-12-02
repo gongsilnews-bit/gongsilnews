@@ -83,7 +83,7 @@ function Editor({ memberId }: { memberId: string }) {
   const router = useRouter();
   const e = useHomepageEditor(memberId);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
-  const [open, setOpen] = useState<PanelKey>("design");
+  const [open, setOpen] = useState<PanelKey>("" as PanelKey); // 처음엔 모두 닫힘 (2026-12-02 사장님)
 
   const toggle = (key: string, title: string, desc: string) => (
     <label key={key} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "13px 0", borderBottom: `1px solid ${border}`, cursor: "pointer" }}>
@@ -174,6 +174,7 @@ function Editor({ memberId }: { memberId: string }) {
                   <span style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 15, fontWeight: 800, color: text }}>
                     {p.icon(on ? "#059669" : "#6b7280")}
                     {p.label}
+                    <span style={{ fontSize: 11.5, fontWeight: 600, color: sub, marginLeft: 2 }}>{p.desc}</span>
                   </span>
                   <span style={{ color: sub, fontSize: 12 }}>{on ? "▲" : "▼"}</span>
                 </button>

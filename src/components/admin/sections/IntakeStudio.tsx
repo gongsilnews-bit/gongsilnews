@@ -115,7 +115,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
     liveUrl,
   } = useHomepageEditor(memberId);
 
-  const [open, setOpen] = useState<PanelKey>("basic");
+  const [open, setOpen] = useState<PanelKey>("" as PanelKey); // 처음엔 모두 닫힘 — 칸 목록이 한눈에 (2026-12-02 사장님)
   const [device, setDevice] = useState<"pc" | "mobile">("pc");
 
   const field: React.CSSProperties = {
@@ -240,6 +240,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                   <span style={{ display: "flex", alignItems: "center", gap: 9 }}>
                     {p.icon(isOpen ? "#059669" : sub)}
                     {p.label}
+                    <span style={{ fontSize: 11.5, fontWeight: 600, color: sub, marginLeft: 2 }}>{p.desc}</span>
                   </span>
                   <span style={{ fontSize: 12, color: sub, transform: isOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▾</span>
                 </button>
