@@ -67,13 +67,14 @@ export default function SiteNetworkHome() {
       </div>
       )}
 
-      <h1 style={{ margin: "14px 16px 0", fontSize: 22, fontWeight: 800, lineHeight: "30px", color: C.text, letterSpacing: "-0.5px" }}>
-        <span style={{ color: accent }}>공</span>동중개 <span style={{ color: accent }}>실</span>매물 <span style={{ color: accent }}>Network</span><br />
-        <span style={{ color: "#111" }}>공실네트워크</span>
-      </h1>
-      <p style={{ margin: "6px 16px 0", fontSize: 13.5, color: "#6b7280", wordBreak: "keep-all" }}>
-        제휴 부동산과 함께 소개하는 공동중개 매물입니다. 궁금한 매물은 {site?.officeName}에 문의해 주세요.
-      </p>
+      {/* 제목 — 다른 메뉴 페이지(기사·칼럼 등)와 같은 모양: 회색 띠 · 큰 제목 · 색 막대 · 설명 (2026-12-02 사장님: 통일성 있게) */}
+      <div style={{ background: "#f1f3f5", padding: "36px 16px 30px", textAlign: "center" }}>
+        <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900, color: "#16202b", letterSpacing: "-0.8px" }}>공실네트워크</h1>
+        <div style={{ width: 44, height: 3, background: accent, margin: "14px auto 0", borderRadius: 2 }} />
+        <p style={{ margin: "14px auto 0", maxWidth: 560, fontSize: 15, color: "#6b7684", lineHeight: 1.6, wordBreak: "keep-all" }}>
+          제휴 부동산과 함께 소개하는 공동중개 매물입니다.<br />궁금한 매물은 {site?.officeName}에 문의해 주세요.
+        </p>
+      </div>
 
       {/* 종류 칸 — 2줄씩 */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, margin: "16px 16px 0" }}>
