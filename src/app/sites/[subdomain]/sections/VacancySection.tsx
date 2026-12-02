@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Carousel from "./Carousel";
 import SectionTitle from "./SectionTitle";
+import ViewRequestGate from "./ViewRequestGate";
 import { vacancyPrice, toPyeong, type Theme } from "../theme";
 import OpenVeil from "./OpenVeil";
 import { openDetailWindow } from "./detailModal";
@@ -478,51 +479,11 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
             padding: 20,
           }}
         >
-          <div
-            onClick={(ev) => ev.stopPropagation()}
-            style={{ width: "100%", maxWidth: 380, background: "#fff", borderRadius: 10, padding: "30px 24px 22px", textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,.25)" }}
-          >
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 800, marginBottom: 14 }}>
-              <span style={{ padding: "4px 9px", borderRadius: 3, background: theme.primary, color: "#fff" }}>공동중개</span>
-              <span style={{ color: "#ea580c", fontWeight: 900 }}>{locked.vacancy_no}</span>
-            </span>
-            <h3 style={{ margin: "0 0 10px 0", fontSize: 19, fontWeight: 900, color: "#16202b", letterSpacing: "-0.5px" }}>
-              일반인 비공개 물건입니다
-            </h3>
-            <p style={{ margin: "0 0 22px 0", fontSize: 14.5, lineHeight: 1.75, color: "#6b7684", wordBreak: "keep-all" }}>
-              중개업소끼리만 공유하는 물건이라 자세한 내용은 공개하지 않습니다.
-              <br />
-              궁금하신 점은 바로 연락 주시면 알려드리겠습니다.
-            </p>
-
-            <div style={{ display: "flex", gap: 8 }}>
-              {phone && (
-                <a
-                  href={`tel:${phone}`}
-                  style={{ flex: 1, padding: "14px 10px", background: "#16202b", color: "#fff", borderRadius: 6, fontSize: 15, fontWeight: 800, textDecoration: "none" }}
-                >
-                  전화하기
-                </a>
-              )}
-              <a
-                {...anchor("intake")}
-                onClick={(ev) => {
-                  anchor("intake").onClick(ev);
-                  setLocked(null);
-                }}
-                style={{ flex: 1, padding: "14px 10px", background: theme.primary, color: "#fff", borderRadius: 6, fontSize: 15, fontWeight: 800, textDecoration: "none" }}
-              >
-                문의 남기기
-              </a>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setLocked(null)}
-              style={{ marginTop: 12, background: "none", border: "none", color: "#98a2ad", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}
-            >
-              닫기
-            </button>
+          {/* 공실번호 + [물건열람신청] (2026-12-02 사장님) — 상세 화면과 같은 안내 */}
+          <div onClick={(ev) => ev.stopPropagation()} style={{ width: "100%", maxWidth: 440, maxHeight: "92vh", overflowY: "auto", background: "#fff", borderRadius: 12, boxShadow: "0 12px 40px rgba(0,0,0,.25)" }}>
+            {subdomain
+              ? <ViewRequestGate subdomain={subdomain} vacancyNo={locked.vacancy_no} accent={theme.primary} onClose={() => setLocked(null)} />
+              : <div style={{ padding: 30, textAlign: "center", fontSize: 14.5, color: "#4b5563" }}>미리보기에서는 열람신청을 받지 않습니다.<br /><button type="button" onClick={() => setLocked(null)} style={{ marginTop: 12, border: 0, background: "none", color: "#6b7280", fontWeight: 700, cursor: "pointer" }}>닫기</button></div>}
           </div>
         </div>
       )}

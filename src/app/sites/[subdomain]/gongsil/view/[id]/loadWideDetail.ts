@@ -10,7 +10,7 @@ import type { WideVacancy, WideOffice, WideRelated } from "./WideDetail";
  * 넓은 상세에 보낼 값 — 페이지(page.tsx)와 홈·추천물건의 팝업(openWideDetail)이 같이 쓴다 (2026-12-01)
  *  내 매물이거나 공실네트워크 매물만. 주소·좌표는 공개 설정대로, 의뢰인·임대인·상세주소는 담지 않는다
  */
-export type WideProps = { theme: Theme; vacancy: WideVacancy; office: WideOffice; related: WideRelated[]; areaName: string };
+export type WideProps = { theme: Theme; vacancy: WideVacancy; office: WideOffice; related: WideRelated[]; areaName: string; /** 부동산에게만 보이는 매물 — 내용 없이 [물건열람신청] */ gated?: boolean };
 
 const photoUrls = (res: any, v: any): string[] => {
   const a = (res?.photos || []).map((p: any) => p.url).filter(Boolean);
@@ -25,6 +25,9 @@ export async function loadWideDetail(subdomain: string, id: string): Promise<Wid
   // 남의 매물을 자기 주소로 띄우지 못하게 — 내 매물이거나 공실네트워크 매물만 (기존 상세와 같은 규칙)
   const mine = !!v && v.owner_id === s.ownerId;
   if (!v || (!mine && !(await isNetworkVacancy(v, s.ownerId)))) return null;
+
+  // 부동산에게만 보이는 매물(중개업소 공개) — 손님용이라 내용은 보내지 않는다 (2026-12-02 사장님)
+  const gated = String(v.exposure_type || "").replace(/\s/g, "") === "부동산노출" && v.trade_type !== "경매" && v.trade_type !== "공매";
 
   const xy = getJitteredCoords(v);
   const exp = v.address_exposure;
@@ -88,5 +91,9 @@ export async function loadWideDetail(subdomain: string, id: string): Promise<Wid
   }));
   const areaName = sameDong.length ? v.dong : v.sigungu;
 
+  if (gated) {
+    const empty: WideVacancy = { ...vacancy, title: "", address: "", building: "", description: "", photos: [], themes: [], options: [], lat: null, lng: null, exactSpot: false };
+    return { theme: s.theme, vacancy: empty, office, related: [], areaName: "", gated: true };
+  }
   return { theme: s.theme, vacancy, office, related, areaName: areaName || "" };
 }

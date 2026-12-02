@@ -11,6 +11,7 @@ import { formatAmount } from "@/app/(map)/gongsil/gongsilHelpers";
 import { loadKakao } from "../../../sections/NetworkMapSection";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
 import ShareMenu from "../../../sections/ShareMenu";
+import ViewRequestGate from "../../../sections/ViewRequestGate";
 
 export type WideVacancy = {
   id: string; no: number | null; title: string; price: string; trade: string; deposit: number; rent: number; fee: number | null;
@@ -27,8 +28,8 @@ const py = (m2: number | null) => (m2 ? `${Math.round(m2 * 0.3025)}평` : "");
 const area = (m2: number | null) => (m2 ? `${m2.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}㎡ (${py(m2)})` : "");
 const tel = (n: string) => `tel:${n.replace(/[^\d]/g, "")}`;
 
-export default function WideDetail({ subdomain, theme, vacancy: v, office, related, areaName, onClose, onOpen }: {
-  subdomain: string; theme: Theme; vacancy: WideVacancy; office: WideOffice; related: WideRelated[]; areaName: string;
+export default function WideDetail({ subdomain, theme, vacancy: v, office, related, areaName, onClose, onOpen, gated }: {
+  subdomain: string; theme: Theme; vacancy: WideVacancy; office: WideOffice; related: WideRelated[]; areaName: string; gated?: boolean;
   /** 팝업에서 띄울 때 — 닫기 · 다른 매물 열기 */
   onClose?: () => void; onOpen?: (id: string) => void;
 }) {
@@ -107,6 +108,14 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
     </div>
   );
   const iconBtn: React.CSSProperties = { width: 40, height: 40, borderRadius: "50%", border: "1px solid #e5e7eb", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#374151", padding: 0 };
+
+  // 부동산에게만 보이는 매물 — 공실번호와 [물건열람신청]만 (2026-12-02 사장님)
+  if (gated) return (
+    <div style={{ background: "#fff", padding: "40px 20px", position: "relative" }}>
+      {onClose && <button type="button" aria-label="닫기" onClick={onClose} style={{ position: "absolute", top: 16, right: 16, width: 40, height: 40, borderRadius: "50%", border: 0, background: theme.primary, color: "#fff", fontSize: 20, fontWeight: 900, cursor: "pointer" }}>×</button>}
+      <ViewRequestGate subdomain={subdomain} vacancyNo={v.no} accent={theme.primary} summary={[v.kind, v.price].filter(Boolean).join(" · ")} />
+    </div>
+  );
 
   return (
     <div style={{ background: "#fff", fontFamily: "'Pretendard Variable', Pretendard, -apple-system, sans-serif", color: "#111827", padding: "22px 28px 32px", minHeight: onClose ? undefined : "100vh", boxSizing: "border-box" }}>

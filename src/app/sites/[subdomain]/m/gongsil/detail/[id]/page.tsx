@@ -5,6 +5,7 @@ import MobileGongsilStandaloneDetail from "@/app/m/gongsil/detail/[id]/MobileGon
 import NotFoundVacancy from "@/app/(map)/gongsil/detail/[id]/NotFoundVacancy";
 import { getCleanAddrText, getPriceText } from "@/app/(map)/gongsil/gongsilHelpers";
 import { pickTheme, siteCallNumber } from "../../../../theme";
+import ViewRequestGate from "../../../../sections/ViewRequestGate";
 
 export const revalidate = 60;
 
@@ -49,6 +50,16 @@ export default async function SubdomainMobileGongsilDetailPage({ params }: PageP
   const siteOwnerId = siteRes.success ? String(siteRes.data?.member?.id || "") : "";
   const mine = !!vacancy && !!siteOwnerId && vacancy.owner_id === siteOwnerId;
   if (!mine && !(vacancy && (await isNetworkVacancy(vacancy, siteOwnerId)))) return <NotFoundVacancy />;
+
+  // 부동산에게만 보이는 매물(중개업소 공개) — 손님용 홈페이지에서는 내용 없이 공실번호와 [물건열람신청]만 (2026-12-02 사장님)
+  if (String(vacancy.exposure_type || "").replace(/\s/g, "") === "부동산노출" && vacancy.trade_type !== "경매" && vacancy.trade_type !== "공매") {
+    const cfgT = (siteRes as any).data?.settings?.intake?.theme_color;
+    return (
+      <div style={{ minHeight: "100vh", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <ViewRequestGate subdomain={subdomain} vacancyNo={vacancy.vacancy_no} accent={pickTheme(cfgT).primary} />
+      </div>
+    );
+  }
 
   let agencyInfo: any = null;
   if (vacancy.owner_id) {

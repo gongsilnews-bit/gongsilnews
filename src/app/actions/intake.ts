@@ -296,3 +296,20 @@ export async function submitPropertyIntake(subdomain: string, input: IntakeInput
     return { success: false, message: "접수 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." };
   }
 }
+
+/**
+ * 물건열람신청 (2026-12-02 사장님) — 홈페이지에서 부동산에게만 보이는 매물(중개업소 공개)을 손님이 보고 싶을 때
+ *  공실번호와 함께 그 홈페이지 주인에게 손님 접수로 들어간다 (고객관리 · 알림). 중개사가 확인해 문자로 내역을 보낸다
+ */
+export async function submitViewRequest(subdomain: string, input: { vacancyNo: number | string; name: string; phone: string; website?: string; openedAt?: number }) {
+  const no = String(input.vacancyNo || "").replace(/[^0-9]/g, "");
+  return submitPropertyIntake(subdomain, {
+    type: "매물구해요",
+    name: input.name,
+    phone: input.phone,
+    notes: `[물건열람신청] 공실번호 ${no || "-"} — 매물 정보를 문자로 받고 싶어요`,
+    phase: "lead",
+    website: input.website,
+    openedAt: input.openedAt,
+  });
+}

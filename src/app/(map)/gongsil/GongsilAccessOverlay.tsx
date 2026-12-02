@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { getOnbidCount } from "@/app/actions/agentChat";
+import ViewRequestGate from "@/app/sites/[subdomain]/sections/ViewRequestGate";
 
 interface GongsilAccessOverlayProps {
   property: {
@@ -15,6 +16,8 @@ interface GongsilAccessOverlayProps {
   onBack: () => void;
   isStandalone?: boolean;
   isAuthChecking?: boolean;
+  /** 홈페이지: 가입 유도 대신 [물건열람신청] (2026-12-02 사장님) */
+  siteGate?: { subdomain: string; accent: string };
 }
 
 export default function GongsilAccessOverlay({
@@ -24,6 +27,7 @@ export default function GongsilAccessOverlay({
   onBack,
   isStandalone = false,
   isAuthChecking = false,
+  siteGate,
 }: GongsilAccessOverlayProps) {
   const [onbidCount, setOnbidCount] = useState<number | null>(null);
   const isMyProperty = currentUser && property?.owner_id === currentUser.id;
@@ -38,6 +42,16 @@ export default function GongsilAccessOverlay({
   }, [isMasked, isAuctionProperty]);
 
   if (!isMasked || isAuthChecking) return null;
+
+  // 홈페이지(손님용): 중개업소 공개 매물은 공실번호 + [물건열람신청]. 경매·공매는 공개 정보라 가리지 않는다
+  if (siteGate) {
+    if (isAuctionProperty) return null;
+    return (
+      <div style={{ position: "absolute", inset: 0, background: "rgba(255,255,255,0.97)", zIndex: 90, display: "flex", alignItems: "center", justifyContent: "center", overflowY: "auto" }}>
+        <ViewRequestGate subdomain={siteGate.subdomain} vacancyNo={(property as any).vacancy_no} accent={siteGate.accent} onClose={onBack} />
+      </div>
+    );
+  }
 
   const currentReturnUrl =
     isStandalone || (typeof window !== "undefined" && window.location.pathname.startsWith("/gongsil/detail"))

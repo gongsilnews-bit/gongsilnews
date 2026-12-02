@@ -72,7 +72,7 @@ import {
  *  · 실거래가·분양·부동산·우리동네뉴스 층과 화면캡처는 없음 · 상세는 등록자정보 없이 연락은 홈페이지 주인
  *  공실뉴스 공실열람에서는 주지 않으므로 지금 그대로
  */
-export type GongsilSiteMode = { ownerId: string; accent: string; contact: { name: string; phone: string }; header: React.ReactNode; start?: { lat: number; lng: number } | null; title?: string; /** 주인이 [공실네트워크]에서 숨긴 종류 — 위쪽 칸에서도 뺀다 */ kindsOff?: string[]; /** 부동산 카카오 지도 키 */ kakaoKey?: string; /** 경매·공매 보이기 (기본 켜짐) */ auctionOn?: boolean };
+export type GongsilSiteMode = { ownerId: string; accent: string; contact: { name: string; phone: string }; header: React.ReactNode; start?: { lat: number; lng: number } | null; title?: string; /** 주인이 [공실네트워크]에서 숨긴 종류 — 위쪽 칸에서도 뺀다 */ kindsOff?: string[]; /** 부동산 카카오 지도 키 */ kakaoKey?: string; /** 경매·공매 보이기 (기본 켜짐) */ auctionOn?: boolean; /** 물건열람신청을 받을 홈페이지 주소 */ subdomain?: string };
 
 export default function GongsilClient({ initialVacancies, ownerId, site }: { initialVacancies: any[]; ownerId?: string; site?: GongsilSiteMode }) {
   /* ── State & Refs ── */
@@ -247,7 +247,9 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
   const [selectedVacancyId, setSelectedVacancyId] = useState<string | null>(null);
 
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [userLevel, setUserLevel] = useState<number>(0);
+  const [userLevelRaw, setUserLevel] = useState<number>(0);
+  // 홈페이지(손님용)는 로그인과 상관없이 늘 손님 기준 — 로컬은 공실뉴스 로그인이 같이 따라와 잠금이 풀려 보였다 (2026-12-02)
+  const userLevel = site ? 0 : userLevelRaw;
   const isSuperAdmin =
     Boolean(
       (userLevel >= 5 || isAdminRole(currentUser?.role)) &&
@@ -2740,7 +2742,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
             selectedCategoryId={selectedCategoryId}
             setSelectedCategoryId={setSelectedCategoryId}
             onManageFolders={() => { setSelectedVacancyId(null); setShowCategoryModal(true); }}
-            currentUser={currentUser}
+            currentUser={site ? null : currentUser}
             userLevel={userLevel}
             onLogin={() => setIsAuthModalOpen(true)}
             detailId={showDetail ? activeProperty : null}
@@ -2780,7 +2782,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
           setActiveDetailTab={setActiveDetailTab}
           setGalleryIndex={setGalleryIndex}
           showArticleOnMap={showArticleOnMap}
-          currentUser={currentUser}
+          currentUser={site ? null : currentUser}
           userLevel={userLevel}
           setIsAuthModalOpen={setIsAuthModalOpen}
           setSelectedVacancyId={setSelectedVacancyId}
@@ -2794,6 +2796,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         <style>{".gs-wish-detail > *{pointer-events:auto}"}</style>
         <GongsilDetailPanel
           siteContact={site?.contact}
+          siteGate={site?.subdomain ? { subdomain: site.subdomain, accent: site.accent } : undefined}
           {...(site ? { accentColor: site.accent } : {})}
           showDetail={showDetail}
           activeProperty={activeProperty}
@@ -2820,7 +2823,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
           itemMapRef={itemMapRef}
           roadviewRef={roadviewRef}
           comments={comments}
-          currentUser={currentUser}
+          currentUser={site ? null : currentUser}
           newComment={newComment}
           setNewComment={setNewComment}
           isSecret={isSecret}
@@ -2841,7 +2844,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
           kakaoMapRef={kakaoMapRef}
           vacancies={dbVacancies}
           userLevel={userLevel}
-          currentUser={currentUser}
+          currentUser={site ? null : currentUser}
           activeProperty={activeProperty}
           showDetail={showDetail}
           onToggle={(prop, open) => {

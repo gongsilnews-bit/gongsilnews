@@ -83,6 +83,8 @@ interface GongsilDetailPanelProps {
    * 포털(공실열람)에서는 주지 않으므로 지금 그대로.
    */
   siteContact?: { name: string; phone: string };
+  /** 홈페이지: 부동산에게만 보이는 매물은 [물건열람신청] */
+  siteGate?: { subdomain: string; accent: string };
 }
 
 /** 번호 옆 작은 복사 아이콘 (연한 회색) — 누르면 매물번호·경매번호를 복사하고 잠깐 "복사됨" */
@@ -171,6 +173,7 @@ export default function GongsilDetailPanel({
   copyOnlyShare = false,
   accentColor,
   siteContact,
+  siteGate,
   onPanToMap,
 }: GongsilDetailPanelProps) {
   const [reportOpen, setReportOpen] = React.useState(false); // 오류제보 창 (2026-11-17)
@@ -230,6 +233,7 @@ export default function GongsilDetailPanel({
       </button>
 
       <GongsilAccessOverlay
+        siteGate={siteGate}
         property={prop}
         currentUser={currentUser}
         userLevel={userLevel}
