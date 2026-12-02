@@ -44,7 +44,7 @@ export default function SitePageShell({ subdomain, officeName, logoUrl, brandMod
     <div id="top" style={{ background: "#fff", minHeight: "100vh", fontFamily: "'Pretendard Variable', Pretendard, -apple-system, sans-serif" }}>
       {/* 메뉴 줄 스크롤 막대 숨김 — 홈 화면과 같게 */}
       <style>{`.gs-scroll-x::-webkit-scrollbar{display:none}`}</style>
-      <SiteHeader search={{ subdomain, base }} officeName={officeName} logoUrl={logoUrl} brandMode={brandMode} logoSize={logoSize} theme={theme} items={items} activeId={activeId} anchor={anchor} />
+      <SiteHeader phone={callNumber} search={{ subdomain, base }} officeName={officeName} logoUrl={logoUrl} brandMode={brandMode} logoSize={logoSize} theme={theme} items={items} activeId={activeId} anchor={anchor} />
 
       {/* 페이지 제목 — 홈 칸 제목과 같은 모양 */}
       {noTitle ? <h1 style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{title}</h1> : (

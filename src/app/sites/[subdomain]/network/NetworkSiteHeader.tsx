@@ -14,7 +14,8 @@ import { pickTheme } from "../theme";
 
 const noop = () => () => {};
 
-export default function NetworkSiteHeader({ subdomain, officeName, logoUrl, brandMode = "both", themeName, items }: {
+export default function NetworkSiteHeader({ subdomain, officeName, logoUrl, brandMode = "both", themeName, items, phone }: {
+  phone?: string;
   subdomain: string;
   officeName: string;
   logoUrl?: string | null;
@@ -66,8 +67,15 @@ export default function NetworkSiteHeader({ subdomain, officeName, logoUrl, bran
           style={{ flexShrink: 0, width: 42, height: 42, borderRadius: "50%", border: `1.5px solid ${theme.primary}`, background: "#fff", color: theme.primary, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         </button>
+        {phone && (
+          <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} aria-label="전화하기"
+            style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 7, padding: "10px 20px", borderRadius: 999, background: "#111", color: "#fff", fontSize: 18, fontWeight: 900, letterSpacing: "-0.2px", textDecoration: "none", whiteSpace: "nowrap" }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+            {phone}
+          </a>
+        )}
         <a href={hrefOf("intake")}
-          style={{ flexShrink: 0, padding: "10px 18px", borderRadius: 999, border: `1.5px solid ${theme.primary}`, color: theme.primary, background: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap" }}>
+          style={{ flexShrink: 0, padding: "11px 20px", borderRadius: 999, border: "none", color: "#fff", background: theme.primary, fontSize: 15, fontWeight: 900, textDecoration: "none", whiteSpace: "nowrap" }}>
           ＋ 물건 접수
         </a>
       </div>

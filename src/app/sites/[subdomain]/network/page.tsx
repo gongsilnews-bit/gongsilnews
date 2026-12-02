@@ -81,6 +81,7 @@ export default async function SubdomainNetworkPage({ params }: PageProps) {
               logoSize={cfg.logo_size || "medium"}
               themeName={pro ? cfg.theme_color : undefined}
               items={items}
+              phone={siteCallNumber(d)}
             />
           ),
         }}

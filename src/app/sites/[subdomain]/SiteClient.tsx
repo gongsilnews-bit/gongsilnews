@@ -327,6 +327,7 @@ export default function SiteClient({
       `}</style>
 
       <SiteHeader
+        phone={callNumber}
         search={{ subdomain, base: preview ? "" : sitesBase }}
         officeName={officeName}
         logoUrl={allowLogo ? settings?.logo_url : null}

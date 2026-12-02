@@ -10,6 +10,8 @@ export interface NavItem {
 }
 
 interface Props {
+  /** PC 머리줄에 크게 보일 전화번호 */
+  phone?: string;
   /** 공실번호 검색 — 주소(서브도메인)와 링크 앞자리. 없으면 검색 단추를 안 그린다 */
   search?: { subdomain: string; base: string };
   officeName: string;
@@ -36,7 +38,7 @@ interface Props {
  * 섹션에 밑줄을 넣으면, 열어보지 않아도 페이지에 뭐가 있는지까지 같이 알려준다.
  * 햄버거로 감추면 탭이 한 번 더 들고 대부분은 열어보지 않는다.
  */
-export default function SiteHeader({ search, officeName, logoUrl, brandMode = "both", logoSize = "medium", theme, items, activeId, anchor, preview, wide, overlay }: Props) {
+export default function SiteHeader({ phone, search, officeName, logoUrl, brandMode = "both", logoSize = "medium", theme, items, activeId, anchor, preview, wide, overlay }: Props) {
   // [섹션]에서 물건 접수를 끄면 머리줄 접수 단추도 뺀다
   const hasIntake = items.some((it) => it.id === "intake");
   const barRef = useRef<HTMLDivElement>(null);
@@ -155,8 +157,16 @@ export default function SiteHeader({ search, officeName, logoUrl, brandMode = "b
           })}
         </nav>
         {search && <SearchByNo theme={theme} search={search} preview={preview} pc />}
+        {/* 큰 전화번호(검은 바탕) · [물건 접수](대표색 바탕 흰 글씨) — 2026-12-02 사장님 */}
+        {phone && (
+          <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} aria-label="전화하기"
+            style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 7, padding: "10px 20px", marginRight: 8, borderRadius: 999, background: "#111", color: "#fff", fontSize: 18, fontWeight: 900, letterSpacing: "-0.2px", textDecoration: "none", whiteSpace: "nowrap" }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+            {phone}
+          </a>
+        )}
         {hasIntake && <a {...anchor("intake")}
-          style={{ flexShrink: 0, padding: "10px 18px", borderRadius: 999, border: `1.5px solid ${theme.primary}`, color: theme.primary, background: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
+          style={{ flexShrink: 0, padding: "11px 20px", borderRadius: 999, border: "none", color: "#fff", background: theme.primary, fontSize: 15, fontWeight: 900, textDecoration: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
           ＋ 물건 접수
         </a>}
       </div>
