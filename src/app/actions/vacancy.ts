@@ -1111,7 +1111,8 @@ export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: {
     // 편집기 미리보기는 저장 전 고른 것으로 거르므로 다 받는다 (allKinds)
     const kindsOff = opts?.allKinds ? [] : await siteKindsOff(supabase, ownerId);
     // 숨긴 종류가 있으면 넉넉히 받아 거른 뒤 자른다 — 1건만 받아 거르면 0건이 되어 메뉴에서 공실네트워크가 빠졌다 (2026-12-02)
-    const fetchN = kindsOff.length ? Math.max(limit, 500) : limit;
+    // (메뉴 확인용 limit 1 은 100건까지만 — 매 페이지마다 500건을 받으면 DB 가 무거워진다, 2026-12-02 긴급)
+    const fetchN = kindsOff.length ? (limit <= 5 ? 100 : Math.max(limit, 500)) : limit;
     const { data, error } = await supabase
       .from('vacancies')
       .select('id, vacancy_no, owner_id, owner_role, trade_type, property_type, sub_category, deposit, monthly_rent, sido, sigungu, dong, building_name, lat, lng, exclusive_m2, supply_m2, room_count, bath_count, current_floor, exposure_type, created_at, vacancy_photos(url, sort_order)')

@@ -118,6 +118,9 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
     return "auction";
   });
   const [activePills, setActivePills] = useState<string[]>(() => {
+    // 홈페이지: 처음 칸의 알약으로 시작 — 경매 알약으로 시작하면 칸을 맞추느라 칸이 오가며 지도를 계속 다시 불러왔다 (2026-12-02 긴급)
+    if (siteStartAuction) return (CATEGORY_CONFIG["auction"]?.pills || []).filter((p) => p !== "오피스텔만 보기");
+    if (siteStartGroup) return (getGroupTab(siteStartGroup)?.pills || []).filter((p) => p !== "오피스텔만 보기");
     if (openWishlist) return [];
     const first = initialVacancies[0];
     if (first) {
