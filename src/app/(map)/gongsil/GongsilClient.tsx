@@ -1165,8 +1165,6 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
       const m = (window as any).kakao?.maps;
       return Boolean(m && typeof m.LatLng === "function" && typeof m.MarkerClusterer === "function" && m.services);
     };
-    // 부동산 홈페이지인데 카카오 키가 없으면 지도를 띄우지 않는다 (2026-12-02 사장님: 처음부터 공실뉴스 키로 주지 않음)
-    if (site && !site.kakaoKey) { setMapError("이 부동산 홈페이지의 지도를 준비하고 있습니다."); return; }
     if (ready()) {
       setMapLoaded(true);
       return;

@@ -16,8 +16,7 @@ export default function OfficeMap({ theme, officeName, address, phone, ceo, regN
   useEffect(() => {
     if (!address || !el.current) return;
     let alive = true;
-    // 부동산 카카오 키가 없으면 지도 대신 주소·길찾기 링크만 (2026-12-02 사장님)
-    if (kakaoKey === "") { setFound(false); return; }
+    // 부동산 카카오 키가 없으면 공실뉴스 키로 (2026-12-02 사장님)
     loadKakao(kakaoKey).then((kakao) => {
       if (!alive || !el.current || !kakao.maps.services) { setFound(false); return; }
       new kakao.maps.services.Geocoder().addressSearch(address, (res: any[], st: string) => {

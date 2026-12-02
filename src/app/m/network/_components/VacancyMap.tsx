@@ -137,19 +137,11 @@ const VacancyMap = forwardRef<MapHandle, Props>(function VacancyMap(p, ref) {
       }
     };
     window.addEventListener("message", onMessage);
-    // 홈페이지인데 부동산 카카오 키가 없으면 지도를 띄우지 않는다 (2026-12-02 사장님)
-    if (site && !site.kakaoKey) return () => window.removeEventListener("message", onMessage);
     const r = initial.current;
     setSrc(`/m/network/map/frame?lat=${r.latitude}&lng=${r.longitude}&level=${levelOf(r.latitudeDelta)}${site?.kakaoKey ? `&k=${site.kakaoKey}` : ""}`);
     return () => window.removeEventListener("message", onMessage);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (site && !site.kakaoKey) return (
-    <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, background: "#f1f3f5", color: "#64748b", fontSize: 14.5, fontWeight: 700, textAlign: "center", padding: 20 }}>
-      지도를 준비하고 있습니다
-      <span style={{ fontSize: 13, fontWeight: 600 }}>아래 [목록]으로 매물을 보실 수 있습니다</span>
-    </div>
-  );
   return (
     <iframe ref={frame} src={src || undefined} title="공실 지도"
       style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, display: "block" }} />

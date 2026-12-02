@@ -34,7 +34,7 @@ export const kindTilePhoto = (id: string, photos?: Record<string, string>) => ph
 
 interface Props {
   tiles?: KindTileCfg;
-  /** 부동산 카카오 지도 키 — "" 이면 키가 없어 지도를 띄우지 않는다 · undefined(편집기 미리보기)는 공실뉴스 키 */
+  /** 부동산 카카오 지도 키 — 비어 있으면 공실뉴스 키 */
   kakaoKey?: string;
   officeName: string;
   theme: Theme;
@@ -140,8 +140,6 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
   useEffect(() => {
     if (!near || !mapEl.current || mapRef.current) return;
     let alive = true;
-    // 부동산이 카카오 키를 안 넣었으면 지도를 띄우지 않는다 — 공실뉴스 키로 대신 띄우지 않음 (2026-12-02 사장님)
-    if (kakaoKey === "") { setFailed(true); return; }
     loadKakao(kakaoKey).then((kakao) => {
       if (!alive || !mapEl.current) return;
       kakaoRef.current = kakao;
@@ -298,7 +296,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
           )}
           <div style={{ flex: 1, position: "relative" }}>
             <div ref={mapEl} style={{ position: "absolute", inset: 0 }} />
-            {failed && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 14 }}>{kakaoKey === "" ? "지도를 준비하고 있습니다" : "지도를 불러오지 못했어요"}</div>}
+            {failed && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 14 }}>지도를 불러오지 못했어요</div>}
             {isPhone && inView.length > 0 && (
               <div style={{ position: "absolute", left: 10, bottom: 10, zIndex: 10, background: "rgba(17,24,39,.85)", color: "#fff", fontSize: 12.5, fontWeight: 700, borderRadius: 999, padding: "5px 11px" }}>
                 이 지도에 매물 {inView.length}건 · 동그라미를 눌러 보세요

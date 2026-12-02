@@ -7,8 +7,7 @@ import type { EditorSkin } from "./HeroSlidesEditor";
 /**
  * 카카오 지도 키 — 부동산이 직접 넣는다 (2026-12-02 사장님: "부동산이 넣어야 한다고 명시")
  *  카카오 지도는 앱마다 하루 무료 한도가 있어, 회원마다 자기 카카오 앱의 JavaScript 키를 쓴다.
- *  넣은 키는 그 회원 홈페이지(서브도메인)의 모든 지도에 쓰인다. 비어 있으면 홈페이지에 지도가 나오지 않는다
- *  (공실뉴스 키로 대신 띄우지 않는다 — 처음부터 무료로 주면 나중에 문제, 2026-12-02 사장님). 편집기 미리보기만 공실뉴스 키
+ *  넣은 키는 그 회원 홈페이지(서브도메인)의 모든 지도에 쓰인다. 비어 있으면 일단 공실뉴스 키로 띄운다 (2026-12-02 사장님)
  *  저장: intake.kakao_js_key (JavaScript 키는 원래 홈페이지에 드러나는 공개용 키)
  */
 export default function KakaoKeyField({ skin, intake, setIntake, subdomain }: { skin: EditorSkin; intake: Record<string, any>; setIntake: (v: Record<string, any>) => void; subdomain: string }) {
@@ -32,7 +31,7 @@ export default function KakaoKeyField({ skin, intake, setIntake, subdomain }: { 
       />
       {!key && (
         <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "#ef4444", fontWeight: 700, lineHeight: 1.6 }}>
-          키를 넣기 전에는 홈페이지에 지도가 나오지 않습니다 (공실네트워크 지도 · 오시는 길 지도). 아래 순서대로 받아 넣어 주세요. 편집기 미리보기에서만 지도가 보입니다.
+          부동산 카카오 키를 꼭 넣어 주세요. 넣기 전까지는 임시로 공실뉴스 키로 지도를 보여 드리며, 언제든 중단될 수 있습니다.
         </p>
       )}
       {key && !ok && (
