@@ -433,7 +433,7 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
         });
         return listGrid
           ? <div className="gs-list-grid">{cards}</div>
-          : <Carousel theme={theme} count={shown.length} gridOnDesktop>{cards}</Carousel>;
+          : <Carousel theme={theme} count={shown.length} gridOnDesktop autoSlideDesktop={homeOnly8}>{cards}</Carousel>;
       })()}
 
       {/* PC 홈: 이 자리에 닿으면 다음 8개 (화면에는 안 보이는 표시) */}
