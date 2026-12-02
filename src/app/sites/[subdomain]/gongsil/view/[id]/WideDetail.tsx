@@ -68,8 +68,7 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
       map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
       if (v.exactSpot) new kakao.maps.Marker({ map, position: pos });
       else new kakao.maps.Circle({ map, center: pos, radius: 450, strokeWeight: 0, fillColor: accent, fillOpacity: 0.35 });
-      // 주소를 숨긴 매물도 근처(조금 옮긴 자리) 로드뷰 — 공실뉴스 매물 상세와 같게 (2026-12-02 사장님)
-      if (rvEl.current) cleanupRv = mountKakaoRoadview({ kakao, container: rvEl.current, lat: Number(v.lat), lng: Number(v.lng) });
+      if (v.exactSpot && rvEl.current) cleanupRv = mountKakaoRoadview({ kakao, container: rvEl.current, lat: Number(v.lat), lng: Number(v.lng) });
     }).catch(() => setMapFail(true));
     return () => { alive = false; cleanupRv?.(); };
   }, [v.lat, v.lng, v.exactSpot, accent]);
@@ -212,7 +211,7 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
                 <div ref={mapEl} style={{ position: "absolute", inset: 0 }} />
                 {mapFail && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", fontSize: 14 }}>지도를 불러오지 못했어요</div>}
               </div>
-              <div ref={rvEl} style={{ position: "relative", height: 340, background: "#f3f4f6", borderTop: "1px solid #e5e7eb" }} />
+              {v.exactSpot && <div ref={rvEl} style={{ position: "relative", height: 340, background: "#f3f4f6", borderTop: "1px solid #e5e7eb" }} />}
             </div>
           )}
 
