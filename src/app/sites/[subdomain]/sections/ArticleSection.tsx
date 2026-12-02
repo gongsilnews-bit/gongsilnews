@@ -49,6 +49,16 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor, m
   const [limit, setLimit] = React.useState(PAGE);
   const remaining = articles.length - limit;
 
+  // 기사·칼럼 페이지: 아래로 내려 [더보기] 자리에 닿으면 저절로 다음 기사를 펼친다 (2026-12-02 사장님) — 단추는 그대로 두어 눌러도 된다
+  const moreRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const el = moreRef.current;
+    if (!el || moreHref || remaining <= 0 || forcedPhone !== undefined) return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setLimit((n) => n + PAGE); }, { rootMargin: "200px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [moreHref, remaining, limit, forcedPhone]);
+
   /*
    * 뒤로가기로 돌아오면 브라우저가 화면을 캐시에서 그대로 되살린다.
    * 그때 막이 덮인 채로 남으면 홈페이지가 영영 안 보인다. pageshow 에서 걷는다.
@@ -116,7 +126,7 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor, m
             >
               {a.thumbnail_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={a.thumbnail_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                <img src={a.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
               ) : (
                 <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#c3ccd5", fontSize: 12, fontWeight: 800 }}>
                   공실뉴스
@@ -179,8 +189,10 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor, m
           </a>
         </div>
       )}
+      {/* 브라우저가 화면 아래(바닥줄) 자리를 붙잡아 두면 펼친 뒤에도 [더보기]가 계속 보여 한꺼번에 다 열렸다 — 이 페이지에서는 붙잡기를 끈다 */}
+      {!moreHref && remaining > 0 && <style>{`html{overflow-anchor:none}`}</style>}
       {!moreHref && remaining > 0 && (
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 28 }}>
+        <div ref={moreRef} style={{ display: "flex", justifyContent: "center", marginTop: 28 }}>
           <button
             type="button"
             onClick={() => setLimit((n) => n + PAGE)}
