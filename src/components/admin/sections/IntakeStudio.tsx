@@ -12,7 +12,8 @@ import KakaoKeyField from "@/components/admin/homepage/KakaoKeyField";
 import VacancyIntroEditor from "@/components/admin/homepage/VacancyIntroEditor";
 import { PANEL_GROUPS, type PanelKey } from "@/components/admin/homepage/editorPanels";
 import { useHomepageEditor } from "@/hooks/useHomepageEditor";
-import { INTRO_MAX } from "@/app/sites/[subdomain]/theme";
+import { INTRO_MAX, pickTheme } from "@/app/sites/[subdomain]/theme";
+import FaviconField from "@/components/admin/homepage/FaviconField";
 
 /**
  * 물건접수홈페이지 편집기
@@ -338,6 +339,10 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                               {!pro && <a href={PRO_URL} target="_blank" rel="noreferrer" style={{ color: "#4f46e5", fontWeight: 800, fontSize: 12 }}>공실뉴스부동산 알아보기 →</a>}
                             </div>
                           )}
+                        </div>
+
+                        <div style={group}>
+                          <FaviconField intake={intake} setIntake={setIntake} uploadImage={uploadImage} officeName={siteTitle} accent={pickTheme(intake.theme_color).primary} border={border} sub={sub} label={label} dark={dark} />
                         </div>
 
                         <div style={group}>

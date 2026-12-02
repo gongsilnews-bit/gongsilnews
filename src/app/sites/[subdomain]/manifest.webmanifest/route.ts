@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
+import { iconVer } from "../siteMeta";
 import { pickTheme } from "../theme";
 
 /**
@@ -21,6 +22,7 @@ export async function GET(
     (res.success && res.data?.settings?.site_title) ||
     (res.success && (res.data?.companyProfile?.name || res.data?.companyProfile?.company_name)) ||
     "부동산";
+  const q = iconVer(res.success ? res.data?.settings?.intake : null);
   const theme = pickTheme(res.success ? res.data?.settings?.intake?.theme_color : undefined);
 
   return NextResponse.json(
@@ -36,9 +38,9 @@ export async function GET(
       background_color: "#ffffff",
       theme_color: theme.primary,
       icons: [
-        { src: "/icon/192", sizes: "192x192", type: "image/png", purpose: "any" },
-        { src: "/icon/512", sizes: "512x512", type: "image/png", purpose: "any" },
-        { src: "/icon/512", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        { src: `/icon/192${q}`, sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: `/icon/512${q}`, sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: `/icon/512${q}`, sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
     },
     { headers: { "Content-Type": "application/manifest+json" } }

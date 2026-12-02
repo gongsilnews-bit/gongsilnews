@@ -35,10 +35,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
        */
       manifest: "/manifest.webmanifest",
       appleWebApp: { capable: true, title, statusBarStyle: "default" },
-      icons: {
-        icon: [{ url: "/icon/192", sizes: "192x192", type: "image/png" }],
-        apple: [{ url: "/icon/192", sizes: "192x192" }],
-      },
+      icons: base.icons, // 파비콘을 넣었으면 그것, 아니면 지금처럼 (siteMeta)
       // 미리보기 제목·설명·그림은 메뉴별 페이지와 같은 기준 (siteMeta)
       openGraph: base.openGraph,
       twitter: base.twitter,

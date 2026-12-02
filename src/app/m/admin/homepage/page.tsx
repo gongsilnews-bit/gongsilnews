@@ -10,6 +10,8 @@ import IntakeSectionEditor from "@/components/admin/homepage/IntakeSectionEditor
 import AboutEditor from "@/components/admin/homepage/AboutEditor";
 import KakaoKeyField from "@/components/admin/homepage/KakaoKeyField";
 import VacancyIntroEditor from "@/components/admin/homepage/VacancyIntroEditor";
+import FaviconField from "@/components/admin/homepage/FaviconField";
+import { pickTheme } from "@/app/sites/[subdomain]/theme";
 import { PANEL_GROUPS, type PanelKey } from "@/components/admin/homepage/editorPanels";
 import SiteClient from "@/app/sites/[subdomain]/SiteClient";
 import { INTRO_MAX } from "@/app/sites/[subdomain]/theme";
@@ -264,6 +266,10 @@ function Editor({ memberId }: { memberId: string }) {
                             </div>
                           )}
                           {e.allowLogo && <p style={{ margin: "7px 0 0", fontSize: 11.5, color: sub, lineHeight: 1.5 }}>PNG · WebP · SVG 권장 · 최대 2MB · 표시 최대 너비 180px</p>}
+                        </div>
+
+                        <div>
+                          <FaviconField intake={e.intake} setIntake={e.setIntake} uploadImage={e.uploadImage} officeName={e.siteTitle} accent={pickTheme(e.intake.theme_color).primary} border={border} sub={sub} label={label} />
                         </div>
 
                         <div>

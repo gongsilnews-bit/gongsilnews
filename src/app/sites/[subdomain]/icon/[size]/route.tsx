@@ -26,6 +26,25 @@ export async function GET(
     "부동산";
   const theme = pickTheme(settings?.intake?.theme_color);
 
+  // 파비콘을 넣었으면 그 그림을 정사각형으로 (2026-12-02 사장님) — 브라우저 탭·휴대폰·PC 바탕화면 아이콘 모두
+  //  올린 그림은 WebP 로 저장돼 그림 만드는 쪽(ImageResponse)이 못 읽으므로 sharp 로 PNG 로 바꿔 바로 돌려준다
+  //  실패하면 아래 원래 아이콘(로고 또는 상호 첫 글자)으로
+  const fav = settings?.intake?.favicon_url;
+  if (fav) {
+    try {
+      const r = await fetch(fav, { cache: "no-store" });
+      if (r.ok) {
+        const sharp = (await import("sharp")).default;
+        const png = await sharp(Buffer.from(await r.arrayBuffer()), { failOn: "none" })
+          .resize(px, px, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 1 } })
+          .flatten({ background: "#ffffff" })
+          .png()
+          .toBuffer();
+        return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } });
+      }
+    } catch { /* 원래 아이콘으로 */ }
+  }
+
   // 로고를 직접 받아와 심는다. 주소만 넘기면 그림 만드는 쪽에서 실패해도
   // 알 길이 없어 아이콘 전체가 깨진다.
   let logo: string | null = null;
