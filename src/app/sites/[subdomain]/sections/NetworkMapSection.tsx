@@ -233,6 +233,18 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
     setInView(shown.filter((x) => b.contain(new kakao.maps.LatLng(Number(x.v.lat), Number(x.v.lng)))));
   }, [shown, theme.primary, ready]);
 
+  // 고른 종류의 휴대폰 지도로 — 칩 이름(사무실·아파트…)을 공실네트워크 종류 칸(apart·office…)으로 바꿔 지금 지도 가운데에서 연다
+  const goKind = () => {
+    const map = mapRef.current;
+    const c = map?.getCenter?.();
+    const at = c ? `&lat=${c.getLat().toFixed(6)}&lng=${c.getLng().toFixed(6)}` : "";
+    if (kind === "전체") { window.location.assign(`${pageHref}/m/network`); return; }
+    const hit = all.find((x) => kindOf(x.v) === kind);
+    const g = hit ? groupOfVacancy(hit.v)?.group.id : undefined;
+    const cat = g === "apt" ? "apart" : g;
+    window.location.assign(cat ? `${pageHref}/m/network/map?cat=${cat}${at}` : `${pageHref}/m/network`);
+  };
+
   if (!all.length) return null;
   const list = [...inView].sort((a, b) => Number(b.mine) - Number(a.mine)).slice(0, 40);
   const H = isPhone ? 280 : 480;
@@ -293,6 +305,13 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
           <div style={{ flex: 1, position: "relative" }}>
             <div ref={mapEl} style={{ position: "absolute", inset: 0 }} />
             {failed && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 14 }}>지도를 불러오지 못했어요</div>}
+            {/* 고른 종류 바로가기 (2026-12-02 사장님: "사무실 바로가기 하면 사무실 공실로") — 그 종류 지도를 지금 자리에서 */}
+            {isPhone && pageHref !== undefined && forcedPhone === undefined && (
+              <button type="button" onClick={goKind}
+                style={{ position: "absolute", right: 10, bottom: 10, zIndex: 10, padding: "8px 14px", borderRadius: 999, border: "none", background: theme.primary, color: "#fff", fontSize: 13.5, fontWeight: 800, boxShadow: "0 2px 8px rgba(0,0,0,.25)", cursor: "pointer", fontFamily: "inherit" }}>
+                {kind === "전체" ? "공실네트워크" : kind} 바로가기 ›
+              </button>
+            )}
           </div>
         </div>}
         {pageHref !== undefined && (
