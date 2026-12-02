@@ -75,7 +75,6 @@ export function loadKakao(key?: string): Promise<any> {
 /** 매물 종류 이름 — 추천공실 카드와 같은 기준 (2차 분류 먼저) */
 const kindOf = (v: any) => String(v?.sub_category || "").trim() || String(v?.property_type || "").split("·")[0].trim() || "기타";
 
-const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
 
 export default function NetworkMapSection({ officeName, theme, address, mine, network, hrefFor, pageHref, tiles: tileCfg, kakaoKey }: Props) {
   const all = useMemo<Item[]>(
