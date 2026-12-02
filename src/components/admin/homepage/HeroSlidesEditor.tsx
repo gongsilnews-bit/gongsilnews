@@ -346,6 +346,10 @@ export default function HeroSlidesEditor({
                     : <button type="button" onClick={() => setCta(i, { label: "물건 접수하기", type: sl.cta?.type || "intake" })} style={{ padding: "6px 11px", borderRadius: 6, border: 0, background: "#059669", color: "#fff", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>+ 버튼 넣기</button>}
                 </div>
               )}
+              {inlineEdit && sl.cta?.label != null && sl.cta.label !== "" && (
+                <input style={{ ...field, height: 36, padding: "0 10px", fontSize: 13, marginBottom: 10 }} value={sl.cta.label}
+                  onChange={(e) => setCta(i, { label: e.target.value })} placeholder="버튼 글자" />
+              )}
               {(!inlineEdit || sl.cta?.label) && <>
               <label style={{ ...label, marginBottom: 5 }}>{inlineEdit ? "버튼을 누르면" : "누르면"}</label>
               <select
