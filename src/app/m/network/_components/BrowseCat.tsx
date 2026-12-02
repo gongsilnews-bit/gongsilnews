@@ -619,7 +619,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
       <div style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", flexDirection: "column", gap: 10, zIndex: 9, pointerEvents: "none" }}>
         {/* 홈페이지: 공실뉴스 공실등록 말풍선·단추 대신 그 부동산 [물건 접수] (2026-12-01) */}
         {site && (
-          <a href={`${base}/#intake`} className="nw-press"
+          <a href={`${base}/intake`} className="nw-press"
             style={{ alignSelf: "flex-start", display: "flex", alignItems: "center", gap: 4, background: "#fff", border: `2px solid ${site.accent}`, borderRadius: 12, padding: "8px 12px", boxShadow: "0 2px 5px rgba(0,0,0,.15)", fontFamily: "inherit", pointerEvents: "auto", textDecoration: "none" }}>
             <IoAdd size={16} color={site.accent} />
             <span style={{ fontWeight: 800, color: site.accent, fontSize: 14 }}>내 물건 내놓기 · {site.officeName}</span>

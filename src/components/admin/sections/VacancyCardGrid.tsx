@@ -139,7 +139,7 @@ export async function kakaoShare(o: { title: string; description: string; imageU
     return m && m[1].toLowerCase() !== "www" ? `${SITE}/go/${m[1]}${m[2] && m[2] !== "/" ? m[2] : ""}` : u;
   };
   o = { ...o, url: viaSite(o.url) };
-  const intake = o.homepage ? viaSite(`${o.homepage}/`) + "#intake" : "";
+  const intake = o.homepage ? viaSite(`${o.homepage}/intake`) : ""; // 물건 접수 페이지로 (2026-12-02)
   K.Share.sendDefault({
     objectType: "feed",
     content: { title: o.title, description: o.description, imageUrl: o.imageUrl || `${SITE}/logo.png`, link: { mobileWebUrl: o.url, webUrl: o.url } },

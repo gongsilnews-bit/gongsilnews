@@ -75,7 +75,7 @@ export default function SiteNetworkHome() {
       </div>
 
       {/* 내 물건 내놓기 — 그 부동산 물건 접수 */}
-      <Link href={`${base}/#intake`} className="nw-card"
+      <Link href={`${base}/intake`} className="nw-card"
         style={{ display: "flex", alignItems: "center", gap: 12, margin: "12px 16px 0", borderRadius: 14, padding: 14, textDecoration: "none", background: accent }}>
         <span style={{ width: 42, height: 42, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, background: "rgba(255,255,255,0.2)" }}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>

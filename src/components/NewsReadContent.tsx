@@ -1064,7 +1064,7 @@ export default function NewsReadContent({
                   {authorHomepage && showAuthorLinks && (
                     <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
                       <a href={authorHomepage} target="_blank" rel="noopener" style={{ padding: "7px 14px", borderRadius: 8, background: "#111", color: "#fff", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>홈페이지 가기 ›</a>
-                      <a href={`${authorHomepage}/#intake`} target="_blank" rel="noopener" style={{ padding: "7px 14px", borderRadius: 8, border: "1px solid #ddd", color: "#333", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>물건 맡기기</a>
+                      <a href={`${authorHomepage}/intake`} target="_blank" rel="noopener" style={{ padding: "7px 14px", borderRadius: 8, border: "1px solid #ddd", color: "#333", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>물건 맡기기</a>
                     </div>
                   )}
                 </div>
