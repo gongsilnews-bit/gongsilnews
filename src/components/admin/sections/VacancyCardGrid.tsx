@@ -43,7 +43,7 @@ type VacancyCard = {
 // 광고 상태 나눔 — 목록형과 같은 탭 (2026-10-28 사장님: 카드형에서도)
 const STATUS_TABS: { label: string; st: string; color: string }[] = [
   { label: "전체", st: "", color: "#e5e7eb" },
-  { label: "광고중", st: "ACTIVE", color: "#10b981" },
+  { label: "네트워크광고", st: "ACTIVE", color: "#10b981" },
   { label: "광고종료", st: "STOPPED", color: "#ef4444" },
   { label: "홈페이지만", st: "HOME", color: "#1a3a6b" }, // 광고 중인 내 홈페이지 전용 (2026-11-04 사장님) — 광고중 탭에서는 뺀다
   { label: "임시저장", st: "DRAFT", color: "#9ca3af" },

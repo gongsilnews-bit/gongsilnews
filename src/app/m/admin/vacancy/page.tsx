@@ -506,7 +506,7 @@ function MobileVacancyAdmin() {
   };
 
   const statusInfo: Record<string, { bg: string; label: string }> = {
-    ACTIVE: { bg: "#10b981", label: "광고중" },
+    ACTIVE: { bg: "#10b981", label: "네트워크광고" },
     STOPPED: { bg: "#ef4444", label: "광고종료" },
     DRAFT: { bg: "#9ca3af", label: "임시저장" },
   };
@@ -539,7 +539,7 @@ function MobileVacancyAdmin() {
           </button>
           <h1 style={{ fontSize: 18, fontWeight: 800, color: "#111", margin: 0 }}>공실관리</h1>
           <span style={{ fontSize: 12, color: "#6b7280", fontWeight: 600 }}>
-            광고 {vacancies.filter(v => v.status === "ACTIVE").length}건 / 전체 {vacancies.length}건
+            네트워크광고 {vacancies.filter(v => v.status === "ACTIVE").length}건 / 전체 {vacancies.length}건
           </span>
         </div>
         <button onClick={() => setSearchOpen(!searchOpen)} style={{ background: "none", border: "none", cursor: "pointer", padding: 4 }}>
@@ -581,7 +581,7 @@ function MobileVacancyAdmin() {
               cursor: "pointer", display: "flex", alignItems: "center", gap: 5,
             }}
           >
-            {tab.key}
+            {tab.key === "광고중" ? "네트워크광고" : tab.key}
             <span style={{
               background: tab.key === "전체" ? "#e5e7eb" : tab.key === "광고중" ? "#10b981" : tab.key === "광고종료" ? "#ef4444" : tab.key === "임시저장" ? "#9ca3af" : "#ef4444",
               color: tab.key === "전체" ? "#4b5563" : "#fff",

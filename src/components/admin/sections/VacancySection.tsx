@@ -323,7 +323,7 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
   const titleRow = (
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
       <h1 style={{ fontSize: 22, fontWeight: 800, color: textPrimary, margin: 0 }}>공실관리</h1>
-      <span style={{ fontSize: 13, color: darkMode ? textSecondary : "#111", fontWeight: 600 }}>(광고 {counts.광고중}건 / 전체 {counts.전체}건)</span>
+      <span style={{ fontSize: 13, color: darkMode ? textSecondary : "#111", fontWeight: 600 }}>(네트워크광고 {counts.광고중}건 / 전체 {counts.전체}건)</span>
       {viewSwitch}
       <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
         {/* 카드형 찾기 — 주소·건물 이름·광고번호·가격 */}
@@ -419,7 +419,7 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
                 setCurrentPage(1);
               }}
                 style={{ border: "none", background: "none", padding: "16px 20px", fontSize: 14, fontWeight: activeTab === tab ? 800 : 600, color: activeTab === tab ? "#3b82f6" : textSecondary, borderBottom: activeTab === tab ? "3px solid #3b82f6" : "3px solid transparent", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
-                {tab}
+                {tab === "광고중" ? "네트워크광고" : tab}
                 <span className="gs-al-cnt" data-k={tab} style={{ 
                   background: tab === "전체" ? "#e5e7eb" : tab === "광고중" ? "#10b981" : tab === "광고종료" ? "#ef4444" : tab === "홈페이지만" ? "#1a3a6b" : tab === "임시저장" ? "#9ca3af" : "#ef4444",
                   color: tab === "전체" ? "#4b5563" : "#fff", padding: "2px 8px", borderRadius: 10, fontSize: 11, fontWeight: 700 
@@ -541,13 +541,13 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
                               <div onClick={() => setStatusMenu(null)} style={{ position: "fixed", inset: 0, zIndex: 9990 }} />
                               <div style={{ position: "fixed", top: menuAt.y, left: menuAt.x, transform: "translateX(-50%)", zIndex: 9991, minWidth: 150, padding: 6, borderRadius: 10, background: cardBg, border: `1px solid ${border}`, boxShadow: "0 8px 24px rgba(0,0,0,0.14)", display: "flex", flexDirection: "column", gap: 4 }}>
                                 {([
-                                  { k: "광고중", c: "#10b981", d: "공실뉴스 지도·목록에 광고" },
+                                  { k: "광고중", c: "#10b981", d: "공실뉴스 지도·목록 + 다른 부동산 홈페이지에 광고" },
                                   { k: "홈페이지만", c: "#1a3a6b", d: "내 공실홈페이지에만 (공실뉴스부동산)" },
                                   { k: "광고종료", c: "#ef4444", d: "광고를 내립니다" },
                                 ] as const).map((o) => (
                                   <button key={o.k} type="button" onClick={() => void setAdState(row, o.k)}
                                     style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: "8px 10px", borderRadius: 8, border: 0, cursor: "pointer", background: "transparent", textAlign: "left" }}>
-                                    <span style={{ fontSize: 12.5, fontWeight: 800, color: "#fff", background: o.c, padding: "2px 8px", borderRadius: 4 }}>{o.k}</span>
+                                    <span style={{ fontSize: 12.5, fontWeight: 800, color: "#fff", background: o.c, padding: "2px 8px", borderRadius: 4 }}>{o.k === "광고중" ? "네트워크광고" : o.k}</span>
                                     <span style={{ fontSize: 11.5, color: textSecondary }}>{o.d}</span>
                                   </button>
                                 ))}
@@ -555,7 +555,7 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
                             </>, document.body)}
                             <button onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenuAt({ x: r.left + r.width / 2, y: r.bottom + 6 }); setStatusMenu(statusMenu === row.id ? null : row.id); }} className="gs-al-badge" data-k={isActive ? (isHomepageOnly(row) ? "홈페이지만" : "광고중") : "광고종료"} title={isActive && isHomepageOnly(row) ? "내 공실홈페이지에만 보여요 (공실뉴스 지도·목록에는 안 보임)" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", borderRadius: 4, border: "none", cursor: "pointer", background: isActive ? (isHomepageOnly(row) ? "#1a3a6b" : "#10b981") : "#ef4444", color: "#fff", fontWeight: 700, fontSize: 12 }}>
                               {isActive && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>}
-                              {isActive ? (isHomepageOnly(row) ? "홈페이지만" : "광고중") : "광고종료"}
+                              {isActive ? (isHomepageOnly(row) ? "홈페이지만" : "네트워크광고") : "광고종료"}
                             </button>
                             <span style={{ fontSize: 11, color: textSecondary }}>{daysSinceCreated}일</span>
                           </div>
@@ -566,7 +566,7 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
                         ) : isActive ? (
                           <span className="gs-al-badge" data-k={isHomepageOnly(row) ? "홈페이지만" : "광고중"} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", borderRadius: 4, background: isHomepageOnly(row) ? "#1a3a6b" : "#10b981", color: "#fff", fontWeight: 700, fontSize: 12 }}>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                            {isHomepageOnly(row) ? "홈페이지만" : "광고중"}
+                            {isHomepageOnly(row) ? "홈페이지만" : "네트워크광고"}
                           </span>
                         ) : (
                           <span className="gs-al-badge" data-k="광고종료" style={{ display: "inline-block", padding: "4px 8px", borderRadius: 4, background: "#ef4444", color: "#fff", fontWeight: 700, fontSize: 12 }}>광고종료</span>
