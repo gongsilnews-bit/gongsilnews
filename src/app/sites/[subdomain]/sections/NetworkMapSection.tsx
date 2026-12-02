@@ -170,10 +170,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
           if (st === kakao.maps.services.Status.OK && res[0]) {
             const pos = new kakao.maps.LatLng(Number(res[0].y), Number(res[0].x));
             map.setCenter(pos);
-            new kakao.maps.CustomOverlay({
-              map, position: pos, yAnchor: 1.3, zIndex: 5,
-              content: `<div style="padding:5px 10px;border-radius:999px;background:#111827;color:#fff;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)">◉ ${esc(officeName)}</div>`,
-            });
+            // 상호 이름표는 넣지 않는다 — 지도는 깔끔하게 (2026-12-02 사장님)
           } else toMine();
         });
       } else toMine();
@@ -297,11 +294,6 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
           <div style={{ flex: 1, position: "relative" }}>
             <div ref={mapEl} style={{ position: "absolute", inset: 0 }} />
             {failed && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 14 }}>지도를 불러오지 못했어요</div>}
-            {isPhone && inView.length > 0 && (
-              <div style={{ position: "absolute", left: 10, bottom: 10, zIndex: 10, background: "rgba(17,24,39,.85)", color: "#fff", fontSize: 12.5, fontWeight: 700, borderRadius: 999, padding: "5px 11px" }}>
-                이 지도에 매물 {inView.length}건 · 동그라미를 눌러 보세요
-              </div>
-            )}
           </div>
         </div>}
         {pageHref !== undefined && (
@@ -313,10 +305,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
             </a>
           </div>
         )}
-        {isPhone && <div style={{ marginTop: 10, fontSize: 12.5, color: "#94a3b8", textAlign: "center" }}>
-          <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: theme.primary, marginRight: 5, verticalAlign: "-1px" }} />{officeName} 추천매물
-          <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "#fff", border: "1px solid #cbd5e1", margin: "0 5px 0 14px", verticalAlign: "-1px" }} />공실네트워크 매물
-        </div>}
+        {/* 지도 아래 범례 글은 뺀다 (2026-12-02 사장님: 깔끔하게) */}
       </div>
     </section>
   );
