@@ -29,6 +29,8 @@ export const KIND_TILE: Record<string, string> = {
 export interface KindTileCfg {
   off?: string[];
   photos?: Record<string, string>;
+  /** 내 매물 전체의 종류별 수 — 있으면 mine 목록(홈은 50개까지만 받음) 대신 이것으로 센다 */
+  mineCounts?: Record<string, number>;
 }
 export const kindTilePhoto = (id: string, photos?: Record<string, string>) => photos?.[id] || `/images/homepage-kinds/${id}.jpg`;
 
@@ -336,7 +338,9 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
  */
 function KindTiles({ mine, network, pageHref, cfg }: { mine: any[]; network: any[]; pageHref?: string; cfg?: KindTileCfg }) {
   const counts = new Map<string, number>();
-  [...mine, ...network].forEach((v) => {
+  const mc = cfg?.mineCounts;
+  if (mc) Object.entries(mc).forEach(([k, n]) => counts.set(k, n));
+  [...(mc ? [] : mine), ...network].forEach((v) => {
     if (v?.trade_type === "경매") return;
     const g = groupOfVacancy(v)?.group.id;
     if (g) counts.set(g, (counts.get(g) || 0) + 1);

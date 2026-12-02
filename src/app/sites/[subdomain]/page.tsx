@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import { getVacanciesByOwnerId, getNetworkVacancies } from "@/app/actions/vacancy";
+import { groupOfVacancy } from "@/app/(map)/gongsil/gongsilHelpers";
 import { getMyArticles } from "@/app/actions/article";
 import SiteClient from "./SiteClient";
 import { siteMeta } from "./siteMeta";
@@ -90,6 +91,13 @@ export default async function SubdomainPage({ params }: PageProps) {
   ]);
 
   const allVac = vacRes.success && vacRes.data ? (vacRes.data as any[]) : [];
+  // 공실네트워크 종류 타일의 "매물 N개"는 내 매물 전체로 센다 — 카드용 50개로 세면 숫자가 모자랐다 (2026-12-02 사장님)
+  const mineKindCounts: Record<string, number> = {};
+  allVac.forEach((v) => {
+    if (v?.trade_type === "경매") return;
+    const g = groupOfVacancy(v)?.group.id;
+    if (g) mineKindCounts[g] = (mineKindCounts[g] || 0) + 1;
+  });
   const vacancies = allVac.slice(0, MAX_VACANCIES); // 홈 화면 카드는 50개까지 — [매물 더보기] 숫자는 전체 (vacancyTotal)
   // getMyArticles 는 임시저장·반려까지 주므로 승인된 것만 거른다.
   const articles = artRes.success && artRes.data
@@ -104,6 +112,7 @@ export default async function SubdomainPage({ params }: PageProps) {
       companyProfile={res.data.companyProfile}
       vacancies={vacancies}
       vacancyTotal={allVac.length}
+      mineKindCounts={mineKindCounts}
       articles={articles}
       networkVacancies={netRes.success ? (netRes.data as any[]) : []}
     />

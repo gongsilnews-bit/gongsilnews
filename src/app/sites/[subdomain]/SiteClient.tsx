@@ -30,6 +30,8 @@ interface Props {
   networkVacancies?: any[];
   /** 내가 등록한 매물 전체 수 (홈 카드는 50개까지만 받는다) */
   vacancyTotal?: number;
+  /** 내 매물 전체의 종류별 수 (공실네트워크 타일 숫자) */
+  mineKindCounts?: Record<string, number>;
   /** 편집기 미리보기에서 렌더할 때. 화면에 붙는 요소를 틀 안에 가둔다 */
   preview?: "pc" | "mobile" | null;
   /** 편집기 미리보기에서 첫 화면 글자를 마우스로 고칠 때 (2026-12-01) */
@@ -59,6 +61,7 @@ export default function SiteClient({
   articles = [],
   networkVacancies = [],
   vacancyTotal,
+  mineKindCounts,
   preview = null,
   onHeroStyle,
   onHeroText,
@@ -365,7 +368,7 @@ export default function SiteClient({
 
       {showVacancy && <VacancySection subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} total={vacancyTotal} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
 
-      {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={netShown} tiles={{ off: cfg.network_kinds_off, photos: cfg.network_tile_photos }} kakaoKey={preview ? undefined : siteKakaoKey(cfg)} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
+      {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={netShown} tiles={{ off: cfg.network_kinds_off, photos: cfg.network_tile_photos, mineCounts: mineKindCounts }} kakaoKey={preview ? undefined : siteKakaoKey(cfg)} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
 
       {showArticle && <ArticleSection officeName={officeName} theme={theme} articles={articles} hrefFor={hrefFor} moreHref={preview ? undefined : `${sitesBase}/news`} />}
 
