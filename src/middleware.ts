@@ -229,7 +229,11 @@ export async function middleware(request: NextRequest) {
     if (isMobile && !viewDesktop) url.pathname = `/m${url.pathname}`;
   }
 
+  // 공실네트워크 지도 틀(카카오 지도 HTML)은 공실뉴스와 같은 것을 그대로 쓴다 — /sites/… 로 보내면 404 (2026-12-02)
+  //  같은 주소(서브도메인)에서 내려줘야 홈페이지 화면이 틀 안 지도를 직접 움직일 수 있다
+  if (url.pathname === '/m/network/map/frame') return NextResponse.next();
+
   url.pathname = `/sites/${currentHost}${url.pathname}`;
-  
+
   return NextResponse.rewrite(url);
 }
