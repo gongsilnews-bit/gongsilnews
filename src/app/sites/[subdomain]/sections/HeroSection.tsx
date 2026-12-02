@@ -514,7 +514,18 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
         );
       })}
 
-      <style>{`.gs-hero-cta:hover{background:#fff !important;color:#111827 !important}`}</style>
+      <style>{`.gs-hero-cta:hover{background:#fff !important;color:#111827 !important}
+/* PC 첫 화면 글씨 — 왼쪽에서 오른쪽으로 스르르 나타난다 (2026-12-02 사장님). 장이 바뀔 때마다 다시. 줄마다 조금씩 늦게 */
+@keyframes gsHeroIn{from{opacity:0;transform:translateX(-36px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@media (min-width:1024px) and (prefers-reduced-motion:no-preference){
+  .gs-hero-anim>*{animation:gsHeroIn .9s cubic-bezier(.22,.61,.36,1) both}
+  .gs-hero-anim>*:nth-child(2){animation-delay:.18s}
+  .gs-hero-anim>*:nth-child(3){animation-delay:.36s}
+  .gs-hero-anim>*:nth-child(4){animation-delay:.54s}
+  .gs-hero-anim h1>*{display:inline-block;animation:gsHeroIn .9s cubic-bezier(.22,.61,.36,1) both}
+  .gs-hero-anim h1>*:nth-child(3){animation-delay:.18s}
+  .gs-hero-free{animation:gsHeroIn .9s cubic-bezier(.22,.61,.36,1) both}
+}`}</style>
       {fontCss.length > 0 && <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${fontCss.map((f) => `family=${f}`).join("&")}&display=swap`} />}
       {(current.image || currentVid || currentDrone) && (
         <span
@@ -532,7 +543,7 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
         ELS.filter((el) => nodes[el]).map((el) => {
           const p = freeMap[el] || FREE_DEF[el];
           return (
-            <div key={el} data-wrap={el} style={{ position: "absolute", left: `${p.x}%`, top: `${p.y}%`, transform: "translate(-50%, -50%)", width: "max-content", maxWidth: `${Math.max(24, 2 * Math.min(p.x, 100 - p.x) - 4)}%`, textAlign: "center", zIndex: 4 }}>
+            <div key={`${el}-${idx}`} data-wrap={el} className={editing ? undefined : "gs-hero-free"} style={{ animationDelay: `${ELS.indexOf(el) * 0.18}s`, position: "absolute", left: `${p.x}%`, top: `${p.y}%`, transform: "translate(-50%, -50%)", width: "max-content", maxWidth: `${Math.max(24, 2 * Math.min(p.x, 100 - p.x) - 4)}%`, textAlign: "center", zIndex: 4 }}>
               {el === "t" ? <h1 style={{ margin: 0, fontSize: "inherit" }}>{nodes.t}</h1> : nodes[el]}
             </div>
           );
@@ -540,7 +551,7 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
       ) : (
       /* 가로 위치 — 머리줄과 같은 폭(1160) 안에서 왼쪽·가운데·오른쪽 */
       <div style={{ position: "relative", width: "100%", maxWidth: 1160, display: "flex", justifyContent: hAlign }}>
-      <div style={{ position: "relative", maxWidth: 720, width: "100%", zIndex: 4 }}>
+      <div key={editing ? "edit" : `txt-${idx}`} className={editing ? undefined : "gs-hero-anim"} style={{ position: "relative", maxWidth: 720, width: "100%", zIndex: 4 }}>
         {/* 상호 한 줄은 뺌 — 머리줄 로고와 겹침 (2026-12-01 사장님: "촌스럽지 않게") */}
         {(nodes.t || nodes.h) && (
           <h1 style={{ margin: current.desc ? "0 0 18px 0" : "0 0 34px 0", fontSize: "inherit", lineHeight: 1.35 }}>
