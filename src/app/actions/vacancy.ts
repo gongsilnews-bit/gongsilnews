@@ -1392,3 +1392,32 @@ export async function getAuctionCount(): Promise<number> {
 
 
 
+
+/**
+ * 홈페이지 [매물 소개글] 편집 — 공실번호로 매물 한 건 요약 (2026-12-02 사장님)
+ *  그 홈페이지에서 열 수 있는 매물만(주인 매물·공실네트워크). 원래 상세설명은 전화번호를 지운 채로
+ */
+export async function getSiteVacancyBrief(subdomain: string, no: number) {
+  const hit = await findSiteVacancyByNo(subdomain, no);
+  if (!hit) return null;
+  const supabase = getAdminClient();
+  const [{ data: v }, { data: site }] = await Promise.all([
+    supabase.from('vacancies').select('id, vacancy_no, owner_id, trade_type, property_type, sub_category, deposit, monthly_rent, sigungu, dong, exclusive_m2, supply_m2, current_floor, room_count, description, vacancy_photos(url, sort_order)').eq('id', hit.id).maybeSingle(),
+    supabase.from('homepage_settings').select('owner_id').eq('subdomain', subdomain).maybeSingle(),
+  ]);
+  if (!v) return null;
+  const photos = [...((v as any).vacancy_photos || [])].sort((a: any, b: any) => a.sort_order - b.sort_order);
+  const { stripPhones } = await import("@/utils/vacancyIntro");
+  const { getPriceText } = await import("@/app/(map)/gongsil/gongsilHelpers");
+  return {
+    id: String(v.id),
+    no: v.vacancy_no,
+    mine: v.owner_id === site?.owner_id,
+    kind: String(v.sub_category || "").trim() || String(v.property_type || "").split("·")[0].trim(),
+    where: [v.sigungu, v.dong].filter(Boolean).join(" "),
+    price: getPriceText(v),
+    photo: photos[0]?.url || null,
+    original: stripPhones(v.description || ""),
+    raw: v,
+  };
+}

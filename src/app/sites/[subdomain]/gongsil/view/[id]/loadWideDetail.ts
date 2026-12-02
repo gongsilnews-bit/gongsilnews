@@ -3,6 +3,7 @@
 import { getVacancyDetail, isNetworkVacancy } from "@/app/actions/vacancy";
 import { getCleanAddrText, getMaskedAddress, getJitteredCoords, getPriceText } from "@/app/(map)/gongsil/gongsilHelpers";
 import { loadSiteInfo } from "../../../siteInfo";
+import { siteVacancyIntro } from "@/utils/vacancyIntro";
 import type { Theme } from "../../../theme";
 import type { WideVacancy, WideOffice, WideRelated } from "./WideDetail";
 
@@ -59,7 +60,8 @@ export async function loadWideDetail(subdomain: string, id: string): Promise<Wid
     commission: v.commission_type || "",
     themes: Array.isArray(v.themes) ? v.themes : [],
     options: Array.isArray(v.options) ? v.options : [],
-    description: v.description || "",
+    // 상세설명 자리 — 주인이 쓴 소개글 · 내 매물은 원래 설명 · 다른 부동산 매물은 기본 소개글 (2026-12-02)
+    description: siteVacancyIntro(s.cfg?.vacancy_intros, v, mine, s.officeName),
     photos: photoUrls(res, v),
     lat: Number(xy.lat) || null,
     lng: Number(xy.lng) || null,

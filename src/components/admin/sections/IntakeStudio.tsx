@@ -9,6 +9,7 @@ import IntakeSectionEditor from "@/components/admin/homepage/IntakeSectionEditor
 import AboutEditor from "@/components/admin/homepage/AboutEditor";
 import PreviewFrame from "@/components/admin/homepage/PreviewFrame";
 import KakaoKeyField from "@/components/admin/homepage/KakaoKeyField";
+import VacancyIntroEditor from "@/components/admin/homepage/VacancyIntroEditor";
 import { useHomepageEditor } from "@/hooks/useHomepageEditor";
 import { INTRO_MAX } from "@/app/sites/[subdomain]/theme";
 
@@ -41,7 +42,7 @@ interface Props {
 /** Pro 안내로 — 금액안내 (2026-10-30 무료 홈페이지 → Pro 유도) */
 const PRO_URL = "/newsrealty/pricing";
 
-type PanelKey = "basic" | "design" | "hero" | "sections" | "network" | "fields" | "company";
+type PanelKey = "basic" | "design" | "hero" | "sections" | "network" | "intro" | "fields" | "company";
 
 const PANELS: { key: PanelKey; label: string; icon: string }[] = [
   { key: "basic", label: "기본설정", icon: "🔗" },
@@ -49,6 +50,7 @@ const PANELS: { key: PanelKey; label: string; icon: string }[] = [
   { key: "hero", label: "첫 화면", icon: "🖼️" },
   { key: "sections", label: "섹션", icon: "🧱" },
   { key: "network", label: "공실네트워크", icon: "🗺️" },
+  { key: "intro", label: "매물 소개글", icon: "📝" },
   { key: "fields", label: "물건 접수", icon: "📝" },
   { key: "company", label: "회사소개", icon: "🏢" },
 ];
@@ -477,6 +479,10 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                         {toggle("show_intake", "물건 접수", "집주인이 물건을 맡기는 칸 · 머리줄 [물건 접수] 단추")}
                         {toggle("show_contact", "회사소개", "인사말 · 연락처 · 오시는 길 (바닥줄 법정 표시는 늘 나옵니다)")}
                       </>
+                    )}
+
+                    {p.key === "intro" && (
+                      <VacancyIntroEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} subdomain={subdomain} officeName={siteTitle || agency?.name || "부동산"} />
                     )}
 
                     {p.key === "network" && (

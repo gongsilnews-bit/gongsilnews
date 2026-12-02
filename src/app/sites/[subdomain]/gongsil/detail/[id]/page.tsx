@@ -6,6 +6,7 @@ import NotFoundVacancy from "@/app/(map)/gongsil/detail/[id]/NotFoundVacancy";
 import { getCleanAddrText, getPriceText } from "@/app/(map)/gongsil/gongsilHelpers";
 import { pickTheme, siteCallNumber } from "../../../theme";
 import ViewRequestGate from "../../../sections/ViewRequestGate";
+import { siteVacancyIntro } from "@/utils/vacancyIntro";
 
 export const revalidate = 60;
 
@@ -67,8 +68,20 @@ export default async function SubdomainGongsilDetailPage({ params }: PageProps) 
     );
   }
 
+  // 상세설명 자리 — 주인이 쓴 소개글 · 내 매물은 원래 설명 · 다른 부동산 매물은 기본 소개글(그쪽 상호·연락처가 새지 않게, 2026-12-02)
+  {
+    const sd: any = (siteRes as any).data || {};
+    const office = sd.settings?.site_title || sd.companyProfile?.name || sd.companyProfile?.company_name || sd.member?.name || "부동산";
+    vacancy.description = siteVacancyIntro(sd.settings?.intake?.vacancy_intros, vacancy, mine, office);
+  }
+
+  // 다른 부동산·일반인 매물이면 등록자(상호·대표·연락처)와 의뢰인 정보를 화면으로 보내지 않는다 — 보이지 않는 데이터로도 새지 않게 (2026-12-02)
+  if (!mine) {
+    vacancy.members = null;
+    for (const k of ["client_name", "client_phone", "landlord_name", "landlord_phone", "realtor_commission", "commission_type", "commission_amount", "commission_etc"]) (vacancy as any)[k] = null;
+  }
   let agencyInfo: any = null;
-  if (vacancy.owner_id && vacancy.owner_role === "REALTOR") {
+  if (mine && vacancy.owner_id && vacancy.owner_role === "REALTOR") {
     const agencyRes = await getAgencyInfo(vacancy.owner_id);
     if (agencyRes.success) agencyInfo = agencyRes.data;
   }

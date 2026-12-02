@@ -85,6 +85,8 @@ interface GongsilDetailPanelProps {
   siteContact?: { name: string; phone: string };
   /** 홈페이지: 부동산에게만 보이는 매물은 [물건열람신청] */
   siteGate?: { subdomain: string; accent: string; phone?: string };
+  /** 홈페이지: 상세설명 자리에 보일 글 */
+  siteIntro?: (prop: any) => string;
 }
 
 /** 번호 옆 작은 복사 아이콘 (연한 회색) — 누르면 매물번호·경매번호를 복사하고 잠깐 "복사됨" */
@@ -174,6 +176,7 @@ export default function GongsilDetailPanel({
   accentColor,
   siteContact,
   siteGate,
+  siteIntro,
   onPanToMap,
 }: GongsilDetailPanelProps) {
   const [reportOpen, setReportOpen] = React.useState(false); // 오류제보 창 (2026-11-17)
@@ -1181,7 +1184,7 @@ const filteredFields = fields.filter(field => {
                   );
                 })()}
                 <div style={{ fontSize: 13, color: "#444", background: "#f4f5f7", fontWeight: "bold", display: "flex", alignItems: "flex-start", padding: "16px 12px 16px 20px", borderBottom: "1px solid #eee" }}>상세설명</div>
-                <div style={{ fontSize: 14, color: "#222", fontWeight: 500, padding: "16px 20px 16px 16px", borderBottom: "1px solid #eee", lineHeight: 1.6, wordBreak: "break-all", whiteSpace: "pre-line" }}>{prop.description || "-"}</div>
+                <div style={{ fontSize: 14, color: "#222", fontWeight: 500, padding: "16px 20px 16px 16px", borderBottom: "1px solid #eee", lineHeight: 1.6, wordBreak: "break-all", whiteSpace: "pre-line" }}>{(siteIntro ? siteIntro(prop) : prop.description) || "-"}</div>
               </div>
             )}
 
