@@ -61,7 +61,7 @@ export async function loadWideDetail(subdomain: string, id: string): Promise<Wid
     themes: Array.isArray(v.themes) ? v.themes : [],
     options: Array.isArray(v.options) ? v.options : [],
     // 상세설명 자리 — 주인이 쓴 소개글 · 내 매물은 원래 설명 · 다른 부동산 매물은 기본 소개글 (2026-12-02)
-    description: siteVacancyIntro(s.cfg?.vacancy_intros, v, mine, s.officeName),
+    description: siteVacancyIntro(s.cfg?.common_intro, v, mine, s.officeName),
     photos: photoUrls(res, v),
     lat: Number(xy.lat) || null,
     lng: Number(xy.lng) || null,

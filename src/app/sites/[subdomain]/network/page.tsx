@@ -73,7 +73,7 @@ export default async function SubdomainNetworkPage({ params }: PageProps) {
           kakaoKey: siteKakaoKey(cfg),
           auctionOn: cfg.network_auction !== false,
           subdomain,
-          intros: cfg.vacancy_intros || {},
+          commonIntro: cfg.common_intro || "",
           header: (
             <NetworkSiteHeader
               subdomain={subdomain}

@@ -73,7 +73,7 @@ import {
  *  · 실거래가·분양·부동산·우리동네뉴스 층과 화면캡처는 없음 · 상세는 등록자정보 없이 연락은 홈페이지 주인
  *  공실뉴스 공실열람에서는 주지 않으므로 지금 그대로
  */
-export type GongsilSiteMode = { ownerId: string; accent: string; contact: { name: string; phone: string }; header: React.ReactNode; start?: { lat: number; lng: number } | null; title?: string; /** 주인이 [공실네트워크]에서 숨긴 종류 — 위쪽 칸에서도 뺀다 */ kindsOff?: string[]; /** 부동산 카카오 지도 키 */ kakaoKey?: string; /** 경매·공매 보이기 (기본 켜짐) */ auctionOn?: boolean; /** 물건열람신청을 받을 홈페이지 주소 */ subdomain?: string; /** 주인이 쓴 매물 소개글 */ intros?: Record<string, { no?: number | string; text?: string }> };
+export type GongsilSiteMode = { ownerId: string; accent: string; contact: { name: string; phone: string }; header: React.ReactNode; start?: { lat: number; lng: number } | null; title?: string; /** 주인이 [공실네트워크]에서 숨긴 종류 — 위쪽 칸에서도 뺀다 */ kindsOff?: string[]; /** 부동산 카카오 지도 키 */ kakaoKey?: string; /** 경매·공매 보이기 (기본 켜짐) */ auctionOn?: boolean; /** 물건열람신청을 받을 홈페이지 주소 */ subdomain?: string; /** 주인이 쓴 공통 소개글 */ commonIntro?: string };
 
 export default function GongsilClient({ initialVacancies, ownerId, site }: { initialVacancies: any[]; ownerId?: string; site?: GongsilSiteMode }) {
   /* ── State & Refs ── */
@@ -2798,7 +2798,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         <GongsilDetailPanel
           siteContact={site?.contact}
           siteGate={site?.subdomain ? { subdomain: site.subdomain, accent: site.accent, phone: site.contact?.phone } : undefined}
-          siteIntro={site ? (p: any) => siteVacancyIntro(site.intros, p, p?.owner_id === site.ownerId, site.contact?.name || "부동산") : undefined}
+          siteIntro={site ? (p: any) => siteVacancyIntro(site.commonIntro, p, p?.owner_id === site.ownerId, site.contact?.name || "부동산") : undefined}
           {...(site ? { accentColor: site.accent } : {})}
           showDetail={showDetail}
           activeProperty={activeProperty}

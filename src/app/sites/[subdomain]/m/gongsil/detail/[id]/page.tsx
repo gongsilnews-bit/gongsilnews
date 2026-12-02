@@ -66,7 +66,7 @@ export default async function SubdomainMobileGongsilDetailPage({ params }: PageP
   {
     const sd: any = (siteRes as any).data || {};
     const office = sd.settings?.site_title || sd.companyProfile?.name || sd.companyProfile?.company_name || sd.member?.name || "부동산";
-    vacancy.description = siteVacancyIntro(sd.settings?.intake?.vacancy_intros, vacancy, mine, office);
+    vacancy.description = siteVacancyIntro(sd.settings?.intake?.common_intro, vacancy, mine, office);
   }
 
   // 다른 부동산·일반인 매물이면 등록자(상호·대표·연락처)와 의뢰인 정보를 화면으로 보내지 않는다 — 보이지 않는 데이터로도 새지 않게 (2026-12-02)
