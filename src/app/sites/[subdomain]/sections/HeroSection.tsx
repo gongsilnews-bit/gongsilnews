@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { heroSlides, openDetailFromHome, youtubeId, HERO_FONTS, type HeroSlide, type HeroStyle, type Theme } from "../theme";
+import { fillOffice, heroSlides, openDetailFromHome, youtubeId, HERO_FONTS, type HeroSlide, type HeroStyle, type Theme } from "../theme";
 
 interface Props {
   /** 머리줄·메뉴 뒤까지 덮는다 (홈 공개 화면, 2026-12-01) — 위 118px 만큼 더 크게, 글자는 그만큼 아래로 */
   underHeader?: boolean;
   officeName: string;
+  /** 사무소 주소 — 기본 글자의 {동네} */
+  address?: string;
   theme: Theme;
   cfg: any;
   /** 이 회원이 쓸 수 있는 슬라이드 장수 */
@@ -49,7 +51,7 @@ const VIDEO_MS = 14000;
  * 문구는 편집기에 적힌 그대로만 그린다. 비어 있으면 그 줄은 없다 — 여기서 기본
  * 문구로 되돌리면 중개사가 지워도 계속 살아나서 지울 방법이 없어진다.
  */
-export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, maxSlides, allowVideo = true, allowStyle = false, onStyleEdit, onTextEdit, mobileView, underHeader = false }: Props) {
+export default function HeroSection({ officeName, address, theme, cfg, anchor, hrefFor, maxSlides, allowVideo = true, allowStyle = false, onStyleEdit, onTextEdit, mobileView, underHeader = false }: Props) {
   const phoneLive = useSyncExternalStore(
     (cb) => { window.addEventListener("resize", cb); return () => window.removeEventListener("resize", cb); },
     () => window.innerWidth < 821,
@@ -59,7 +61,9 @@ export default function HeroSection({ officeName, theme, cfg, anchor, hrefFor, m
   // 영상 권한이 없으면 저장된 유튜브 주소는 그대로 두고 화면에서만 뺀다.
   // 재결제하면 손대지 않은 그대로 다시 재생된다.
   const rawSlides: HeroSlide[] = heroSlides(cfg, maxSlides);
-  const slides: HeroSlide[] = allowVideo ? rawSlides : rawSlides.map((s) => ({ ...s, youtube: "", video: "" }));
+  const slides: HeroSlide[] = (allowVideo ? rawSlides : rawSlides.map((s) => ({ ...s, youtube: "", video: "" })))
+    // 기본 글자 속 {상호}는 그 부동산 이름으로 (2026-12-02)
+    .map((s) => ({ ...s, title: fillOffice(s.title, officeName, address), highlight: fillOffice(s.highlight, officeName, address), desc: fillOffice(s.desc, officeName, address) }));
   const [idx, setIdx] = useState(0);
   const [muted, setMuted] = useState(true);
   const frameRef = useRef<HTMLIFrameElement | null>(null);

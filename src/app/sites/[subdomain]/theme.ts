@@ -345,10 +345,31 @@ export function siteNavItems(cfg: any, has: { vacancy: boolean; network: boolean
  * 되돌리지는 않는다 — 그러면 중개사가 칸을 비워도 문구가 계속 살아나서
  * "지울 수가 없다".
  */
+/** 첫 화면 글자 속 {상호}를 그 부동산 이름으로 */
+/** 주소에서 동네 이름(○○동·읍·면·가) — 없으면 "우리 동네" */
+export function areaOf(address?: string): string {
+  const w = String(address || "").split(/\s+/).filter((x) => /(동|읍|면|가)$/.test(x) && !/[0-9]/.test(x));
+  return w[0] || "우리 동네";
+}
+/** 첫 화면 글자 속 {상호}·{동네}를 그 부동산 것으로 */
+export const fillOffice = (t: string | undefined, officeName: string, address?: string) =>
+  String(t || "").replace(/\{상호\}/g, officeName).replace(/\{동네\}/g, areaOf(address));
+
+/**
+ * 첫 화면 기본 3장 (2026-12-02 사장님: "디폴트로 3장 임시로") — {동네}·{상호}는 화면에서 그 부동산 것으로
+ *  사진은 공용 실사(public/images/homepage-kinds, Pixabay). 회원이 바꾸면 그대로 쓴다
+ */
+export const HERO_DEFAULT_SLIDES: HeroSlide[] = [
+  { image: "/images/homepage-kinds/apt.jpg", title: "{동네}의 믿을 수 있는 부동산", highlight: "{상호}에 매물의뢰하세요!", desc: "네트워크로 빠르게 중개하고, SNS·뉴스로 홍보합니다", cta: { type: "intake", label: "물건 접수하기" } },
+  { image: "/images/homepage-kinds/office.jpg", title: "내놓을 물건이 있으신가요?", highlight: "1분이면 접수 끝", desc: "연락처만 남겨 주시면 확인 후 바로 연락드립니다", cta: { type: "intake", label: "1분 접수하기" } },
+  { image: "/images/homepage-kinds/bldg.jpg", title: "공실네트워크로 함께 찾습니다", highlight: "제휴 부동산 매물까지 한 번에", desc: "원하시는 조건에 더 빨리 맞춰 드립니다", cta: { type: "location", label: "오시는 길" } },
+];
+
 export const HERO_DEFAULTS = {
-  title: "내놓을 물건이 있으신가요?",
-  highlight: "여기에 접수해 주세요",
-  desc: "연락처만 남겨 주시면 확인 후 바로 연락드립니다. 사진이 없어도 접수됩니다.",
+  // 2026-12-02 사장님: 간단하게 — {상호}는 화면에서 그 부동산 이름으로 바뀐다
+  title: "{동네}의 믿을 수 있는 부동산",
+  highlight: "{상호}에 매물의뢰하세요!",
+  desc: "네트워크로 빠르게 중개하고, SNS·뉴스로 홍보합니다",
   cta: "1분이면 접수 끝",
 };
 
@@ -409,6 +430,9 @@ export function heroSlides(cfg: any, max: number = MAX_HERO_SLIDES): HeroSlide[]
 
   // 슬라이드가 생기기 전에 저장한 중개사는 hero_image·hero_title 같은 낱개 값만
   // 가지고 있다. 그때는 비워둔 것이 아니라 아직 손대지 않은 것이므로 기본 문구를 채운다.
+  if (!cfg?.hero_image && !cfg?.hero_youtube && !cfg?.hero_title && !cfg?.hero_highlight && !cfg?.hero_desc) {
+    return HERO_DEFAULT_SLIDES.slice(0, limit).map((s, index) => ({ ...s, index }));
+  }
   return [
     {
       image: cfg?.hero_image || "",

@@ -13,6 +13,7 @@ import {
   safeExt,
   shrinkToWebp,
   HERO_DEFAULTS,
+  HERO_DEFAULT_SLIDES,
   MAX_HERO_SLIDES,
   type HeroSlide,
 } from "@/app/sites/[subdomain]/theme";
@@ -84,14 +85,7 @@ export function useHomepageEditor(memberId: string) {
     // 첫 화면은 한 장으로 시작하고 필요하면 최대 세 장까지 늘린다. 빈 칸을 세 개
     // 세워두면 안 쓰는 칸까지 채워야 할 것처럼 보인다.
     // 기본 문구는 여기 적어만 두고 화면에서 되살리지 않는다 — 지우면 그대로 사라진다.
-    hero_slides: [
-      {
-        title: HERO_DEFAULTS.title,
-        highlight: HERO_DEFAULTS.highlight,
-        desc: HERO_DEFAULTS.desc,
-        cta: { type: "intake", label: HERO_DEFAULTS.cta },
-      },
-    ],
+    hero_slides: HERO_DEFAULT_SLIDES.map((x) => ({ ...x })), // 기본 3장 (2026-12-02)
     cta_label: "",
     call_target: "mobile",
     show_seeking: true,
@@ -127,11 +121,10 @@ export function useHomepageEditor(memberId: string) {
           // 그 값을 1번 칸으로 옮겨줘야 편집기에서 지금 쓰는 화면이 그대로 보인다.
           // 글자가 하나도 없는 장은 편집기에서 임시 기본 글자를 채워 둔다 — 미리보기에서 바로 고칠 수 있게 (2026-12-02 사장님)
           //  [저장하기]를 눌러야 홈페이지에 반영된다. 일부러 지운 줄 하나하나는 건드리지 않는다(셋 다 빈 장만)
-          const filled = heroSlides(d.intake).map((sl) =>
-            !sl.title && !sl.highlight && !sl.desc
-              ? { ...sl, title: HERO_DEFAULTS.title, highlight: HERO_DEFAULTS.highlight }
-              : sl
-          );
+          const filled = heroSlides(d.intake).map((sl, n) => {
+            const def = HERO_DEFAULT_SLIDES[n] || HERO_DEFAULT_SLIDES[0];
+            return !sl.title && !sl.highlight && !sl.desc ? { ...sl, title: def.title, highlight: def.highlight, desc: def.desc } : sl;
+          });
           setIntake((prev) => ({
             ...prev,
             ...d.intake,
@@ -278,7 +271,7 @@ export function useHomepageEditor(memberId: string) {
   };
 
   // 새 장은 기본 글자·버튼을 넣어 둔다 — 비어 있으면 미리보기에 고칠 글자가 없다 (2026-12-02 사장님)
-  const addSlide = () => editSlides((list) => [...list, { title: HERO_DEFAULTS.title, highlight: HERO_DEFAULTS.highlight, desc: "", cta: { type: "intake", label: HERO_DEFAULTS.cta } }]);
+  const addSlide = () => editSlides((list) => [...list, { ...(HERO_DEFAULT_SLIDES[list.length] || HERO_DEFAULT_SLIDES[0]) }]);
   const removeSlide = (i: number) => editSlides((list) => list.filter((_, n) => n !== i));
 
   const onSlidePhoto = async (i: number, e: React.ChangeEvent<HTMLInputElement>) => {

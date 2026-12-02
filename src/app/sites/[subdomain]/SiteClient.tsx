@@ -361,7 +361,7 @@ export default function SiteClient({
         );
       })()}
 
-      {showHero &&<HeroSection officeName={officeName} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} allowStyle={pro} onStyleEdit={preview ? onHeroStyle : undefined} onTextEdit={preview ? onHeroText : undefined} mobileView={preview ? preview === "mobile" : undefined} />}
+      {showHero &&<HeroSection officeName={officeName} address={address} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} allowStyle={pro} onStyleEdit={preview ? onHeroStyle : undefined} onTextEdit={preview ? onHeroText : undefined} mobileView={preview ? preview === "mobile" : undefined} />}
 
       {showVacancy && <VacancySection subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} total={vacancyTotal} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
 
