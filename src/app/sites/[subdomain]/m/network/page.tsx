@@ -72,7 +72,7 @@ export default function SiteNetworkHome() {
         <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900, color: "#16202b", letterSpacing: "-0.8px" }}>공실네트워크</h1>
         <div style={{ width: 44, height: 3, background: accent, margin: "14px auto 0", borderRadius: 2 }} />
         <p style={{ margin: "14px auto 0", maxWidth: 560, fontSize: 15, color: "#6b7684", lineHeight: 1.6, wordBreak: "keep-all" }}>
-          제휴 부동산과 함께 소개하는 공동중개 매물입니다.<br />궁금한 매물은 {site?.officeName}에 문의해 주세요.
+          제휴 부동산과 함께하는 공동중개 실매물 네트워크 물건입니다.
         </p>
       </div>
 
