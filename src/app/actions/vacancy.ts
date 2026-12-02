@@ -710,6 +710,29 @@ export async function getVacancyByVacancyNo(vacancyNo: number) {
 }
 
 
+/**
+ * 회원 홈페이지 검색 — 공실번호로 찾기 (2026-12-02 사장님: 머리줄 [물건 접수] 옆 검색)
+ *  그 홈페이지에서 열 수 있는 공실만 — 주인 매물이거나 공실네트워크 매물(isNetworkVacancy). 아니면 없다고 한다
+ */
+export async function findSiteVacancyByNo(subdomain: string, no: number): Promise<{ id: string } | null> {
+  const n = Math.floor(Number(no));
+  if (!subdomain || !Number.isFinite(n) || n <= 0) return null;
+  const supabase = getAdminClient();
+  try {
+    const { data: site } = await supabase.from('homepage_settings').select('owner_id').eq('subdomain', subdomain).maybeSingle();
+    const ownerId = site?.owner_id ? String(site.owner_id) : "";
+    if (!ownerId) return null;
+    const { data: v } = await supabase.from('vacancies')
+      .select('id, owner_id, owner_role, exposure_type, status, trade_type, property_type, sub_category')
+      .eq('vacancy_no', n).eq('status', 'ACTIVE').maybeSingle();
+    if (!v) return null;
+    if (v.owner_id === ownerId || (await isNetworkVacancy(v, ownerId))) return { id: String(v.id) };
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /** 경매 관리번호(예: 2026-0700-039502)로 전체에서 찾기 — 지도에 불러온 것 밖의 경매도 (2026-11-05 사장님: 검색 고쳐줘) */
 export async function getAuctionByMngNo(mngNo: string) {
   const q = String(mngNo || "").trim();

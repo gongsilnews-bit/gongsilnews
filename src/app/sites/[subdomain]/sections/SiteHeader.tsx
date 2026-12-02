@@ -9,6 +9,8 @@ export interface NavItem {
 }
 
 interface Props {
+  /** 공실번호 검색 — 주소(서브도메인)와 링크 앞자리. 없으면 검색 단추를 안 그린다 */
+  search?: { subdomain: string; base: string };
   officeName: string;
   logoUrl?: string | null;
   brandMode?: "text" | "logo" | "both";
@@ -33,7 +35,7 @@ interface Props {
  * 섹션에 밑줄을 넣으면, 열어보지 않아도 페이지에 뭐가 있는지까지 같이 알려준다.
  * 햄버거로 감추면 탭이 한 번 더 들고 대부분은 열어보지 않는다.
  */
-export default function SiteHeader({ officeName, logoUrl, brandMode = "both", logoSize = "medium", theme, items, activeId, anchor, preview, wide, overlay }: Props) {
+export default function SiteHeader({ search, officeName, logoUrl, brandMode = "both", logoSize = "medium", theme, items, activeId, anchor, preview, wide, overlay }: Props) {
   // [섹션]에서 물건 접수를 끄면 머리줄 접수 단추도 뺀다
   const hasIntake = items.some((it) => it.id === "intake");
   const barRef = useRef<HTMLDivElement>(null);
@@ -151,6 +153,7 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
             );
           })}
         </nav>
+        {search && <SearchByNo theme={theme} search={search} preview={preview} pc />}
         {hasIntake && <a {...anchor("intake")}
           style={{ flexShrink: 0, padding: "10px 18px", borderRadius: 999, border: `1.5px solid ${theme.primary}`, color: theme.primary, background: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
           ＋ 물건 접수
@@ -207,6 +210,7 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
           </span>}
         </a>
 
+        {search && <SearchByNo theme={theme} search={search} preview={preview} />}
         {hasIntake && <a
           {...anchor("intake")}
           style={{
@@ -292,6 +296,56 @@ export default function SiteHeader({ officeName, logoUrl, brandMode = "both", lo
         })}
       </div>
       </header>
+    </>
+  );
+}
+
+
+/**
+ * 공실번호 검색 (2026-12-02 사장님: "물건 접수 옆에 검색하기 · 공실번호 넣으면 그 물건")
+ *  돋보기 → 번호 칸 → 이 홈페이지에서 열 수 있는 공실이면 그 상세 화면으로, 아니면 "찾는 공실이 없습니다"
+ */
+function SearchByNo({ theme, search, preview, pc }: { theme: Theme; search: { subdomain: string; base: string }; preview?: boolean; pc?: boolean }) {
+  const [open, setOpen] = React.useState(false);
+  const [no, setNo] = React.useState("");
+  const [msg, setMsg] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const n = Number(no.replace(/[^0-9]/g, ""));
+    if (!n) { setMsg("공실번호를 숫자로 넣어 주세요."); return; }
+    if (preview) { setMsg("미리보기에서는 찾지 않습니다. 실제 홈페이지에서 찾아 보세요."); return; }
+    setBusy(true); setMsg("");
+    try {
+      const { findSiteVacancyByNo } = await import("@/app/actions/vacancy");
+      const hit = await findSiteVacancyByNo(search.subdomain, n);
+      if (hit) window.location.assign(`${search.base}/gongsil/detail/${hit.id}`);
+      else setMsg("찾는 공실이 없습니다. 번호를 다시 확인해 주세요.");
+    } catch { setMsg("잠시 뒤 다시 찾아 주세요."); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <button type="button" aria-label="공실번호로 찾기" onClick={() => { setOpen(true); setMsg(""); }}
+        style={{ flexShrink: 0, width: pc ? 42 : 38, height: pc ? 42 : 38, borderRadius: "50%", border: `1.5px solid ${theme.primary}`, background: "#fff", color: theme.primary, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0, marginRight: pc ? 8 : 6 }}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      </button>
+      {open && (
+        <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(15,23,42,.45)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "90px 16px 0" }}>
+          <form onSubmit={go} onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "#fff", borderRadius: 14, padding: "20px 18px 18px", boxShadow: "0 12px 40px rgba(0,0,0,.25)" }}>
+            <div style={{ fontSize: 17, fontWeight: 900, color: "#111827", marginBottom: 12 }}>공실번호로 찾기</div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input autoFocus inputMode="numeric" value={no} onChange={(e) => setNo(e.target.value)} placeholder="예: 87890"
+                style={{ flex: 1, minWidth: 0, height: 46, padding: "0 14px", borderRadius: 10, border: "1px solid #d1d5db", fontSize: 16, outline: "none" }} />
+              <button type="submit" disabled={busy}
+                style={{ flexShrink: 0, height: 46, padding: "0 18px", borderRadius: 10, border: "none", background: theme.primary, color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", opacity: busy ? 0.6 : 1 }}>
+                {busy ? "찾는 중" : "찾기"}
+              </button>
+            </div>
+            {msg && <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "#ef4444", fontWeight: 700 }}>{msg}</p>}
+          </form>
+        </div>
+      )}
     </>
   );
 }
