@@ -92,7 +92,16 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
     return [];
   });
 
+  // 홈페이지 공실네트워크: 처음부터 누른 종류(?kind=)로 연다 — 기본값(경매/공매)으로 먼저 열렸다가 바뀌며 깜빡였다 (2026-12-02)
+  //  kind 가 없거나 숨긴 종류면 보이는 첫 종류. 공실뉴스 지도의 기억(마지막 칸)은 홈페이지에 가져오지 않는다
+  const siteStartKind = site ? searchParams.get("kind") : null;
+  const siteStartAuction = !!site && siteStartKind === "auction" && site.auctionOn !== false;
+  const siteStartGroup: GroupTabId | null = site
+    ? ((getGroupTab(siteStartKind) && !site.kindsOff?.includes(siteStartKind!) ? siteStartKind : GROUP_TABS.find((t) => !site.kindsOff?.includes(t.id))?.id || "apt") as GroupTabId)
+    : null;
   const [activeCategory, setActiveCategory] = useState(() => {
+    if (siteStartAuction) return "auction";
+    if (siteStartGroup) return getGroupTab(siteStartGroup)?.base || "apart";
     if (openWishlist) return "wish";
     const first = initialVacancies[0];
     if (first) {
@@ -149,6 +158,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
   const [showShareDropdown, setShowShareDropdown] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isAuctionMode, setIsAuctionMode] = useState(() => {
+    if (site) return siteStartAuction;
     if (openWishlist) return false;
     const first = initialVacancies[0];
     if (first) {
@@ -157,6 +167,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
     return true;
   });
   const [activeMode, setActiveMode] = useState<"공실" | "분양" | "경매">(() => {
+    if (site) return siteStartAuction ? "경매" : "공실";
     if (openWishlist) return "공실";
     const first = initialVacancies[0];
     if (first) {
@@ -167,8 +178,9 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
   const shareDropdownRef = useRef<HTMLDivElement>(null);
   // 위쪽 칸(GROUP_TABS) — 아파트 · 오피스텔 · 빌라/주택 … 공장/토지/기타 (2026-11-17 사장님: 9칸으로 나눔)
   //  activeCategory 는 예전 큰 칸(apart·villa·one·biz) 그대로 두고 상세 검색조건을 거기서 가져온다. 칸은 groupTab 으로
-  const [groupTab, setGroupTab] = useState<GroupTabId>(() => groupOfVacancy(initialVacancies[0] || {})?.group.id || "apt");
+  const [groupTab, setGroupTab] = useState<GroupTabId>(() => siteStartGroup || groupOfVacancy(initialVacancies[0] || {})?.group.id || "apt");
   useEffect(() => {
+    if (site) return; // 홈페이지는 공실뉴스 지도에서 마지막으로 본 칸을 가져오지 않는다
     try {
       const saved = sessionStorage.getItem("gongsil_group");
       if (getGroupTab(saved)) setGroupTab(saved as GroupTabId);
@@ -218,7 +230,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
     if (all.length !== activePills.length || !all.every((p) => activePills.includes(p))) setActivePills(all);
   }, [activeCategory, activePills, groupTab]);
 
-  useMapFields("pc-gongsil-category", { activeCategory, groupTab, activePills, activeMode, isAuctionMode }, { activeCategory: setActiveCategory, groupTab: (v: string) => { if (getGroupTab(v)) setGroupTab(v as GroupTabId); }, activePills: setActivePills, activeMode: setActiveMode, isAuctionMode: setIsAuctionMode });
+  useMapFields("pc-gongsil-category", { activeCategory, groupTab, activePills, activeMode, isAuctionMode }, { activeCategory: setActiveCategory, groupTab: (v: string) => { if (getGroupTab(v)) setGroupTab(v as GroupTabId); }, activePills: setActivePills, activeMode: setActiveMode, isAuctionMode: setIsAuctionMode }, !site);
 
   const [wishTab, setWishTab] = useState<"wish" | "recent">("wish");
   const [recentViews, setRecentViews] = useState<any[]>([]);
