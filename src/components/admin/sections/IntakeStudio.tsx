@@ -664,7 +664,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
           </div>
         </div>
 
-        <div style={{ flex: 1, overflow: "auto", background: dark ? "#0b0f19" : "#eef1f5", padding: 16 }}>
+        <div style={{ flex: 1, overflow: "auto", background: dark ? "#0b0f19" : "#eef1f5", padding: device === "mobile" ? 16 : "0 16px 16px" }}>{/* PC 는 위 여백 없이 — 있으면 머리줄 위로 본문이 비쳐 보였다 */}
           <div
             style={{
               width: device === "mobile" ? 390 : "100%",
@@ -672,7 +672,8 @@ export default function IntakeStudio({ theme, memberId }: Props) {
               margin: "0 auto",
               background: "#fff",
               borderRadius: 10,
-              overflow: "hidden",
+              // hidden 이면 이 상자가 스크롤 기준이 되어 머리줄이 위에 붙어 있지 못했다 — clip 은 모서리만 자르고 고정은 살린다 (2026-12-02)
+              overflow: "clip",
               boxShadow: "0 4px 18px rgba(0,0,0,.12)",
             }}
           >
