@@ -96,7 +96,10 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
     return seen.sort((a, b) => rank(a) - rank(b));
   }, [vacancies]);
 
-  const shown = filter === "전체" ? vacancies : vacancies.filter((v) => v.trade_type === filter);
+  const filtered = filter === "전체" ? vacancies : vacancies.filter((v) => v.trade_type === filter);
+  // 홈: 두 줄(8개)만 — 나머지는 [매물 더보기]로 추천물건 페이지에서 (2026-12-02 사장님: "딱 2줄만 8개만")
+  const homeOnly8 = !!moreHref && !listGrid;
+  const shown = homeOnly8 ? filtered.slice(0, 8) : filtered;
 
   /*
    * PC 바둑판은 두 줄(8건)씩 보여 준다. 나머지는 [더보기]로.
@@ -113,11 +116,11 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
   const autoRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     const el = autoRef.current;
-    if (!el || listGrid || remaining <= 0) return;
+    if (!el || listGrid || homeOnly8 || remaining <= 0) return;
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setDeskLimit((n) => n + PAGE); }, { rootMargin: "200px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [listGrid, remaining, deskLimit]);
+  }, [listGrid, homeOnly8, remaining, deskLimit]);
 
   /**
    * 기사에 붙는 [추천 공실] 카드와 같은 방식으로 연다 — 같은 화면, 같은 창 크기.
@@ -434,7 +437,7 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
       })()}
 
       {/* PC 홈: 이 자리에 닿으면 다음 8개 (화면에는 안 보이는 표시) */}
-      {!listGrid && remaining > 0 && <><style>{`html{overflow-anchor:none}`}</style><div ref={autoRef} className="gs-desk-only" style={{ height: 1 }} /></>}
+      {!listGrid && !homeOnly8 && remaining > 0 && <><style>{`html{overflow-anchor:none}`}</style><div ref={autoRef} className="gs-desk-only" style={{ height: 1 }} /></>}
       {/* 홈: 추천물건 페이지로 (폰·PC 모두) */}
       {moreHref && !listGrid && (
         <div style={{ display: "flex", justifyContent: "center", marginTop: 24 }}>
