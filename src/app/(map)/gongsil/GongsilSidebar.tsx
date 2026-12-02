@@ -596,7 +596,7 @@ export default function GongsilSidebar({
             const isMasked = prop.exposure_type === "부동산노출" &&
               (prop.trade_type === "경매" || prop.trade_type === "공매" ? userLevel < 1 : userLevel < 2) &&
               !isMyProperty;
-            const showCommission = userLevel >= 2; // 중개보수는 부동산회원 이상만
+            const showCommission = userLevel >= 2 && !siteOwnerId; // 중개보수는 부동산회원 이상만 · 홈페이지(손님용)에는 안 보임 (2026-12-02)
 
             return (
               <div
