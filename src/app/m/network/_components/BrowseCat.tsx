@@ -674,7 +674,8 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
         <div style={{ position: "absolute", inset: 0, zIndex: 50 }}>
           <div style={{ position: "absolute", inset: 0 }} onClick={() => setCatOpen(false)} />
           <div style={{ position: "absolute", left: 12, top: 106, minWidth: 190, padding: "4px 0", borderRadius: 10, background: "#fff", border: "1px solid #e5e7eb", boxShadow: "0 3px 10px rgba(0,0,0,.16)" }}>
-            {(Object.keys(CATS) as CatKey[]).filter((k) => !site || k !== "auction").map((k) => (
+            {/* 홈페이지: [공실네트워크]에서 숨긴 종류는 목록에서도 뺀다 (모바일 칸 이름 apart = 홈페이지 apt, 2026-12-02) */}
+            {(Object.keys(CATS) as CatKey[]).filter((k) => !site || (k === "auction" ? site.auctionOn !== false : !(site.kindsOff || []).includes(k === "apart" ? "apt" : k))).map((k) => (
               <button key={k} className="nw-cat-item"
                 style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "11px 14px", background: "#fff", border: 0, cursor: "pointer", fontFamily: "inherit" }}
                 onClick={() => {

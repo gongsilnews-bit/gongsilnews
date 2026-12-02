@@ -71,6 +71,7 @@ export default async function SubdomainNetworkPage({ params }: PageProps) {
           title: `공실네트워크 | ${officeName}`,
           kindsOff: Array.isArray(cfg.network_kinds_off) ? cfg.network_kinds_off : [],
           kakaoKey: siteKakaoKey(cfg),
+          auctionOn: cfg.network_auction !== false,
           header: (
             <NetworkSiteHeader
               subdomain={subdomain}

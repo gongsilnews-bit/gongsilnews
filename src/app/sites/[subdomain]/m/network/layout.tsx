@@ -49,6 +49,7 @@ export default async function SiteNetworkLayout({ children, params }: { children
         kindsOff: Array.isArray(cfg.network_kinds_off) ? cfg.network_kinds_off : [],
         kakaoKey: siteKakaoKey(cfg),
         startCat,
+        auctionOn: cfg.network_auction !== false,
         header: info ? { logoUrl: info.logoUrl, brandMode: info.brandMode, logoSize: info.logoSize, theme: info.theme, items: info.navItems, smsNumber: info.agentMobile || info.callNumber } : undefined,
       }}
     >

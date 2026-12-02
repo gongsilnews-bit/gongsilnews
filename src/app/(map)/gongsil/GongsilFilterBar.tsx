@@ -22,6 +22,8 @@ interface GongsilFilterBarProps {
   siteAccent?: string;
   /** 홈페이지: 주인이 숨긴 종류 칸은 그리지 않는다 */
   siteKindsOff?: string[];
+  /** 홈페이지: 경매/공매 칸을 보일지 (주인 설정, 기본 켜짐) */
+  siteAuction?: boolean;
 }
 
 export default function GongsilFilterBar({
@@ -36,6 +38,7 @@ export default function GongsilFilterBar({
   siteHeader,
   siteAccent,
   siteKindsOff,
+  siteAuction,
 }: GongsilFilterBarProps) {
   const tabColor = siteAccent || "#1a73e8";
   // 큰 칸(apart·villa·one·biz)을 위쪽 9칸으로 (2026-11-16 아파트·오피스텔 → 2026-11-17 사장님 확정):
@@ -47,7 +50,7 @@ export default function GongsilFilterBar({
       ? GROUP_TABS.filter((t) => !siteKindsOff?.includes(t.id)).map((t) => ({ id: `group:${t.id}`, name: t.name, on: activeCategory === t.base && groupTab === t.id, go: () => onPickGroupTab(t.id) }))
       : [])
     : [{ id: key, name: cfg.name, on: activeCategory === key, go: () => handleCategoryChange(key) }])
-    .filter((tb) => !siteHeader || (tb.id !== "auction" && tb.id !== "wish"));
+    .filter((tb) => !siteHeader || (tb.id === "auction" ? !!siteAuction : tb.id !== "wish"));
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   // 홈페이지 공실네트워크: 그 부동산 머리줄의 검색 단추가 이 검색 창을 연다 (2026-12-02)
   useEffect(() => {

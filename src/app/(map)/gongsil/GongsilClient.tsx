@@ -72,7 +72,7 @@ import {
  *  · 실거래가·분양·부동산·우리동네뉴스 층과 화면캡처는 없음 · 상세는 등록자정보 없이 연락은 홈페이지 주인
  *  공실뉴스 공실열람에서는 주지 않으므로 지금 그대로
  */
-export type GongsilSiteMode = { ownerId: string; accent: string; contact: { name: string; phone: string }; header: React.ReactNode; start?: { lat: number; lng: number } | null; title?: string; /** 주인이 [공실네트워크]에서 숨긴 종류 — 위쪽 칸에서도 뺀다 */ kindsOff?: string[]; /** 부동산 카카오 지도 키 */ kakaoKey?: string };
+export type GongsilSiteMode = { ownerId: string; accent: string; contact: { name: string; phone: string }; header: React.ReactNode; start?: { lat: number; lng: number } | null; title?: string; /** 주인이 [공실네트워크]에서 숨긴 종류 — 위쪽 칸에서도 뺀다 */ kindsOff?: string[]; /** 부동산 카카오 지도 키 */ kakaoKey?: string; /** 경매·공매 보이기 (기본 켜짐) */ auctionOn?: boolean };
 
 export default function GongsilClient({ initialVacancies, ownerId, site }: { initialVacancies: any[]; ownerId?: string; site?: GongsilSiteMode }) {
   /* ── State & Refs ── */
@@ -531,7 +531,8 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         const res = await getVacanciesForMap({
           bbox: { swLat, swLng, neLat, neLng },
           ownerId,
-          ...(site ? { siteOwnerId: site.ownerId, is_auction: false } : {}),
+          // 홈페이지: 경매/공매 칸이면 경매·공매만 (공개 정보 — 주인 매물 조건 없이), 아니면 주인·공실네트워크 매물 (2026-12-02)
+          ...(site ? (isAuctionMode && site.auctionOn !== false ? { is_auction: true } : { siteOwnerId: site.ownerId, is_auction: false }) : {}),
         });
 
         if (res.success && res.data) {
@@ -557,7 +558,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
     };
 
     fetchBboxVacancies();
-  }, [mapBounds]);
+  }, [mapBounds, site ? isAuctionMode : false]); // eslint-disable-line react-hooks/exhaustive-deps — 홈페이지는 경매 칸으로 바꾸면 다시 불러온다
 
   useEffect(() => {
     let localRecent: any[] = [];
@@ -2018,6 +2019,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
           siteHeader={site?.header}
           siteAccent={site?.accent}
           siteKindsOff={site?.kindsOff}
+          siteAuction={site ? site.auctionOn !== false : undefined}
           activeCategory={activeCategory}
           handleCategoryChange={handleCategoryChange}
           groupTab={groupTab}

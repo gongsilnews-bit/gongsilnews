@@ -107,6 +107,16 @@ export default function NetworkKindsEditor({ skin, intake, setIntake, network, u
         );
       })}
 
+      {/* 경매·공매 (2026-12-02 사장님: 기본으로 보이게, 끌 수 있게) */}
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 0", borderBottom: `1px solid ${border}`, cursor: "pointer" }}>
+        <input type="checkbox" checked={intake.network_auction !== false} onChange={(e) => setIntake({ ...intake, network_auction: e.target.checked })}
+          style={{ width: 17, height: 17, marginTop: 2, accentColor: "#059669", flexShrink: 0, cursor: "pointer" }} />
+        <span>
+          <span style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: text }}>경매·공매 보이기</span>
+          <span style={{ display: "block", fontSize: 12, color: sub, marginTop: 2, lineHeight: 1.5 }}>법원 경매·온비드 공매 물건을 공실네트워크 지도에 함께 보여 줍니다. 입찰 대리는 매수신청대리인으로 등록한 중개사만 할 수 있습니다.</span>
+        </span>
+      </label>
+
       {shown === 0 && (
         <p style={{ margin: "10px 0 0", fontSize: 12, color: "#ef4444", fontWeight: 700 }}>모두 끄면 공실네트워크에 다른 부동산 매물이 하나도 나오지 않습니다.</p>
       )}

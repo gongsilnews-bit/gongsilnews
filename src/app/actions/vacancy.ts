@@ -1095,6 +1095,14 @@ async function siteKindsOff(supabase: any, ownerId: string): Promise<string[]> {
   } catch { return []; }
 }
 
+/** 홈페이지 주인이 경매·공매를 보이게 했나 — 기본은 켜짐 (2026-12-02 사장님: 경매·공매는 기본으로, 끌 수 있게) */
+async function siteAuctionOn(supabase: any, ownerId: string): Promise<boolean> {
+  try {
+    const { data } = await supabase.from('homepage_settings').select('design_settings').eq('owner_id', ownerId).maybeSingle();
+    return data?.design_settings?.intake?.network_auction !== false;
+  } catch { return true; }
+}
+
 const NETWORK_OR = 'exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER';
 export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: { allKinds?: boolean }) {
   if (!ownerId) return { success: false, data: [] as any[] };
@@ -1131,6 +1139,8 @@ export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: {
 /** 이 매물을 이 홈페이지에서 공실네트워크 매물로 열어도 되나 — getNetworkVacancies 와 같은 기준 */
 export async function isNetworkVacancy(v: any, siteOwnerId: string) {
   if (!v || !siteOwnerId || v.owner_id === siteOwnerId || v.status !== 'ACTIVE') return false;
+  // 경매·공매 — 공개 정보라 주인이 켜 두었으면 연다 (기본 켜짐)
+  if (v.trade_type === '경매' || v.trade_type === '공매') return siteAuctionOn(getAdminClient(), siteOwnerId);
   const role = String(v.owner_role || '').toUpperCase();
   if (role === 'ADMIN') return false;
   if (!(role === 'USER' || v.exposure_type === '부동산노출 + 일반인노출')) return false;
