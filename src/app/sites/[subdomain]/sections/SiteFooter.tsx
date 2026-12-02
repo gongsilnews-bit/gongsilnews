@@ -120,7 +120,7 @@ export default function SiteFooter({ theme, info }: { theme: Theme; info: Footer
             )}
           </div>
           <div className="gs-pc-only">
-            <h4 style={head}>매물</h4>
+            <h4 style={head}>추천매물</h4>
             {(i.kinds && i.kinds.length ? i.kinds.slice(0, 6) : ["추천물건"]).map((k) => (
               <a key={k} href={i.listingsHref} className="gs-ft-link" style={link}>{k}</a>
             ))}

@@ -147,7 +147,7 @@ export default function MobileQuickActions({ theme, phone, anchor, preview, show
       아래 메뉴 (2026-12-02 사장님: 공실뉴스 앱처럼 늘 떠 있게) — 휴대폰만
       추천매물 · 네트워크 · [＋ 물건접수] · 전화하기 · 문자하기. 왼쪽은 "보기", 오른쪽은 "연락하기"
     */}
-    <style>{`.gs-bnav{display:flex}.gs-bnav-space{height:calc(64px + env(safe-area-inset-bottom))}@media(min-width:821px){.gs-bnav,.gs-bnav-space{display:none}}`}</style>
+    <style>{`@media(min-width:821px){.gs-quickstack{display:none!important}}.gs-bnav{display:flex}.gs-bnav-space{height:calc(64px + env(safe-area-inset-bottom))}@media(min-width:821px){.gs-bnav,.gs-bnav-space{display:none}}`}</style>
     <div className="gs-bnav-space" aria-hidden />
     {!typing && (
       <nav className="gs-bnav" aria-label="빠른 메뉴"
