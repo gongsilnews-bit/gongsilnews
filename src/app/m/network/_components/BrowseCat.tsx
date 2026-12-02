@@ -214,6 +214,11 @@ export type Goto = { lat: number; lng: number; at: string; sel?: string; spot?: 
 export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
   const router = useRouter();
   const site = useNetworkSite(); // 중개사 홈페이지에서 열었을 때만 (2026-12-01)
+  // 단지 창 로드뷰·지도는 바깥 화면의 카카오 도구를 쓴다 — 지도는 틀(iframe) 안이라 바깥엔 없으니 화면이 열릴 때 미리 받아 둔다 (2026-12-02)
+  useEffect(() => {
+    const t = setTimeout(() => { void import("@/app/sites/[subdomain]/sections/NetworkMapSection").then(({ loadKakao }) => loadKakao(site?.kakaoKey)).catch(() => {}); }, 300);
+    return () => clearTimeout(t);
+  }, [site?.kakaoKey]);
   const base = useSiteBase();
   const auction = cat === "auction";
   const [pills, setPills] = useState<string[]>(CATS[cat].pills);

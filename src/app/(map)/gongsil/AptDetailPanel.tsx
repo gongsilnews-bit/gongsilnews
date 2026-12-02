@@ -166,13 +166,27 @@ function PriceChart({ points, small = false }: { points: { d: string; v: number 
   );
 }
 
+/** 카카오 지도 도구가 이 화면에 있나 — 없으면 불러온다 (2026-12-02)
+ *  휴대폰 공실네트워크는 지도를 틀(iframe) 안에서 그려 바깥 화면엔 도구가 없다 → 단지 창 로드뷰·지도가 늦게 떴다 */
+function useKakaoReady(): boolean {
+  const [ok, setOk] = useState(() => typeof window !== "undefined" && !!(window as any).kakao?.maps?.LatLng);
+  useEffect(() => {
+    if (ok) return;
+    let alive = true;
+    void import("@/app/sites/[subdomain]/sections/NetworkMapSection").then(({ loadKakao }) => loadKakao()).then(() => { if (alive) setOk(true); }).catch(() => {});
+    return () => { alive = false; };
+  }, [ok]);
+  return ok;
+}
+
 /* ── 로드뷰 ── */
 export function Roadview({ lat, lng, height = 240, onNone }: { lat: number; lng: number; height?: number | string; onNone?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const ready = useKakaoReady();
   useEffect(() => {
     const kakao = (window as any).kakao;
     const box = ref.current;
-    if (!kakao?.maps || !box) return;
+    if (!ready || !kakao?.maps || !box) return;
     // 회색만 남으면 주변으로 살짝 옮겨 다른 로드뷰를 다시 잡는다 — 공실 상세와 같은 방식 (2026-11-03 사장님)
     const NONE = "이 단지 근처에 로드뷰가 없습니다";
     let stop = mountKakaoRoadview({ kakao, container: box, lat, lng, maxAttempts: 4, background: "#e8eaed", loadingMessage: "로드뷰를 불러오는 중…", failureMessage: NONE });
@@ -195,7 +209,7 @@ export function Roadview({ lat, lng, height = 240, onNone }: { lat: number; lng:
     const watch = new MutationObserver(wide);
     watch.observe(box, { attributes: true, attributeFilter: ["data-roadview-status"] });
     return () => { watch.disconnect(); stop(); stop = noop; };
-  }, [lat, lng]);
+  }, [lat, lng, ready]);
   return <div ref={ref} style={{ position: "relative", height, background: "#e8eaed" }} />;
 }
 const noop = () => {};
@@ -308,13 +322,14 @@ function NearbyInfra({ lat, lng, sectionStyle, h3 }: { lat: number; lng: number;
 /* ── 지도 ── */
 export function MiniMap({ lat, lng, name }: { lat: number; lng: number; name: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const ready = useKakaoReady();
   useEffect(() => {
     const kakao = (window as any).kakao;
-    if (!kakao?.maps || !ref.current) return;
+    if (!ready || !kakao?.maps || !ref.current) return;
     const pos = new kakao.maps.LatLng(lat, lng);
     const map = new kakao.maps.Map(ref.current, { center: pos, level: 3 });
     new kakao.maps.Marker({ position: pos, map, title: name });
-  }, [lat, lng, name]);
+  }, [lat, lng, name, ready]);
   return <div ref={ref} style={{ height: 240 }} />;
 }
 
