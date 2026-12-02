@@ -624,11 +624,21 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
       <div style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", flexDirection: "column", gap: 10, zIndex: 9, pointerEvents: "none" }}>
         {/* 홈페이지: 공실뉴스 공실등록 말풍선·단추 대신 그 부동산 [물건 접수] (2026-12-01) */}
         {site && (
-          <a href={`${base}/intake`} className="nw-press"
-            style={{ alignSelf: "flex-start", display: "flex", alignItems: "center", gap: 4, background: "#fff", border: `2px solid ${site.accent}`, borderRadius: 12, padding: "8px 12px", boxShadow: "0 2px 5px rgba(0,0,0,.15)", fontFamily: "inherit", pointerEvents: "auto", textDecoration: "none" }}>
-            <IoAdd size={16} color={site.accent} />
-            <span style={{ fontWeight: 800, color: site.accent, fontSize: 14 }}>내 물건 내놓기 · {site.officeName}</span>
-          </a>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", pointerEvents: "none" }}>
+            <a href={`${base}/intake`} className="nw-press"
+              style={{ minWidth: 0, display: "flex", alignItems: "center", gap: 4, background: "#fff", border: `2px solid ${site.accent}`, borderRadius: 12, padding: "8px 12px", boxShadow: "0 2px 5px rgba(0,0,0,.15)", fontFamily: "inherit", pointerEvents: "auto", textDecoration: "none" }}>
+              <IoAdd size={16} color={site.accent} style={{ flexShrink: 0 }} />
+              <span style={{ fontWeight: 800, color: site.accent, fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>내 물건 내놓기 · {site.officeName}</span>
+            </a>
+            {/* 전화 — 지도를 덜 가리게 작은 단추 하나 (2026-12-02 사장님) */}
+            {site.phone && (
+              <a href={`tel:${site.phone}`} className="nw-press" aria-label="전화하기"
+                style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 4, background: site.accent, borderRadius: 12, padding: "9px 12px", boxShadow: "0 2px 5px rgba(0,0,0,.15)", pointerEvents: "auto", textDecoration: "none", color: "#fff", fontWeight: 800, fontSize: 14 }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+                전화
+              </a>
+            )}
+          </div>
         )}
         {!auction && !site && <Hint onPress={goRegister} />}
         {!auction && !site && (

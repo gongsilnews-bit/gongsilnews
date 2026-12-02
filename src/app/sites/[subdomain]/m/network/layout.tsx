@@ -6,6 +6,8 @@ import type { Metadata } from "next";
 import { pickTheme, siteCallNumber, siteKakaoKey } from "../../theme";
 import { officeStart } from "../../officeStart";
 import { loadSiteInfo } from "../../siteInfo";
+import { getNetworkVacancies } from "@/app/actions/vacancy";
+import { groupOfVacancy } from "@/app/(map)/gongsil/gongsilHelpers";
 
 /**
  * 중개사 홈페이지 모바일 공실네트워크 (2026-12-01 사장님: "모바일도 만들어줘야지 · 우리 모바일 같이")
@@ -28,6 +30,12 @@ export default async function SiteNetworkLayout({ children, params }: { children
   const cfg = d.settings?.intake || {};
   const pro = canUseHomepage(d.member, d.member?.can_homepage);
   const info = await loadSiteInfo(subdomain).catch(() => null);
+  // 바로 열 종류 — 공실네트워크 매물이 가장 많은 종류 (숨긴 종류는 이미 빠져 있다), 없으면 아파트 (2026-12-02 사장님: 종류 고르는 화면 없이 바로 지도)
+  const net = await getNetworkVacancies(String(d.member.id), 500).catch(() => ({ success: false, data: [] as any[] }));
+  const cnt = new Map<string, number>();
+  ((net as any).data || []).forEach((v: any) => { const g = groupOfVacancy(v)?.group.id; if (g) cnt.set(g, (cnt.get(g) || 0) + 1); });
+  const topG = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "apt";
+  const startCat = topG === "apt" ? "apart" : topG;
   const officeName = d.settings?.site_title || d.companyProfile?.name || d.companyProfile?.company_name || d.member?.name || "부동산";
   return (
     <NetworkSiteProvider
@@ -40,6 +48,7 @@ export default async function SiteNetworkLayout({ children, params }: { children
         start: await officeStart(String(d.companyProfile?.address || "")),
         kindsOff: Array.isArray(cfg.network_kinds_off) ? cfg.network_kinds_off : [],
         kakaoKey: siteKakaoKey(cfg),
+        startCat,
         header: info ? { logoUrl: info.logoUrl, brandMode: info.brandMode, logoSize: info.logoSize, theme: info.theme, items: info.navItems, smsNumber: info.agentMobile || info.callNumber } : undefined,
       }}
     >

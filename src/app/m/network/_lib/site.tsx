@@ -22,6 +22,8 @@ export type NetworkSite = {
   start?: { lat: number; lng: number } | null;
   /** 주인이 숨긴 종류 (편집기 [공실네트워크]) — 다른 사람 매물에만 */
   kindsOff?: string[];
+  /** [공실네트워크]를 누르면 바로 열 종류 — 이 홈페이지에서 매물이 가장 많은 종류 (모바일 칸 이름) */
+  startCat?: string;
   /** 부동산 카카오 지도 키 — 지도 틀에 넘긴다 */
   kakaoKey?: string;
   /** 홈페이지 머리줄·아래 메뉴 (2026-12-02 사장님: 공실네트워크에도 상단 메뉴와 전화가 있어야) */
