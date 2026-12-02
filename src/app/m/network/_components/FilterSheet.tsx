@@ -13,6 +13,7 @@ import {
   APPRAISALS, AREA_MAX, BATHS, BID_COUNTS, BIDS, COMMISSIONS, DIRS, DISCOUNTS, EMPTY_FILTERS, FLOORS, MAINTS, MOVE_INS, OPTIONS,
   PARKINGS, PRICE_MAX, RENT_MAX, ROOMS, sectionsOf, START_DATES, THEMES, TRADES, UNITS, YEAR_MAX, YEAR_MIN, type Filters,
 } from "../_lib/filters";
+import { useNetworkSite } from "../_lib/site";
 
 const BLUE = "#4b89ff";
 
@@ -62,6 +63,7 @@ export default function FilterSheet(p: Props) {
 const wrapFixed: React.CSSProperties = { fontFamily: "'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif", letterSpacing: "-0.3px",  position: "fixed", top: 0, bottom: 0, left: 0, right: 0, margin: "0 auto", width: "100%", maxWidth: 448, zIndex: 300 };
 
 function Body({ cat, value, pills, only, countFor, onApply, onClose }: Props) {
+  const site = useNetworkSite(); // 홈페이지(손님용)에는 중개보수 거르기 없음 (2026-12-02)
   const show = (k: SecKey) => !only || only === k;
   const [f, setF] = useState<Filters>(value);
   const [pl, setPl] = useState<string[]>(pills);
@@ -149,7 +151,7 @@ function Body({ cat, value, pills, only, countFor, onApply, onClose }: Props) {
             {!only && <Sec title="입주가능일"><Grid><Btn label="전체" on={!f.moveIn} onPress={() => set({ moveIn: null })} />{MOVE_INS.map((x) => <Btn key={x.label} label={x.label} on={f.moveIn === x.val} onPress={() => set({ moveIn: x.val })} />)}</Grid></Sec>}
             {sec.options && show("options") && <Sec title="기타옵션"><Grid>{OPTIONS[condOf(cat) as Exclude<CondKey, "auction">].map((x) => <Btn key={x} label={x} on={f.options.includes(x)} onPress={() => set({ options: toggle(f.options, x) })} />)}</Grid></Sec>}
             {!only && <Sec title="등록자 유형"><Grid><Btn label="전체" on={!f.ownerRole} onPress={() => set({ ownerRole: null })} /><Btn label="일반인" on={f.ownerRole === "USER"} onPress={() => set({ ownerRole: f.ownerRole === "USER" ? null : "USER" })} /><Btn label="부동산" on={f.ownerRole === "REALTOR"} onPress={() => set({ ownerRole: f.ownerRole === "REALTOR" ? null : "REALTOR" })} /></Grid></Sec>}
-            {!only && <Sec title="중개보수"><Grid><Btn label="전체" on={!f.commission} onPress={() => set({ commission: null })} />{COMMISSIONS.map((x) => <Btn key={x.label} label={x.label} on={f.commission === x.val} onPress={() => set({ commission: f.commission === x.val ? null : x.val })} />)}</Grid></Sec>}
+            {!only && !site && <Sec title="중개보수"><Grid><Btn label="전체" on={!f.commission} onPress={() => set({ commission: null })} />{COMMISSIONS.map((x) => <Btn key={x.label} label={x.label} on={f.commission === x.val} onPress={() => set({ commission: f.commission === x.val ? null : x.val })} />)}</Grid></Sec>}
             {!only && <Sec title="테마 키워드">
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{THEMES.map((t) => {
                 const on = f.themes.includes(t);

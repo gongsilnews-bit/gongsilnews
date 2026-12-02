@@ -635,7 +635,7 @@ export default function MobileGongsilStandaloneDetail({
                   if (baseComm) commParts.push(baseComm);
                   if (v.commission_amount) commParts.push(`${v.commission_amount}만원`);
                   if (v.commission_etc) commParts.push(`(${v.commission_etc})`);
-                  if (commParts.length > 0) {
+                  if (commParts.length > 0 && !siteContact) { // 홈페이지(손님용)에는 수수료를 보이지 않는다 (2026-12-02 사장님)
                     fields.push({
                       label: "중개보수",
                       value: commParts.join(" ")

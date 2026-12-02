@@ -92,7 +92,7 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
     ["방향", v.direction],
     ["주차", v.parking],
     ["입주가능일", v.moveIn],
-    ["중개보수", v.commission],
+    // 중개보수는 손님용 홈페이지에 보이지 않는다 (2026-12-02 사장님)
   ];
   const shownRows = rows.filter(([, val]) => val !== "" && val != null);
 
