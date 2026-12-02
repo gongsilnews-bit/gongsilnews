@@ -8,6 +8,7 @@ import { getCleanAddrText, formatAreaWithPy, getMaskedAddress, getJitteredCoords
 import { getInfrastructureEntries } from "@/utils/infrastructure";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
 import PhotoViewer from "./PhotoViewer";
+import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
 
 interface MobileGongsilStandaloneDetailProps {
   vacancy: any;
@@ -132,8 +133,8 @@ export default function MobileGongsilStandaloneDetail({
           description: `${selectedVacancy.trade_type} ${formatPrice(selectedVacancy)} | ${shareSiteName || "공실뉴스"}`,
           imageUrl: selectedVacancy.images?.[0] || "",
           link: {
-            mobileWebUrl: shareUrl || window.location.href,
-            webUrl: shareUrl || window.location.href,
+            mobileWebUrl: kakaoShareUrl(shareUrl || window.location.href),
+            webUrl: kakaoShareUrl(shareUrl || window.location.href),
           },
         },
       });

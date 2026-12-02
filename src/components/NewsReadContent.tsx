@@ -21,6 +21,7 @@ import { MobileArticleDetailPopularNewsWidget } from "@/app/m/_components/Mobile
 import BookmarkCategoryModal from "./BookmarkCategoryModal";
 import { formatSection1 } from "@/utils/formatCategory";
 import { getPermissionLevel, isAdminRole } from "@/utils/permissionCheck";
+import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
 
 interface NewsReadContentProps {
   article: any;
@@ -611,10 +612,10 @@ export default function NewsReadContent({
         title: article.title,
         description: article.subtitle || `${formatSection1(article.section1)} | ${outboundSite}`,
         imageUrl: article.thumbnail_url || "",
-        link: { mobileWebUrl: outboundUrl, webUrl: outboundUrl },
+        link: { mobileWebUrl: kakaoShareUrl(outboundUrl), webUrl: kakaoShareUrl(outboundUrl) },
       },
       buttons: [
-        { title: "기사 보기", link: { mobileWebUrl: outboundUrl, webUrl: outboundUrl } },
+        { title: "기사 보기", link: { mobileWebUrl: kakaoShareUrl(outboundUrl), webUrl: kakaoShareUrl(outboundUrl) } },
       ],
     });
     setShowShareDropdown(false);

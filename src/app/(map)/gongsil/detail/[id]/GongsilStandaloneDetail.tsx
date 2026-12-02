@@ -6,6 +6,7 @@ import { getCleanAddrText, getPriceText } from "../../gongsilHelpers";
 import { createClient } from "@/utils/supabase/client";
 import { getPermissionLevel, isAdminRole } from "@/utils/permissionCheck";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
+import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
 
 interface GongsilStandaloneDetailProps {
   initialVacancy: any;
@@ -382,9 +383,9 @@ export default function GongsilStandaloneDetail({
         title: `${addrText} ${priceText}`,
         description: `${prop.property_type || "부동산"} · ${prop.exclusive_m2 || 0}㎡ | ${outboundSite}`,
         imageUrl: imageUrl,
-        link: { mobileWebUrl: outboundUrl, webUrl: outboundUrl },
+        link: { mobileWebUrl: kakaoShareUrl(outboundUrl), webUrl: kakaoShareUrl(outboundUrl) },
       },
-      buttons: [{ title: "공실 상세 보기", link: { mobileWebUrl: outboundUrl, webUrl: outboundUrl } }],
+      buttons: [{ title: "공실 상세 보기", link: { mobileWebUrl: kakaoShareUrl(outboundUrl), webUrl: kakaoShareUrl(outboundUrl) } }],
     });
     setShowShareDropdown(false);
   };

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
 
 /**
  * 홈페이지 공유 메뉴 (2026-12-02 사장님: "링크 복사만 말고")
@@ -57,8 +58,8 @@ export default function ShareMenu({ url, title, description, image, accent, size
       const K = await loadKakaoShare();
       K.Share.sendDefault({
         objectType: "feed",
-        content: { title, description: description || "", imageUrl: image || "", link: { mobileWebUrl: url, webUrl: url } },
-        buttons: [{ title: "자세히 보기", link: { mobileWebUrl: url, webUrl: url } }],
+        content: { title, description: description || "", imageUrl: image || "", link: { mobileWebUrl: kakaoShareUrl(url), webUrl: kakaoShareUrl(url) } },
+        buttons: [{ title: "자세히 보기", link: { mobileWebUrl: kakaoShareUrl(url), webUrl: kakaoShareUrl(url) } }],
       });
     } catch {
       try { await navigator.clipboard.writeText(url); } catch { /* 복사 막힘 */ }
