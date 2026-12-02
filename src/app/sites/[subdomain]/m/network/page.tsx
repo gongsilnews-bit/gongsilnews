@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   TbBuildingSkyscraper, TbBuilding, TbHome, TbDoor, TbBriefcase,
-  TbBuildingStore, TbBuildingCommunity, TbBuildingFactory2, TbCrane,
+  TbBuildingStore, TbBuildingCommunity, TbBuildingFactory2, TbCrane, TbGavel,
 } from "react-icons/tb";
 import { CATS, type CatKey } from "@/app/m/network/_lib/gongsil";
 import { C } from "@/app/m/network/_lib/theme";
@@ -50,15 +50,8 @@ export default function SiteNetworkHome() {
   const off = new Set(site?.kindsOff || []);
   const tiles = TILES.filter(({ key }) => !off.has(key === "apart" ? "apt" : key));
 
-  // 종류 고르는 화면 없이 바로 지도로 (2026-12-02 사장님) — 매물이 가장 많은 종류를 사무소 자리에서. 뒤로가기는 이 화면을 건너뛴다
-  const startCat = site?.startCat && tiles.some((t) => t.key === site.startCat) ? site.startCat : tiles[0]?.key;
-  React.useEffect(() => {
-    if (!startCat) return;
-    // 앞자리는 여기서 직접 읽는다 — 화면이 막 뜰 때 base 가 잠깐 "" 라 로컬(/sites/…)에서 엉뚱한 곳으로 갔다
-    const b = window.location.pathname.startsWith(`/sites/${site.subdomain}`) ? `/sites/${site.subdomain}` : "";
-    window.location.replace(`${b}/m/network/map?cat=${startCat}${site?.start ? `&lat=${site.start.lat}&lng=${site.start.lng}&at=office` : ""}`);
-  }, [startCat]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (startCat) return <div style={{ minHeight: "100vh", background: "#fff" }} />;
+  // 종류 칸 화면을 살린다 (2026-12-02 사장님: 바로 지도로 보냈다가 "이 페이지를 살리자") · 경매·공매는 주인이 켜 두면 칸이 하나 더
+  if (site?.auctionOn !== false) tiles.push({ key: "auction" as CatKey, Icon: TbGavel });
 
   return (
     <div style={{ background: "#fff", minHeight: "100vh", paddingBottom: 24, maxWidth: 600, margin: "0 auto" }}>
