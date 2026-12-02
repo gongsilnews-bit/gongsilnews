@@ -302,6 +302,20 @@ export function openDetailFromHome(opts: {
 
 export const MAX_HERO_SLIDES = 3;
 
+/**
+ * 회사소개 기본 소개글 (2026-12-02 사장님: 네트워크 공동중개 · 빠른 연결 · 널리 홍보, 이것을 기본값으로)
+ *  상호·동네(주소)만 실제 정보로 넣는다 — 경력·연수 같은 지어낸 사실은 넣지 않는다. 문단은 줄바꿈으로
+ */
+export function aboutSampleText(officeName: string, address?: string): string {
+  const area = String(address || "").replace(/^(서울특별시|서울시|서울)\s*/, "").split(/\s+/).filter((w) => /(구|군|시|동|읍|면)$/.test(w)).slice(0, 2).join(" ");
+  return [
+    `${officeName}는 ${area ? `${area} ` : ""}지역의 매매·전세·월세를 전문으로 하는 공인중개사사무소입니다.`,
+    "제휴 부동산들과 매물을 함께 나누는 공실네트워크로 공동중개합니다. 혼자 찾을 때보다 더 많은 물건과 손님을 이어, 원하시는 조건에 더 빨리 맞춰 드립니다.",
+    "맡겨 주신 물건은 홈페이지·블로그·SNS에 바로 올려 널리 알립니다. 사진과 설명을 꼼꼼히 정리해 보는 분이 한눈에 판단할 수 있게 소개합니다.",
+    "집을 내놓으시거나 찾으실 때 언제든 편하게 연락 주세요. 확인하는 대로 바로 연락드리겠습니다.",
+  ].join(String.fromCharCode(10));
+}
+
 /** 카카오 JavaScript 키 모양 — 영문·숫자 32자리 */
 export const KAKAO_KEY_RE = /^[0-9a-f]{32}$/i;
 /** 부동산이 [기본설정]에 넣은 카카오 지도 키 (2026-12-02) — 없거나 모양이 틀리면 "" (공실뉴스 키로 임시) */

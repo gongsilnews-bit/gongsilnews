@@ -8,7 +8,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { loadKakao } from "./NetworkMapSection";
 import { SnsCards } from "./SnsLinks";
-import type { Theme } from "../theme";
+import { aboutSampleText, type Theme } from "../theme";
 
 export default function OfficeMap({ theme, officeName, address, phone, ceo, regNum, intro, image, mobile, snsLinks, about, kakaoKey }: { kakaoKey?: string; about?: Record<string, any>; snsLinks?: any; theme: Theme; officeName: string; address: string; phone?: string; ceo?: string; regNum?: string; intro?: string; image?: string | null; mobile?: string }) {
   const el = useRef<HTMLDivElement>(null);
@@ -54,7 +54,8 @@ export default function OfficeMap({ theme, officeName, address, phone, ceo, regN
   const sign = String(about?.about_sign || "").trim() || (ceo ? `${officeName} 대표 ${ceo}` : "");
   const photo = String(about?.about_photo || "").trim() || image;
   const aboutText = String(about?.about_text || "").trim();
-  const paras = String(aboutText || intro || "").split("\n").map((x) => x.trim()).filter(Boolean);
+  // 비워 두면 기본 소개글 (네트워크 공동중개 · 빠른 연결 · 홍보, 2026-12-02 사장님)
+  const paras = String(aboutText || aboutSampleText(officeName, address)).split("\n").map((x) => x.trim()).filter(Boolean);
 
   return (
     <>
