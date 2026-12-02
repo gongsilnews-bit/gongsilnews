@@ -834,12 +834,13 @@ export default function NewsReadContent({
                       }
                       else setShowShareDropdown(!showShareDropdown);
                     }}
-                    style={{ cursor: "pointer", color: showShareDropdown ? "#1a73e8" : "#222", display: "flex", alignItems: "center" }}
+                    // 매물 공유와 같은 모양 — 테두리 있는 둥근 네모 단추 (2026-12-02 사장님)
+                    style={{ cursor: "pointer", color: showShareDropdown ? "#1a73e8" : "#374151", display: "inline-flex", alignItems: "center", justifyContent: "center", width: isMobile ? 30 : 36, height: isMobile ? 30 : 36, border: "1px solid #e5e7eb", borderRadius: 8, background: "#fff", boxSizing: "border-box" }}
                   >
                     {copyOnlyShare ? (
                       <svg width={isMobile ? "15" : "21"} height={isMobile ? "15" : "21"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                     ) : (
-                      <svg width={isMobile ? "15" : "21"} height={isMobile ? "15" : "21"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                      <svg width={isMobile ? "15" : "18"} height={isMobile ? "15" : "18"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                     )}
                   </span>
                   
