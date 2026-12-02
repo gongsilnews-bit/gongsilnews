@@ -108,6 +108,15 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
     setDeskLimit(PAGE);
   };
   const remaining = shown.length - deskLimit;
+  // PC 홈: 처음 8개, 아래로 내려 끝에 닿으면 8개씩 저절로 더 (기사와 같게, 2026-12-02 사장님) — 받아 둔 매물 안에서만이라 서버에 다시 묻지 않는다
+  const autoRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const el = autoRef.current;
+    if (!el || listGrid || remaining <= 0) return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setDeskLimit((n) => n + PAGE); }, { rootMargin: "200px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [listGrid, remaining, deskLimit]);
 
   /**
    * 기사에 붙는 [추천 공실] 카드와 같은 방식으로 연다 — 같은 화면, 같은 창 크기.
@@ -187,7 +196,7 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
         label="OUR LISTINGS"
         title="추천물건"
         desc={`${officeNameWithParticle} 추천하는 물건입니다!\n더 많은 매물이 궁금할 땐 직접 연락주세요.`}
-        badge={`${vacancies.length}건`}
+        badge={`${total ?? vacancies.length}건`} // 등록한 전체 수 (홈은 카드 50개까지만 받는다, 2026-12-02)
       />}
 
       {!listGrid && tradeTypes.length > 1 && (
@@ -260,7 +269,7 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
               <div className="gs-card-shot" style={{ position: "relative", width: "100%", aspectRatio: "4/3", background: "#e8ecf0" }}>
                 {photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                  <img src={photo} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                 ) : (
                   <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#b6c0ca", fontSize: 13, fontWeight: 800 }}>
                     사진 준비중
@@ -423,6 +432,8 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
           : <Carousel theme={theme} count={shown.length} gridOnDesktop>{cards}</Carousel>;
       })()}
 
+      {/* PC 홈: 이 자리에 닿으면 다음 8개 (화면에는 안 보이는 표시) */}
+      {!listGrid && remaining > 0 && <><style>{`html{overflow-anchor:none}`}</style><div ref={autoRef} className="gs-desk-only" style={{ height: 1 }} /></>}
       {/* 홈: 추천물건 페이지로 (폰·PC 모두) */}
       {moreHref && !listGrid && (
         <div style={{ display: "flex", justifyContent: "center", marginTop: 24 }}>
