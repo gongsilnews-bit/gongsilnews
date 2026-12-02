@@ -11,7 +11,7 @@ import ContactSection from "./sections/ContactSection";
 import NetworkMapSection from "./sections/NetworkMapSection";
 import SiteFooter from "./sections/SiteFooter";
 import MobileQuickActions from "./sections/MobileQuickActions";
-import { clampIntro, pickTheme, scrollToSection, siteNavItems } from "./theme";
+import { clampIntro, pickTheme, scrollToSection, siteNavItems, siteKakaoKey } from "./theme";
 import { networkKindShown } from "@/utils/networkKinds";
 import { PreviewPhoneCtx } from "./previewDevice";
 import { isPermissionAlive, canUseHomepage } from "@/utils/planCheck";
@@ -359,7 +359,7 @@ export default function SiteClient({
 
       {showVacancy && <VacancySection subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
 
-      {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={netShown} tiles={{ off: cfg.network_kinds_off, photos: cfg.network_tile_photos }} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
+      {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={netShown} tiles={{ off: cfg.network_kinds_off, photos: cfg.network_tile_photos }} kakaoKey={preview ? undefined : siteKakaoKey(cfg)} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
 
       {showArticle && <ArticleSection officeName={officeName} theme={theme} articles={articles} hrefFor={hrefFor} moreHref={preview ? undefined : `${sitesBase}/news`} />}
 

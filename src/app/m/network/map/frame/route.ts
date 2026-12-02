@@ -9,7 +9,9 @@ export function GET(req: NextRequest) {
   const num = (k: string, d: number) => { const v = Number(q.get(k)); return Number.isFinite(v) && q.get(k) !== null ? v : d; };
   const lat = num("lat", 37.5326), lng = num("lng", 127.0246);
   const level = Math.max(1, Math.min(14, Math.round(num("level", 7))));
-  return new Response(kakaoMapHtml(lat, lng, level), {
+  // 홈페이지(서브도메인)는 부동산 카카오 키 (2026-12-02) — 32자리 영문·숫자만
+  const k = /^[0-9a-f]{32}$/i.test(q.get("k") || "") ? String(q.get("k")) : undefined;
+  return new Response(kakaoMapHtml(lat, lng, level, { key: k }), {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
   });
 }

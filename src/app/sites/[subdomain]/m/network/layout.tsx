@@ -3,7 +3,7 @@ import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import { canUseHomepage } from "@/utils/planCheck";
 import { NetworkSiteProvider } from "@/app/m/network/_lib/site";
 import type { Metadata } from "next";
-import { pickTheme, siteCallNumber } from "../../theme";
+import { pickTheme, siteCallNumber, siteKakaoKey } from "../../theme";
 import { officeStart } from "../../officeStart";
 
 /**
@@ -37,6 +37,7 @@ export default async function SiteNetworkLayout({ children, params }: { children
         phone: siteCallNumber(d),
         start: await officeStart(String(d.companyProfile?.address || "")),
         kindsOff: Array.isArray(cfg.network_kinds_off) ? cfg.network_kinds_off : [],
+        kakaoKey: siteKakaoKey(cfg),
       }}
     >
       {children}

@@ -8,6 +8,7 @@ import NetworkKindsEditor from "@/components/admin/homepage/NetworkKindsEditor";
 import IntakeSectionEditor from "@/components/admin/homepage/IntakeSectionEditor";
 import AboutEditor from "@/components/admin/homepage/AboutEditor";
 import PreviewFrame from "@/components/admin/homepage/PreviewFrame";
+import KakaoKeyField from "@/components/admin/homepage/KakaoKeyField";
 import { useHomepageEditor } from "@/hooks/useHomepageEditor";
 import { INTRO_MAX } from "@/app/sites/[subdomain]/theme";
 
@@ -362,6 +363,9 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                           <p style={{ margin: "7px 0 0", fontSize: 11.5, color: sub, lineHeight: 1.5 }}>로고와 상호가 함께 커집니다. px 는 로고 높이입니다.</p>
                         </div>
 
+                        <div style={group}>
+                          <KakaoKeyField skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} subdomain={subdomain} />
+                        </div>
                       </>
                     )}
 

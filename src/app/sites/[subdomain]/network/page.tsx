@@ -7,7 +7,7 @@ import { getMyArticles } from "@/app/actions/article";
 import { isPermissionAlive, canUseHomepage } from "@/utils/planCheck";
 import GongsilClient from "@/app/(map)/gongsil/GongsilClient";
 import NetworkSiteHeader from "./NetworkSiteHeader";
-import { pickTheme, siteCallNumber, siteNavItems } from "../theme";
+import { pickTheme, siteCallNumber, siteNavItems, siteKakaoKey } from "../theme";
 import { officeStart } from "../officeStart";
 
 /**
@@ -70,6 +70,7 @@ export default async function SubdomainNetworkPage({ params }: PageProps) {
           start: center,
           title: `공실네트워크 | ${officeName}`,
           kindsOff: Array.isArray(cfg.network_kinds_off) ? cfg.network_kinds_off : [],
+          kakaoKey: siteKakaoKey(cfg),
           header: (
             <NetworkSiteHeader
               subdomain={subdomain}

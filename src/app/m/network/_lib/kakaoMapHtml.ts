@@ -6,7 +6,7 @@ const KEY = process.env.NEXT_PUBLIC_KAKAO_APP_KEY || "";
 /** 위도 폭(도) ↔ 카카오 지도 단계 (대략) */
 export const levelOf = (latDelta: number) => Math.max(1, Math.min(13, Math.round(Math.log2(Math.max(latDelta, 0.0005) / 0.0015)) + 1));
 
-export function kakaoMapHtml(lat: number, lng: number, level: number, opts: { interactive?: boolean; pin?: boolean; circle?: number } = {}) {
+export function kakaoMapHtml(lat: number, lng: number, level: number, opts: { interactive?: boolean; pin?: boolean; circle?: number; key?: string } = {}) {
   const interactive = opts.interactive !== false;
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>html,body,#m{margin:0;width:100%;height:100%;font-family:-apple-system,Roboto,'Noto Sans KR',sans-serif}
@@ -31,7 +31,7 @@ export function kakaoMapHtml(lat: number, lng: number, level: number, opts: { in
 .vg span{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.95);color:#111;font-size:11px;font-weight:800;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(0,0,0,.25);pointer-events:none}
 .pin{border-radius:12px;padding:3px 8px;border:2px solid #fff;color:#fff;font-size:11px;font-weight:800;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 5px rgba(0,0,0,.3);cursor:pointer}
 </style>
-<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KEY}&libraries=services&autoload=false"></script></head>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${opts.key || KEY}&libraries=services&autoload=false"></script></head>
 <body><div id="m"></div><script>
 function send(o){var s=JSON.stringify(o);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent)window.parent.postMessage({__kakaoMap:s},'*');}
 var map,overlays=[],selCx=null,spotOv=null,polys={};

@@ -22,6 +22,8 @@ export type NetworkSite = {
   start?: { lat: number; lng: number } | null;
   /** 주인이 숨긴 종류 (편집기 [공실네트워크]) — 다른 사람 매물에만 */
   kindsOff?: string[];
+  /** 부동산 카카오 지도 키 — 지도 틀에 넘긴다 */
+  kakaoKey?: string;
 };
 
 const Ctx = createContext<NetworkSite | null>(null);

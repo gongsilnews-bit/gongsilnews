@@ -8,6 +8,7 @@ import HeroSlidesEditor from "@/components/admin/homepage/HeroSlidesEditor";
 import NetworkKindsEditor from "@/components/admin/homepage/NetworkKindsEditor";
 import IntakeSectionEditor from "@/components/admin/homepage/IntakeSectionEditor";
 import AboutEditor from "@/components/admin/homepage/AboutEditor";
+import KakaoKeyField from "@/components/admin/homepage/KakaoKeyField";
 import SiteClient from "@/app/sites/[subdomain]/SiteClient";
 import { INTRO_MAX } from "@/app/sites/[subdomain]/theme";
 
@@ -294,6 +295,7 @@ function Editor({ memberId }: { memberId: string }) {
                           <p style={{ margin: "7px 0 0", fontSize: 11.5, color: sub, lineHeight: 1.5 }}>로고와 상호가 함께 커집니다. px 는 로고 높이입니다.</p>
                         </div>
 
+                        <KakaoKeyField skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} subdomain={e.subdomain} />
                       </div>
                     )}
 

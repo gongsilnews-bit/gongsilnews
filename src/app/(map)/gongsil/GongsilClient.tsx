@@ -72,7 +72,7 @@ import {
  *  · 실거래가·분양·부동산·우리동네뉴스 층과 화면캡처는 없음 · 상세는 등록자정보 없이 연락은 홈페이지 주인
  *  공실뉴스 공실열람에서는 주지 않으므로 지금 그대로
  */
-export type GongsilSiteMode = { ownerId: string; accent: string; contact: { name: string; phone: string }; header: React.ReactNode; start?: { lat: number; lng: number } | null; title?: string; /** 주인이 [공실네트워크]에서 숨긴 종류 — 위쪽 칸에서도 뺀다 */ kindsOff?: string[] };
+export type GongsilSiteMode = { ownerId: string; accent: string; contact: { name: string; phone: string }; header: React.ReactNode; start?: { lat: number; lng: number } | null; title?: string; /** 주인이 [공실네트워크]에서 숨긴 종류 — 위쪽 칸에서도 뺀다 */ kindsOff?: string[]; /** 부동산 카카오 지도 키 */ kakaoKey?: string };
 
 export default function GongsilClient({ initialVacancies, ownerId, site }: { initialVacancies: any[]; ownerId?: string; site?: GongsilSiteMode }) {
   /* ── State & Refs ── */
@@ -1165,6 +1165,8 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
       const m = (window as any).kakao?.maps;
       return Boolean(m && typeof m.LatLng === "function" && typeof m.MarkerClusterer === "function" && m.services);
     };
+    // 부동산 홈페이지인데 카카오 키가 없으면 지도를 띄우지 않는다 (2026-12-02 사장님: 처음부터 공실뉴스 키로 주지 않음)
+    if (site && !site.kakaoKey) { setMapError("이 부동산 홈페이지의 지도를 준비하고 있습니다."); return; }
     if (ready()) {
       setMapLoaded(true);
       return;
@@ -1180,7 +1182,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
     const scriptId = "kakao-map-script";
     if (!document.getElementById(scriptId)) {
       const script = document.createElement("script");
-      const kakaoApiKey = process.env.NEXT_PUBLIC_KAKAO_APP_KEY || "435d3602201a49ea712e5f5a36fe6efc";
+      const kakaoApiKey = site?.kakaoKey || process.env.NEXT_PUBLIC_KAKAO_APP_KEY || "435d3602201a49ea712e5f5a36fe6efc";
       script.id = scriptId;
       script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${kakaoApiKey}&libraries=services,clusterer&autoload=false`;
       script.onerror = () => setMapError("카카오맵 JS 키가 유효하지 않거나 등록되지 않았습니다.");

@@ -302,6 +302,14 @@ export function openDetailFromHome(opts: {
 
 export const MAX_HERO_SLIDES = 3;
 
+/** 카카오 JavaScript 키 모양 — 영문·숫자 32자리 */
+export const KAKAO_KEY_RE = /^[0-9a-f]{32}$/i;
+/** 부동산이 [기본설정]에 넣은 카카오 지도 키 (2026-12-02) — 없거나 모양이 틀리면 "" (공실뉴스 키로 임시) */
+export function siteKakaoKey(cfg: any): string {
+  const k = String(cfg?.kakao_js_key || "").trim();
+  return KAKAO_KEY_RE.test(k) ? k : "";
+}
+
 /**
  * 홈페이지 메뉴 — 홈 화면·메뉴 페이지·지도 페이지가 같은 기준을 쓴다.
  * 중개사가 [섹션]에서 끈 칸과 내용이 없는 칸은 빠진다 (2026-12-02 사장님: 섹션 다 고르게)

@@ -10,13 +10,15 @@ import { loadKakao } from "./NetworkMapSection";
 import { SnsCards } from "./SnsLinks";
 import type { Theme } from "../theme";
 
-export default function OfficeMap({ theme, officeName, address, phone, ceo, regNum, intro, image, mobile, snsLinks, about }: { about?: Record<string, any>; snsLinks?: any; theme: Theme; officeName: string; address: string; phone?: string; ceo?: string; regNum?: string; intro?: string; image?: string | null; mobile?: string }) {
+export default function OfficeMap({ theme, officeName, address, phone, ceo, regNum, intro, image, mobile, snsLinks, about, kakaoKey }: { kakaoKey?: string; about?: Record<string, any>; snsLinks?: any; theme: Theme; officeName: string; address: string; phone?: string; ceo?: string; regNum?: string; intro?: string; image?: string | null; mobile?: string }) {
   const el = useRef<HTMLDivElement>(null);
   const [found, setFound] = useState<boolean | null>(null);
   useEffect(() => {
     if (!address || !el.current) return;
     let alive = true;
-    loadKakao().then((kakao) => {
+    // 부동산 카카오 키가 없으면 지도 대신 주소·길찾기 링크만 (2026-12-02 사장님)
+    if (kakaoKey === "") { setFound(false); return; }
+    loadKakao(kakaoKey).then((kakao) => {
       if (!alive || !el.current || !kakao.maps.services) { setFound(false); return; }
       new kakao.maps.services.Geocoder().addressSearch(address, (res: any[], st: string) => {
         if (!alive || !el.current) return;
