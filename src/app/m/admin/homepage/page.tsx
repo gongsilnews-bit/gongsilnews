@@ -22,7 +22,7 @@ const THEME_COLORS = [
   { id: "orange", name: "오렌지", primary: "#f27405" },
 ];
 
-type PanelKey = "basic" | "design" | "hero" | "sections" | "network" | "intro" | "fields" | "company";
+type PanelKey = "basic" | "design" | "hero" | "sections" | "network" | "intro" | "fields" | "company" | "kakao";
 
 const PANELS: { key: PanelKey; label: string; icon: string }[] = [
   { key: "basic", label: "기본설정", icon: "🔗" },
@@ -33,6 +33,7 @@ const PANELS: { key: PanelKey; label: string; icon: string }[] = [
   { key: "intro", label: "매물 소개글", icon: "📝" },
   { key: "fields", label: "물건 접수", icon: "📝" },
   { key: "company", label: "회사소개", icon: "🏢" },
+  { key: "kakao", label: "카카오 지도", icon: "📍" }, // 기본설정에서 따로 뺌 (2026-12-02 사장님)
 ];
 
 const border = "#e5e7eb";
@@ -296,8 +297,6 @@ function Editor({ memberId }: { memberId: string }) {
                           </div>
                           <p style={{ margin: "7px 0 0", fontSize: 11.5, color: sub, lineHeight: 1.5 }}>로고와 상호가 함께 커집니다. px 는 로고 높이입니다.</p>
                         </div>
-
-                        <KakaoKeyField skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} subdomain={e.subdomain} />
                       </div>
                     )}
 
@@ -379,6 +378,12 @@ function Editor({ memberId }: { memberId: string }) {
                         {toggle("show_article", "기사 · 칼럼", "승인된 기사 최신 4건을 보여줍니다")}
                         {toggle("show_intake", "물건 접수", "집주인이 물건을 맡기는 칸 · 머리줄 [물건 접수] 단추")}
                         {toggle("show_contact", "회사소개", "인사말 · 연락처 · 오시는 길 (바닥줄 법정 표시는 늘 나옵니다)")}
+                      </div>
+                    )}
+
+                    {p.key === "kakao" && (
+                      <div style={{ paddingTop: 10 }}>
+                        <KakaoKeyField skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} subdomain={e.subdomain} />
                       </div>
                     )}
 

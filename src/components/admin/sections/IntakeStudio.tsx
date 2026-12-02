@@ -42,7 +42,7 @@ interface Props {
 /** Pro 안내로 — 금액안내 (2026-10-30 무료 홈페이지 → Pro 유도) */
 const PRO_URL = "/newsrealty/pricing";
 
-type PanelKey = "basic" | "design" | "hero" | "sections" | "network" | "intro" | "fields" | "company";
+type PanelKey = "basic" | "design" | "hero" | "sections" | "network" | "intro" | "fields" | "company" | "kakao";
 
 const PANELS: { key: PanelKey; label: string; icon: string }[] = [
   { key: "basic", label: "기본설정", icon: "🔗" },
@@ -53,6 +53,7 @@ const PANELS: { key: PanelKey; label: string; icon: string }[] = [
   { key: "intro", label: "매물 소개글", icon: "📝" },
   { key: "fields", label: "물건 접수", icon: "📝" },
   { key: "company", label: "회사소개", icon: "🏢" },
+  { key: "kakao", label: "카카오 지도", icon: "📍" }, // 기본설정에서 따로 뺌 (2026-12-02 사장님)
 ];
 
 export default function IntakeStudio({ theme, memberId }: Props) {
@@ -364,10 +365,6 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                           </div>
                           <p style={{ margin: "7px 0 0", fontSize: 11.5, color: sub, lineHeight: 1.5 }}>로고와 상호가 함께 커집니다. px 는 로고 높이입니다.</p>
                         </div>
-
-                        <div style={group}>
-                          <KakaoKeyField skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} subdomain={subdomain} />
-                        </div>
                       </>
                     )}
 
@@ -479,6 +476,10 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                         {toggle("show_intake", "물건 접수", "집주인이 물건을 맡기는 칸 · 머리줄 [물건 접수] 단추")}
                         {toggle("show_contact", "회사소개", "인사말 · 연락처 · 오시는 길 (바닥줄 법정 표시는 늘 나옵니다)")}
                       </>
+                    )}
+
+                    {p.key === "kakao" && (
+                      <KakaoKeyField skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} subdomain={subdomain} />
                     )}
 
                     {p.key === "intro" && (
