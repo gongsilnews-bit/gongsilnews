@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { createPortal } from "react-dom";
 import type { Theme } from "../theme";
 
 /**
@@ -82,8 +83,10 @@ const STEPS: Record<GuideKind, { title: string; steps: React.ReactNode[] }> = {
 export function InstallGuide({ kind, theme, onClose }: { kind: GuideKind; theme: Theme; onClose: () => void }) {
   const g = STEPS[kind];
   const pc = kind === "pc";
-  return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 10050, background: "rgba(15,23,42,.45)", display: "flex", alignItems: pc ? "center" : "flex-end", justifyContent: "center" }}>
+  // 아래 메뉴(고정 막대) 안에서 그리면 그 막대 높이에 갇혀 메뉴 뒤로 숨는다 → 문서 맨 위(body)에 그린다 (2026-12-02 사장님)
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 2147483000, background: "rgba(15,23,42,.45)", display: "flex", alignItems: pc ? "center" : "flex-end", justifyContent: "center" }}>
       <div onClick={(e) => e.stopPropagation()}
         style={{ width: pc ? "min(440px, calc(100% - 32px))" : "100%", background: "#fff", borderRadius: pc ? 14 : "16px 16px 0 0", padding: pc ? "26px 24px 22px" : "22px 20px calc(22px + env(safe-area-inset-bottom))", textAlign: "left", boxShadow: "0 20px 50px rgba(0,0,0,.25)" }}>
         <p style={{ margin: "0 0 14px", fontSize: 17, fontWeight: 900, color: theme.dark }}>{g.title}</p>
@@ -95,7 +98,8 @@ export function InstallGuide({ kind, theme, onClose }: { kind: GuideKind; theme:
           알겠습니다
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
