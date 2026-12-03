@@ -36,6 +36,8 @@
     } catch (e) {
       result = { ok: false, error: e && e.message ? e.message : String(e) };
     }
+    // 다른 쪽이 이미 채우는 중이라 건너뛰었으면 결과를 보내지 않는다 — 채운 쪽이 보낸다
+    if (result && result.skipped) { dlog(`이미 채우는 중이라 건너뜀 ${job.id}`); return; }
     if (result && result.ok) {
       try { await chrome.storage.local.set({ [PENDING]: { id: job.id, title: String(job.title || ""), at: Date.now() } }); dlog(`발행 기다림 저장 ${job.id}`); } catch (e) { dlog(`발행 기다림 저장 실패 ${e && e.message}`); }
     }

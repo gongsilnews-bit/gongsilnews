@@ -12,6 +12,7 @@ import { getCleanAddrText, getPriceText, formatAreaWithPy } from "@/app/(map)/go
 import { checkMyPromoLinks, getVacancyCardsByIds, getMyVacancyCards, getMyVacancyPromos, saveVacancyPromo, setVacancyDealClosed, type VacancyPromo } from "@/app/actions/vacancyPromos";
 import type { PromoChannel } from "@/utils/vacancyPromos";
 import { getHomepageBase } from "@/app/actions/homepage";
+import { getMyNetworkPicks, removeNetworkPick } from "@/app/actions/networkPicks";
 import { isHomepageOnly } from "@/utils/tier";
 
 type Done = Record<string, boolean>;
@@ -38,6 +39,8 @@ type VacancyCard = {
   status: string; // ACTIVE 광고중 · STOPPED 광고종료 · DRAFT 임시저장
   /** 내 홈페이지 전용 공실 (2026-11-04) */
   home?: boolean;
+  /** 네트워크공실에서 가져온 남의 물건 — 임대인 직접이면 landlord (2026-12-03 회의) */
+  landlord?: boolean;
 };
 
 // 광고 상태 나눔 — 목록형과 같은 탭 (2026-10-28 사장님: 카드형에서도)
@@ -156,7 +159,7 @@ export const KakaoGlyph = () => (
 export const IconBlog = (p: any) => <SvgIcon {...p}><path d="M4 4h16v12H8l-4 4z" /><line x1="8" y1="8" x2="16" y2="8" /><line x1="8" y1="12" x2="13" y2="12" /></SvgIcon>;
 export const IconReport = (p: any) => <SvgIcon {...p}><rect x="4" y="3" width="16" height="18" rx="2" /><line x1="8" y1="17" x2="8" y2="13" /><line x1="12" y1="17" x2="12" y2="9" /><line x1="16" y1="17" x2="16" y2="11" /></SvgIcon>;
 
-export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword = "", limit, onAdd, showTypes, row, onOpen, addLabel = "공실등록", ids }: {
+export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword = "", limit, onAdd, showTypes, row, onOpen, addLabel = "공실등록", ids, network, reloadKey = 0 }: {
   theme: AdminSectionProps["theme"];
   memberId?: string;
   onMenuChange: (menu: string) => void;
@@ -171,10 +174,14 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
   addLabel?: string;
   /** 경매·공매 목록 — 내 공실 대신 이 물건들 (뉴스·SNS발행에서 작업한 경매·공매, 2026-10-29) */
   ids?: string[];
+  /** 네트워크공실 — 내가 가져온 남의 물건 (2026-12-03 회의). 링크는 내 홈페이지, 기사·보고서·홍보지 칸 없음 */
+  network?: boolean;
+  /** 바뀌면 다시 읽는다 (물건 가져오기 뒤) */
+  reloadKey?: number;
 }) {
   const { cardBg, textPrimary, textSecondary, border, darkMode } = theme;
   const router = useRouter();
-  const fresh = !ids && memo.member === memberId; // 경매·공매 목록은 내 공실 기억을 쓰지 않는다
+  const fresh = !ids && !network && memo.member === memberId; // 경매·공매 목록은 내 공실 기억을 쓰지 않는다
   const [vacancies, setVacancies] = useState<VacancyCard[] | null>(fresh ? memo.cards ?? null : null);
 
   // 내 공실 — 등록한 공실 + 이 PC에서 무엇을 만들었는지
@@ -186,7 +193,8 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
     if (!memberId) return;
     let off = false;
     Promise.all([
-      (ids ? getVacancyCardsByIds(ids) : getMyVacancyCards({ includeOnbid: !noOnbid }).then((r) => { setHasOnbid(Boolean(r.hasOnbid)); return r; })).then((r) => (r.success ? r.data : [])).catch(() => [] as any[]),
+      (network ? getMyNetworkPicks().then((r) => { setLoadErr(r.success ? "" : r.error || ""); return r; })
+        : ids ? getVacancyCardsByIds(ids) : getMyVacancyCards({ includeOnbid: !noOnbid }).then((r) => { setHasOnbid(Boolean(r.hasOnbid)); return r; })).then((r) => (r.success ? r.data : [])).catch(() => [] as any[]),
       localWorks(),
     ]).then(([rows, works]) => {
       if (off) return;
@@ -200,27 +208,31 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
           title: getCleanAddrText(v) || "공실 매물", // 공실열람과 같은 제목 (동 + 종류 + 건물명) — 내 공실이라 가리지 않는다
           building: v.building_name || "",
           price: getPriceText(v), // "매매 13억"처럼 거래 종류까지 들어 있다
-          commission: isHomepageOnly(v) ? "내 홈페이지 전용" : v.realtor_commission || "", // 내 홈페이지 전용 공실은 공동중개 대신 이 표시 (2026-11-04)
+          // 내 홈페이지 전용 공실은 공동중개 대신 이 표시 (2026-11-04) · 네트워크공실은 임대인직접 / 공동중개 (2026-12-03)
+          commission: network ? (String(v.owner_role).toUpperCase() === "USER" ? "임대인직접" : "공동중개") : isHomepageOnly(v) ? "내 홈페이지 전용" : v.realtor_commission || "",
           date: v.created_at ? new Date(v.created_at).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" }).replace(/\s/g, "") : "",
           spec: [v.property_type, v.direction || "방향없음", v.exclusive_m2 ? formatAreaWithPy(v.exclusive_m2) : "면적미상"].filter(Boolean),
           rooms: [`룸 ${v.room_count || 0}개`, `욕실 ${v.bath_count || 0}개`, ...(v.options || [])].filter(Boolean).join(", "),
           thumb: photo || w?.thumb || null,
           done: w?.done || {},
-          at: Math.max(Date.parse(w?.updatedAt || "") || 0, Date.parse(v.created_at) || 0),
+          at: Math.max(Date.parse(w?.updatedAt || "") || 0, Date.parse(network ? v.picked_at : v.created_at) || 0),
           active: v.status === "ACTIVE",
-          home: isHomepageOnly(v),
+          home: !network && isHomepageOnly(v),
+          landlord: network && String(v.owner_role).toUpperCase() === "USER",
           status: String(v.status || ""),
           type: v.property_type || "",
-          closed: Boolean(v.metadata && v.metadata.deal_closed_at),
+          // 네트워크공실은 광고가 내려가면 모두 "거래 끝남" — 손님 링크도 끝난 물건 안내로 (2026-12-03)
+          closed: network ? v.status !== "ACTIVE" || Boolean(v.metadata && v.metadata.deal_closed_at) : Boolean(v.metadata && v.metadata.deal_closed_at),
         };
       });
       list.sort((x, y) => y.at - x.at);
-      if (!ids && noOnbid) { memo.member = memberId;
+      if (!ids && !network && noOnbid) { memo.member = memberId;
       memo.cards = list; } // 온비드를 넣어 본 목록은 기억하지 않는다
       setVacancies(list);
     });
     return () => { off = true; };
-  }, [memberId, reloadVac, ids?.join(","), noOnbid]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [memberId, reloadVac, ids?.join(","), noOnbid, network, reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [loadErr, setLoadErr] = useState(""); // 네트워크공실 — 서버 표 만들기 전 등
 
   // 홍보현황 — 공실뉴스 기사 · 채널별 글 주소 (서버)
   const [promos, setPromos] = useState<Record<string, VacancyPromo>>((fresh && memo.promos) || {});
@@ -334,7 +346,31 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
     void kakaoShare({ title: `${v.title} ${v.price}`, description: [v.spec.join(" · "), v.rooms].filter(Boolean).join("\n"), imageUrl: v.thumb, url: shareUrl(v), button: "공실 보기", homepage })
       .catch((e) => setFlash(e instanceof Error ? e.message : "카카오톡을 열지 못했어요."));
   };
-  const menuGroups = (v: VacancyCard): MenuItem[][] => [
+  const menuGroups = (v: VacancyCard): MenuItem[][] => network ? [
+    // 네트워크공실 — 남의 물건이라 수정·광고 내리기·삭제·기사·보고서는 없다 (2026-12-03 회의)
+    [
+      { label: homepage ? "내 홈페이지에서 보기" : "공실열람에서 보기", icon: <IconOut />, go: () => openOut(homepage ? shareUrl(v) : detailUrl(v)) },
+      { label: favs.includes(v.id) ? "즐겨찾기 해제" : "즐겨찾기", icon: <IconStar />, go: () => toggleFav(v.id) },
+    ],
+    [
+      { label: "뉴스·SNS 만들기", icon: <IconSend />, go: () => openStep(v, "instagram") },
+      { label: "블로그 만들기", icon: <IconBlog />, go: () => openStep(v, "blog") },
+      { label: "동영상 만들기", icon: <IconFilm />, note: "대본부터", go: () => openStep(v, "youtube") },
+    ],
+    [
+      { label: "카카오톡으로 보내기", icon: <IconSend />, note: homepage ? "내 홈페이지 링크" : "친구·단톡방", go: () => shareKakao(v) },
+      { label: "링크 복사", icon: <IconLink />, note: homepage ? "내 홈페이지" : undefined, go: () => { void navigator.clipboard.writeText(shareUrl(v)).then(() => setFlash(homepage ? "내 홈페이지 물건 링크를 복사했어요." : "물건 링크를 복사했어요.")).catch(() => setFlash("복사하지 못했어요.")); } },
+    ],
+    [
+      { label: "빼기", icon: <IconTrash />, danger: true, note: "내 목록에서만", go: async () => {
+          if (!confirm(`"${v.title}" 물건을 네트워크공실에서 뺄까요?\n연결해 둔 블로그·SNS 글 주소 기록도 함께 지워져요. (올린 글은 직접 지워 주세요)`)) return;
+          const r = await removeNetworkPick(v.id);
+          setFlash(r.success ? "네트워크공실에서 뺐어요." : `빼지 못했어요. ${r.error || ""}`);
+          setReloadVac((n) => n + 1);
+          void loadPromos();
+        } },
+    ],
+  ] : [
     [
       { label: "공실열람에서 보기", icon: <IconOut />, go: () => openOut(detailUrl(v)) },
       { label: "공실 수정", icon: <IconPen />, go: () => router.push(`?menu=gongsil&action=write&id=${v.id}`, { scroll: false }) },
@@ -396,7 +432,8 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
           온비드 매물 제외
         </label>
       )}
-      {showTypes && vacancies && vacancies.length > 0 && (
+      {network && loadErr && <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 700, color: "#c92a2a" }}>{loadErr}</div>}
+      {showTypes && !network && vacancies && vacancies.length > 0 && (
         <div style={{ display: "flex", borderBottom: `1px solid ${border}`, marginBottom: 14 }}>
           {STATUS_TABS.map((t) => {
             const on = pickStatus === t.st;
@@ -427,7 +464,7 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
       )}
       <div style={row ? { display: "grid", gridAutoFlow: "column", gridAutoColumns: "320px", gap: 18, overflowX: "auto", paddingBottom: 10 } : { display: "grid", gridTemplateColumns: "repeat(auto-fill, 320px)", gap: 18 }}>
         {onAdd && (
-          <button onClick={onAdd} title="새 공실 등록하기"
+          <button onClick={onAdd} title={network ? "공실네트워크 물건 가져오기" : "새 공실 등록하기"}
             style={{ minHeight: 230, borderRadius: 14, border: `2px dashed ${darkMode ? "#5c4033" : "#f3c9a8"}`, background: darkMode ? "#2b2320" : "#fff8f1", cursor: "pointer",
               display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12 }}>
             <span style={{ width: 60, height: 60, borderRadius: "50%", background: "#e8590c", color: "#fff", fontSize: 34, fontWeight: 400, lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(232,89,12,0.3)" }}>+</span>
@@ -435,20 +472,22 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
           </button>
         )}
         {vacancies === null ? <div style={empty}><LoadingDots color={textSecondary} /></div>
-          : shownVac.length === 0 ? (kw || pickType || pickStatus ? <div style={empty}>찾는 공실이 없어요.</div> : onAdd ? null : <div style={empty}>아직 등록한 공실이 없어요.</div>)
+          : shownVac.length === 0 ? (kw || pickType || pickStatus ? <div style={empty}>찾는 공실이 없어요.</div>
+            : network ? <div style={{ ...empty, flexDirection: "column", gap: 6, lineHeight: 1.6 }}><b style={{ color: textPrimary }}>아직 가져온 물건이 없어요.</b>[＋ 물건 가져오기]로 다른 부동산·임대인 물건을 가져와<br />내 홈페이지 링크로 홍보해 보세요. 문의는 내게 와요.</div>
+            : onAdd ? null : <div style={empty}>아직 등록한 공실이 없어요.</div>)
           : (limit ? shownVac.slice(0, limit) : shownVac).map((v) => (
             <div key={v.id} className="gs-vac-card" onContextMenu={(e) => { e.preventDefault(); setMenu({ v, x: e.clientX, y: e.clientY }); }}
-              style={{ position: "relative", background: cardBg, border: `1px solid ${border}`, borderRadius: 14, overflow: "hidden", padding: "16px 16px 14px" }}>
+              style={{ position: "relative", background: cardBg, border: `1px solid ${border}`, borderRadius: 14, overflow: "hidden", padding: "16px 16px 14px", opacity: network && v.closed ? 0.6 : 1 }}>
               <CardTools style={{ top: 22, right: 22 }} fav={favs.includes(v.id)} onFav={() => toggleFav(v.id)}
                 onMore={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ v, x: r.left, y: r.bottom + 4 }); }} />
               {/* 카드 위쪽(제목·가격·사진)을 누르면 뉴스·SNS발행에서 그 공실 (2026-10-28 사장님) */}
               <div role="button" title="뉴스·SNS자동화에서 이 공실 열기" onClick={() => openStep(v, "article")} style={{ display: "flex", gap: 10, cursor: "pointer" }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                    {v.commission && <span style={{ fontSize: 11, color: v.home ? "#fff" : "#fa5252", background: v.home ? "#1a3a6b" : "transparent", border: `1px solid ${v.home ? "#1a3a6b" : "#fa5252"}`, padding: "1px 5px", borderRadius: 4, fontWeight: 700, whiteSpace: "nowrap" }}>{v.commission}</span>}
+                    {v.commission && <span style={{ fontSize: 11, color: v.home || v.landlord ? "#fff" : "#fa5252", background: v.home ? "#1a3a6b" : v.landlord ? "#7048e8" : "transparent", border: `1px solid ${v.home ? "#1a3a6b" : v.landlord ? "#7048e8" : "#fa5252"}`, padding: "1px 5px", borderRadius: 4, fontWeight: 700, whiteSpace: "nowrap" }}>{v.commission}</span>}
                     {v.no && <span style={{ fontSize: 12, color: "#fa5252", fontWeight: 700 }}>{v.no}</span>}
                     {v.date && <span style={{ fontSize: 12, color: "#aaa" }}>{v.date}</span>}
-                    {v.closed ? <span style={{ fontSize: 11, fontWeight: 800, padding: "1px 6px", borderRadius: 4, background: "#495057", color: "#fff", whiteSpace: "nowrap" }}>거래 완료</span>
+                    {v.closed ? <span style={{ fontSize: 11, fontWeight: 800, padding: "1px 6px", borderRadius: 4, background: "#495057", color: "#fff", whiteSpace: "nowrap" }}>{network ? "거래 끝남" : "거래 완료"}</span>
                       : !v.active && <span style={{ fontSize: 11, fontWeight: 800, padding: "1px 6px", borderRadius: 4, background: "#adb5bd", color: "#fff", whiteSpace: "nowrap" }}>광고 내림</span>}
                   </div>
                   <div style={{ fontSize: 15, fontWeight: 700, color: textPrimary, marginBottom: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.title}</div>
@@ -462,21 +501,21 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
                   {v.thumb ? <img src={v.thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <IconBuilding width={32} height={32} stroke={textSecondary} />}
                 </div>
               </div>
-              {/* 매물보고서 · 물건홍보지 (2026-10-28 사장님) */}
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginTop: 8 }}>
+              {/* 매물보고서 · 물건홍보지 (2026-10-28 사장님) — 네트워크공실은 아직 내 물건만 받아서 뺀다 (2026-12-03) */}
+              {!network && <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginTop: 8 }}>
                 {([["report", "매물보고서"], ["flyer", "물건홍보지"]] as const).map(([k, l]) => (
                   <button key={k} onClick={() => openMarketing(v.id, k)}
                     style={{ height: 26, padding: "0 10px", borderRadius: 999, border: `1px solid ${border}`, background: "transparent", color: textPrimary, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
                     {l}
                   </button>
                 ))}
-              </div>
+              </div>}
               {/* 아래 — 홍보현황 (광고 중 n/7 · 채널) */}
               <div style={{ marginTop: 12, borderTop: `1px solid ${border}` }}>
-                <PromoRows theme={theme} v={v} promo={promos[v.id]} homepage={homepage} onMake={(tab) => openStep(v, tab)}
+                <PromoRows theme={theme} v={v} promo={promos[v.id]} homepage={homepage} network={network} onMake={(tab) => openStep(v, tab)}
                   onListing={() => router.push(`?menu=gongsil&action=write&id=${v.id}`, { scroll: false })} onPaste={(ch, x, y) => setPasteFor({ v, ch, x, y })} onLinks={(x, y) => setLinksFor({ v, x, y })} />
                 {/* 거래 완료인데 아직 올라가 있는 글 — 눈에 띄게 */}
-                {v.closed && (() => {
+                {v.closed && !network && (() => {
                   const left = CLEAN_CH.filter(([c]) => promos[v.id]?.links[c]).length;
                   return left > 0 && (
                     <button onClick={() => setCleanFor(v)} style={{ marginTop: 10, width: "100%", height: 34, borderRadius: 8, border: 0, background: "#fff4e6", color: "#d9480f", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>
@@ -493,8 +532,8 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
       <CardHoverStyle darkMode={darkMode} />
       {menu && (() => {
         const pr = promos[menu.v.id];
-        const onCount = (menu.v.active ? 1 : 0) + (pr?.article && !pr.article.pending ? 1 : 0) + CHANNELS.filter((c) => pr?.links[c.id]).length;
-        return <CardMenu theme={theme} title={menu.v.title} sub={[menu.v.no, menu.v.price, `광고 중 ${onCount}/${CHANNELS.length + 2}`].filter(Boolean).join(" · ")}
+        const onCount = (menu.v.active ? 1 : 0) + (!network && pr?.article && !pr.article.pending ? 1 : 0) + CHANNELS.filter((c) => pr?.links[c.id]).length;
+        return <CardMenu theme={theme} title={menu.v.title} sub={[menu.v.no, menu.v.price, `광고 중 ${onCount}/${CHANNELS.length + (network ? 1 : 2)}`].filter(Boolean).join(" · ")}
           x={menu.x} y={menu.y} groups={menuGroups(menu.v)} onClose={() => setMenu(null)} />;
       })()}
       {stopFor && (
@@ -578,24 +617,25 @@ export const BG: Record<string, string> = {
   threads: "#111", facebook: "#1877f2", youtube: "#ff0000",
 };
 
-function PromoRows({ theme, v, promo, homepage = "", onMake, onListing, onPaste, onLinks }: { theme: AdminSectionProps["theme"]; v: VacancyCard; homepage?: string; promo?: VacancyPromo; onMake: (tab: string) => void; onListing: () => void; onPaste: (ch: PromoChannel, x: number, y: number) => void; onLinks: (x: number, y: number) => void }) {
+function PromoRows({ theme, v, promo, homepage = "", network, onMake, onListing, onPaste, onLinks }: { theme: AdminSectionProps["theme"]; v: VacancyCard; homepage?: string; promo?: VacancyPromo; network?: boolean; onMake: (tab: string) => void; onListing: () => void; onPaste: (ch: PromoChannel, x: number, y: number) => void; onLinks: (x: number, y: number) => void }) {
   const { textSecondary, darkMode } = theme;
   const green = "#2f9e44";
   const origin = typeof window === "undefined" ? "" : window.location.origin;
 
   const slots: Slot[] = [
     // 내 홈페이지(Pro · Studio)가 있으면 물건접수 홈페이지의 그 매물 화면으로 (2026-10-29 사장님)
-    { id: "listing", label: homepage ? "공실홈페이지 매물" : "공실뉴스 매물", bg: BG.listing, glyph: G.listing, state: v.active ? "on" : "off", url: v.active ? `${homepage || origin}/gongsil/detail/${v.id}` : undefined, note: v.active ? undefined : "공개 전 — 누르면 공실 수정" },
+    { id: "listing", label: homepage ? "공실홈페이지 매물" : "공실뉴스 매물", bg: BG.listing, glyph: G.listing, state: v.active ? "on" : "off", url: v.active ? `${homepage || origin}/gongsil/detail/${v.id}` : undefined, note: v.active ? undefined : network ? "거래가 끝난 물건" : "공개 전 — 누르면 공실 수정" },
     // 공실뉴스 기사 칸 되살림 (2026-11-21 사장님: 뉴스칼럼을 빼서 기사 쓰는 곳이 없으니 홈 옆에 "뉴스기사")
     // 발행됨 = ✓ · 검토 중이거나 써 둠 = 흐림 · 없음 = 회색(누르면 그 공실 기사 탭)
-    (() => {
+    // 네트워크공실(남의 물건)은 공실뉴스 기사 칸을 뺀다 (2026-12-03)
+    ...(network ? [] : [(() => {
       const art = promo?.article;
       const live = Boolean(art && !art.pending);
       return { id: "article", label: "공실뉴스 기사", bg: BG.article, glyph: G.article, tab: "article",
         state: live ? "on" : art || v.done.article ? "draft" : "off",
         url: live && art ? `${origin}/news/${art.no}` : undefined,
         note: art?.pending ? "검토 중 — 누르면 기사 탭" : undefined } as Slot;
-    })(),
+    })()]),
     ...CHANNELS.map((c): Slot => {
       const url = promo?.links[c.id];
       return { id: c.id, label: c.label, bg: BG[c.id], glyph: G[c.id], url, tab: c.id, channel: c.id, state: url ? "on" : v.done[c.id] ? "draft" : "off" };
@@ -605,7 +645,7 @@ function PromoRows({ theme, v, promo, homepage = "", onMake, onListing, onPaste,
   // 누르면 — 올린 곳이 있으면 그 글을 새 창으로 · 없으면 그 채널 발행하는 곳으로 (링크 붙여넣기는 카드 메뉴)
   const go = (x: Slot) => {
     if (x.url) return openOut(x.url);
-    if (x.id === "listing") return onListing();
+    if (x.id === "listing") return network ? undefined : onListing();
     if (x.tab) onMake(x.tab);
   };
 

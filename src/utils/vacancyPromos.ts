@@ -18,7 +18,13 @@ export async function savePromoFor(userId: string, vacancyId: string, channel: P
   let md = (v?.metadata || {}) as Record<string, unknown>;
   if (typeof md === "string") { try { md = JSON.parse(md); } catch { md = {}; } }
   const auction = ["cltrMngNo", "cltr_mng_no", "onbidPbancNo", "pbctNo", "onbidCltrNm", "case_no", "caseNo"].some((k) => md[k]) || /경매|공매/.test(String(v?.trade_type || ""));
-  if (!v || (v.owner_id !== userId && !auction)) return { success: false, error: "내 공실이 아닙니다." };
+  // 네트워크공실에서 가져온 물건도 (2026-12-03 회의) — 내 홈페이지 링크로 홍보하는 남의 물건
+  let picked = false;
+  if (v && v.owner_id !== userId && !auction) {
+    const { data: p } = await db.from("network_picks").select("id").eq("member_id", userId).eq("vacancy_id", vacancyId).maybeSingle();
+    picked = Boolean(p);
+  }
+  if (!v || (v.owner_id !== userId && !auction && !picked)) return { success: false, error: "내 공실이 아닙니다." };
 
   const clean = url.trim();
   if (!clean) {

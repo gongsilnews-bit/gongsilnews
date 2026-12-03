@@ -1106,7 +1106,7 @@ async function siteAuctionOn(supabase: any, ownerId: string): Promise<boolean> {
 }
 
 const NETWORK_OR = 'exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER';
-export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: { allKinds?: boolean }) {
+export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: { allKinds?: boolean; /** 좌표 없는 물건도 — 지도에 안 찍는 곳(네트워크공실 가져오기, 2026-12-03) */ withoutCoords?: boolean }) {
   if (!ownerId) return { success: false, data: [] as any[] };
   const supabase = getAdminClient();
   try {
@@ -1115,15 +1115,15 @@ export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: {
     // 숨긴 종류가 있으면 넉넉히 받아 거른 뒤 자른다 — 1건만 받아 거르면 0건이 되어 메뉴에서 공실네트워크가 빠졌다 (2026-12-02)
     // (메뉴 확인용 limit 1 은 100건까지만 — 매 페이지마다 500건을 받으면 DB 가 무거워진다, 2026-12-02 긴급)
     const fetchN = kindsOff.length ? (limit <= 5 ? 100 : Math.max(limit, 500)) : limit;
-    const { data, error } = await supabase
+    let nq = supabase
       .from('vacancies')
       .select('id, vacancy_no, owner_id, owner_role, trade_type, property_type, sub_category, deposit, monthly_rent, sido, sigungu, dong, building_name, lat, lng, exclusive_m2, supply_m2, room_count, bath_count, current_floor, exposure_type, created_at, vacancy_photos(url, sort_order)')
       .eq('status', 'ACTIVE')
       .neq('owner_id', ownerId)
       .neq('owner_role', 'ADMIN')
-      .or(NETWORK_OR)
-      .not('lat', 'is', null)
-      .not('lng', 'is', null)
+      .or(NETWORK_OR);
+    if (!opts?.withoutCoords) nq = nq.not('lat', 'is', null).not('lng', 'is', null);
+    const { data, error } = await nq
       .order('created_at', { ascending: false })
       .limit(fetchN);
     if (error) return { success: false, error: error.message, data: [] as any[] };

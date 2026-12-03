@@ -4,6 +4,7 @@ import { getVacancyDetail, isNetworkVacancy } from "@/app/actions/vacancy";
 import { getCleanAddrText, getMaskedAddress, getJitteredCoords, getPriceText } from "@/app/(map)/gongsil/gongsilHelpers";
 import { loadSiteInfo } from "../../../siteInfo";
 import { siteVacancyIntro } from "@/utils/vacancyIntro";
+import { isEndedVacancy } from "../../EndedVacancy";
 import type { Theme } from "../../../theme";
 import type { WideVacancy, WideOffice, WideRelated } from "./WideDetail";
 
@@ -26,6 +27,8 @@ export async function loadWideDetail(subdomain: string, id: string): Promise<Wid
   // 남의 매물을 자기 주소로 띄우지 못하게 — 내 매물이거나 공실네트워크 매물만 (기존 상세와 같은 규칙)
   const mine = !!v && v.owner_id === s.ownerId;
   if (!v || (!mine && !(await isNetworkVacancy(v, s.ownerId)))) return null;
+  // 거래가 끝난 물건은 내용을 보내지 않는다 — 페이지가 "거래가 끝난 물건입니다"로 (2026-12-03)
+  if (isEndedVacancy(v)) return null;
 
   // 부동산에게만 보이는 매물(중개업소 공개) — 손님용이라 내용은 보내지 않는다 (2026-12-02 사장님)
   const gated = String(v.exposure_type || "").replace(/\s/g, "") === "부동산노출" && v.trade_type !== "경매" && v.trade_type !== "공매";

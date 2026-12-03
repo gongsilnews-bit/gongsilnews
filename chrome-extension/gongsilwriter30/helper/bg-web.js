@@ -80,7 +80,16 @@
      둘 다 없으면 평소 글쓰기라 아무것도 하지 않는다 */
   const app = () => self.gsApp || null;
   const isWebId = (id) => typeof id === "string" && id.startsWith("web-");
-  async function claim(target) {
+  /* 한 번에 하나씩 (2026-12-03 사장님: 블로그 본문·링크가 두 번 들어갔다)
+     네이버 글쓰기는 바깥 화면과 편집기 프레임 둘 다 편집기를 찾아 거의 동시에 일감을 달라고 한다.
+     읽고 → "가져감" 저장 사이에 두 번째가 끼면 같은 일감이 둘에게 가 글을 두 번 붙여 넣었다 → 줄 세운다 */
+  let claimQueue = Promise.resolve();
+  function claim(target) {
+    const run = claimQueue.then(() => claimOne(target));
+    claimQueue = run.catch(() => null);
+    return run;
+  }
+  async function claimOne(target) {
     const jobs = await jobsGet();
     const j = Object.values(jobs).filter((x) => x.target === target && !x.taken && x.payload && Date.now() - x.at < WEB_TTL).sort((a, b) => b.at - a.at)[0];
     if (!j) return app() ? app().claim(target) : null;

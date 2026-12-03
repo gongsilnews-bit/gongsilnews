@@ -296,6 +296,15 @@
       return { ok: false, error: "네이버 블로그 제목 또는 본문 입력칸을 찾지 못했습니다." };
     }
     const doc = editor.body.ownerDocument;
+    // 이미 다른 쪽이 채우는 중이면 멈춘다 (2026-12-03 사장님: 본문·링크가 두 번 들어갔다)
+    //  도우미가 두 개 깔렸거나(옛 버전) 바깥 화면·편집기 프레임이 같은 일감을 받으면 둘 다 넣었다.
+    //  표시는 편집기 문서(DOM)에 남긴다 — 확장·프레임이 달라도 같은 화면은 같이 본다
+    const root = doc.documentElement;
+    const busyAt = Number(root.getAttribute("data-gw-filling") || 0);
+    if (busyAt && Date.now() - busyAt < 10 * 60 * 1000) {
+      return { ok: true, skipped: true, imagesInserted: 0 };
+    }
+    root.setAttribute("data-gw-filling", String(Date.now()));
     if (!findInputBuffer(doc)) {
       return { ok: false, error: "네이버 편집기 입력창을 찾지 못했습니다. 글쓰기 화면을 새로고침(F5)한 뒤 다시 보내 주세요." };
     }

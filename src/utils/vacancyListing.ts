@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getVacancyDetail } from "@/app/actions/vacancy";
 import { getHomepageBase } from "@/app/actions/homepage";
+import { createClient as createAdminSupabase } from "@supabase/supabase-js";
 
 /**
  * 블로그·SNS 글 끝 "매물 정보 출처"(부동산 표시·광고 필수 항목)
@@ -13,13 +14,28 @@ export async function vacancyListing(id: string, requesterId?: string | null) {
   if (!res.success || !res.data) return null;
 
   const v: any = res.data;
-  const member = v.members || {};
-  const agency = (Array.isArray(member.agencies) ? member.agencies[0] : member.agencies) || null;
-  const isAgency = Boolean(agency) && (member.role === "REALTOR" || v.owner_role === "REALTOR" || Boolean(agency.registration_no || agency.reg_num));
+  let member = v.members || {};
+  let agency = (Array.isArray(member.agencies) ? member.agencies[0] : member.agencies) || null;
+  let isAgency = Boolean(agency) && (member.role === "REALTOR" || v.owner_role === "REALTOR" || Boolean(agency.registration_no || agency.reg_num));
+  let homeOwner = String(v.owner_id || "");
+
+  // 남의 물건(네트워크공실)을 부동산 회원이 홍보할 때 — 글 끝 법정 표시·링크는 글 쓰는 부동산 것으로 (2026-12-03 사장님)
+  //  광고하는 중개사가 자기 사무소를 표시하는 것이 표시·광고 규칙이고, 손님은 홍보한 부동산 홈페이지로 간다
+  if (requesterId && requesterId !== v.owner_id) {
+    const db = createAdminSupabase(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: me } = await db.from("members").select("name, role, phone, agencies(*)").eq("id", requesterId).maybeSingle();
+    const myAgency: any = me ? (Array.isArray((me as any).agencies) ? (me as any).agencies[0] : (me as any).agencies) || null : null;
+    if (myAgency && (me?.role === "REALTOR" || myAgency.registration_no || myAgency.reg_num)) {
+      member = me;
+      agency = myAgency;
+      isAgency = true;
+      homeOwner = requesterId;
+    }
+  }
 
   const clean = (value: unknown) => String(value ?? "").trim();
   // 내 홈페이지를 쓸 수 있는 회원(Pro · Studio)이면 글 링크·소개를 홈페이지로 (2026-10-29 사장님). 무료 회원은 "" — 글에 언급하지 않는다
-  const homepage = isAgency ? await getHomepageBase(String(v.owner_id || "")).catch(() => "") : "";
+  const homepage = isAgency ? await getHomepageBase(homeOwner).catch(() => "") : "";
   const phones = agency ? [agency.phone, agency.cell !== agency.phone ? agency.cell : ""].filter(Boolean) : [];
   const owner = isAgency
     ? {

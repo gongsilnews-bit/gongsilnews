@@ -4,6 +4,7 @@ import NotFoundVacancy from "@/app/(map)/gongsil/detail/[id]/NotFoundVacancy";
 import { getCleanAddrText, getPriceText } from "@/app/(map)/gongsil/gongsilHelpers";
 import WideDetail from "./WideDetail";
 import { loadWideDetail } from "./loadWideDetail";
+import EndedVacancy, { isEndedVacancy } from "../../EndedVacancy";
 
 /**
  * 홈페이지 매물 상세 — PC 넓은 화면 (2026-12-01 사장님: villa.bugisa.com 처럼 "넓게, 스크롤은 우측에서")
@@ -30,6 +31,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function SiteWideDetailPage({ params }: PageProps) {
   const { subdomain, id } = await params;
   const d = await loadWideDetail(subdomain, id);
-  if (!d) return <NotFoundVacancy />;
+  if (!d) {
+    // 거래가 끝난 물건 — 안내 + 비슷한 물건 (2026-12-03 회의, 기존 상세와 같이)
+    const res = await getVacancyDetail(id).catch(() => null);
+    const v: any = res && res.success ? res.data : null;
+    if (isEndedVacancy(v) && String(v.owner_role || "").toUpperCase() !== "ADMIN") return <EndedVacancy subdomain={subdomain} vacancy={v} />;
+    return <NotFoundVacancy />;
+  }
   return <WideDetail subdomain={subdomain} {...d} />;
 }

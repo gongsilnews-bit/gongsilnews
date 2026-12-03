@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";
 import { findStudioVacancyByNo, listMyStudioVacancies } from "@/app/actions/studio";
 import OnbidPicker from "./OnbidPicker";
+import NetworkPickDialog from "./NetworkPickDialog";
 import StudioFreeWrite from "./StudioFreeWrite";
 import StudioChannelTabs, { StepLine, StepTitle } from "./StudioChannelTabs";
 import StudioColumnSource from "./StudioColumnSource";
@@ -110,6 +111,12 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
   // 웹 (2026-11-03 사장님: 앱의 공실뉴스 부분을 웹에서도) — 작업은 이 브라우저에, 공실뉴스 카테고리만
   setStudioWebMember(memberId);
   const [web, setWeb] = useState(false);
+  // [내 물건 | 네트워크공실] (2026-12-03 회의) — 네트워크공실 = 건별로 가져온 남의 물건, 링크는 내 홈페이지
+  const [owned, setOwnedState] = useState<"mine" | "network">("mine");
+  useEffect(() => { try { if (localStorage.getItem("gs-sns-owned") === "network") setOwnedState("network"); } catch {} }, []);
+  const setOwned = (v: "mine" | "network") => { setOwnedState(v); try { localStorage.setItem("gs-sns-owned", v); } catch {} };
+  const [pickOpen, setPickOpen] = useState(false);
+  const [netReload, setNetReload] = useState(0);
   useEffect(() => {
     if (!isWebStudio()) return;
     setWeb(true);
@@ -586,17 +593,30 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
   return (
     <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
       {/* 왼쪽: 작업 메뉴 — 제목·내 AI 연결·카테고리 (메인 메뉴처럼 글자 위주로 얌전하게) · 웹은 공실뉴스 하나뿐이라 숨김 (2026-11-21) */}
-      {!(web && WEB_CATEGORIES.length === 1) && <aside style={{ width: 210, flexShrink: 0, background: theme.cardBg, borderRight: `1px solid ${theme.border}`, padding: "22px 14px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* 웹은 [내 물건] [네트워크공실] 두 칸 — 보고서·홍보지처럼 (2026-12-03 사장님: "카테고리탭으로 나누게") */}
+      {<aside style={{ width: 210, flexShrink: 0, background: theme.cardBg, borderRight: `1px solid ${theme.border}`, padding: "22px 14px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
         <h2 style={{ margin: "0 4px", fontSize: 19, fontWeight: 800, color: theme.textPrimary }}>뉴스·SNS자동화</h2>
-          {/* 연결되면 초록, 아니면 회색 — 누르면 [내 AI 연결] 창 */}
-          <button onClick={() => bridge()?.openAiConnect()} title="내 AI 연결"
+          {/* 연결되면 초록, 아니면 회색 — 누르면 [내 AI 연결] 창 (앱만 — 웹은 왼쪽 큰 메뉴의 [AI 설정]) */}
+          {!web && <button onClick={() => bridge()?.openAiConnect()} title="내 AI 연결"
             style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "9px 12px", borderRadius: 10, cursor: "pointer", fontSize: 13, fontWeight: 700,
               background: connectedAi.length ? (theme.darkMode ? "rgba(34,197,94,0.12)" : "#ecfdf5") : theme.cardBg, border: `1px solid ${connectedAi.length ? (theme.darkMode ? "rgba(110,231,183,0.6)" : "#6ee7b7") : theme.border}`, color: connectedAi.length ? (theme.darkMode ? "#6ee7b7" : "#047857") : theme.textPrimary }}>
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: connectedAi.length ? "#22c55e" : "#cbd5e1", boxShadow: connectedAi.length ? "0 0 0 3px rgba(34,197,94,0.2)" : "none" }} />
             {connectedAi.length ? `AI 설정 · ${connectedAi.map((a) => a.name).join(", ")}` : "AI 설정"}
-          </button>
+          </button>}
         <nav style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 6 }}>
-          {NEWS_CATEGORIES.filter((c) => !HIDDEN_CATEGORIES.includes(c.id) && (!web || WEB_CATEGORIES.includes(c.id))).map((c) => {
+          {/* 웹 — 내 물건(내가 등록한 공실) · 네트워크공실(건별로 가져온 남의 물건, 2026-12-03 회의) */}
+          {web && ([["mine", "내 물건"], ["network", "네트워크공실"]] as const).map(([k, label]) => {
+            const on = category === "gongsil" && owned === k;
+            return (
+              <button key={k} onClick={() => { setOwned(k); setCategory("gongsil"); }}
+                style={{ display: "flex", alignItems: "center", textAlign: "left", padding: "9px 12px", border: 0, borderRadius: 8, cursor: "pointer", fontFamily: "inherit", fontSize: 14,
+                  fontWeight: on ? 700 : 500, color: on ? (theme.darkMode ? "#ffffff" : "#1a3a6b") : theme.textSecondary, background: on ? (theme.darkMode ? "rgba(255,255,255,0.10)" : "rgba(26,58,107,0.08)") : "transparent",
+                  boxShadow: on ? `inset 3px 0 0 ${(theme.darkMode ? "#ffffff" : "#1a3a6b")}` : "none" }}>
+                {label}
+              </button>
+            );
+          })}
+          {!web && NEWS_CATEGORIES.filter((c) => !HIDDEN_CATEGORIES.includes(c.id) && (!web || WEB_CATEGORIES.includes(c.id))).map((c) => {
             const on = category === c.id;
             return (
               <button key={c.id} onClick={() => setCategory(c.id)}
@@ -619,7 +639,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
       {/* 오른쪽 — 위 줄(제목 · 이용 횟수 · [파일 ▾]) + 작업 공간 (2026-11-03 사장님: 메뉴는 원래대로 왼쪽에) */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
       <div style={{ height: 56, flexShrink: 0, display: "flex", alignItems: "center", gap: 12, padding: "0 24px", background: theme.cardBg, borderBottom: `1px solid ${theme.border}` }}>
-        <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: theme.textPrimary, whiteSpace: "nowrap" }}>{web && WEB_CATEGORIES.length === 1 ? "뉴스·SNS자동화" : NEWS_CATEGORIES.find((c) => c.id === category)?.label}</h3>
+        <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: theme.textPrimary, whiteSpace: "nowrap" }}>{web && category === "gongsil" ? (owned === "network" ? "네트워크공실" : "내 물건") : web && WEB_CATEGORIES.length === 1 ? "뉴스·SNS자동화" : NEWS_CATEGORIES.find((c) => c.id === category)?.label}</h3>
         <div style={{ flex: 1 }} />
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "nowrap" }}>
           {(() => {
@@ -744,7 +764,14 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
               </div>
             )}
             <LinkNotice darkMode={Boolean((theme as { darkMode?: boolean }).darkMode)} />
-            {category === "gongsil" ? (
+            {pickOpen && <NetworkPickDialog theme={theme as unknown as React.ComponentProps<typeof NetworkPickDialog>["theme"]} onClose={() => setPickOpen(false)} onPicked={() => setNetReload((n) => n + 1)} />}
+            {category === "gongsil" && owned === "network" ? (
+              // 네트워크공실 — 탭 없이 종류 칩 + 카드, 첫 칸 [＋ 물건 가져오기] (2026-12-03 회의)
+              <VacancyCardGrid theme={theme as unknown as React.ComponentProps<typeof VacancyCardGrid>["theme"]} memberId={memberId} showTypes network reloadKey={netReload}
+                addLabel="물건 가져오기" onAdd={() => setPickOpen(true)}
+                onMenuChange={(m) => router.push(`?menu=${m}`, { scroll: false })}
+                onOpen={(p, t) => void openFromCard(p, t)} />
+            ) : category === "gongsil" ? (
               // [새로 만들기] → 공실등록 화면, 등록·취소하면 이 화면으로 돌아온다 (2026-10-30 사장님)
               <VacancyCardGrid theme={theme as unknown as React.ComponentProps<typeof VacancyCardGrid>["theme"]} memberId={memberId} showTypes addLabel="새로 만들기" onAdd={() => router.push("?menu=gongsil&action=write&back=sns", { scroll: false })}
                 onMenuChange={(m) => router.push(`?menu=${m}`, { scroll: false })}

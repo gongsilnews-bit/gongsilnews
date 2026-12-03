@@ -7,6 +7,7 @@ import { getCleanAddrText, getPriceText } from "@/app/(map)/gongsil/gongsilHelpe
 import { pickTheme, siteCallNumber } from "../../../theme";
 import ViewRequestGate from "../../../sections/ViewRequestGate";
 import { siteVacancyIntro } from "@/utils/vacancyIntro";
+import EndedVacancy, { isEndedVacancy } from "../../EndedVacancy";
 
 export const revalidate = 60;
 
@@ -20,6 +21,8 @@ export async function generateMetadata({ params }: PageProps) {
     const [res, site] = await Promise.all([getVacancyDetail(id), getHomepageSettingsBySubdomain(subdomain)]);
     if (res.success && res.data) {
       const v = res.data;
+      // 거래가 끝난 물건 — 내용 없이 안내만, 검색엔진에도 올리지 않는다 (2026-12-03)
+      if (isEndedVacancy(v)) return { title: "거래가 끝난 물건입니다", robots: { index: false, follow: true } };
       // 공실네트워크 매물(남의 매물)은 검색엔진에 올리지 않는다 — 같은 매물이 수백 홈페이지에 복제되면 모두 점수가 깎인다 (2026-12-01)
       const robots = site.success && v.owner_id !== site.data?.member?.id ? { index: false, follow: true } : undefined;
       const title = `${getCleanAddrText(v)} ${getPriceText(v)}`;
@@ -55,6 +58,11 @@ export default async function SubdomainGongsilDetailPage({ params }: PageProps) 
 
   // 남의 매물을 자기 주소로 띄우지 못하게 막는다 — 공실네트워크 매물만 예외 (2026-12-01)
   const siteOwnerId = siteRes.success ? String(siteRes.data?.member?.id || "") : "";
+  // 거래가 끝난 물건 — 블로그·SNS의 옛 링크로 온 손님에게 "거래가 끝난 물건입니다" + 이 홈페이지의 비슷한 물건 (2026-12-03 회의)
+  //  관리자 경매·공매는 빼고, 내 물건·네트워크 물건 모두
+  if (vacancy && siteOwnerId && isEndedVacancy(vacancy) && String(vacancy.owner_role || "").toUpperCase() !== "ADMIN") {
+    return <EndedVacancy subdomain={subdomain} vacancy={vacancy} />;
+  }
   const mine = !!vacancy && !!siteOwnerId && vacancy.owner_id === siteOwnerId;
   if (!mine && !(vacancy && (await isNetworkVacancy(vacancy, siteOwnerId)))) return <NotFoundVacancy />;
 
