@@ -1,191 +1,60 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 import { useStudioBoardPage } from "@/hooks/useStudioBoardPage";
-/* ── 14대 공식 브랜드 및 공공기관 실물 배너 데이터 (7x2 14개) ── */
-const BANNERS = [
-  // ── 1열 (부동산 플랫폼 & 영상/AI 툴 7개) ──
-  {
-    id: "asil",
-    url: "https://asil.kr/",
-    title: "아실 (아파트 실거래가)",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#155dfc", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "0 8px" }}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" style={{ flexShrink: 0 }}>
-          <path d="M3 21h18M5 21V7l8-4v18M13 11l6-3v13M9 9v.01M9 12v.01M9 15v.01M9 18v.01M17 11v.01M17 14v.01M17 17v.01" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1 }}>
-          <span style={{ fontSize: 9, opacity: 0.85, fontWeight: 600, whiteSpace: "nowrap" }}>아파트 실거래가는</span>
-          <span style={{ fontSize: 15, fontWeight: 900, letterSpacing: "-0.5px" }}>아실</span>
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: "hogangnono",
-    url: "https://hogangnono.com/",
-    title: "호갱노노",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#4f46e5", color: "#ffffff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.15 }}>
-        <span style={{ fontSize: 9, opacity: 0.85, fontWeight: 600, whiteSpace: "nowrap" }}>아파트 실거래가는</span>
-        <span style={{ fontSize: 15, fontWeight: 900, letterSpacing: "-0.5px" }}>호갱노노</span>
-      </div>
-    ),
-  },
-  {
-    id: "naver_land",
-    url: "https://land.naver.com/",
-    title: "네이버페이 부동산",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#03c75a", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
-        <div style={{ background: "#ffffff", color: "#03c75a", width: 20, height: 20, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 900, flexShrink: 0 }}>
-          N
-        </div>
-        <span style={{ fontSize: 14, fontWeight: 900, letterSpacing: "-0.3px", whiteSpace: "nowrap" }}>pay 부동산</span>
-      </div>
-    ),
-  },
-  {
-    id: "disco",
-    url: "https://www.disco.re/",
-    title: "디스코 (disco)",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#0075ff", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 6px" }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style={{ flexShrink: 0 }}>
-          <path d="M4 9h2v6H4zm4-4h2v14H8zm4 6h2v4h-2zm4-8h2v16h-2zm4 5h2v6h-2z"/>
-        </svg>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1 }}>
-          <span style={{ fontSize: 15, fontWeight: 900, letterSpacing: "-0.5px" }}>disco</span>
-          <span style={{ fontSize: 8, opacity: 0.85, fontWeight: 600, whiteSpace: "nowrap" }}>전국 부동산 정보</span>
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: "pixabay",
-    url: "https://pixabay.com/",
-    title: "Pixabay",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#ffffff", color: "#1f2937", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <span style={{ fontSize: 16, fontWeight: 900, letterSpacing: "-0.8px", fontFamily: "sans-serif" }}>pixabay</span>
-      </div>
-    ),
-  },
-  {
-    id: "vrew",
-    url: "https://vrew.ai/",
-    title: "Vrew (브루)",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
-        <span style={{ fontSize: 18, fontWeight: 900, color: "#00d2d3", letterSpacing: "-0.5px" }}>\</span>
-        <span style={{ fontSize: 16, fontWeight: 900, color: "#0abde3", letterSpacing: "-0.5px" }}>rew</span>
-      </div>
-    ),
-  },
-  {
-    id: "capcut",
-    url: "https://www.capcut.com/",
-    title: "CapCut (캡컷)",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#ffffff", color: "#111827", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2.5" style={{ flexShrink: 0 }}>
-          <path d="M4 6h16M4 18h16M8 6l8 12M16 6L8 18" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-        <span style={{ fontSize: 15, fontWeight: 900, letterSpacing: "-0.3px" }}>CapCut</span>
-      </div>
-    ),
-  },
 
-  // ── 2열 (정부/공공기관 & 생성형 AI 7개) ──
+/* ── 공공기관 바로가기 (2026-12-03 사장님: 로고 크게 · 왼쪽으로 한 칸씩 넘어가게) ──
+   로고는 그림 파일 없이 직접 그린 것 (기관 로고 느낌만) */
+
+/** 정부 상징 느낌의 태극 동그라미 */
+function Taegeuk({ size = 30 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="-1 -1 2 2" style={{ flexShrink: 0 }} aria-hidden="true">
+      <circle r="1" fill="#0b3b8c" />
+      <path d="M-1,0 A1,1 0 0 1 1,0 A0.5,0.5 0 0 1 0,0 A0.5,0.5 0 0 0 -1,0 Z" fill="#d7263d" />
+      <circle r="1" fill="none" stroke="#ffffff" strokeWidth="0.06" />
+    </svg>
+  );
+}
+
+const ROW: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", height: "100%" };
+const BIG: React.CSSProperties = { fontSize: 18, fontWeight: 800, color: "#111827", letterSpacing: "-0.6px", whiteSpace: "nowrap" };
+
+type LinkCard = { id: string; url: string; title: string; render: React.ReactNode };
+
+const PUBLIC_LINKS: LinkCard[] = [
   {
     id: "iros",
     url: "http://www.iros.go.kr/",
     title: "대한민국 법원 인터넷등기소",
     render: (
-      <div style={{ width: "100%", height: "100%", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 6px" }}>
-        <div style={{ width: 20, height: 20, borderRadius: "50%", background: "#1e3a8a", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 900, flexShrink: 0 }}>
-          ⚖️
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.15 }}>
-          <span style={{ fontSize: 8.5, color: "#64748b", fontWeight: 600, whiteSpace: "nowrap" }}>대한민국 법원</span>
-          <span style={{ fontSize: 12, fontWeight: 900, color: "#0f172a", letterSpacing: "-0.3px", whiteSpace: "nowrap" }}>인터넷등기소</span>
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: "rtms",
-    url: "https://rtms.molit.go.kr/",
-    title: "국토교통부 부동산거래관리시스템",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: "0 6px" }}>
-        <div style={{ width: 18, height: 18, borderRadius: 4, background: "#059669", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, flexShrink: 0 }}>
-          🌐
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.15 }}>
-          <span style={{ fontSize: 8.5, color: "#059669", fontWeight: 800, whiteSpace: "nowrap" }}>국토교통부</span>
-          <span style={{ fontSize: 11.5, fontWeight: 900, color: "#0f172a", letterSpacing: "-0.4px", whiteSpace: "nowrap" }}>부동산거래관리</span>
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: "nts",
-    url: "https://www.nts.go.kr/",
-    title: "국세청 NTS",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 6px" }}>
-        <div style={{ background: "#ea580c", color: "#ffffff", fontSize: 9, fontWeight: 900, padding: "2px 4px", borderRadius: 3, flexShrink: 0 }}>
-          NTS
-        </div>
-        <span style={{ fontSize: 14.5, fontWeight: 900, color: "#1e3a8a", letterSpacing: "-0.5px", whiteSpace: "nowrap" }}>국세청</span>
-      </div>
-    ),
-  },
-  {
-    id: "seoul_land",
-    url: "https://land.seoul.go.kr/",
-    title: "서울부동산정보광장 (I·SEOUL·U)",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#ffffff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.15 }}>
-        <span style={{ fontSize: 8.5, fontWeight: 900, color: "#e11d48", letterSpacing: "0.5px" }}>I·SEOUL·U</span>
-        <span style={{ fontSize: 11.5, fontWeight: 900, color: "#0f172a", letterSpacing: "-0.3px", whiteSpace: "nowrap" }}>서울부동산정보광장</span>
-      </div>
-    ),
-  },
-  {
-    id: "seumter",
-    url: "https://www.eais.go.kr/",
-    title: "세움터 (건축행정시스템)",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#ffffff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.15 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
-          <span style={{ fontSize: 13, fontWeight: 900, color: "#15803d" }}>세움터</span>
-          <span style={{ fontSize: 10 }}>🍁</span>
-        </div>
-        <span style={{ fontSize: 8, color: "#64748b", fontWeight: 600 }}>건축행정시스템</span>
-      </div>
-    ),
-  },
-  {
-    id: "eum",
-    url: "https://www.eum.go.kr/web/am/amMain.jsp",
-    title: "토지이음 (토지이용계획)",
-    render: (
-      <div style={{ width: "100%", height: "100%", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-        {/* 집 모양 네모 네 칸 (토지이음 로고 느낌, 직접 그림) */}
-        <svg width="18" height="18" viewBox="0 0 20 20" style={{ flexShrink: 0 }}>
-          <rect x="1" y="9" width="8" height="10" rx="1" fill="#f59e0b"/>
-          <rect x="11" y="5" width="8" height="14" rx="1" fill="#22c55e"/>
-          <rect x="3" y="12" width="4" height="4" fill="#2563eb"/>
-          <rect x="13" y="8" width="4" height="4" fill="#0ea5e9"/>
+      <div style={ROW}>
+        <svg width="28" height="30" viewBox="0 0 28 30" aria-hidden="true" style={{ flexShrink: 0 }}>
+          <circle cx="14" cy="5" r="3.2" fill="#1e3a8a" />
+          <path d="M14 9v17M6 26h16" stroke="#1e3a8a" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M4 12h20" stroke="#1e3a8a" strokeWidth="2" strokeLinecap="round" />
+          <path d="M6 12l-3.5 7h7z M22 12l-3.5 7h7z" fill="#3b82f6" />
         </svg>
-        <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
-          <span style={{ fontSize: 14, fontWeight: 900, color: "#1e3a8a", letterSpacing: "-0.5px" }}>토지이음</span>
-          <span style={{ fontSize: 8, color: "#64748b", fontWeight: 600 }}>토지이용계획 열람</span>
+        <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
+          <span style={{ fontSize: 10, fontWeight: 700, color: "#334155" }}>대한민국 법원</span>
+          <span style={{ ...BIG, fontSize: 17 }}>인터넷등기소</span>
         </span>
+      </div>
+    ),
+  },
+  {
+    id: "juso",
+    url: "https://www.juso.go.kr/",
+    title: "도로명주소",
+    render: (
+      <div style={ROW}>
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style={{ flexShrink: 0 }}>
+          <path d="M3 12L13 3l10 9" fill="none" stroke="#f5a524" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+          <path d="M5.5 11v12h15V11" fill="none" stroke="#3b82f6" strokeWidth="2.4" strokeLinejoin="round" />
+        </svg>
+        <span style={{ ...BIG, fontWeight: 600, color: "#374151" }}>도로명주소</span>
       </div>
     ),
   },
@@ -194,35 +63,104 @@ const BANNERS = [
     url: "https://www.gov.kr/",
     title: "정부24",
     render: (
-      <div style={{ width: "100%", height: "100%", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-        <svg width="20" height="20" viewBox="0 0 32 32" style={{ flexShrink: 0 }}>
-          <circle cx="16" cy="16" r="14" fill="#1e3a8a"/>
-          <path d="M16 4a12 12 0 0 1 0 24 6 6 0 0 0 0-12 6 6 0 0 1 0-12z" fill="#dc2626"/>
-          <circle cx="16" cy="10" r="3" fill="#ffffff"/>
-        </svg>
-        <span style={{ fontSize: 15, fontWeight: 900, color: "#0f172a", letterSpacing: "-0.5px", whiteSpace: "nowrap" }}>정부24</span>
+      <div style={ROW}>
+        <Taegeuk size={32} />
+        <span style={{ ...BIG, fontSize: 21 }}>
+          정부<span style={{ color: "#d7263d" }}>2</span><span style={{ color: "#0b3b8c" }}>4</span>
+        </span>
       </div>
     ),
   },
   {
-    id: "chatgpt",
-    url: "https://chatgpt.com/",
-    title: "ChatGPT (OpenAI)",
+    id: "hometax",
+    url: "https://www.hometax.go.kr/",
+    title: "국세청 홈택스",
     render: (
-      <div style={{ width: "100%", height: "100%", background: "#10a37f", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-          <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/>
-          <path d="M12 6v12M6 12h12"/>
+      <div style={{ ...ROW, flexDirection: "column", gap: 0 }}>
+        <span style={{ fontSize: 9.5, fontWeight: 700, color: "#1e40af", lineHeight: 1 }}>국세청홈택스</span>
+        <span style={{ display: "flex", alignItems: "flex-end", lineHeight: 1 }}>
+          <svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true" style={{ marginRight: -2, marginBottom: 3 }}>
+            <path d="M1 13L13 2l12 11" fill="none" stroke="#1e3a8a" strokeWidth="3" strokeLinejoin="round" />
+          </svg>
+          <span style={{ fontSize: 21, fontWeight: 900, color: "#1e3a8a", letterSpacing: "-0.6px", fontStyle: "italic" }}>HomeTax</span>
+        </span>
+      </div>
+    ),
+  },
+  {
+    id: "rtms",
+    url: "https://rtms.molit.go.kr/",
+    title: "국토교통부 부동산거래관리시스템",
+    render: (
+      <div style={ROW}>
+        <Taegeuk size={28} />
+        <span style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1.15 }}>
+          <span style={{ ...BIG, fontSize: 15 }}>부동산</span>
+          <span style={{ ...BIG, fontSize: 15 }}>거래관리시스템</span>
+        </span>
+      </div>
+    ),
+  },
+  {
+    id: "realtyprice",
+    url: "https://www.realtyprice.kr/",
+    title: "부동산 공시가격 알리미",
+    render: (
+      <div style={ROW}>
+        <Taegeuk size={28} />
+        <span style={{ ...BIG, fontSize: 17 }}>부동산 공시가격</span>
+      </div>
+    ),
+  },
+  {
+    id: "seoul_land",
+    url: "https://land.seoul.go.kr/",
+    title: "서울부동산정보광장",
+    render: (
+      <div style={{ ...ROW, flexDirection: "column", gap: 1 }}>
+        <span style={{ fontSize: 10.5, fontWeight: 900, color: "#e11d48", letterSpacing: "0.6px", lineHeight: 1 }}>I·SEOUL·U</span>
+        <span style={{ ...BIG, fontSize: 16 }}>서울부동산정보광장</span>
+      </div>
+    ),
+  },
+  {
+    id: "seumter",
+    url: "https://www.eais.go.kr/",
+    title: "세움터 (건축행정시스템)",
+    render: (
+      <div style={ROW}>
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style={{ flexShrink: 0 }}>
+          <rect x="3" y="9" width="7" height="14" rx="1" fill="#16a34a" />
+          <rect x="12" y="3" width="11" height="20" rx="1" fill="#22c55e" />
+          <path d="M15 7h5M15 11h5M15 15h5" stroke="#fff" strokeWidth="1.6" />
         </svg>
-        <span style={{ fontSize: 14.5, fontWeight: 900, letterSpacing: "-0.3px", whiteSpace: "nowrap" }}>ChatGPT</span>
+        <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
+          <span style={{ ...BIG, color: "#15803d" }}>세움터</span>
+          <span style={{ fontSize: 10, fontWeight: 600, color: "#64748b" }}>건축행정시스템</span>
+        </span>
+      </div>
+    ),
+  },
+  {
+    id: "eum",
+    url: "https://www.eum.go.kr/web/am/amMain.jsp",
+    title: "토지이음 (토지이용계획)",
+    render: (
+      <div style={ROW}>
+        <svg width="26" height="26" viewBox="0 0 20 20" aria-hidden="true" style={{ flexShrink: 0 }}>
+          <rect x="1" y="9" width="8" height="10" rx="1" fill="#f59e0b" />
+          <rect x="11" y="5" width="8" height="14" rx="1" fill="#22c55e" />
+          <rect x="3" y="12" width="4" height="4" fill="#2563eb" />
+          <rect x="13" y="8" width="4" height="4" fill="#0ea5e9" />
+        </svg>
+        <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
+          <span style={{ ...BIG, color: "#1e3a8a" }}>토지이음</span>
+          <span style={{ fontSize: 10, fontWeight: 600, color: "#64748b" }}>토지이용계획 열람</span>
+        </span>
       </div>
     ),
   },
 ];
-
-// 2026-10-26 사장님: 공공기관 바로가기만 남긴다 (+ 토지이음) (아실·호갱노노·네이버부동산·디스코·pixabay·vrew·CapCut·ChatGPT 는 뺌)
-const KEEP = ["인터넷등기소", "부동산거래관리시스템", "국세청", "서울부동산정보광장", "세움터", "토지이음", "정부24"];
-const SHOWN = BANNERS.filter((b) => KEEP.some((k) => b.title.includes(k)));
 
 export default function RealEstateInfoBanner() {
   const pathname = usePathname();
@@ -235,8 +173,49 @@ export default function RealEstateInfoBanner() {
   return <PublicLinksBand />;
 }
 
-/** 공공기관 바로가기 띠 — 공실뉴스 바닥줄 위 · 부동산 홈페이지 바닥줄 위에도 같이 쓴다 (2026-12-01 사장님: "회사와 같이") */
+const GAP = 12; // 칸 사이 (px)
+const STEP_MS = 2500; // 한 칸 넘어가는 간격
+
+/** 공공기관 바로가기 띠 — 공실뉴스 바닥줄 위 · 부동산 홈페이지 바닥줄 위에도 같이 쓴다 (2026-12-01 사장님: "회사와 같이")
+ *  2026-12-03: 한 번에 6칸(태블릿 4 · 휴대폰 2) 보이고 왼쪽으로 한 칸씩 넘어간다. 마우스를 올리면 멈춤 */
 export function PublicLinksBand() {
+  const n = PUBLIC_LINKS.length;
+  const [visible, setVisible] = useState(6);
+  const [idx, setIdx] = useState(0);
+  const [animate, setAnimate] = useState(true);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    const fit = () => setVisible(window.innerWidth < 640 ? 2 : window.innerWidth < 1024 ? 4 : 6);
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+
+  useEffect(() => {
+    if (paused) return;
+    const t = setInterval(() => { setAnimate(true); setIdx((i) => i + 1); }, STEP_MS);
+    return () => clearInterval(t);
+  }, [paused]);
+
+  // 끝까지(원래 줄 한 바퀴) 가면 티 안 나게 처음으로 되돌림
+  const onEnd = () => {
+    if (idx >= n) {
+      setAnimate(false);
+      setIdx(0);
+    }
+  };
+  useEffect(() => {
+    if (!animate) {
+      const r = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
+      return () => cancelAnimationFrame(r);
+    }
+  }, [animate]);
+
+  const loop = [...PUBLIC_LINKS, ...PUBLIC_LINKS.slice(0, visible)];
+  const cardW = `calc((100% - ${GAP * (visible - 1)}px) / ${visible})`;
+  const shift = `calc(${-idx} * ((100% - ${GAP * (visible - 1)}px) / ${visible} + ${GAP}px))`;
+
   return (
     <section
       style={{
@@ -248,56 +227,54 @@ export function PublicLinksBand() {
       }}
     >
       <style>{`
-        .static-banner-grid {
-          display: grid;
-          grid-template-columns: repeat(7, 1fr);
-          gap: 10px;
-          max-width: 1200px;
-          margin: 0 auto;
-          padding: 0 20px;
-          box-sizing: border-box;
-        }
-        .static-banner-card {
-          height: 52px;
-          border-radius: 8px;
-          overflow: hidden;
+        .public-link-card {
+          height: 62px;
+          border-radius: 10px;
           border: 1px solid #e2e8f0;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-          transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+          background: #ffffff;
           text-decoration: none;
           display: block;
-          background: #ffffff;
+          flex-shrink: 0;
+          box-sizing: border-box;
+          padding: 0 8px;
+          transition: box-shadow 0.2s ease, border-color 0.2s ease;
         }
-        .static-banner-card:hover {
-          transform: translateY(-2px);
+        .public-link-card:hover {
           box-shadow: 0 6px 16px rgba(0,0,0,0.08);
           border-color: #cbd5e1;
         }
-        @media (max-width: 1024px) {
-          .static-banner-grid {
-            grid-template-columns: repeat(4, 1fr);
-          }
-        }
-        @media (max-width: 640px) {
-          .static-banner-grid {
-            grid-template-columns: repeat(2, 1fr);
-          }
-        }
       `}</style>
 
-      <div className="static-banner-grid">
-        {SHOWN.map((item) => (
-          <a
-            key={item.id}
-            href={item.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={item.title}
-            className="static-banner-card"
+      <div
+        style={{ maxWidth: 1200, margin: "0 auto", padding: "0 20px", boxSizing: "border-box" }}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
+        <div style={{ overflow: "hidden", padding: "2px 0" }}>
+          <div
+            onTransitionEnd={onEnd}
+            style={{
+              display: "flex",
+              gap: GAP,
+              transform: `translateX(${shift})`,
+              transition: animate ? "transform 0.6s ease" : "none",
+            }}
           >
-            {item.render}
-          </a>
-        ))}
+            {loop.map((item, i) => (
+              <a
+                key={`${item.id}-${i}`}
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={item.title}
+                className="public-link-card"
+                style={{ width: cardW }}
+              >
+                {item.render}
+              </a>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

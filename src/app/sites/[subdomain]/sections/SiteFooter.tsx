@@ -35,7 +35,7 @@ export default function SiteFooter({ theme, info }: { theme: Theme; info: Footer
 
   return (
     <>
-    {/* 공공기관 바로가기 — 공실뉴스와 같은 띠 (인터넷등기소 · 부동산거래관리 · 국세청 · 서울부동산정보광장 · 세움터 · 토지이음 · 정부24) */}
+    {/* 공공기관 바로가기 — 공실뉴스와 같은 띠 (9곳, 왼쪽으로 한 칸씩 넘어감 · 2026-12-03) */}
     {/* 휴대폰에서는 뺀다 (2026-12-02 사장님) — PC(1024 이상)만 */}
     <style>{`.gs-pl-band{display:none}@media(min-width:1024px){.gs-pl-band{display:block}}`}</style>
     <div className="gs-pl-band"><PublicLinksBand /></div>

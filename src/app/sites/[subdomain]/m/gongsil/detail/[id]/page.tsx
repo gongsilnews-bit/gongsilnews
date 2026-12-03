@@ -106,6 +106,7 @@ export default async function SubdomainMobileGongsilDetailPage({ params }: PageP
         hideFalseListingReport
         shareUrl={shareUrl}
         shareSiteName={officeName}
+        homeSubdomain={subdomain}
         accentColor={pickTheme(siteRes.data?.settings?.intake?.theme_color).primary}
       />
     </Suspense>

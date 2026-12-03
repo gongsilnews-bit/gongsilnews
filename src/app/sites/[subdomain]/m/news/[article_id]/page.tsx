@@ -77,6 +77,7 @@ export default async function SubdomainMobileArticlePage({ params }: PageProps) 
         showPopularNews={false}
         shareUrl={shareUrl}
         shareSiteName={officeName}
+        homeSubdomain={subdomain}
         compactArticleLayout
         hideSidebar
         showBack

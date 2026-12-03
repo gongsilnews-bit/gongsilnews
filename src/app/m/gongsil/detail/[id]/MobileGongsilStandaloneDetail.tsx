@@ -31,6 +31,8 @@ interface MobileGongsilStandaloneDetailProps {
    * 이 화면은 포털 공실열람과 같이 쓰므로, 줄 때만 바꾸고 안 주면 그대로 둔다.
    */
   accentColor?: string;
+  /** 중개사 홈페이지: 공유 단추 옆에 [홈] (그 홈페이지 첫 화면으로, 2026-12-03 사장님) */
+  homeSubdomain?: string;
 }
 
 // 🌟 글로벌 금액 포맷터 (기존 소스 100% 동일)
@@ -80,6 +82,7 @@ export default function MobileGongsilStandaloneDetail({
   copyOnlyShare = false,
   accentColor,
   siteContact,
+  homeSubdomain,
 }: MobileGongsilStandaloneDetailProps) {
   const router = useRouter();
   const [reportOpen, setReportOpen] = useState(false); // 오류제보 창 (2026-11-17)
@@ -297,7 +300,19 @@ export default function MobileGongsilStandaloneDetail({
           {getCleanAddrText(selectedVacancy) || "공실광고 상세"}
         </h2>
         {/* Action Buttons */}
-        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          {/* 홈 — 중개사 홈페이지 첫 화면으로 */}
+          {homeSubdomain && (
+            <button
+              type="button"
+              aria-label="홈으로"
+              title="홈으로"
+              onClick={() => { const b = `/sites/${homeSubdomain}`; window.location.href = window.location.pathname.startsWith(b) ? b : "/"; }}
+              style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 8, width: 34, height: 34, cursor: "pointer", padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#374151", boxSizing: "border-box" }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M10 21v-6h4v6" /></svg>
+            </button>
+          )}
           {/* 공유(전달) */}
           <div style={{ position: "relative" }} ref={shareDropdownRef}>
             <button

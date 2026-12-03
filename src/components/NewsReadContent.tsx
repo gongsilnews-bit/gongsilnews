@@ -58,6 +58,8 @@ interface NewsReadContentProps {
    * 따로 있어 켜지 않는다.
    */
   showBack?: boolean;
+  /** 중개사 홈페이지: 공유 단추 옆에 [홈] (그 홈페이지 첫 화면으로, 2026-12-03 사장님) */
+  homeSubdomain?: string;
   /**
    * 찜하기.
    * 공실뉴스 계정으로 로그인해야 동작하는데 중개사 도메인에는 로그인 쿠키가
@@ -112,6 +114,7 @@ export default function NewsReadContent({
   compactArticleLayout = false,
   hideSidebar = false,
   showBack = false,
+  homeSubdomain,
   showBookmark = true,
   showAuthorLinks = true,
   copyrightName,
@@ -820,6 +823,20 @@ export default function NewsReadContent({
                     <span style={{ fontSize: isMobile ? "10px" : "14px", lineHeight: 1 }}>가</span><span style={{ fontSize: isMobile ? "14px" : "20px", lineHeight: 1 }}>가</span>
                   </span>
                   
+                  {/* 홈 — 중개사 홈페이지 첫 화면으로 (공유와 같은 모양) */}
+                  {homeSubdomain && (
+                    <span
+                      className="meta-icon"
+                      role="button"
+                      aria-label="홈으로"
+                      title="홈으로"
+                      onClick={() => { const b = `/sites/${homeSubdomain}`; window.location.href = window.location.pathname.startsWith(b) ? b : "/"; }}
+                      style={{ cursor: "pointer", color: "#374151", display: "inline-flex", alignItems: "center", justifyContent: "center", width: isMobile ? 30 : 36, height: isMobile ? 30 : 36, border: "1px solid #e5e7eb", borderRadius: 8, background: "#fff", boxSizing: "border-box" }}
+                    >
+                      <svg width={isMobile ? "16" : "19"} height={isMobile ? "16" : "19"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M10 21v-6h4v6" /></svg>
+                    </span>
+                  )}
+
                   <span
                     className="meta-icon"
                     title={copyOnlyShare ? "공유하기 (주소 복사)" : "공유하기"}

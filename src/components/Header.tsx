@@ -388,6 +388,7 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts }:
                   transition: "all 0.3s ease",
                   whiteSpace: "nowrap",
                   paddingBottom: isSmallHeader ? "0" : "5px",
+                  paddingRight: isSmallHeader ? "30px" : 0, // 작은 줄: 부동산특강과 알림 종 사이 띄우기
                   flex: 1,
                   fontSize: isSmallHeader ? "15.5px" : "17px"
                 }}>
@@ -447,7 +448,7 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts }:
                     </Link>
                   </div>
 
-                  {isSmallHeader && <span className="divider" style={{ width: 1, height: 16, backgroundColor: "#ddd", margin: "0 4px" }}></span>}
+                  {/* 작은 메뉴 줄의 세로 구분선은 뺌 — 공실네트워크·부동산특강을 오른쪽 끝으로 (2026-12-03 사장님) */}
 
                   {/* 우리동네뉴스는 오른쪽 공실열람 바로 앞으로 (2026-10-30 사장님) — 일단 숨김 (2026-11-04 사장님: 우리동네부동산 지도에 [우리동네뉴스] 단추로) */}
                   <div className="gnb-bubble-parent" style={{ position: "relative", marginLeft: !isSmallHeader ? "auto" : "0", display: "none", alignItems: "center" }}>
@@ -457,8 +458,8 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts }:
                     </Link>
                     <NavHighlightBubble show={navBubble.key === "map"} text={navBubble.text} leaving={navBubble.leaving} disabled={isSmallHeader} icon="map" />
                   </div>
-                  <div className="gnb-bubble-parent" style={{ position: "relative", marginLeft: !isSmallHeader ? "auto" : "0", display: "flex", alignItems: "center" }}>
-                    <Link href="/gongsil" style={{ color: "#102c57", fontWeight: 800, display: "inline-block", position: "relative" }}>
+                  <div className="gnb-bubble-parent" style={{ position: "relative", marginLeft: "auto", display: "flex", alignItems: "center" }}>
+                    <Link href="/gongsil" style={{ color: "#102c57", fontWeight: 800, display: "inline-flex", alignItems: "center", lineHeight: 1, position: "relative" }}>
                       {/* 이름 공실열람 → 공실네트워크 (2026-12-01 사장님) · 건물 그림 (2026-11-15) */}
                       <span style={{ position: "relative", zIndex: 1, display: "inline-flex", alignItems: "center", gap: 5 }}>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="1.5" /><path d="M9 22v-4h6v4" /><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01" /></svg>
@@ -474,22 +475,15 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts }:
                     })()}
                   </div>
                   {(SHOW_STUDY || SHOW_STUDY_NAV) && (<div className="gnb-dropdown-parent gnb-bubble-parent" style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
-                    <Link href="/study" className={pathname === "/study" || pathname?.startsWith("/study/") || pathname?.startsWith("/study_read") ? "active" : ""} style={{ position: "relative", display: "inline-block" }}>
+                    <Link href="/study" className={pathname === "/study" || pathname?.startsWith("/study/") || pathname?.startsWith("/study_read") ? "active" : ""} style={{ position: "relative", display: "inline-flex", alignItems: "center", lineHeight: 1, minHeight: 18 }}>
+                      {/* 공실네트워크(그림 18px)와 글자 높이를 맞춤 (2026-12-03) */}
                       <span style={{ position: "relative", zIndex: 1 }}>부동산특강</span>
                       <NavCategoryHighlightMarker categoryKey="study" active={navBubble.key === "study" && !navBubble.leaving && !isSmallHeader} />
                     </Link>
                     <NavHighlightBubble show={navBubble.key === "study"} text={navBubble.text} leaving={navBubble.leaving} disabled={isSmallHeader} icon="study" />
                     {/* 2026-10-26 사장님: 부동산특강은 펼침 메뉴 없음 — [내 강의실]은 특강 첫 화면에 */}
                   </div>)}
-                  <div className="gnb-dropdown-parent" style={{ position: "relative", display: "inline-block" }}>
-                    <Link href="/help" className={pathname === "/help" || pathname?.startsWith("/help") ? "active" : ""}>고객센터</Link>
-                    <div className="gnb-dropdown">
-                      <ul>
-                        <li><Link href="/help">고객센터</Link></li>
-                        <li><Link href="/board?id=notice">공지사항</Link></li>
-                      </ul>
-                    </div>
-                  </div>
+                  {/* 고객센터는 위 메뉴에서 뺌 (2026-12-03 사장님) — 전체 메뉴(≡)와 빠른메뉴 1:1문의로 */}
 
                   {/* Top State 일 때만 메뉴 끝에 붙는 검색/햄버거 */}
                   {!isSmallHeader && (
@@ -752,7 +746,10 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts }:
                   <li><a href="#" onClick={(e) => { e.preventDefault(); setIsMegaMenuOpen(false); router.push("/gongsil"); }} style={{ fontSize: 16, color: "#555", textDecoration: "none", fontWeight: 500 }}>공실네트워크</a></li>
                   {/* 우리동네뉴스 — 일단 숨김 (2026-11-04) */}
                   {(SHOW_STUDY || SHOW_STUDY_NAV) && <li><a href="#" onClick={(e) => { e.preventDefault(); setIsMegaMenuOpen(false); router.push("/study"); }} style={{ fontSize: 16, color: "#555", textDecoration: "none", fontWeight: 500 }}>부동산특강</a></li>}
+                  {/* 고객센터 · 1:1문의 · 공지사항 (2026-12-03 사장님) */}
                   <li><a href="#" onClick={(e) => { e.preventDefault(); setIsMegaMenuOpen(false); router.push("/help"); }} style={{ fontSize: 16, color: "#555", textDecoration: "none", fontWeight: 500 }}>고객센터</a></li>
+                  <li><a href="#" onClick={(e) => { e.preventDefault(); setIsMegaMenuOpen(false); window.location.href = "/help?inquiry=1"; }} style={{ fontSize: 16, color: "#555", textDecoration: "none", fontWeight: 500 }}>1:1문의</a></li>
+                  <li><a href="#" onClick={(e) => { e.preventDefault(); setIsMegaMenuOpen(false); router.push("/board?id=notice"); }} style={{ fontSize: 16, color: "#555", textDecoration: "none", fontWeight: 500 }}>공지사항</a></li>
                 </ul>
               </div>
             </div>
