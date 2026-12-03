@@ -22,6 +22,13 @@ function usableKeys(snsLinks: any): string[] {
   );
 }
 
+/** 문의하기는 이 홈페이지의 물건 접수 페이지로 (2026-12-03 사장님) — 회원정보의 문의하기 주소 대신, 같은 창에서 */
+const INTAKE = "/intake";
+function linkOf(key: string, raw: string): { href: string; outside: boolean } {
+  if (key === "contact") return { href: INTAKE, outside: false };
+  return { href: raw.startsWith("http") ? raw : `https://${raw}`, outside: true };
+}
+
 const NAMES: Record<string, string> = {
   homepage: "홈페이지",
   contact: "문의하기",
@@ -142,13 +149,13 @@ export default function SnsLinks({ theme, snsLinks, mapAddress, dark, align = "c
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: align, gap: 9, marginBottom: dark ? 0 : 24 }}>
       {keys.map((key) => {
         const raw = String(snsLinks[key].url);
-        const href = raw.startsWith("http") ? raw : `https://${raw}`;
+        const { href, outside } = linkOf(key, raw);
         return (
           <a
             key={key}
             href={href}
-            target="_blank"
-            rel="noopener noreferrer"
+            target={outside ? "_blank" : undefined}
+            rel={outside ? "noopener noreferrer" : undefined}
             title={NAMES[key] || key}
             aria-label={NAMES[key] || key}
             style={circle}
@@ -200,12 +207,13 @@ export function SnsCards({ theme, snsLinks }: { theme: Theme; snsLinks: any }) {
       <style>{`.gs-snsc{transition:transform .15s ease,box-shadow .15s ease}.gs-snsc:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.10)}`}</style>
       {keys.map((key) => {
         const raw = String(snsLinks[key].url);
-        const href = raw.startsWith("http") ? raw : `https://${raw}`;
+        const { href, outside } = linkOf(key, raw);
         let host = raw;
-        try { const u = new URL(href); host = (u.hostname.replace(/^www\./, "") + u.pathname).replace(/\/$/, ""); } catch {}
+        if (!outside) host = "물건 접수 페이지";
+        else try { const u = new URL(href); host = (u.hostname.replace(/^www\./, "") + u.pathname).replace(/\/$/, ""); } catch {}
         const bg = BRAND[key] || theme.primary;
         return (
-          <a key={key} href={href} target="_blank" rel="noopener noreferrer" className="gs-snsc"
+          <a key={key} href={href} target={outside ? "_blank" : undefined} rel={outside ? "noopener noreferrer" : undefined} className="gs-snsc"
             style={{ display: "flex", alignItems: "center", gap: 16, padding: "20px 22px", border: "1px solid #e5e7eb", borderRadius: 12, background: "#fff", textDecoration: "none", color: "#111827", minWidth: 0 }}>
             <span style={{ width: 52, height: 52, borderRadius: 12, background: bg, color: key === "kakao" ? "#191919" : "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
               <span style={{ width: 26, height: 26, display: "flex", alignItems: "center", justifyContent: "center" }}>{icon(key)}</span>
