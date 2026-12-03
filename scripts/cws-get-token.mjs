@@ -50,7 +50,7 @@ const server = http.createServer(async (req, res) => {
   if (err) {
     res.end('<h2>허용하지 않았습니다. 창을 닫고 다시 실행하세요.</h2>');
     console.error(`허용 안 됨: ${err}`);
-    server.close(); process.exit(1);
+    setTimeout(() => process.exit(1), 300);
   }
   const redirectUri = `http://127.0.0.1:${server.address().port}`;
   const r = await fetch('https://oauth2.googleapis.com/token', {
@@ -65,12 +65,12 @@ const server = http.createServer(async (req, res) => {
   if (!j.refresh_token) {
     res.end('<h2>토큰을 받지 못했습니다. 터미널을 보세요.</h2>');
     console.error(`실패: ${j.error || r.status} ${j.error_description || ''}`);
-    server.close(); process.exit(1);
+    setTimeout(() => process.exit(1), 300);
   }
   saveEnv('CWS_REFRESH_TOKEN', j.refresh_token);
   res.end('<h2>완료했습니다. 이 창은 닫으셔도 됩니다.</h2>');
   console.log('CWS_REFRESH_TOKEN 을 .env.local 에 저장했습니다.');
-  server.close(); process.exit(0);
+  setTimeout(() => process.exit(0), 300);
 });
 
 server.listen(0, '127.0.0.1', () => {
