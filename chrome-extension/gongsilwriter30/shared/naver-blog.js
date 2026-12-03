@@ -450,7 +450,7 @@
     else html(linkHtml(source.url, "▶ 물건 상세 확인하기"));
     if (home && noun !== "물건") {
       html(linkHtml(home, "▶ 이 동네 다른 집 보기"));
-      html(linkHtml(`${home}/#intake`, "▶ 내 집 내놓기"));
+      html(linkHtml(`${home}/intake`, "▶ 내 집 내놓기")); // 물건 접수 페이지로 바로 (2026-12-03 사장님)
     }
     flush();
     return blocks;

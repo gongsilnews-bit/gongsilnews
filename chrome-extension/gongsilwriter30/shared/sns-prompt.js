@@ -215,7 +215,8 @@ function gwSnsCompose(channel, post, ctx) {
   const landlordPost = Boolean(L && L.owner && L.owner.type === "general" && !L.saleKind); // 임대인 직접 등록 — "공실뉴스에서" 대신 그냥 "자세히 보기"
   // 링크 문구는 중립적으로 — 사무소 이름을 앞세우지 않는다 (2026-10-29 사장님: 정보 느낌). 경매·공매만 예전처럼 공실뉴스
   const where = L && L.saleKind ? "공실뉴스" : office || landlordPost ? "" : "공실뉴스";
-  const homeLine = home && !(L && L.saleKind) ? `▶ 이 동네 다른 집 보기 · 내 집 내놓기\n${home}` : "";
+  // 내 집 내놓기는 홈페이지 물건 접수 페이지(/intake)로 바로 (2026-12-03 사장님 — 전엔 첫 화면 주소 하나뿐이었다)
+  const homeLine = home && !(L && L.saleKind) ? `▶ 이 동네 다른 집 보기\n${home}\n\n▶ 내 집 내놓기\n${home}/intake` : "";
   const source = gwSnsSourceText(c.listing, noun);
   const tagLine = (tags) => GWNaverBlog.infoTags(tags || [], c.listing).map((tag) => `#${tag}`).join(" ");
   const clean = (t) => GWNaverBlog.infoText(t, c.listing); // 정보 글 — 부동산 티 지우기 (2026-10-29)
