@@ -29,8 +29,8 @@ function oneThreadPrompt(prompt: string) {
     .replace(first, "- posts 글 하나만: 250자 이내 (이어 쓰기 없이 한 번에 올립니다). 이것만 읽어도 무엇이 어디에 얼마로 나왔는지 알 수 있게")
     .replace(more, "- 이어 쓰기 글은 쓰지 마십시오. posts 에는 항목 하나만 넣습니다\n");
 }
-// 두 줄(다른 집 보기 · 내 집 내놓기 /intake)로 바뀜 (2026-12-03) — 예전 한 줄 모양도 함께 뺀다
-const HOME_LINE = /\n*▶ 이 동네 다른 집 보기(?: · 내 집 내놓기)?\n\S+(?:\n+▶ 내 집 내놓기\n\S+)?/g;
+// 홈페이지 링크 줄(추천 매물 보기 · 이 동네 매물 더 보기 · 내 집 내놓기, 2026-12-03) — 예전 모양도 함께 뺀다
+const HOME_LINE = /\n*▶ (?:추천 매물 보기|이 동네 매물 더 보기|이 동네 다른 집 보기(?: · 내 집 내놓기)?|내 집 내놓기)\n\S+/g;
 function oneThread(c: { posts?: string[]; text?: string }) {
   const all = (Array.isArray(c.posts) && c.posts.length ? c.posts : [String(c.text || "")])
     .map((x) => String(x || "").replace(HOME_LINE, "").trim()).filter(Boolean).join("\n\n");

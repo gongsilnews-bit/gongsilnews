@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { getVacancyDetail } from "@/app/actions/vacancy";
+import { getVacancyDetail, getNetworkVacancies } from "@/app/actions/vacancy";
 import { getHomepageBase } from "@/app/actions/homepage";
 import { createClient as createAdminSupabase } from "@supabase/supabase-js";
 
@@ -9,6 +9,27 @@ import { createClient as createAdminSupabase } from "@supabase/supabase-js";
  *  크롬 확장(/api/extension/vacancy-source)과 앱 SNS 올리기(/api/app/sns)가 같이 쓴다 (2026-11-22)
  *  일반회원(임대인) 매물은 본인이 쓰는 글일 때만 본인 전화를 넣는다 (2026-10-29).
  */
+/**
+ * 글 끝 홈페이지 링크 (2026-12-03 사장님 회의) — 그 홈페이지에 실제로 있는 메뉴만
+ *  추천 매물 보기(/listings) · 이 동네 매물 더 보기(/network) · 내 집 내놓기(/intake)
+ *  메뉴 기준은 홈페이지 siteNavItems 와 같다 (켜 둠 + 내용 있음)
+ */
+async function homepageLinks(ownerId: string, base: string): Promise<{ label: string; url: string }[]> {
+  if (!base || !ownerId) return [];
+  const db = createAdminSupabase(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } });
+  const [{ data: hs }, { count }, net] = await Promise.all([
+    db.from("homepage_settings").select("design_settings").eq("owner_id", ownerId).maybeSingle(),
+    db.from("vacancies").select("id", { count: "exact", head: true }).eq("owner_id", ownerId).eq("status", "ACTIVE"),
+    getNetworkVacancies(ownerId, 1).catch(() => ({ success: false, data: [] as any[] })),
+  ]);
+  const cfg: any = (hs as any)?.design_settings?.intake || {};
+  const out: { label: string; url: string }[] = [];
+  if (cfg.show_vacancy !== false && (count || 0) > 0) out.push({ label: "추천 매물 보기", url: `${base}/listings` });
+  if (cfg.show_network !== false && (net as any).success && (net as any).data.length > 0) out.push({ label: "이 동네 매물 더 보기", url: `${base}/network` });
+  if (cfg.show_intake !== false) out.push({ label: "내 집 내놓기", url: `${base}/intake` });
+  return out;
+}
+
 export async function vacancyListing(id: string, requesterId?: string | null) {
   const res = await getVacancyDetail(id);
   if (!res.success || !res.data) return null;
@@ -46,6 +67,7 @@ export async function vacancyListing(id: string, requesterId?: string | null) {
         address: [agency.address, agency.address_detail].map(clean).filter(Boolean).join(" "),
         phone: phones.map(clean).join(", "),
         homepage,
+        homeLinks: homepage ? await homepageLinks(homeOwner, homepage).catch(() => []) : [],
         vacancyNo: v.vacancy_no || null,
       }
     : {

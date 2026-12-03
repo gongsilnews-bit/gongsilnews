@@ -185,6 +185,19 @@
     const h = String(listing?.owner?.homepage || "");
     return /^https:\/\/[a-z0-9-]+\.gongsilnews\.com$/i.test(h) ? h : "";
   }
+  /* 글 끝 홈페이지 링크 (2026-12-03 사장님 회의) — 추천 매물 보기(/listings) · 이 동네 매물 더 보기(/network) · 내 집 내놓기(/intake)
+     서버가 그 홈페이지에 실제로 있는 메뉴만 owner.homeLinks 로 준다. 예전 서버면 다른 집 보기·내 집 내놓기 두 줄 */
+  function homeLinksOf(listing) {
+    const home = homepageOf(listing);
+    if (!home || listing?.saleKind) return [];
+    const given = listing?.owner?.homeLinks;
+    if (Array.isArray(given)) {
+      return given
+        .map((x) => ({ label: String(x?.label || "").trim(), url: String(x?.url || "") }))
+        .filter((x) => x.label && x.url.startsWith(`${home}/`));
+    }
+    return [{ label: "이 동네 다른 집 보기", url: home }, { label: "내 집 내놓기", url: `${home}/intake` }];
+  }
 
   /* 정보 글 정리 (2026-10-29 사장님: "부동산 같아서 싫어, 무조건 정보성으로")
      AI 가 지시를 어겨도 — "○○가 소개하는/보여주는/에서 소개합니다" · 본문 속 "물건번호 N" · "공실뉴스" 를 지운다.
@@ -449,8 +462,8 @@
     if (noun === "물건") html(linkHtml(source.url, "▶ 공실뉴스 경매·공매 물건 상세 보기"));
     else html(linkHtml(source.url, "▶ 물건 상세 확인하기"));
     if (home && noun !== "물건") {
-      html(linkHtml(home, "▶ 이 동네 다른 집 보기"));
-      html(linkHtml(`${home}/intake`, "▶ 내 집 내놓기")); // 물건 접수 페이지로 바로 (2026-12-03 사장님)
+      // 추천 매물 보기 · 이 동네 매물 더 보기 · 내 집 내놓기 — 홈페이지에 있는 메뉴만 (2026-12-03 사장님)
+      homeLinksOf(options.listing).forEach((x) => html(linkHtml(x.url, `▶ ${x.label}`)));
     }
     flush();
     return blocks;
@@ -469,7 +482,7 @@
     HOME_URL, WRITE_URL, isNaverBlogUrl, isLikelyWriteUrl, selectLikelyWriteTab,
     splitParagraphs, layoutMediaSlots, buildNaverBlocks, normalizeTags,
     DESIGNS, designHint, factRows, listingProblems, SITE_URL,
-    sourceBlockLines, listingUrl, homepageOf, infoText, infoTags, // SNS 글 끝 출처·링크도 블로그와 같은 문구를 쓴다 (sns.js)
+    sourceBlockLines, listingUrl, homepageOf, homeLinksOf, infoText, infoTags, // SNS 글 끝 출처·링크도 블로그와 같은 문구를 쓴다 (sns.js)
   };
   global.GWNaverBlog = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
