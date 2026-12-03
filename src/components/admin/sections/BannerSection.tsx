@@ -93,7 +93,7 @@ const PLACEMENT_CARDS = [
     )
   },
   { 
-    value: "MAIN_BOTTOM_FULL", label: "메인 최하단 롤링", size: "1920x600px",
+    value: "MAIN_BOTTOM_FULL", label: "메인 최하단 롤링", size: "1920x800px 투명 PNG",
     icon: (selected: boolean) => (
       <svg width="48" height="36" viewBox="0 0 100 75" fill="none" stroke="#ccc" strokeWidth="2">
         <rect x="5" y="5" width="90" height="65" rx="4" fill="#fff" />
@@ -674,7 +674,16 @@ export default function BannerSection({ theme }: AdminSectionProps) {
               )}
             </div>
 
-            {/* 기기 */}
+            {/* 기기 — 메인 최하단 롤링은 체크한 배너만 모바일 첫 화면에도 (2026-12-03 사장님) */}
+            {selectedPlacement === "MAIN_BOTTOM_FULL" ? (
+            <div>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: textPrimary, marginBottom: 6 }}>노출 기기</label>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 14px", border: `1px solid ${border}`, borderRadius: 8, fontSize: 14, color: textPrimary, background: darkMode ? "#1a1b1e" : "#fff", cursor: "pointer" }}>
+                <input key={b?.id || "new"} type="checkbox" name="device_type" value="BOTH" defaultChecked={b?.device_type === "BOTH"} style={{ width: 16, height: 16 }} />
+                모바일 첫 화면에도 보이기 <span style={{ color: textSecondary, fontSize: 12 }}>(체크 안 하면 PC만)</span>
+              </label>
+            </div>
+            ) : (
             <div>
               <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: textPrimary, marginBottom: 6 }}>노출 기기</label>
               <select name="device_type" defaultValue={b?.device_type || "ALL"}
@@ -682,6 +691,7 @@ export default function BannerSection({ theme }: AdminSectionProps) {
                 {DEVICE_OPTIONS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
               </select>
             </div>
+            )}
 
             {/* 시작/종료 일시 */}
             <div>

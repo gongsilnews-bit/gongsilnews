@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 const MiniVacancyMap = dynamic(() => import("./MiniVacancyMap"), { ssr: false });
 import { useRouter } from "next/navigation";
 import AuthModal from "@/components/AuthModal";
-import AppInstallBand from "@/components/AppInstallBand";
+import BannerSlot from "@/components/BannerSlot";
 import { createClient } from "@/utils/supabase/client";
 
 import { SHOW_STUDY, SHOW_STUDY_MOBILE_TAB, SHOW_STUDY_HOME } from "@/utils/siteFlags";
@@ -60,6 +60,8 @@ interface Props {
   dronePosts: any[];
   auctionCount?: number;
   videoArticles?: any[];
+  /** 메인 최하단 롤링 중 [모바일 첫 화면에도 보이기] 체크한 배너 */
+  bottomBanners?: any[];
 }
 
 const CATEGORIES = [
@@ -71,7 +73,7 @@ const CATEGORIES = [
 ];
 
 export default function MobileHomeClient(props: Props) {
-  const { headlineArticles, gongsilArticles, realestateArticles, marketingArticles, lifeArticles, lectures, dronePosts, auctionCount, videoArticles } = props;
+  const { headlineArticles, gongsilArticles, realestateArticles, marketingArticles, lifeArticles, lectures, dronePosts, auctionCount, videoArticles, bottomBanners } = props;
   const router = useRouter();
   const [vacancies, setVacancies] = useState<any[]>([]);
   const [isMapLoading, setIsMapLoading] = useState(true);
@@ -461,8 +463,12 @@ export default function MobileHomeClient(props: Props) {
         </div>
       )}
 
-      {/* 홈 맨 아래(아래쪽 회사 정보 바로 위) — 공실뉴스 앱 설치 (2026-11-30 사장님) */}
-      <AppInstallBand style={{ margin: "8px 16px 20px" }} />
+      {/* 홈 맨 아래 — 앱 설치 상자 대신 PC와 같은 하단 롤링 배너 (체크한 것만, 2026-12-03 사장님) */}
+      {bottomBanners && bottomBanners.length > 0 && (
+        <div style={{ margin: "8px 0 12px" }}>
+          <BannerSlot placement="MAIN_BOTTOM_FULL" slideBg="#fafafa" slideCompact initialBanners={bottomBanners} />
+        </div>
+      )}
 
       <style>{`
         .no-scrollbar::-webkit-scrollbar{display:none;}

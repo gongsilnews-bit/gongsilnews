@@ -73,8 +73,11 @@ export default async function Home() {
       {/* ========== 부동산특강 — 드론영상(자료실) 칸 자리 (2026-11-13) ========== */}
       {(SHOW_STUDY || SHOW_STUDY_HOME) && <SpecialLectureBanner initialLectures={lecturesData} />}
 
-      <div style={{ width: "100%", maxWidth: 1200, margin: "40px auto 40px auto" }}>
-        <BannerSlot placement="MAIN_BOTTOM_FULL" style={{ borderRadius: 0, overflow: "hidden" }} initialBanners={mainBottomBanners} />
+      {/* 하단 슬라이드 배너 — 띠 전체 옅은 회색 · 왼쪽에서 오른쪽으로 슬라이드 · 선 화살표 (2026-12-03) */}
+      <div style={{ width: "100%", background: "#fafafa", margin: 0 }}>
+        <div style={{ width: "100%", maxWidth: 1200, margin: "0 auto" }}>
+          <BannerSlot placement="MAIN_BOTTOM_FULL" slideBg="#fafafa" initialBanners={(mainBottomBanners || []).filter((b: any) => b.device_type !== "MOBILE")} />
+        </div>
       </div>
     </>
   );

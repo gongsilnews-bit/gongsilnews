@@ -35,6 +35,7 @@ const DEVICE_OPTIONS = [
   { value: "ALL", label: "전체" },
   { value: "PC", label: "PC" },
   { value: "MOBILE", label: "모바일" },
+  { value: "BOTH", label: "PC + 모바일 첫 화면 (최하단 롤링)" },
 ];
 
 function getStatusInfo(banner: any) {

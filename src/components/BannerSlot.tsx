@@ -12,6 +12,10 @@ interface BannerSlotProps {
   className?: string;
   style?: React.CSSProperties;
   initialBanners?: any[];
+  /** 옆으로 미끄러지는 슬라이드 + 선 화살표 (메인 하단 배너, 2026-12-03 사장님). 값은 띠 바탕색 */
+  slideBg?: string;
+  /** 휴대폰처럼 좁은 칸: 화살표를 작게 */
+  slideCompact?: boolean;
 }
 
 function filterSlotBanners(list: any[], placement: string, category?: string, tab?: string) {
@@ -47,14 +51,16 @@ function filterSlotBanners(list: any[], placement: string, category?: string, ta
   return fetched;
 }
 
-export default function BannerSlot({ placement, category, tab, className, style, initialBanners }: BannerSlotProps) {
+export default function BannerSlot({ placement, category, tab, className, style, initialBanners, slideBg, slideCompact }: BannerSlotProps) {
   const [banners, setBanners] = useState<any[]>(() => {
     if (!initialBanners) return [];
     const filtered = filterSlotBanners(initialBanners, placement, category, tab);
     return filtered.map(b => ({ ...b, parsed_target: (b.link_target || "_blank").split("|")[0] }));
   });
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  // 슬라이드: 나가는 배너와 방향 (1 = 왼쪽에서 오른쪽으로, -1 = 반대)
+  const [leaving, setLeaving] = useState<{ index: number; dir: 1 | -1; key: number } | null>(null);
+  const [paused, setPaused] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const viewedRef = useRef<Set<string>>(new Set());
@@ -75,6 +81,13 @@ export default function BannerSlot({ placement, category, tab, className, style,
     load();
   }, [placement, category, tab, initialBanners]);
 
+  /* ── 슬라이드로 넘기기 ── */
+  const goTo = (next: number, dir: 1 | -1) => {
+    if (next === currentIndex) return;
+    setLeaving({ index: currentIndex, dir, key: Date.now() });
+    setCurrentIndex(next);
+  };
+
   /* ── 자동 롤링 ── */
   useEffect(() => {
     if (banners.length <= 1) return;
@@ -82,15 +95,19 @@ export default function BannerSlot({ placement, category, tab, className, style,
     const rotatingBanners = banners.filter(b => b.auto_rotate);
     if (rotatingBanners.length === 0 && banners.length <= 1) return;
 
+    if (slideBg && paused) return;
+
     const interval = banners[currentIndex]?.rotate_interval || 3;
     timerRef.current = setInterval(() => {
-      setCurrentIndex(prev => (prev + 1) % banners.length);
+      if (slideBg) goTo((currentIndex + 1) % banners.length, 1);
+      else setCurrentIndex(prev => (prev + 1) % banners.length);
     }, interval * 1000);
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [banners, currentIndex]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [banners, currentIndex, paused]);
 
   /* ── Intersection Observer: 노출 추적 ── */
   useEffect(() => {
@@ -130,6 +147,80 @@ export default function BannerSlot({ placement, category, tab, className, style,
 
   const banner = banners[currentIndex];
   if (!banner) return null;
+
+  if (slideBg) {
+    const n = banners.length;
+    const dir = leaving?.dir ?? 1;
+    const imgStyle: React.CSSProperties = {
+      objectFit: "contain",
+      // 그림의 흰 바탕이 띠 색으로 보이게 (그림마다 흰색·회색이 달라도 한 색으로)
+      mixBlendMode: "multiply",
+    };
+    const arrowBtn = (side: "left" | "right"): React.CSSProperties => ({
+      position: "absolute", top: "50%", [side]: slideCompact ? 4 : 24, transform: "translateY(-50%)",
+      width: slideCompact ? 28 : 44, height: slideCompact ? 56 : 88, display: "flex", alignItems: "center", justifyContent: "center",
+      background: "transparent", border: "none", padding: 0, cursor: "pointer", zIndex: 3,
+    });
+    return (
+      <div className={className} style={{ ...style, background: slideBg }}>
+        <style>{`
+          @keyframes bsInFromL { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+          @keyframes bsOutToR { from { transform: translateX(0); } to { transform: translateX(100%); } }
+          @keyframes bsInFromR { from { transform: translateX(100%); } to { transform: translateX(0); } }
+          @keyframes bsOutToL { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+          .bs-arrow svg { stroke: #9ca3af; transition: stroke .2s; }
+          .bs-arrow:hover svg { stroke: #374151; }
+        `}</style>
+        <div
+          ref={containerRef}
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          style={{ position: "relative", overflow: "hidden", aspectRatio: "1920 / 800", background: slideBg }}
+        >
+          {leaving && leaving.index !== currentIndex && banners[leaving.index] && (
+            <div key={`out-${leaving.key}`} style={{ position: "absolute", inset: 0, animation: `${dir === 1 ? "bsOutToR" : "bsOutToL"} .7s ease forwards` }}>
+              <Image src={banners[leaving.index].image_url} alt={banners[leaving.index].title} fill sizes="1200px" style={imgStyle} unoptimized={banners[leaving.index].image_url?.includes("supabase")} />
+            </div>
+          )}
+          <div
+            key={`in-${currentIndex}-${leaving?.key ?? 0}`}
+            onClick={() => handleClick(banner)}
+            style={{ position: "absolute", inset: 0, cursor: banner.link_url ? "pointer" : "default", animation: leaving ? `${dir === 1 ? "bsInFromL" : "bsInFromR"} .7s ease` : undefined }}
+          >
+            <Image src={banner.image_url} alt={banner.title} fill sizes="1200px" style={imgStyle} priority={currentIndex === 0} unoptimized={banner.image_url?.includes("supabase")} />
+          </div>
+
+          {n > 1 && (
+            <>
+              <button className="bs-arrow" aria-label="이전 배너" style={arrowBtn("left")} onClick={(e) => { e.stopPropagation(); goTo((currentIndex - 1 + n) % n, -1); }}>
+                <svg width={slideCompact ? 11 : 22} height={slideCompact ? 32 : 64} viewBox="0 0 22 64" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20,2 2,32 20,62" vectorEffect="non-scaling-stroke" /></svg>
+              </button>
+              <button className="bs-arrow" aria-label="다음 배너" style={arrowBtn("right")} onClick={(e) => { e.stopPropagation(); goTo((currentIndex + 1) % n, 1); }}>
+                <svg width={slideCompact ? 11 : 22} height={slideCompact ? 32 : 64} viewBox="0 0 22 64" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="2,2 20,32 2,62" vectorEffect="non-scaling-stroke" /></svg>
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* 위치 점 — 그림 글씨를 가리지 않게 그림 아래에 */}
+        {n > 1 && (
+          <div style={{ display: "flex", justifyContent: "center", gap: 6, padding: "10px 0 14px" }}>
+            {banners.map((_, i) => (
+              <button
+                key={i}
+                aria-label={`${i + 1}번째 배너`}
+                onClick={() => goTo(i, i > currentIndex ? 1 : -1)}
+                style={{
+                  width: i === currentIndex ? 18 : 6, height: 6, borderRadius: 3, border: "none", padding: 0, cursor: "pointer",
+                  background: i === currentIndex ? "#6b7280" : "#d1d5db", transition: "all .3s ease",
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

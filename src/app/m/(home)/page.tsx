@@ -3,6 +3,7 @@ import { getVacanciesForMap, getAuctionCount } from "@/app/actions/vacancy";
 import { getLectures } from "@/app/actions/lecture";
 import { getArticles } from "@/app/actions/article";
 import { getBoardPosts } from "@/app/actions/board";
+import { getBannersByPlacement } from "@/app/actions/banner";
 import MobileHomeClient from "../_components/home/MobileHomeClient";
 import MobileFooter from "../_components/MobileFooter";
 
@@ -19,6 +20,7 @@ export default async function MobileHomePage() {
     droneRes,
     auctionCount,
     videoRes,
+    bottomBannerRes,
   ] = await Promise.all([
     getArticles({ status: "APPROVED", is_headline: true, limit: 8 }),
     getArticles({ status: "APPROVED", section1: "공실뉴스", limit: 30 }),
@@ -29,6 +31,7 @@ export default async function MobileHomePage() {
     getBoardPosts("drone"),
     getAuctionCount(),
     getArticles({ status: "APPROVED", hasVideo: true, limit: 12 }),
+    getBannersByPlacement("MAIN_BOTTOM_FULL"),
   ]);
 
   const headlineArticles = headlineRes.success ? (headlineRes.data || []) : [];
@@ -39,6 +42,8 @@ export default async function MobileHomePage() {
   const lectures = lecturesRes.success ? (lecturesRes.data || []) : [];
   const dronePosts = droneRes.data?.slice(0, 8) || [];
   const videoArticles = videoRes.success ? (videoRes.data || []) : [];
+  // 메인 최하단 롤링 중 [모바일 첫 화면에도 보이기] 체크한 것만
+  const bottomBanners = (bottomBannerRes.data || []).filter((b: any) => b.device_type === "BOTH" || b.device_type === "MOBILE");
 
   return (
     <>
@@ -53,6 +58,7 @@ export default async function MobileHomePage() {
         dronePosts={dronePosts}
         auctionCount={auctionCount}
         videoArticles={videoArticles}
+        bottomBanners={bottomBanners}
       />
       <div style={{ width: '100%', maxWidth: '448px', margin: '0 auto' }}>
         <MobileFooter />
