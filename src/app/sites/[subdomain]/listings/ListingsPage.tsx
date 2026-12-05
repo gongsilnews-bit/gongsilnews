@@ -24,6 +24,9 @@ const m2Of = (v: any) => Number(v?.exclusive_m2 || v?.supply_m2 || 0);
 const priceNum = (v: any) => Number(v?.deposit || 0) + Number(v?.monthly_rent || 0) * 100;
 const hasXY = (v: any) => Number(v?.lat) && Number(v?.lng);
 const themesOf = (v: any): string[] => (Array.isArray(v?.themes) ? v.themes : []);
+// 단지 — 단지 번호(complex_id, 공실 등록 때 지번으로 붙음)가 있으면 그것으로, 없으면 같은 이름끼리. 이름도 없으면 묶지 않는다 (추측 금지)
+const complexKeyOf = (v: any) => (v?.complex_id ? `c:${v.complex_id}` : String(v?.building_name || "").trim() ? `n:${String(v.building_name).trim()}` : "");
+const COMPLEX_KINDS = /아파트|오피스텔|주상복합|분양권/; // 단지 목록을 보여 줄 종류 (2026-12-06 사장님: 공실닷컴처럼)
 const optsOf = (v: any): string[] => (Array.isArray(v?.options) ? v.options : []); // 공실 등록의 선택사항(옵션)
 
 // 왼쪽 목록 순서 — 공실열람 종류 순서를 따른다 (없는 이름은 뒤에)
@@ -82,6 +85,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   const [sido, setSido] = useState("");
   const [gu, setGu] = useState("");
   const [dong, setDong] = useState("");
+  const [complexF, setComplexF] = useState(""); // 고른 단지 (complexKeyOf 값) — 누르면 바로 걸린다
   const [themeF, setThemeF] = useState<string[]>([]); // 고른 테마 — 여럿 고르면 모두 붙은 물건만 (2026-12-06 사장님: 중복 선택)
   const toggleTheme = (k: string) => { setThemeF((t) => (t.includes(k) ? t.filter((x) => x !== k) : [...t, k])); setLimit(STEP); };
   const [form, setForm] = useState<Cond>(EMPTY); // 칸에 적는 중인 값
@@ -107,6 +111,19 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   const pool = kind ? listings.filter((v) => kindOf(v) === kind) : listings;
   const trades = ["매매", "전세", "월세", "단기"].filter((t) => pool.some((v) => v.trade_type === t));
   const opts = countBy(pool, optsOf).sort((a, b) => b[1] - a[1]).slice(0, 16);
+  // 아파트·오피스텔을 고르면 단지 목록 — [이름, 건수, 열쇠], 물건 많은 순
+  const complexes = useMemo(() => {
+    if (!kind || !COMPLEX_KINDS.test(kind)) return [] as { key: string; name: string; n: number }[];
+    const m = new Map<string, { key: string; name: string; n: number }>();
+    pool.forEach((v) => {
+      const key = complexKeyOf(v);
+      if (!key) return;
+      const name = String(v.building_name || "").trim() || titleOf(v);
+      const cur = m.get(key);
+      if (cur) cur.n++; else m.set(key, { key, name, n: 1 });
+    });
+    return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "ko"));
+  }, [pool, kind]);
   // 테마는 고른 매물 종류의 물건에 붙은 것만 (2026-12-01 사장님: "카테고리 선택하면 그것에 대한 테마가 나와야")
   const themes = countBy(kind ? listings.filter((v) => kindOf(v) === kind) : listings, themesOf).sort((a, b) => b[1] - a[1]).slice(0, 14);
   const sidos = countBy(listings, (v) => v.sido || "").sort((a, b) => b[1] - a[1]).map(([k]) => k);
@@ -120,7 +137,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   // 조건(종류 · 지역 · 테마 · 검색 칸)에 맞는 물건 — 지도 말풍선
   const matched = useMemo(() => listings.filter((v) =>
     (!kind || kindOf(v) === kind) && (!sido || v.sido === sido) && (!gu || v.sigungu === gu) && (!dong || v.dong === dong) &&
-    themeF.every((t) => themesOf(v).includes(t)) && match(v, cond)), [listings, kind, sido, gu, dong, themeF, cond]);
+    themeF.every((t) => themesOf(v).includes(t)) && (!complexF || complexKeyOf(v) === complexF) && match(v, cond)), [listings, kind, sido, gu, dong, themeF, complexF, cond]);
   // 아래 목록 = 그중 지도에 보이는 것 (좌표 없는 물건은 지역 조건만으로)
   const shown = useMemo(() => {
     const arr = matched.filter((v) => !bounds || !hasXY(v) || (Number(v.lat) >= bounds.s && Number(v.lat) <= bounds.n && Number(v.lng) >= bounds.w && Number(v.lng) <= bounds.e));
@@ -237,6 +254,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   const pickKind = (nk: string) => {
     const np = nk ? listings.filter((v) => kindOf(v) === nk) : listings;
     setKind(nk);
+    setComplexF("");
     setThemeF((t) => t.filter((x) => np.some((v) => themesOf(v).includes(x))));
     const fix = (c: Cond): Cond => ({
       ...c,
@@ -257,7 +275,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
 
   const showAll = () => { setBounds(null); fitTo(matched.filter(hasXY)); };
   const search = () => { setCond(form); setLimit(STEP); };
-  const reset = () => { setKind(""); setSido(""); setGu(""); setDong(""); setThemeF([]); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); };
+  const reset = () => { setKind(""); setSido(""); setGu(""); setDong(""); setThemeF([]); setComplexF(""); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); };
   const set = (k: keyof Cond) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const toggle = (k: "photo" | "now" | "urgent") => setForm((f) => ({ ...f, [k]: !f[k] }));
 
@@ -388,6 +406,23 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
                 {hasNow && <button type="button" onClick={() => toggle("now")} style={chip(form.now)}>{form.now ? "✓ " : ""}즉시입주</button>}
                 {hasUrgent && <button type="button" onClick={() => toggle("urgent")} style={chip(form.urgent)}>{form.urgent ? "✓ " : ""}급매</button>}
               </div>
+              {/* 단지 — 아파트·오피스텔을 골랐을 때 (2026-12-06 사장님: 공실닷컴처럼 단지를 누르면 그 단지 물건) */}
+              {complexes.length > 0 && (
+                <div style={{ borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: isPhone ? "repeat(2, minmax(0,1fr))" : "repeat(5, minmax(0,1fr))", border: "1px solid #e5e7eb", borderRadius: 8, overflow: "hidden" }}>
+                    {[{ key: "", name: "전체", n: pool.length }, ...complexes].map((c, i) => {
+                      const on = complexF === c.key;
+                      return (
+                        <button key={c.key || "all"} type="button" onClick={() => { setComplexF(on && c.key ? "" : c.key); setLimit(STEP); }}
+                          style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, padding: "9px 12px", border: 0, borderTop: i >= (isPhone ? 2 : 5) ? "1px solid #f1f3f5" : 0, borderLeft: i % (isPhone ? 2 : 5) ? "1px solid #f1f3f5" : 0, background: on ? `${accent}12` : "#fff", color: on ? accent : "#1f2937", fontSize: 13.5, fontWeight: on ? 900 : 600, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+                          <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</span>
+                          <span style={{ flexShrink: 0, fontSize: 12, color: on ? accent : "#9ca3af", fontWeight: 700 }}>{c.n}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div style={{ display: "grid", gridTemplateColumns: isPhone ? "1fr" : "repeat(3, max-content)", columnGap: 28, rowGap: 10, borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
                 {/* 금액 칸은 거래마다 다르게 — 공실 등록 금액 칸과 같게 (매매가 · 전세 보증금 · 월세/단기 보증금+월세) */}
                 {!form.trade && range("매매·전세가", "saleMin", "saleMax", "만원")}
@@ -431,7 +466,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="21" y2="21" /></svg>
                   매물 검색
                 </button>
-                <button type="button" onClick={() => { setKind(""); setThemeF([]); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); }} style={{ height: 38, padding: "0 14px", border: "1px solid #d1d5db", background: "#fff", borderRadius: 8, fontSize: 13.5, fontWeight: 700, cursor: "pointer", color: "#374151", fontFamily: "inherit" }}>↺ 초기화</button>
+                <button type="button" onClick={() => { setKind(""); setThemeF([]); setComplexF(""); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); }} style={{ height: 38, padding: "0 14px", border: "1px solid #d1d5db", background: "#fff", borderRadius: 8, fontSize: 13.5, fontWeight: 700, cursor: "pointer", color: "#374151", fontFamily: "inherit" }}>↺ 초기화</button>
               </div>
             </div>
           )}

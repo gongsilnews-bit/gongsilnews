@@ -337,7 +337,8 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
       .eq("section1", "공실뉴스").in("section2", section2Names(CATS[cat].name)).lte("published_at", new Date().toISOString())
       .gte("lat", s0).lte("lat", n0).gte("lng", w0).lte("lng", e0).order("published_at", { ascending: false }).limit(300)
       .then(({ data }) => setNewsPins(((data as NewsPin[]) || []).filter((x) => x.lat && x.lng)));
-    if (!(L.psLive || L.psDone) || r.latitudeDelta > 4) setPresalePins([]);
+    // 분양은 [신축/분양/재건축] 칸에서만 (2026-12-06 사장님)
+    if (cat !== "sale" || !(L.psLive || L.psDone) || r.latitudeDelta > 4) setPresalePins([]);
     else fetchPresalePins(s0, w0, n0, e0).then((l) => fresh() && setPresalePins(l.filter((x) => (presaleStage(x).done ? L.psDone : L.psLive))));
     if (!L.agency || tooWide) setAgencyPins([]);
     else supabase.from("agencies").select("owner_id, name, lat, lng").gte("lat", s0).lte("lat", n0).gte("lng", w0).lte("lng", e0).limit(150)
@@ -547,10 +548,20 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
           {locating ? <span className="nw-spin" /> : <IoLocate size={22} color={C.navy} />}
         </button>
         {!auction && (
-          <button style={{ ...layerBtn, borderColor: (layers.news || layers.agency || layers.psLive || layers.psDone) ? C.navy : "#e5e7eb" }} onClick={() => setLayerOpen((o) => !o)} aria-label="지도 표시">
+          <button style={{ ...layerBtn, borderColor: (layers.news || layers.agency || (cat === "sale" && (layers.psLive || layers.psDone))) ? C.navy : "#e5e7eb" }} onClick={() => setLayerOpen((o) => !o)} aria-label="지도 표시">
             <IoLayersOutline size={22} color={C.navy} />
           </button>
         )}
+        {/* [아파트 실거래] 바로 켜고 끄기 — 겹쳐 보기 아이콘 아래. 켜지면 그 색 바탕에 흰 글씨, 꺼지면 흰 바탕에 그 색 글씨 (2026-12-06 사장님) */}
+        {!auction && dealKind && (() => {
+          const col = colorOf(dealKind), onK = layers[dealKind];
+          return (
+            <button type="button" aria-pressed={onK} onClick={() => toggleLayer(dealKind)}
+              style={{ height: 34, padding: "0 10px", borderRadius: 8, border: `1.5px solid ${col}`, background: onK ? col : "#fff", color: onK ? "#fff" : col, fontSize: 12.5, fontWeight: 800, fontFamily: "inherit", whiteSpace: "nowrap", cursor: "pointer", boxShadow: "0 2px 6px rgba(0,0,0,.15)" }}>
+              {DEAL_LABEL[dealKind].replace("실거래", " 실거래")}
+            </button>
+          );
+        })()}
         {layerOpen && !auction && (
           <div style={{ background: "#fff", borderRadius: 10, padding: "6px 10px", boxShadow: "0 2px 6px rgba(0,0,0,.15)" }}>
             {dealKind && (
@@ -559,7 +570,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
                 <span style={{ fontSize: 14, fontWeight: layers[dealKind] ? 800 : 600, color: layers[dealKind] ? colorOf(dealKind) : "#374151" }}>{DEAL_LABEL[dealKind]}</span>
               </button>
             )}
-            {([["news", "우리동네뉴스", NEWS_ORANGE], ["agency", "부동산", "#1a2e5a"], ["psLive", "분양 (진행중)", PRESALE], ["psDone", "분양 (완료)", PRESALE_DIM]] as const).filter(([k]) => !site || (k !== "news" && k !== "agency")).map(([k, label, color]) => (
+            {([["news", "우리동네뉴스", NEWS_ORANGE], ["agency", "부동산", "#1a2e5a"], ["psLive", "분양 (진행중)", PRESALE], ["psDone", "분양 (완료)", PRESALE_DIM]] as const).filter(([k]) => (!site || (k !== "news" && k !== "agency")) && (cat === "sale" || (k !== "psLive" && k !== "psDone"))).map(([k, label, color]) => (
               <button key={k} style={layerRow} onClick={() => toggleLayer(k)}>
                 {layers[k] ? <IoCheckbox size={20} color={color} /> : <IoSquareOutline size={20} color="#9ca3af" />}
                 <span style={{ fontSize: 14, fontWeight: layers[k] ? 800 : 600, color: layers[k] ? color : "#374151" }}>{label}</span>

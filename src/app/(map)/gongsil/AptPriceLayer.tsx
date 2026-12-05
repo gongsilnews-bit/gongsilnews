@@ -138,7 +138,7 @@ function matchVacancies(complexes: Complex[], vacancies: any[]) {
   return out;
 }
 
-export default function AptPriceLayer({ siteMode = false, onlyKind, villaTab = false, mobile = false, autoShow = false, buttonSlot, pcSlot, kakaoMapRef, mapLoaded, vacancies, kinds = { apt: true, offi: true }, onShowVacancies, onShowAuctions, onHideVacancies, mapPick }: {
+export default function AptPriceLayer({ siteMode = false, onlyKind, villaTab = false, mobile = false, autoShow = false, buttonSlot, pcSlot, quickSlot, kakaoMapRef, mapLoaded, vacancies, kinds = { apt: true, offi: true }, onShowVacancies, onShowAuctions, onHideVacancies, mapPick }: {
   /** 중개사 홈페이지 공실네트워크 (2026-12-01): 단지 창의 공실은 지도에 불러온 매물(내 매물 + 네트워크)만 세고, 뉴스·경매·찜·입점부동산은 없음 */
   siteMode?: boolean;
   /** 지도에서 공실 표시를 누름 (PC) — 그 단지 공실이면 창을 접고 [‹ 단지 정보], 다른 공실이면 창을 닫는다 */
@@ -153,6 +153,8 @@ export default function AptPriceLayer({ siteMode = false, onlyKind, villaTab = f
   autoShow?: boolean; // 처음부터 켜 둘 탭인지 ([전체] · [아파트·오피스텔])
   /** PC 실거래가 체크 단추 자리 — 검색 줄 [내 위치] 바로 앞 (2026-12-06 사장님). 없으면 지도 왼쪽 위 */
   pcSlot?: HTMLElement | null;
+  /** 휴대폰 지도 오른쪽 [아파트 실거래] 단추 자리 — 켜지면 파란 바탕, 꺼지면 흰 바탕에 파란 글씨 (2026-12-06 사장님) */
+  quickSlot?: HTMLElement | null;
   buttonSlot?: HTMLElement | null; // 검색 줄 [내 위치] 옆 자리 (2026-11-02 사장님) — 없으면 지도 오른쪽
   mapLoaded: boolean;
   vacancies: any[];
@@ -723,6 +725,12 @@ export default function AptPriceLayer({ siteMode = false, onlyKind, villaTab = f
 
   return (
     <>
+      {/* 휴대폰 [아파트 실거래] 바로 켜고 끄기 — [지도 표시] 창을 열지 않아도 */}
+      {mobile && quickSlot && createPortal(
+        <button type="button" aria-pressed={show.apt} onClick={() => toggle("apt")}
+          style={{ height: 34, padding: "0 10px", borderRadius: 8, border: `1.5px solid ${BRAND}`, background: show.apt ? BRAND : "#fff", color: show.apt ? "#fff" : BRAND, fontSize: 12.5, fontWeight: 800, fontFamily: "inherit", whiteSpace: "nowrap", cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,0.12)" }}>
+          아파트 실거래
+        </button>, quickSlot)}
       {/* PC 는 검색 줄 [내 위치] 앞(pcSlot), 휴대폰은 [지도 표시] 창 자리(buttonSlot)로 */}
       {!mobile
         ? pcSlot ? createPortal(buttons, pcSlot) : <div style={{ position: "absolute", left: 12, top: 12, zIndex: 1000 }}>{buttons}</div>

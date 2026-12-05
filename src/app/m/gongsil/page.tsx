@@ -110,6 +110,7 @@ function MobileGongsilContent() {
   const [selectedVacancy, setSelectedVacancy] = useState<any | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [priceSlot, setPriceSlot] = useState<HTMLSpanElement | null>(null);
+  const [quickSlot, setQuickSlot] = useState<HTMLSpanElement | null>(null); // [아파트 실거래] 단추 자리 (겹쳐 보기 아이콘 아래, 2026-12-06)
   const [layerOpen, setLayerOpen] = useState(false); // [지도 표시] 창 (겹쳐 보기 아이콘, 2026-11-22)
   const [aptHiddenIds, setAptHiddenIds] = useState<Set<string>>(new Set()); // 단지 실거래가 표시에 숫자로 붙은 공실 — 지도에 따로 안 그림 // [아파트 실거래가][오피스텔 실거래가] 단추 자리 (내 위치 아래)
   const [detailLoading, setDetailLoading] = useState(false);
@@ -1511,12 +1512,15 @@ function MobileGongsilContent() {
                 display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1a2e5a" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z" /><path d="m2 12 10 5 10-5" /><path d="m2 16 10 5 10-5" /></svg>
             </button>
-            <span ref={setPriceSlot} style={{ position: "absolute", top: 106, right: 16, zIndex: 21, display: layerOpen ? "flex" : "none", flexDirection: "column", minWidth: 150,
+            {/* [아파트 실거래] — 겹쳐 보기 아이콘 바로 아래, 켜지면 파랑 · 꺼지면 흰 바탕 (2026-12-06 사장님) */}
+            <span ref={setQuickSlot} style={{ position: "absolute", top: 106, right: 16, zIndex: 21, display: "flex" }} />
+            <span ref={setPriceSlot} style={{ position: "absolute", top: 148, right: 16, zIndex: 21, display: layerOpen ? "flex" : "none", flexDirection: "column", minWidth: 150,
               background: "#fff", borderRadius: 10, padding: "4px 12px", boxShadow: "0 2px 10px rgba(0,0,0,0.15)", pointerEvents: "auto" }} />
             <AptPriceLayer
               mobile
               autoShow
               buttonSlot={priceSlot}
+              quickSlot={quickSlot}
               kakaoMapRef={kakaoMapRef}
               mapLoaded={mapLoaded}
               vacancies={filteredVacancies}

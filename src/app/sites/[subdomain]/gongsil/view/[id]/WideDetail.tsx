@@ -248,7 +248,8 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
                 { k: "층", val: v.floor ? `${v.floor}층` : "-", d: "M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5" },
               ].map((x, i) => (
                 <div key={x.k} style={{ textAlign: "center", borderLeft: i ? "1px solid #eef0f3" : 0, padding: "4px 4px" }}>
-                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d={x.d} /></svg>
+                  {/* 가운데 맞춤 — 그림이 block 으로 잡히면 왼쪽으로 쏠려 글자와 어긋났다 (2026-12-06 사장님) */}
+                  <svg width="34" height="34" viewBox="0 0 24 24" style={{ display: "block", margin: "0 auto" }} fill="none" stroke="#374151" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d={x.d} /></svg>
                   <div style={{ fontSize: 13, color: "#6b7280", marginTop: 6 }}>{x.k}</div>
                   <div style={{ fontSize: 14.5, fontWeight: 700, marginTop: 2 }}>{x.val}</div>
                 </div>
