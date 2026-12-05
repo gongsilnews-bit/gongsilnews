@@ -156,7 +156,6 @@ export default function SiteHeader({ phone, search, officeName, logoUrl, brandMo
             );
           })}
         </nav>
-        {search && <SearchByNo theme={theme} search={search} preview={preview} pc />}
         {/* 큰 전화번호(검은 바탕) · [물건 접수](대표색 바탕 흰 글씨) — 2026-12-02 사장님 */}
         {phone && (
           <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} aria-label="전화하기"
@@ -169,6 +168,8 @@ export default function SiteHeader({ phone, search, officeName, logoUrl, brandMo
           style={{ flexShrink: 0, padding: "11px 20px", borderRadius: 999, border: "none", color: "#fff", background: theme.primary, fontSize: 15, fontWeight: 900, textDecoration: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
           ＋ 물건 접수
         </a>}
+        {/* 검색 — 물건 접수 오른쪽, 동그라미 없이 돋보기만 (2026-12-06 사장님) */}
+        {search && <SearchByNo theme={theme} search={search} preview={preview} pc light={clear} />}
       </div>
 
       {/* 로고 줄 (휴대폰·좁은 화면) */}
@@ -221,7 +222,6 @@ export default function SiteHeader({ phone, search, officeName, logoUrl, brandMo
           </span>}
         </a>
 
-        {search && <SearchByNo theme={theme} search={search} preview={preview} />}
         {hasIntake && <a
           {...anchor("intake")}
           style={{
@@ -241,6 +241,7 @@ export default function SiteHeader({ phone, search, officeName, logoUrl, brandMo
         >
           물건 접수
         </a>}
+        {search && <SearchByNo theme={theme} search={search} preview={preview} light={clear} />}
       </div>
 
       {/* 카테고리 칩 줄 (휴대폰·좁은 화면) */}
@@ -313,68 +314,211 @@ export default function SiteHeader({ phone, search, officeName, logoUrl, brandMo
 
 
 /**
- * 공실번호 검색 (2026-12-02 사장님: "물건 접수 옆에 검색하기 · 공실번호 넣으면 그 물건")
- *  돋보기 → 번호 칸 → 이 홈페이지에서 열 수 있는 공실이면 그 상세 화면으로, 아니면 "찾는 공실이 없습니다"
+ * 홈페이지 통합 검색 (2026-12-06 사장님: 공실뉴스 "찾고 싶은 뉴스를 검색해 보세요"처럼 전체 화면 — 기사·공실·지역 다, 최근 검색어도)
+ *  돋보기 → 흰 전체 화면 → 큰 검색 칸 · 최근 검색어(이 브라우저에만, 홈페이지마다 따로) · 추천 검색어(공실 많은 동네·종류)
+ *  적는 대로 0.3초 뒤 찾는다 → 공실 N건 · 기사 N건. 숫자만 넣으면 공실번호로도 (공실네트워크 공실 포함 — 전과 같음)
+ *  공실: PC 는 넓은 상세 팝업, 휴대폰은 상세 페이지 · 기사: 기사 페이지
+ *  (이름 SearchByNo 는 머리줄이 부르는 이름이라 그대로 둔다)
  */
-export function SearchByNo({ theme, search, preview, pc }: { theme: Theme; search: { subdomain: string; base: string }; preview?: boolean; pc?: boolean }) {
+type SR = import("@/app/actions/siteSearch").SiteSearchResult;
+const RECENT_MAX = 10;
+export function SearchByNo({ theme, search, preview, pc, light }: { theme: Theme; search: { subdomain: string; base: string }; preview?: boolean; pc?: boolean; /** 히어로 위 투명 머리줄 — 흰 돋보기 */ light?: boolean }) {
   const [open, setOpen] = React.useState(false);
-  const [no, setNo] = React.useState("");
-  const [msg, setMsg] = React.useState("");
+  const [q, setQ] = React.useState("");
+  const [res, setRes] = React.useState<SR | null>(null);
+  const [hints, setHints] = React.useState<string[]>([]);
   const [busy, setBusy] = React.useState(false);
+  const [recent, setRecent] = React.useState<string[]>([]);
   const btnRef = React.useRef<HTMLButtonElement>(null);
-  // 휴대폰 뒤로가기·Esc 로도 닫는다
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const seq = React.useRef(0);
+  const KEY = `gs-site-recent:${search.subdomain}`;
+  const accent = theme.primary;
+
+  const saveRecent = (list: string[]) => { setRecent(list); try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} };
+  const remember = (word: string) => {
+    const w = word.trim();
+    if (!w) return;
+    saveRecent([w, ...recent.filter((x) => x !== w)].slice(0, RECENT_MAX));
+  };
+
+  // 열 때: 최근 검색어 읽기 · 추천 검색어 받기 · 뒤 화면 스크롤 막기 · Esc/뒤로가기로 닫기
   React.useEffect(() => {
     if (!open) return;
+    try { const r = JSON.parse(localStorage.getItem(KEY) || "[]"); if (Array.isArray(r)) setRecent(r.filter((x) => typeof x === "string").slice(0, RECENT_MAX)); } catch {}
+    if (!preview && !hints.length) {
+      void import("@/app/actions/siteSearch").then((m) => m.searchSite(search.subdomain, "")).then((r) => setHints(r.hints)).catch(() => {});
+    }
+    setTimeout(() => inputRef.current?.focus(), 30);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
     window.history.pushState({ gsSearch: 1 }, "");
     const onPop = () => setOpen(false);
     window.addEventListener("popstate", onPop);
     return () => {
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("popstate", onPop);
       if (window.history.state?.gsSearch) window.history.back();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  const go = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const n = Number(no.replace(/[^0-9]/g, ""));
-    if (!n) { setMsg("공실번호를 숫자로 넣어 주세요."); return; }
-    if (preview) { setMsg("미리보기에서는 찾지 않습니다. 실제 홈페이지에서 찾아 보세요."); return; }
-    setBusy(true); setMsg("");
-    try {
-      const { findSiteVacancyByNo } = await import("@/app/actions/vacancy");
-      const hit = await findSiteVacancyByNo(search.subdomain, n);
-      if (hit) window.location.assign(`${search.base}/gongsil/detail/${hit.id}`);
-      else setMsg("찾는 공실이 없습니다. 번호를 다시 확인해 주세요.");
-    } catch { setMsg("잠시 뒤 다시 찾아 주세요."); }
-    setBusy(false);
+
+  // 적는 대로 찾기 (0.3초 쉬면)
+  React.useEffect(() => {
+    if (!open) return;
+    const word = q.trim();
+    if (!word) { setRes(null); setBusy(false); return; }
+    if (preview) { setRes({ vacancies: [], vacancyTotal: 0, articles: [], articleTotal: 0, hints: [] }); return; }
+    setBusy(true);
+    const my = ++seq.current;
+    const t = setTimeout(() => {
+      void import("@/app/actions/siteSearch").then((m) => m.searchSite(search.subdomain, word))
+        .then((r) => { if (my === seq.current) { setRes(r); setBusy(false); } })
+        .catch(() => { if (my === seq.current) { setRes(null); setBusy(false); } });
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q, open, preview, search.subdomain]);
+
+  const close = () => setOpen(false);
+  const isPhoneNow = () => window.innerWidth < 821;
+  const openVacancy = (v: { id: string; network?: boolean }) => {
+    remember(q);
+    if (preview) return;
+    if (v.network) { window.location.assign(`${search.base}/gongsil/detail/${v.id}`); return; }
+    if (isPhoneNow()) { window.location.assign(`${search.base}/m/gongsil/detail/${v.id}`); return; }
+    close();
+    void import("./WideDetailModal").then((m) => m.openWideDetail(search.subdomain, v.id));
   };
+  const openArticle = (key: string) => {
+    remember(q);
+    if (preview) return;
+    window.location.assign(`${search.base}${isPhoneNow() ? "/m/news/" : "/news/"}${key}`);
+  };
+  const pick = (word: string) => { setQ(word); inputRef.current?.focus(); };
+
+  const ICON = (d: string, size = 16, color = "currentColor") => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}><path d={d} /></svg>
+  );
+  const CLOCK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2";
+  const SPARK = "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6";
+  const sec: React.CSSProperties = { fontSize: 15, fontWeight: 900, color: "#111827", margin: "28px 0 10px", display: "flex", alignItems: "center", gap: 6 };
+  const tag: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, border: "1px solid #e5e7eb", background: "#fff", color: "#374151", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" };
+  const word = q.trim();
+  const nothing = res && !res.vacancies.length && !res.articles.length;
+
   return (
     <>
-      <button ref={btnRef} type="button" aria-label="공실번호로 찾기" onClick={() => { setOpen(true); setMsg(""); }}
-        style={{ flexShrink: 0, width: pc ? 42 : 38, height: pc ? 42 : 38, borderRadius: "50%", border: `1.5px solid ${theme.primary}`, background: "#fff", color: theme.primary, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0, marginRight: pc ? 8 : 6 }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <button ref={btnRef} type="button" aria-label="검색" onClick={() => { setOpen(true); }}
+        style={{ flexShrink: 0, width: pc ? 40 : 36, height: pc ? 40 : 36, border: 0, background: "transparent", color: light ? "#fff" : "#111827", filter: light ? "drop-shadow(0 1px 4px rgba(0,0,0,.35))" : "none", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0, marginLeft: pc ? 10 : 4 }}>
+        <svg width={pc ? 24 : 22} height={pc ? 24 : 22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
       </button>
-      {/* 화면 전체 위에 띄운다 — 머리줄 안에 두면 어두운 막이 머리줄만 덮어 바깥을 눌러도 안 닫혔다 (2026-12-02) */}
       {open && createPortal(
-        <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(15,23,42,.45)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "90px 16px 0" }}>
-          <form onSubmit={go} onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "#fff", borderRadius: 14, padding: "20px 18px 18px", boxShadow: "0 12px 40px rgba(0,0,0,.25)" }}>
-            <div style={{ display: "flex", alignItems: "center", marginBottom: 12 }}>
-              <span style={{ flex: 1, fontSize: 17, fontWeight: 900, color: "#111827" }}>공실번호로 찾기</span>
-              <button type="button" aria-label="닫기" onClick={() => setOpen(false)}
-                style={{ width: 32, height: 32, border: 0, background: "transparent", color: "#6b7280", fontSize: 24, lineHeight: 1, cursor: "pointer", padding: 0 }}>×</button>
-            </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <input autoFocus inputMode="numeric" value={no} onChange={(e) => setNo(e.target.value)} placeholder="예: 87890"
-                style={{ flex: 1, minWidth: 0, height: 46, padding: "0 14px", borderRadius: 10, border: "1px solid #d1d5db", fontSize: 16, outline: "none" }} />
-              <button type="submit" disabled={busy}
-                style={{ flexShrink: 0, height: 46, padding: "0 18px", borderRadius: 10, border: "none", background: theme.primary, color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", opacity: busy ? 0.6 : 1 }}>
-                {busy ? "찾는 중" : "찾기"}
+        <div role="dialog" aria-modal="true" aria-label="검색"
+          style={{ position: "fixed", inset: 0, zIndex: 9000, background: "rgba(255,255,255,.98)", overflowY: "auto", overscrollBehavior: "contain", fontFamily: "inherit" }}>
+          <button type="button" aria-label="닫기" onClick={close}
+            style={{ position: "fixed", top: 18, right: 22, width: 48, height: 48, border: 0, background: "transparent", color: "#111827", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1 }}>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg>
+          </button>
+          <div style={{ maxWidth: 800, margin: "0 auto", padding: "clamp(70px, 14vh, 150px) 20px 60px" }}>
+            <h2 style={{ margin: 0, textAlign: "center", fontSize: "clamp(22px, 4vw, 34px)", fontWeight: 900, color: "#111827", letterSpacing: "-0.02em" }}>찾고 싶은 물건·기사를 검색해 보세요.</h2>
+            <form onSubmit={(e) => { e.preventDefault(); remember(q); inputRef.current?.blur(); }}
+              style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 36, borderBottom: `3px solid ${accent}`, padding: "0 4px 10px" }}>
+              <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search"
+                placeholder="동네·건물 이름·종류·공실번호·기사 제목"
+                style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", fontSize: "clamp(18px, 3vw, 26px)", color: "#111827", fontFamily: "inherit", padding: "6px 0" }} />
+              {q && (
+                <button type="button" aria-label="지우기" onClick={() => { setQ(""); inputRef.current?.focus(); }}
+                  style={{ width: 30, height: 30, borderRadius: "50%", border: 0, background: "#e5e7eb", color: "#6b7280", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+              )}
+              <button type="submit" aria-label="검색" style={{ border: 0, background: "transparent", color: accent, cursor: "pointer", padding: 0, display: "flex" }}>
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               </button>
-            </div>
-            {msg && <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "#ef4444", fontWeight: 700 }}>{msg}</p>}
-          </form>
+            </form>
+
+            {!word ? (
+              <>
+                {hints.length > 0 && (
+                  <>
+                    <div style={{ ...sec, color: accent }}>{ICON(SPARK, 16, accent)}추천 검색어</div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {hints.map((h) => <button key={h} type="button" onClick={() => pick(h)} style={tag}>{h}</button>)}
+                    </div>
+                  </>
+                )}
+                <div style={{ ...sec, justifyContent: "space-between" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{ICON(CLOCK, 16, "#6b7280")}최근 검색어</span>
+                  {recent.length > 0 && <button type="button" onClick={() => saveRecent([])} style={{ border: 0, background: "none", color: "#9ca3af", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>전체 삭제</button>}
+                </div>
+                {recent.length ? (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {recent.map((r) => (
+                      <span key={r} style={{ ...tag, cursor: "default", paddingRight: 8 }}>
+                        <button type="button" onClick={() => pick(r)} style={{ border: 0, background: "none", padding: 0, color: "inherit", font: "inherit", cursor: "pointer" }}>{r}</button>
+                        <button type="button" aria-label={`${r} 지우기`} onClick={() => saveRecent(recent.filter((x) => x !== r))}
+                          style={{ border: 0, background: "none", padding: 2, color: "#9ca3af", cursor: "pointer", display: "flex" }}>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : <p style={{ margin: "4px 0 0", color: "#9ca3af", fontSize: 14 }}>최근 검색어가 없습니다.</p>}
+              </>
+            ) : preview ? (
+              <p style={{ marginTop: 30, textAlign: "center", color: "#6b7280", fontSize: 15 }}>미리보기에서는 찾지 않습니다. 실제 홈페이지에서 찾아 보세요.</p>
+            ) : !res ? (
+              <p style={{ marginTop: 30, textAlign: "center", color: "#9ca3af", fontSize: 15 }}>{busy ? "찾는 중…" : ""}</p>
+            ) : nothing ? (
+              <p style={{ marginTop: 30, textAlign: "center", color: "#6b7280", fontSize: 15, lineHeight: 1.7 }}>&lsquo;{word}&rsquo;에 맞는 물건·기사가 없습니다.<br />동네 이름이나 건물 이름으로 찾아 보세요.</p>
+            ) : (
+              <div style={{ opacity: busy ? 0.55 : 1, transition: "opacity .15s" }}>
+                {res.vacancies.length > 0 && (
+                  <>
+                    <div style={sec}>공실 <span style={{ color: accent }}>{res.vacancyTotal}</span>건</div>
+                    <div style={{ display: "flex", flexDirection: "column", borderTop: "1px solid #eef0f3" }}>
+                      {res.vacancies.map((v) => (
+                        <button key={v.id} type="button" onClick={() => openVacancy(v)}
+                          style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 4px", border: 0, borderBottom: "1px solid #eef0f3", background: "none", textAlign: "left", cursor: "pointer", fontFamily: "inherit", width: "100%" }}>
+                          <span style={{ width: 84, height: 60, borderRadius: 6, flexShrink: 0, background: v.photo ? `#e5e7eb center/cover no-repeat url(${JSON.stringify(v.photo)})` : "#f3f4f6", display: "flex", alignItems: "center", justifyContent: "center", color: "#cbd5e1" }}>
+                            {!v.photo && ICON("M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z", 22)}
+                          </span>
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <span style={{ display: "block", fontSize: 15.5, fontWeight: 800, color: "#111827", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v.title}</span>
+                            <span style={{ display: "block", fontSize: 13, color: "#6b7280", marginTop: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                              {[v.place, v.kind, v.no ? `공실번호 ${v.no}` : "", v.network ? "공실네트워크" : ""].filter(Boolean).join(" · ")}
+                            </span>
+                          </span>
+                          <span style={{ flexShrink: 0, fontSize: 15, fontWeight: 900, color: accent, whiteSpace: "nowrap" }}>{v.price}</span>
+                        </button>
+                      ))}
+                    </div>
+                    {res.vacancyTotal > res.vacancies.length && <p style={{ margin: "8px 0 0", fontSize: 13, color: "#9ca3af" }}>앞의 {res.vacancies.length}건만 보입니다. 말을 더 넣어 좁혀 보세요.</p>}
+                  </>
+                )}
+                {res.articles.length > 0 && (
+                  <>
+                    <div style={sec}>기사·칼럼 <span style={{ color: accent }}>{res.articleTotal}</span>건</div>
+                    <div style={{ display: "flex", flexDirection: "column", borderTop: "1px solid #eef0f3" }}>
+                      {res.articles.map((a) => (
+                        <button key={a.key} type="button" onClick={() => openArticle(a.key)}
+                          style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 4px", border: 0, borderBottom: "1px solid #eef0f3", background: "none", textAlign: "left", cursor: "pointer", fontFamily: "inherit", width: "100%" }}>
+                          {a.photo && <span style={{ width: 84, height: 60, borderRadius: 6, flexShrink: 0, background: `#e5e7eb center/cover no-repeat url(${JSON.stringify(a.photo)})` }} />}
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <span style={{ fontSize: 15.5, fontWeight: 800, color: "#111827", overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" } as React.CSSProperties}>{a.title}</span>
+                            <span style={{ display: "block", fontSize: 13, color: "#9ca3af", marginTop: 4 }}>{a.date}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>,
         (btnRef.current?.ownerDocument || document).body,
       )}

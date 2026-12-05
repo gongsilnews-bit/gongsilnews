@@ -27,6 +27,30 @@ const themesOf = (v: any): string[] => (Array.isArray(v?.themes) ? v.themes : []
 // 단지 — 단지 번호(complex_id, 공실 등록 때 지번으로 붙음)가 있으면 그것으로, 없으면 같은 이름끼리. 이름도 없으면 묶지 않는다 (추측 금지)
 const complexKeyOf = (v: any) => (v?.complex_id ? `c:${v.complex_id}` : String(v?.building_name || "").trim() ? `n:${String(v.building_name).trim()}` : "");
 const COMPLEX_KINDS = /아파트|오피스텔|주상복합|분양권/; // 단지 목록을 보여 줄 종류 (2026-12-06 사장님: 공실닷컴처럼)
+// 테마 앞 단색 그림 (2026-12-06 사장님) — 테마는 회원이 적는 말이라 낱말로 고르고, 없으면 기본(꼬리표)
+const THEME_ICONS: [RegExp, string][] = [
+  [/역세권|역$|지하철|역근처|역사/, "M8 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM5 10h14M9 14h.01M15 14h.01M8 21l2-4M16 21l-2-4"],
+  [/주차/, "M5 3h14v18H5zM10 17V7h3a3 3 0 0 1 0 6h-3"],
+  [/채광|햇|남향|해/, "M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10"],
+  [/뷰|전망|가시성|조망/, "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6"],
+  [/로열층|로얄|층/, "M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"],
+  [/즉시입주|입주/, "M14 3h5v18h-5M10 17l5-5-5-5M15 12H3"],
+  [/신축|새/, "M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"],
+  [/풀옵션|옵션|가구/, "M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M2 13a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v5H2zM5 18v2M19 18v2"],
+  [/가성비|저렴|급매|무권리|무피|마이너스/, "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"],
+  [/반려|애완|펫/, "M12 14c-3 0-5 2.5-5 4.5 0 1.5 1.5 2.5 3 2l2-.5 2 .5c1.5.5 3-.5 3-2 0-2-2-4.5-5-4.5zM6 9.5a1.8 2.2 0 1 0 0 .01M18 9.5a1.8 2.2 0 1 0 0 .01M9.5 5a1.8 2.2 0 1 0 0 .01M14.5 5a1.8 2.2 0 1 0 0 .01"],
+  [/학군|초품아|학교|학원/, "M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 9v6"],
+  [/대출|전세대출|안심/, "M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z"],
+  [/리모델링|수리|인테리어|올수리/, "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"],
+  [/수익|투자|수익률|갭/, "M3 20h18M6 16l4-5 3 3 6-7M15 7h4v4"],
+  [/사옥|빌딩|건물|통임대|메디컬|오피스|사무실/, "M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4"],
+  [/루프탑|옥상|테라스|마당|정원/, "M12 3c-3 4-6 6-6 10a6 6 0 0 0 12 0c0-4-3-6-6-10zM12 21v-6"],
+  [/하이엔드|고급|럭셔리/, "M6 3h12l4 6-10 12L2 9zM2 9h20M9 3l3 6 3-6M12 9v12"],
+  [/엘리베이터|승강기/, "M5 3h14v18H5zM12 3v18M8.5 9l1.5-2 1.5 2M15.5 15 14 17l-1.5-2"],
+  [/코너|대로|유동/, "M4 21V9l8-6 8 6v12M9 21v-6h6v6"],
+];
+const THEME_DEFAULT = "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01";
+const themeIcon = (t: string) => (THEME_ICONS.find(([re]) => re.test(t))?.[1] || THEME_DEFAULT);
 const optsOf = (v: any): string[] => (Array.isArray(v?.options) ? v.options : []); // 공실 등록의 선택사항(옵션)
 
 // 왼쪽 목록 순서 — 공실열람 종류 순서를 따른다 (없는 이름은 뒤에)
@@ -354,6 +378,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
         return (
           <button key={k} type="button" onClick={() => toggleTheme(k)}
             style={{ display: "flex", alignItems: "center", width: "100%", padding: "10px 16px", border: 0, borderTop: "1px solid #f1f3f5", background: on ? "#fff7ed" : "#fff", color: on ? accent : "#1f2937", fontSize: 14, fontWeight: on ? 900 : 600, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={on ? accent : "#9ca3af"} strokeWidth={on ? 2.1 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginRight: 8 }}><path d={themeIcon(k)} /></svg>
             <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{k}</span>
             <span style={{ fontSize: 12.5, color: on ? accent : "#9ca3af", fontWeight: 700 }}>{n}</span>
             <span style={{ marginLeft: 6, color: "#cbd5e1" }}>›</span>
@@ -473,7 +498,13 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 8, borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
                   <span style={{ ...lab, width: isPhone ? 54 : 34, lineHeight: "30px", flexShrink: 0 }}>테마</span>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {themes.map(([k]) => <button key={k} type="button" onClick={() => toggleTheme(k)} style={chip(themeF.includes(k))}>{themeF.includes(k) ? "✓ " : ""}{k}</button>)}
+                    {themes.map(([k]) => { const on = themeF.includes(k); return (
+                      // 테마 단추에도 단색 그림 — 고르면 흰색, 아니면 회색 (2026-12-06 사장님)
+                      <button key={k} type="button" onClick={() => toggleTheme(k)} style={{ ...chip(on), display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={on ? "#fff" : "#9ca3af"} strokeWidth={on ? 2.2 : 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d={themeIcon(k)} /></svg>
+                        {k}
+                      </button>
+                    ); })}
                   </div>
                 </div>
               )}
