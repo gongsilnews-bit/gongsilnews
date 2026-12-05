@@ -266,7 +266,11 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
     setLimit(STEP);
   };
   // 거래를 바꾸면 금액 칸이 바뀌므로 적어 둔 금액은 비운다
-  const pickTrade = (t: string) => setForm((f) => (f.trade === t ? f : { ...f, ...NO_PRICE, trade: t }));
+  // 거래는 누르는 즉시 걸린다 (2026-12-06 사장님: 종류·단지와 같은 줄) — 금액 칸이 바뀌므로 적어 둔 금액은 비운다
+  const pickTrade = (t: string) => {
+    const f = (c: Cond): Cond => (c.trade === t ? c : { ...c, ...NO_PRICE, trade: t });
+    setForm(f); setCond(f); setLimit(STEP);
+  };
   // 옵션도 테마처럼 누르는 즉시 걸린다 (여러 개 → 모두 갖춘 물건만)
   const toggleOpt = (o: string) => {
     const flip = (c: Cond): Cond => ({ ...c, opts: c.opts.includes(o) ? c.opts.filter((x) => x !== o) : [...c.opts, o] });
@@ -359,70 +363,57 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
           {/* 조건 검색 칸은 뺌 (2026-12-01 사장님: "검색도 없애줘") — 종류·테마·시/도·구·동으로만 거른다 */}
 
           {/* ④ 아래 — 물건 */}
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "16px 0 12px" }}>
-            <span style={{ fontSize: 15, color: "#374151" }}>검색된 매물 <b style={{ color: "#111827" }}>{shown.length.toLocaleString()}</b>개</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortK)} style={sel}>
-              {SORTS.map((s) => <option key={s.k} value={s.k}>{s.label}</option>)}
-            </select>
-            <span style={{ flex: 1 }} />
-            {/* 카드보기 · 리스트보기 — 물건 목록 줄 오른쪽 (2026-12-01 사장님) */}
-            {!isPhone && (
-              <span style={{ display: "inline-flex", border: "1px solid #e5e7eb", borderRadius: 6, overflow: "hidden" }}>
-                {(["card", "list"] as const).map((k) => (
-                  <button key={k} type="button" onClick={() => setView(k)} style={{ height: 32, padding: "0 12px", border: 0, background: view === k ? accent : "#fff", color: view === k ? "#fff" : "#4b5563", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>{k === "card" ? "카드보기" : "리스트보기"}</button>
-                ))}
-              </span>
-            )}
-            {/* 검색 — 조절 막대 그림 단추, 누르면 아래에 조건 검색 칸 (2026-12-01 사장님: "검색표시는 이것으로", 카드·리스트보기 오른쪽) */}
-            {(() => { const active = JSON.stringify(cond) !== JSON.stringify(EMPTY); return (
-            <button type="button" onClick={() => setSearchOpen((o) => !o)} aria-label="검색" title={active ? "검색 조건 적용 중" : "검색"}
-              style={{ position: "relative", width: 36, height: 34, borderRadius: 6, border: `1px solid ${searchOpen || active ? accent : "#d1d5db"}`, background: searchOpen ? accent : "#fff", color: searchOpen ? "#fff" : active ? accent : "#374151", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <line x1="4" y1="6" x2="20" y2="6" /><circle cx="15" cy="6" r="2.2" fill={searchOpen ? accent : "#fff"} />
-                <line x1="4" y1="12" x2="20" y2="12" /><circle cx="9" cy="12" r="2.2" fill={searchOpen ? accent : "#fff"} />
-                <line x1="4" y1="18" x2="20" y2="18" /><circle cx="16" cy="18" r="2.2" fill={searchOpen ? accent : "#fff"} />
-              </svg>
-              {active && !searchOpen && <span style={{ position: "absolute", top: -4, right: -4, width: 10, height: 10, borderRadius: 999, background: accent, border: "2px solid #fff" }} />}
-            </button>
-            ); })()}
-          </div>
-
-          {searchOpen && (
-            <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, padding: isPhone ? "12px 14px" : "14px 18px", marginBottom: 14, display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                {/* 매물 종류 — 왼쪽 [매물 종류] 목록과 같은 값, 고르면 바로 걸린다 (2026-12-06 사장님) */}
-                <select value={kind} aria-label="매물 종류"
-                  onChange={(e) => pickKind(e.target.value)}
-                  style={{ ...sel, width: 130, marginRight: 4 }}>
+          {/* ① 물건 고르기 — 매물종류 · 거래 · (아파트·오피스텔이면) 단지. 누르면 바로 걸린다, 늘 보인다 (2026-12-06 사장님: 단을 나눠서) */}
+          <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, padding: isPhone ? "12px 14px" : "14px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              {/* 매물 종류 — 왼쪽 [매물 종류] 목록과 같은 값 (휴대폰은 위 가로 단추가 대신) */}
+              {!isPhone && (
+                <select value={kind} aria-label="매물 종류" onChange={(e) => pickKind(e.target.value)} style={{ ...sel, width: 130, marginRight: 4 }}>
                   <option value="">매물종류 전체</option>
                   {kinds.map(([k, n]) => <option key={k} value={k}>{k} ({n})</option>)}
                 </select>
-                <span style={{ ...lab, width: isPhone ? 54 : 34 }}>거래</span>
-                {["", ...trades].map((t) => (
-                  <button key={t || "all"} type="button" onClick={() => pickTrade(t)} style={chip(form.trade === t)}>{t || "전체"}</button>
-                ))}
-                <span style={{ width: 1, height: 20, background: "#e5e7eb", margin: "0 4px" }} />
+              )}
+              <span style={{ ...lab, width: isPhone ? 54 : 34 }}>거래</span>
+              {["", ...trades].map((t) => (
+                <button key={t || "all"} type="button" onClick={() => pickTrade(t)} style={chip(cond.trade === t)}>{t || "전체"}</button>
+              ))}
+            </div>
+            {/* 단지 — 아파트·오피스텔을 골랐을 때 (2026-12-06 사장님: 공실닷컴처럼 단지를 누르면 그 단지 물건) */}
+            {complexes.length > 0 && (
+              <div style={{ borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
+                <div style={{ display: "grid", gridTemplateColumns: isPhone ? "repeat(2, minmax(0,1fr))" : "repeat(5, minmax(0,1fr))", border: "1px solid #e5e7eb", borderRadius: 8, overflow: "hidden" }}>
+                  {[{ key: "", name: "전체", n: pool.length }, ...complexes].map((c, i) => {
+                    const on = complexF === c.key;
+                    return (
+                      <button key={c.key || "all"} type="button" onClick={() => { setComplexF(on && c.key ? "" : c.key); setLimit(STEP); }}
+                        style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, padding: "9px 12px", border: 0, borderTop: i >= (isPhone ? 2 : 5) ? "1px solid #f1f3f5" : 0, borderLeft: i % (isPhone ? 2 : 5) ? "1px solid #f1f3f5" : 0, background: on ? `${accent}12` : "#fff", color: on ? accent : "#1f2937", fontSize: 13.5, fontWeight: on ? 900 : 600, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+                        <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</span>
+                        <span style={{ flexShrink: 0, fontSize: 12, color: on ? accent : "#9ca3af", fontWeight: 700 }}>{c.n}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ② 상세검색 — 따로 떨어진 상자. PC 는 열린 채로, 휴대폰은 접힌 채로 (머리줄을 눌러 열고 닫기) */}
+          <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, marginTop: 12, overflow: "hidden" }}>
+            <button type="button" onClick={() => setSearchOpen((o) => !o)} aria-expanded={searchOpen}
+              style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: isPhone ? "12px 14px" : "12px 18px", border: 0, borderBottom: searchOpen ? "1px solid #f1f3f5" : 0, background: "#fff", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+              <span style={{ fontSize: 14.5, fontWeight: 900, color: "#111827" }}>상세검색</span>
+              {JSON.stringify({ ...cond, trade: "" }) !== JSON.stringify(EMPTY) && <span style={{ fontSize: 12, fontWeight: 800, color: accent }}>조건 적용 중</span>}
+              <span style={{ flex: 1 }} />
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#6b7280" }}>{searchOpen ? "접기" : "펼치기"}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: searchOpen ? "rotate(180deg)" : undefined }}><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            {searchOpen && (
+            <div style={{ padding: isPhone ? "12px 14px" : "14px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <button type="button" onClick={() => toggle("photo")} style={chip(form.photo)}>{form.photo ? "✓ " : ""}사진 있는 물건</button>
                 {hasNow && <button type="button" onClick={() => toggle("now")} style={chip(form.now)}>{form.now ? "✓ " : ""}즉시입주</button>}
                 {hasUrgent && <button type="button" onClick={() => toggle("urgent")} style={chip(form.urgent)}>{form.urgent ? "✓ " : ""}급매</button>}
               </div>
-              {/* 단지 — 아파트·오피스텔을 골랐을 때 (2026-12-06 사장님: 공실닷컴처럼 단지를 누르면 그 단지 물건) */}
-              {complexes.length > 0 && (
-                <div style={{ borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
-                  <div style={{ display: "grid", gridTemplateColumns: isPhone ? "repeat(2, minmax(0,1fr))" : "repeat(5, minmax(0,1fr))", border: "1px solid #e5e7eb", borderRadius: 8, overflow: "hidden" }}>
-                    {[{ key: "", name: "전체", n: pool.length }, ...complexes].map((c, i) => {
-                      const on = complexF === c.key;
-                      return (
-                        <button key={c.key || "all"} type="button" onClick={() => { setComplexF(on && c.key ? "" : c.key); setLimit(STEP); }}
-                          style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, padding: "9px 12px", border: 0, borderTop: i >= (isPhone ? 2 : 5) ? "1px solid #f1f3f5" : 0, borderLeft: i % (isPhone ? 2 : 5) ? "1px solid #f1f3f5" : 0, background: on ? `${accent}12` : "#fff", color: on ? accent : "#1f2937", fontSize: 13.5, fontWeight: on ? 900 : 600, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
-                          <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</span>
-                          <span style={{ flexShrink: 0, fontSize: 12, color: on ? accent : "#9ca3af", fontWeight: 700 }}>{c.n}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
               <div style={{ display: "grid", gridTemplateColumns: isPhone ? "1fr" : "repeat(3, max-content)", columnGap: 28, rowGap: 10, borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
                 {/* 금액 칸은 거래마다 다르게 — 공실 등록 금액 칸과 같게 (매매가 · 전세 보증금 · 월세/단기 보증금+월세) */}
                 {!form.trade && range("매매·전세가", "saleMin", "saleMax", "만원")}
@@ -469,7 +460,25 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
                 <button type="button" onClick={() => { setKind(""); setThemeF([]); setComplexF(""); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); }} style={{ height: 38, padding: "0 14px", border: "1px solid #d1d5db", background: "#fff", borderRadius: 8, fontSize: 13.5, fontWeight: 700, cursor: "pointer", color: "#374151", fontFamily: "inherit" }}>↺ 초기화</button>
               </div>
             </div>
-          )}
+            )}
+          </div>
+
+          {/* ③ 결과 머리 — 카드 바로 위 */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "16px 0 12px" }}>
+            <span style={{ fontSize: 15, color: "#374151" }}>검색된 매물 <b style={{ color: "#111827" }}>{shown.length.toLocaleString()}</b>개</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortK)} style={sel}>
+              {SORTS.map((s) => <option key={s.k} value={s.k}>{s.label}</option>)}
+            </select>
+            <span style={{ flex: 1 }} />
+            {/* 카드보기 · 리스트보기 — 물건 목록 줄 오른쪽 (2026-12-01 사장님) */}
+            {!isPhone && (
+              <span style={{ display: "inline-flex", border: "1px solid #e5e7eb", borderRadius: 6, overflow: "hidden" }}>
+                {(["card", "list"] as const).map((k) => (
+                  <button key={k} type="button" onClick={() => setView(k)} style={{ height: 32, padding: "0 12px", border: 0, background: view === k ? accent : "#fff", color: view === k ? "#fff" : "#4b5563", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>{k === "card" ? "카드보기" : "리스트보기"}</button>
+                ))}
+              </span>
+            )}
+          </div>
 
           {shown.length === 0 ? (
             <div style={{ padding: "60px 0", textAlign: "center", color: "#9ca3af", fontSize: 15 }}>조건에 맞는 물건이 없어요. 조건을 바꾸거나 <a href={`${base}/intake`} style={{ color: accent, fontWeight: 800 }}>찾는 집을 요청</a>해 주세요.</div>
