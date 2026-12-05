@@ -104,7 +104,7 @@ export default function SiteNetworkHome() {
       </Link>
 
       {/* 아래 메뉴 — 추천매물 · 네트워크 · 물건접수 · 전화 · 문자 (홈페이지와 같게) */}
-      {hd && <MobileQuickActions theme={hd.theme} phone={site.phone} anchor={nav} nav={nav} smsNumber={hd.smsNumber} officeName={site.officeName} showIntake={hd.items.some((n) => n.id === "intake")} />}
+      {hd && <MobileQuickActions theme={hd.theme} phone={site.phone} anchor={nav} nav={nav} smsNumber={hd.smsNumber} kakaoUrl={hd.kakaoUrl} officeName={site.officeName} showIntake={hd.items.some((n) => n.id === "intake")} />}
     </div>
   );
 }

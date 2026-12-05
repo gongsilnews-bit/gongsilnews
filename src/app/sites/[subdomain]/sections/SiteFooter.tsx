@@ -17,6 +17,8 @@ export type FooterInfo = {
   officeName: string; legalName: string; logoUrl?: string | null;
   intro?: string; ceo?: string; phone?: string; mobile?: string; address?: string; regNum?: string; bizNum?: string; email?: string;
   snsLinks?: any; allowSns?: boolean; hideBadge?: boolean;
+  /** 폰 아래 [카톡하기] 주소 — 바닥줄에는 안 쓰고 아래 메뉴로 넘긴다 */
+  kakaoChat?: string;
   kinds?: string[]; // 매물 종류 (추천물건에 있는 것)
   menu: { label: string; href: string }[];
   listingsHref: string;

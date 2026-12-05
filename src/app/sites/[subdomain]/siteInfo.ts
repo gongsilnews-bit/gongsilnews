@@ -56,6 +56,7 @@ export async function loadSiteInfo(subdomain: string, opts?: { withListings?: bo
     snsLinks: member.sns_links,
     allowSns: isPermissionAlive(member, member?.can_sns_links),
     allowIntakePhoto: isPermissionAlive(member, member?.can_intake_photo),
+    kakaoChat: String(cfg.kakao_chat_url || "").trim(),
   };
 }
 export type SiteInfo = Awaited<ReturnType<typeof loadSiteInfo>>;

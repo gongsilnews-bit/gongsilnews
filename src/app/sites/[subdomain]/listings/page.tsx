@@ -2,6 +2,7 @@ import { loadSiteInfo } from "../siteInfo";
 import SitePageShell from "../sections/SitePageShell";
 import ListingsPage from "./ListingsPage";
 import { siteMeta } from "../siteMeta";
+import { isPhoneRequest } from "../phoneUA";
 
 export async function generateMetadata({ params }: { params: Promise<{ subdomain: string }> }) {
   const { subdomain } = await params;
@@ -14,13 +15,13 @@ export async function generateMetadata({ params }: { params: Promise<{ subdomain
  */
 export default async function SiteListingsPage({ params }: { params: Promise<{ subdomain: string }> }) {
   const { subdomain } = await params;
-  const s = await loadSiteInfo(subdomain, { withListings: true });
+  const [s, phoneFirst] = await Promise.all([loadSiteInfo(subdomain, { withListings: true }), isPhoneRequest()]);
   return (
     <SitePageShell subdomain={subdomain} officeName={s.officeName} logoUrl={s.logoUrl} brandMode={s.brandMode} logoSize={s.logoSize} theme={s.theme}
       items={s.navItems} activeId="vacancy" legalName={s.legalName} callNumber={s.callNumber} hideFooterBadge={s.hideFooterBadge}
-      footer={{ logoUrl: s.logoUrl, intro: s.intro, ceo: s.ceo, phone: s.phone, mobile: s.agentMobile, address: s.address, regNum: s.regNum, bizNum: s.bizNum, snsLinks: s.snsLinks, allowSns: s.allowSns, kinds: s.kinds }}
+      footer={{ logoUrl: s.logoUrl, intro: s.intro, ceo: s.ceo, phone: s.phone, mobile: s.agentMobile, address: s.address, regNum: s.regNum, bizNum: s.bizNum, snsLinks: s.snsLinks, allowSns: s.allowSns, kinds: s.kinds, kakaoChat: s.kakaoChat }}
       noTitle title="추천물건" desc={`${s.officeName}이 직접 받은 물건입니다. 궁금한 물건은 바로 문의해 주세요.`}>
-      <ListingsPage subdomain={subdomain} officeName={s.officeName} theme={s.theme} listings={s.listings} phone={s.callNumber} />
+      <ListingsPage subdomain={subdomain} officeName={s.officeName} theme={s.theme} listings={s.listings} phone={s.callNumber} phoneFirst={phoneFirst} />
     </SitePageShell>
   );
 }

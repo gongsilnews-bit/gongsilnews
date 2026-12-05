@@ -487,6 +487,20 @@ function Editor({ memberId }: { memberId: string }) {
                           })}
                         </div>
 
+                        <div style={{ marginBottom: 18 }}>
+                          <label style={label}>카카오톡 상담 주소</label>
+                          <input
+                            style={field}
+                            value={e.intake.kakao_chat_url || ""}
+                            onChange={(ev) => e.setIntake({ ...e.intake, kakao_chat_url: ev.target.value.trim() })}
+                            placeholder="https://pf.kakao.com/_xxxxx/chat"
+                          />
+                          <p style={{ margin: "6px 0 0", fontSize: 12.5, color: sub, lineHeight: 1.6 }}>
+                            카카오톡 채널(또는 오픈채팅) 주소를 넣으면 휴대폰 아래 메뉴에 <strong>카톡하기</strong>가 생겨 바로 채팅으로 연결됩니다.
+                            <br />비우면 그 자리에 <strong>문자하기</strong>가 나옵니다.
+                          </p>
+                        </div>
+
                         <div>
                           <label style={label}>사무소 소개</label>
                           <textarea

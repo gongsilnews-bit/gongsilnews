@@ -6,6 +6,7 @@ import { getMyArticles } from "@/app/actions/article";
 import { canUseHomepage } from "@/utils/planCheck";
 import { pickTheme, siteCallNumber } from "../theme";
 import PortalHome from "./PortalHome";
+import { isPhoneRequest } from "../phoneUA";
 
 /**
  * 포털형 홈페이지 시안 (2026-12-01 사장님: "그렇게 해서 일단 시안 만들어줘")
@@ -37,6 +38,7 @@ export default async function PortalPreviewPage({ params, searchParams }: { para
 
   return (
     <PortalHome
+      phoneFirst={await isPhoneRequest()}
       subdomain={subdomain}
       variant={style === "commercial" ? "commercial" : "residential"}
       officeName={officeName}

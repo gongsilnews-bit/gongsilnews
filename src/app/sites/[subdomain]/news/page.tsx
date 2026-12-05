@@ -15,7 +15,7 @@ export default async function SiteNewsListPage({ params }: { params: Promise<{ s
   return (
     <SitePageShell subdomain={subdomain} officeName={s.officeName} logoUrl={s.logoUrl} brandMode={s.brandMode} logoSize={s.logoSize} theme={s.theme}
       items={s.navItems} activeId="article" legalName={s.legalName} callNumber={s.callNumber} hideFooterBadge={s.hideFooterBadge}
-      footer={{ logoUrl: s.logoUrl, intro: s.intro, ceo: s.ceo, phone: s.phone, mobile: s.agentMobile, address: s.address, regNum: s.regNum, bizNum: s.bizNum, snsLinks: s.snsLinks, allowSns: s.allowSns, kinds: s.kinds }}
+      footer={{ logoUrl: s.logoUrl, intro: s.intro, ceo: s.ceo, phone: s.phone, mobile: s.agentMobile, address: s.address, regNum: s.regNum, bizNum: s.bizNum, snsLinks: s.snsLinks, allowSns: s.allowSns, kinds: s.kinds, kakaoChat: s.kakaoChat }}
       title="기사 · 칼럼" desc={`${s.officeName}이 직접 쓴 글입니다.`}>
       <SiteNewsBody subdomain={subdomain} officeName={s.officeName} theme={s.theme} articles={s.articles} />
     </SitePageShell>

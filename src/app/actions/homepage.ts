@@ -138,6 +138,8 @@ export async function saveHomepageSettings(ownerId: string, inputData: {
     contact_mobile?: string;
     /** 폰 하단 [전화] 버튼이 어느 번호로 걸릴지. 기본은 휴대폰 */
     call_target?: "office" | "mobile";
+    /** 폰 아래 [카톡하기]가 여는 카카오톡 채널·오픈채팅 주소. 비우면 그 자리는 [문자하기] (2026-12-06 사장님) */
+    kakao_chat_url?: string;
     /** 섹션 노출. 내용이 없으면 켜 두어도 화면에서 자동으로 빠진다 */
     show_hero?: boolean;
     show_vacancy?: boolean;

@@ -166,9 +166,16 @@ export default function HeroSection({ officeName, address, listings, theme, cfg,
   let onCtaClick: (ev: React.MouseEvent) => void = sectionAnchor.onClick;
   let ctaTarget: string | undefined;
 
+  // 같은 창을 고른 매물·기사는 PC·휴대폰 모두 그 주소로 넘어간다 (휴대폰은 원래 같은 창)
+  const sameWin = cta.sameWindow === true;
+  const goSame = (phoneHref: string, pcHref: string) => (ev: React.MouseEvent) => {
+    ev.preventDefault();
+    window.location.assign(window.innerWidth < 821 ? phoneHref : pcHref);
+  };
+
   if (cta.type === "vacancy" && cta.vacancyId) {
     ctaHref = hrefFor(`/gongsil/detail/${cta.vacancyId}`);
-    onCtaClick = (ev) => {
+    onCtaClick = sameWin ? goSame(hrefFor(`/m/gongsil/detail/${cta.vacancyId}`), ctaHref) : (ev) => {
       ev.preventDefault();
       openDetailFromHome({
         phoneHref: hrefFor(`/m/gongsil/detail/${cta.vacancyId}`),
@@ -178,7 +185,7 @@ export default function HeroSection({ officeName, address, listings, theme, cfg,
     };
   } else if (cta.type === "article" && cta.articleId) {
     ctaHref = hrefFor(`/news/${cta.articleId}`);
-    onCtaClick = (ev) => {
+    onCtaClick = sameWin ? goSame(hrefFor(`/m/news/${cta.articleId}`), ctaHref) : (ev) => {
       ev.preventDefault();
       openDetailFromHome({
         phoneHref: hrefFor(`/m/news/${cta.articleId}`),
@@ -190,7 +197,7 @@ export default function HeroSection({ officeName, address, listings, theme, cfg,
     };
   } else if (cta.type === "url" && cta.url) {
     ctaHref = cta.url.startsWith("http") ? cta.url : `https://${cta.url}`;
-    ctaTarget = "_blank";
+    ctaTarget = sameWin ? undefined : "_blank";
     onCtaClick = () => {};
   } else if (cta.type === "vacancy" || cta.type === "article") {
     // 고르지 않은 채 저장한 경우. 그 섹션으로만 보낸다.

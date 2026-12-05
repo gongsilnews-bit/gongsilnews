@@ -180,13 +180,8 @@ export default function SiteClient({
     ev.preventDefault();
     const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
     const isPhone = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) || window.innerWidth <= 768;
-    // 홈페이지 편집 화면이 아니라 관리자 첫 화면으로 보낸다. 여기를 누르는
-    // 중개사가 늘 홈페이지를 고치러 오는 것은 아니다 — 공실도 기사도 고객문의도
-    // 거기서 시작한다. 홈페이지는 그 안에 메뉴로 있다.
-    //
-    // 폰에서는 대시보드가 아니라 메뉴판(/m/menu)으로 보낸다. 관리 메뉴가 한
-    // 화면에 다 깔려 있어 어디로 갈지 고르기 좋다. 대시보드는 그중 하나다.
-    const path = isPhone ? "/m/menu" : "/realty_admin";
+    // 관리자 안의 공실홈페이지 설정으로 바로 보낸다 (2026-12-06 사장님: admin 누르면 홈페이지 설정으로)
+    const path = isPhone ? "/m/admin/homepage" : "/realty_admin?menu=homepage";
     // 로컬에서 볼 때는 같은 서버의 관리자를 연다. 운영 주소로 튀면 확인이 안 된다.
     const origin = window.location.hostname === "localhost" ? window.location.origin : "https://gongsilnews.com";
     window.open(`${origin}${path}`, "_blank", "noopener,noreferrer");
@@ -418,6 +413,7 @@ export default function SiteClient({
           showIntake={showIntake}
           nav={navAnchor}
           smsNumber={agentMobile || phone}
+          kakaoUrl={String(cfg.kakao_chat_url || "").trim()}
           officeName={officeName}
         />
       )}

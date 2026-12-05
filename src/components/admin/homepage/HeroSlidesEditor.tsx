@@ -401,6 +401,20 @@ export default function HeroSlidesEditor({
                   placeholder="https://..."
                 />
               )}
+
+              {/* 새 창 / 같은 창 — 접수·오시는 길은 같은 페이지 안이라 묻지 않는다 (2026-12-06 사장님) */}
+              {(sl.cta?.type === "vacancy" || sl.cta?.type === "article" || sl.cta?.type === "url") && (
+                <div style={{ marginTop: 10 }}>
+                  <label style={{ ...label, marginBottom: 5 }}>열리는 곳</label>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <button type="button" style={chip(!sl.cta?.sameWindow)} onClick={() => setCta(i, { sameWindow: false })}>새 창</button>
+                    <button type="button" style={chip(!!sl.cta?.sameWindow)} onClick={() => setCta(i, { sameWindow: true })}>같은 창</button>
+                  </div>
+                  {sl.cta?.type !== "url" && (
+                    <p style={{ margin: "6px 0 0", fontSize: 12, color: sub }}>휴대폰에서는 언제나 같은 창으로 열립니다.</p>
+                  )}
+                </div>
+              )}
               </>}
             </div>
           </div>

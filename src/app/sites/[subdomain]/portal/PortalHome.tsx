@@ -27,6 +27,7 @@ const m2Of = (v: any) => Number(v?.exclusive_m2 || v?.supply_m2 || 0);
 export default function PortalHome(p: {
   subdomain: string; variant: Variant; officeName: string; logoUrl: string | null; theme: Theme; cfg: any;
   phone: string; address: string; regNum: string; ceo: string; mine: any[]; network: any[]; articles: any[];
+  phoneFirst?: boolean;
 }) {
   const { variant, officeName, theme, mine, network } = p;
   const biz = variant === "commercial";
@@ -38,7 +39,7 @@ export default function PortalHome(p: {
   const base = useSyncExternalStore(noop, () => (window.location.pathname.startsWith("/sites/") ? `/sites/${p.subdomain}` : ""), () => "");
   const isPhone = useSyncExternalStore(
     (cb) => { window.addEventListener("resize", cb); return () => window.removeEventListener("resize", cb); },
-    () => window.innerWidth < 821, () => false
+    () => window.innerWidth < 821, () => !!p.phoneFirst // 서버가 미리 본 값 — 처음부터 휴대폰 모양으로
   );
   const hrefFor = (path: string) => `${base}${path}`;
   const openDetail = (v: any) => {

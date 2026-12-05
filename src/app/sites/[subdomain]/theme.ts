@@ -211,6 +211,9 @@ export interface HeroCta {
   articleId?: string;
   /** type === "url" 일 때 열 주소 */
   url?: string;
+  /** 매물·기사·주소를 같은 창에서 열지. 없거나 false 면 새 창 (2026-12-06 사장님: 새 창 / 같은 창 고르기)
+   *  휴대폰에서 매물·기사는 이 값과 상관없이 같은 창 */
+  sameWindow?: boolean;
 }
 
 /** 히어로 슬라이드 한 장. 사진이나 유튜브 중 하나를 배경으로 깐다 */
@@ -431,6 +434,7 @@ export function heroSlides(cfg: any, max: number = MAX_HERO_SLIDES): HeroSlide[]
           vacancyId: s?.cta?.vacancyId || "",
           articleId: s?.cta?.articleId || "",
           url: s?.cta?.url || "",
+          sameWindow: s?.cta?.sameWindow === true,
         },
         style: s?.style && typeof s.style === "object" ? (s.style as HeroStyle) : undefined,
       }))

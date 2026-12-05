@@ -71,7 +71,7 @@ export default async function SubdomainArticlePage({ params }: PageProps) {
     // 홈페이지 머리줄·메뉴·바닥줄·빠른메뉴 안에서 읽는다 (2026-12-02 사장님: 새 창이 아니라 그 창에서)
     <SitePageShell subdomain={subdomain} officeName={info.officeName} logoUrl={info.logoUrl} brandMode={info.brandMode} logoSize={info.logoSize} theme={info.theme}
       items={info.navItems} activeId="article" legalName={info.legalName} callNumber={info.callNumber} hideFooterBadge={info.hideFooterBadge}
-      footer={{ logoUrl: info.logoUrl, intro: info.intro, ceo: info.ceo, phone: info.phone, mobile: info.agentMobile, address: info.address, regNum: info.regNum, bizNum: info.bizNum, snsLinks: info.snsLinks, allowSns: info.allowSns, kinds: info.kinds }}
+      footer={{ logoUrl: info.logoUrl, intro: info.intro, ceo: info.ceo, phone: info.phone, mobile: info.agentMobile, address: info.address, regNum: info.regNum, bizNum: info.bizNum, snsLinks: info.snsLinks, allowSns: info.allowSns, kinds: info.kinds, kakaoChat: info.kakaoChat }}
       title="기사·칼럼" noTitle>
     <div className="subdomain-article-view mobile-news-detail-wrapper">
       {/*

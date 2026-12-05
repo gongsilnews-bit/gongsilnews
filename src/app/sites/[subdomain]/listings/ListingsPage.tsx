@@ -24,6 +24,7 @@ const m2Of = (v: any) => Number(v?.exclusive_m2 || v?.supply_m2 || 0);
 const priceNum = (v: any) => Number(v?.deposit || 0) + Number(v?.monthly_rent || 0) * 100;
 const hasXY = (v: any) => Number(v?.lat) && Number(v?.lng);
 const themesOf = (v: any): string[] => (Array.isArray(v?.themes) ? v.themes : []);
+const optsOf = (v: any): string[] => (Array.isArray(v?.options) ? v.options : []); // 공실 등록의 선택사항(옵션)
 
 // 왼쪽 목록 순서 — 공실열람 종류 순서를 따른다 (없는 이름은 뒤에)
 const KIND_ORDER = ["아파트", "주상복합", "오피스텔", "빌라/연립", "빌라", "다세대", "단독/다가구", "단독", "타운하우스", "원룸", "투룸", "쓰리룸", "사무실", "지식산업센터", "상가", "점포", "건물/빌딩", "빌딩", "공장/창고", "공장", "창고", "토지", "분양권", "재건축", "재개발"];
@@ -43,8 +44,10 @@ type Cond = {
   trade: string; photo: boolean; now: boolean; urgent: boolean;
   saleMin: string; saleMax: string; depMin: string; depMax: string; rentMin: string; rentMax: string;
   areaMin: string; areaMax: string; floorMin: string; floorMax: string; rooms: string; name: string;
+  opts: string[]; // 고른 옵션 — 모두 갖춘 물건만
 };
-const EMPTY: Cond = { trade: "", photo: false, now: false, urgent: false, saleMin: "", saleMax: "", depMin: "", depMax: "", rentMin: "", rentMax: "", areaMin: "", areaMax: "", floorMin: "", floorMax: "", rooms: "", name: "" };
+const EMPTY: Cond = { trade: "", photo: false, now: false, urgent: false, saleMin: "", saleMax: "", depMin: "", depMax: "", rentMin: "", rentMax: "", areaMin: "", areaMax: "", floorMin: "", floorMax: "", rooms: "", name: "", opts: [] };
+const NO_PRICE = { saleMin: "", saleMax: "", depMin: "", depMax: "", rentMin: "", rentMax: "" };
 const num = (s: string) => (s.trim() === "" ? null : Number(s.replace(/[^\d.]/g, "")));
 const inRange = (val: number, min: string, max: string) => { const a = num(min), b = num(max); return (a == null || val >= a) && (b == null || val <= b); };
 const man = (won: any) => Math.round(Number(won || 0) / 10000); // 원 → 만원
@@ -60,18 +63,19 @@ function match(v: any, c: Cond) {
   if ((c.rentMin || c.rentMax) && !inRange(man(v.monthly_rent), c.rentMin, c.rentMax)) return false;
   if ((c.areaMin || c.areaMax) && !inRange(m2Of(v) / 3.3058, c.areaMin, c.areaMax)) return false;
   if ((c.floorMin || c.floorMax) && !inRange(Number(v.current_floor || 0), c.floorMin, c.floorMax)) return false;
+  if (c.opts.length && !c.opts.every((o) => optsOf(v).includes(o))) return false;
   if (c.rooms && (c.rooms === "4" ? Number(v.room_count || 0) < 4 : Number(v.room_count || 0) !== Number(c.rooms))) return false;
   if (c.name.trim() && ![v.building_name, v.sigungu, v.dong, kindOf(v), String(v.vacancy_no || "")].join(" ").toLowerCase().includes(c.name.trim().toLowerCase())) return false;
   return true;
 }
 
-export default function ListingsPage(p: { subdomain: string; variant?: PortalVariant; officeName: string; theme: Theme; listings: any[]; phone?: string }) {
+export default function ListingsPage(p: { subdomain: string; variant?: PortalVariant; officeName: string; theme: Theme; listings: any[]; phone?: string; phoneFirst?: boolean }) {
   const { theme, listings } = p;
   const accent = theme.primary;
   const base = useSyncExternalStore(noop, () => (window.location.pathname.startsWith("/sites/") ? `/sites/${p.subdomain}` : ""), () => "");
   const isPhone = useSyncExternalStore(
     (cb) => { window.addEventListener("resize", cb); return () => window.removeEventListener("resize", cb); },
-    () => window.innerWidth < 821, () => false
+    () => window.innerWidth < 821, () => !!p.phoneFirst // 서버가 미리 본 값 — 처음부터 휴대폰 모양으로 (깜빡임 없게)
   );
 
   const [kind, setKind] = useState("");
@@ -86,7 +90,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   const [limit, setLimit] = useState(STEP);
   const [mapOpen, setMapOpen] = useState(true);
   const [condOpen, setCondOpen] = useState(false); // 휴대폰에서 조건 칸 펼침
-  const [searchOpen, setSearchOpen] = useState(false); // 오른쪽 [검색]을 누르면 조건 검색 칸이 열린다 (2026-12-01 사장님)
+  const [searchOpen, setSearchOpen] = useState(true); // 오른쪽 [검색]으로 조건 검색 칸을 열고 닫는다 (2026-12-01 사장님) · 처음엔 열린 채로 (2026-12-06 사장님)
   const [bounds, setBounds] = useState<{ s: number; w: number; n: number; e: number } | null>(null); // 지도에 보이는 범위 — null 이면 전체
 
   const countBy = (arr: any[], f: (v: any) => string | string[]) => {
@@ -95,15 +99,19 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
     return [...m.entries()];
   };
   const kinds = countBy(listings, kindOf).sort((a, b) => rankKind(a[0]) - rankKind(b[0]) || b[1] - a[1]);
-  const trades = ["매매", "전세", "월세", "단기"].filter((t) => listings.some((v) => v.trade_type === t));
+  // 검색 칸은 고른 매물 종류의 물건이 실제로 가진 값만 보여 준다 (2026-12-06 사장님: 등록할 때 넣은 조건대로)
+  const pool = kind ? listings.filter((v) => kindOf(v) === kind) : listings;
+  const trades = ["매매", "전세", "월세", "단기"].filter((t) => pool.some((v) => v.trade_type === t));
+  const opts = countBy(pool, optsOf).sort((a, b) => b[1] - a[1]).slice(0, 16);
   // 테마는 고른 매물 종류의 물건에 붙은 것만 (2026-12-01 사장님: "카테고리 선택하면 그것에 대한 테마가 나와야")
   const themes = countBy(kind ? listings.filter((v) => kindOf(v) === kind) : listings, themesOf).sort((a, b) => b[1] - a[1]).slice(0, 14);
   const sidos = countBy(listings, (v) => v.sido || "").sort((a, b) => b[1] - a[1]).map(([k]) => k);
   const gus = countBy(listings.filter((v) => !sido || v.sido === sido), (v) => v.sigungu || "").sort((a, b) => b[1] - a[1]).map(([k]) => k);
   const dongs = countBy(listings.filter((v) => (!sido || v.sido === sido) && (!gu || v.sigungu === gu)), (v) => v.dong || "").sort((a, b) => b[1] - a[1]).map(([k]) => k);
-  const hasRooms = listings.some((v) => Number(v.room_count) > 0);
-  const hasNow = listings.some((v) => themesOf(v).some((t) => /즉시입주/.test(t)));
-  const hasUrgent = listings.some((v) => themesOf(v).some((t) => /급매/.test(t)));
+  const hasRooms = pool.some((v) => Number(v.room_count) > 0); // 상가·사무실·토지는 방 수를 받지 않는다
+  const hasFloor = pool.some((v) => Number(v.current_floor) !== 0 && v.current_floor != null && v.current_floor !== ""); // 토지는 층이 없다
+  const hasNow = pool.some((v) => themesOf(v).some((t) => /즉시입주/.test(t)));
+  const hasUrgent = pool.some((v) => themesOf(v).some((t) => /급매/.test(t)));
 
   // 조건(종류 · 지역 · 테마 · 검색 칸)에 맞는 물건 — 지도 말풍선
   const matched = useMemo(() => listings.filter((v) =>
@@ -221,6 +229,24 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
 
   useEffect(() => { if (mapOpen && mapRef.current) setTimeout(() => mapRef.current?.relayout(), 50); }, [mapOpen]);
 
+  // 종류를 바꾸면 그 종류에 없는 거래·테마·옵션은 풀어 준다
+  const pickKind = (nk: string) => {
+    const np = nk ? listings.filter((v) => kindOf(v) === nk) : listings;
+    setKind(nk);
+    if (themeF && !np.some((v) => themesOf(v).includes(themeF))) setThemeF("");
+    const fix = (c: Cond): Cond => ({
+      ...c,
+      trade: c.trade && !np.some((v) => v.trade_type === c.trade) ? "" : c.trade,
+      opts: c.opts.filter((o) => np.some((v) => optsOf(v).includes(o))),
+      rooms: np.some((v) => Number(v.room_count) > 0) ? c.rooms : "",
+    });
+    setForm(fix); setCond(fix);
+    setLimit(STEP);
+  };
+  // 거래를 바꾸면 금액 칸이 바뀌므로 적어 둔 금액은 비운다
+  const pickTrade = (t: string) => setForm((f) => (f.trade === t ? f : { ...f, ...NO_PRICE, trade: t }));
+  const toggleOpt = (o: string) => setForm((f) => ({ ...f, opts: f.opts.includes(o) ? f.opts.filter((x) => x !== o) : [...f.opts, o] }));
+
   const showAll = () => { setBounds(null); fitTo(matched.filter(hasXY)); };
   const search = () => { setCond(form); setLimit(STEP); };
   const reset = () => { setKind(""); setSido(""); setGu(""); setDong(""); setThemeF(""); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); };
@@ -253,7 +279,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
       {[["전체", listings.length] as [string, number], ...kinds].map(([k, n]) => {
         const on = (k === "전체" && !kind) || k === kind;
         return (
-          <button key={k} type="button" onClick={() => { const nk = k === "전체" ? "" : k; setKind(nk); if (themeF && !listings.some((v) => (!nk || kindOf(v) === nk) && themesOf(v).includes(themeF))) setThemeF(""); setLimit(STEP); }}
+          <button key={k} type="button" onClick={() => pickKind(k === "전체" ? "" : k)}
             style={{ display: "flex", alignItems: "center", width: "100%", padding: "11px 16px", border: 0, borderTop: "1px solid #f1f3f5", background: on ? "#fff7ed" : "#fff", color: on ? accent : "#1f2937", fontSize: 14.5, fontWeight: on ? 900 : 600, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
             <span style={{ flex: 1 }}>{k}</span>
             <span style={{ fontSize: 12.5, color: on ? accent : "#9ca3af", fontWeight: 700 }}>{n}</span>
@@ -296,7 +322,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
             <div className="pt-scroll" style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 10 }}>
               {[["전체", listings.length] as [string, number], ...kinds].map(([k, n]) => {
                 const on = (k === "전체" && !kind) || k === kind;
-                return <button key={k} type="button" onClick={() => { const nk = k === "전체" ? "" : k; setKind(nk); if (themeF && !listings.some((v) => (!nk || kindOf(v) === nk) && themesOf(v).includes(themeF))) setThemeF(""); setLimit(STEP); }} style={chip(on)}>{k} {n}</button>;
+                return <button key={k} type="button" onClick={() => pickKind(k === "전체" ? "" : k)} style={chip(on)}>{k} {n}</button>;
               })}
             </div>
           )}
@@ -338,9 +364,16 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
           {searchOpen && (
             <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, padding: isPhone ? "12px 14px" : "14px 18px", marginBottom: 14, display: "flex", flexDirection: "column", gap: 12 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                {/* 매물 종류 — 왼쪽 [매물 종류] 목록과 같은 값, 고르면 바로 걸린다 (2026-12-06 사장님) */}
+                <select value={kind} aria-label="매물 종류"
+                  onChange={(e) => pickKind(e.target.value)}
+                  style={{ ...sel, width: 130, marginRight: 4 }}>
+                  <option value="">매물종류 전체</option>
+                  {kinds.map(([k, n]) => <option key={k} value={k}>{k} ({n})</option>)}
+                </select>
                 <span style={{ ...lab, width: isPhone ? 54 : 34 }}>거래</span>
                 {["", ...trades].map((t) => (
-                  <button key={t || "all"} type="button" onClick={() => setForm((f) => ({ ...f, trade: t }))} style={chip(form.trade === t)}>{t || "전체"}</button>
+                  <button key={t || "all"} type="button" onClick={() => pickTrade(t)} style={chip(form.trade === t)}>{t || "전체"}</button>
                 ))}
                 <span style={{ width: 1, height: 20, background: "#e5e7eb", margin: "0 4px" }} />
                 <button type="button" onClick={() => toggle("photo")} style={chip(form.photo)}>{form.photo ? "✓ " : ""}사진 있는 물건</button>
@@ -348,11 +381,14 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
                 {hasUrgent && <button type="button" onClick={() => toggle("urgent")} style={chip(form.urgent)}>{form.urgent ? "✓ " : ""}급매</button>}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: isPhone ? "1fr" : "repeat(3, max-content)", columnGap: 28, rowGap: 10, borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
-                {range("매매·전세가", "saleMin", "saleMax", "만원")}
-                {range("보증금", "depMin", "depMax", "만원")}
-                {range("월세", "rentMin", "rentMax", "만원")}
+                {/* 금액 칸은 거래마다 다르게 — 공실 등록 금액 칸과 같게 (매매가 · 전세 보증금 · 월세/단기 보증금+월세) */}
+                {!form.trade && range("매매·전세가", "saleMin", "saleMax", "만원")}
+                {form.trade === "매매" && range("매매가", "saleMin", "saleMax", "만원")}
+                {form.trade === "전세" && range("전세금", "saleMin", "saleMax", "만원")}
+                {(!form.trade || form.trade === "월세" || form.trade === "단기") && range("보증금", "depMin", "depMax", "만원")}
+                {(!form.trade || form.trade === "월세" || form.trade === "단기") && range("월세", "rentMin", "rentMax", "만원")}
                 {range("면적", "areaMin", "areaMax", "평")}
-                {range("층수", "floorMin", "floorMax", "층")}
+                {hasFloor && range("층수", "floorMin", "floorMax", "층")}
                 {hasRooms && (
                   <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     <span style={{ ...lab, width: isPhone ? 54 : "auto" }}>방 수</span>
@@ -362,12 +398,32 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
                   </label>
                 )}
               </div>
+              {/* 테마 · 옵션 — 고른 종류의 물건에 실제로 붙은 것만 (공실 등록 때 넣은 값) */}
+              {themes.length > 0 && (
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 8, borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
+                  <span style={{ ...lab, width: isPhone ? 54 : 34, lineHeight: "30px", flexShrink: 0 }}>테마</span>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {themes.map(([k]) => <button key={k} type="button" onClick={() => { setThemeF(themeF === k ? "" : k); setLimit(STEP); }} style={chip(themeF === k)}>{k}</button>)}
+                  </div>
+                </div>
+              )}
+              {opts.length > 0 && (
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 8, borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
+                  <span style={{ ...lab, width: isPhone ? 54 : 34, lineHeight: "30px", flexShrink: 0 }}>옵션</span>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {opts.map(([k]) => <button key={k} type="button" onClick={() => toggleOpt(k)} style={chip(form.opts.includes(k))}>{form.opts.includes(k) ? "✓ " : ""}{k}</button>)}
+                  </div>
+                </div>
+              )}
               <div style={{ display: "flex", alignItems: "center", gap: 8, borderTop: "1px solid #f1f3f5", paddingTop: 12, flexWrap: isPhone ? "wrap" : "nowrap" }}>
                 <span style={{ ...lab, width: isPhone ? 54 : 34 }}>건물</span>
                 <input value={form.name} onChange={set("name")} onKeyDown={(e) => e.key === "Enter" && search()} placeholder="건물명 · 단지명 · 동네 · 매물번호"
                   style={{ flex: 1, minWidth: isPhone ? "100%" : 0, height: 38, border: "1px solid #d1d5db", borderRadius: 8, padding: "0 12px", fontSize: 14, fontFamily: "inherit" }} />
-                <button type="button" onClick={search} style={{ height: 38, padding: "0 20px", border: 0, borderRadius: 8, background: accent, color: "#fff", fontSize: 14.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", flex: isPhone ? 1 : "none" }}>🔍 매물 검색</button>
-                <button type="button" onClick={() => { setForm(EMPTY); setCond(EMPTY); setLimit(STEP); }} style={{ height: 38, padding: "0 14px", border: "1px solid #d1d5db", background: "#fff", borderRadius: 8, fontSize: 13.5, fontWeight: 700, cursor: "pointer", color: "#374151", fontFamily: "inherit" }}>↺ 초기화</button>
+                <button type="button" onClick={search} style={{ height: 38, padding: "0 20px", border: 0, borderRadius: 8, background: accent, color: "#fff", fontSize: 14.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", flex: isPhone ? 1 : "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="21" y2="21" /></svg>
+                  매물 검색
+                </button>
+                <button type="button" onClick={() => { setKind(""); setThemeF(""); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); }} style={{ height: 38, padding: "0 14px", border: "1px solid #d1d5db", background: "#fff", borderRadius: 8, fontSize: 13.5, fontWeight: 700, cursor: "pointer", color: "#374151", fontFamily: "inherit" }}>↺ 초기화</button>
               </div>
             </div>
           )}

@@ -65,12 +65,12 @@ export default function SitePageShell({ subdomain, officeName, logoUrl, brandMod
           ev.preventDefault();
           const isPhone = window.innerWidth <= 768;
           const origin = window.location.hostname === "localhost" ? window.location.origin : "https://gongsilnews.com";
-          window.open(`${origin}${isPhone ? "/m/menu" : "/realty_admin"}`, "_blank", "noopener,noreferrer");
+          window.open(`${origin}${isPhone ? "/m/admin/homepage" : "/realty_admin?menu=homepage"}`, "_blank", "noopener,noreferrer");
         },
       }} />
 
       <SiteQuickMenu theme={theme} nav={anchor} items={items} phone={callNumber} />
-      <MobileQuickActions theme={theme} phone={callNumber} anchor={anchor} nav={anchor} smsNumber={footer.mobile || callNumber} officeName={officeName} showIntake={items.some((n) => n.id === "intake")} />
+      <MobileQuickActions theme={theme} phone={callNumber} anchor={anchor} nav={anchor} smsNumber={footer.mobile || callNumber} kakaoUrl={footer.kakaoChat} officeName={officeName} showIntake={items.some((n) => n.id === "intake")} />
     </div>
   );
 }

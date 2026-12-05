@@ -16,6 +16,8 @@ interface Props {
   /** 문자 받을 번호 (휴대폰 먼저) */
   smsNumber?: string;
   officeName?: string;
+  /** 카카오톡 채널·오픈채팅 주소. 있으면 [카톡하기], 없으면 그 자리는 [문자하기] */
+  kakaoUrl?: string;
 }
 
 /**
@@ -34,7 +36,7 @@ interface Props {
  *
  * 아래에서 위로: 전화 → 물건접수 → (즐겨찾기) → 맨위로
  */
-export default function MobileQuickActions({ theme, phone, anchor, preview, showIntake = true, nav, smsNumber, officeName }: Props & { showIntake?: boolean }) {
+export default function MobileQuickActions({ theme, phone, anchor, preview, showIntake = true, nav, smsNumber, officeName, kakaoUrl }: Props & { showIntake?: boolean }) {
   // 글자 입력 중(키보드가 올라온 동안)에는 아래 메뉴를 숨긴다 — 입력 칸을 가리지 않게 (2026-12-02 사장님)
   const [typing, setTyping] = React.useState(false);
   React.useEffect(() => {
@@ -83,13 +85,17 @@ export default function MobileQuickActions({ theme, phone, anchor, preview, show
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
   );
   const tab: React.CSSProperties = { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, height: 62, textDecoration: "none", color: "#4b5563", fontSize: 11.5, fontWeight: 700, background: "none", border: 0, cursor: "pointer", fontFamily: "inherit" };
-  const center = showIntake ? { id: "intake", label: "물건접수" } : { id: "top", label: "홈" };
+  const PHONE = "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z";
+  const BUBBLE = "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z";
+  const kakao = String(kakaoUrl || "").trim();
+  const kakaoHref = kakao ? (/^https?:\/\//i.test(kakao) ? kakao : `https://${kakao}`) : "";
 
   return (
     <>
     {/*
-      아래 메뉴 (2026-12-02 사장님: 공실뉴스 앱처럼 늘 떠 있게) — 휴대폰만
-      추천매물 · 네트워크 · [＋ 물건접수] · 전화하기 · 문자하기. 왼쪽은 "보기", 오른쪽은 "연락하기"
+      아래 메뉴 — 휴대폰만 (2026-12-02 사장님: 공실뉴스 앱처럼 늘 떠 있게)
+      추천매물 · 네트워크 · [● 전화하기] · 카톡하기(없으면 문자하기) · 물건접수
+      (2026-12-06 사장님: 가운데 큰 단추는 전화, 카톡은 등록했을 때만, 물건접수는 맨 오른쪽)
     */}
     <style>{`@media(min-width:821px){.gs-quickstack{display:none!important}}.gs-bnav{display:flex}.gs-bnav-space{height:calc(64px + env(safe-area-inset-bottom))}@media(min-width:821px){.gs-bnav,.gs-bnav-space{display:none}}`}</style>
     <div className="gs-bnav-space" aria-hidden />
@@ -98,20 +104,29 @@ export default function MobileQuickActions({ theme, phone, anchor, preview, show
         style={{ position: preview ? "sticky" : "fixed", left: 0, right: 0, bottom: 0, zIndex: 55, alignItems: "stretch", background: "#fff", borderTop: "1px solid #e5e7eb", boxShadow: "0 -2px 10px rgba(16,24,40,.06)", paddingBottom: preview ? 0 : "env(safe-area-inset-bottom)" }}>
         <a {...go("vacancy")} style={tab}>{ic("M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z")}추천매물</a>
         <a {...go("network")} style={tab}>{ic("M9.5 5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M2.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M16.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M10.8 7.2 6.2 15.8M13.2 7.2l4.6 8.6M7.5 18h9")}네트워크</a>
-        <a {...go(center.id)} style={{ ...tab, justifyContent: "flex-end", paddingBottom: 7, color: theme.primary, fontWeight: 800 }}>
-          <span style={{ width: 52, height: 52, marginTop: -22, borderRadius: "50%", background: theme.primary, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(16,24,40,.25)", border: "3px solid #fff" }}>
-            {showIntake
-              ? <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
-              : ic("M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z")}
-          </span>
-          {center.label}
-        </a>
-        {phone
-          ? <a href={`tel:${phone}`} style={tab}>{ic("M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z")}전화하기</a>
-          : <span style={{ ...tab, opacity: 0.35 }}>{ic("M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z")}전화하기</span>}
-        {sms
-          ? <a href={`sms:${sms}?body=${encodeURIComponent(smsBody)}`} style={tab}>{ic("M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z")}문자하기</a>
-          : <span style={{ ...tab, opacity: 0.35 }}>{ic("M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z")}문자하기</span>}
+        {/* 가운데 큰 단추 — 전화하기 */}
+        {(() => {
+          const inner = (
+            <>
+              <span style={{ width: 52, height: 52, marginTop: -22, borderRadius: "50%", background: theme.primary, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(16,24,40,.25)", border: "3px solid #fff" }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={PHONE} /></svg>
+              </span>
+              전화하기
+            </>
+          );
+          const st: React.CSSProperties = { ...tab, justifyContent: "flex-end", paddingBottom: 7, color: theme.primary, fontWeight: 800 };
+          return phone ? <a href={`tel:${phone}`} style={st}>{inner}</a> : <span style={{ ...st, opacity: 0.35 }}>{inner}</span>;
+        })()}
+        {/* 카톡하기 — 관리자가 카카오톡 주소를 넣었을 때만. 없으면 문자하기 */}
+        {kakaoHref
+          ? <a href={kakaoHref} target="_blank" rel="noopener noreferrer" style={tab}>{ic(BUBBLE)}카톡하기</a>
+          : sms
+            ? <a href={`sms:${sms}?body=${encodeURIComponent(smsBody)}`} style={tab}>{ic(BUBBLE)}문자하기</a>
+            : <span style={{ ...tab, opacity: 0.35 }}>{ic(BUBBLE)}문자하기</span>}
+        {/* 맨 오른쪽 — 물건접수 (접수 칸을 껐으면 홈) */}
+        {showIntake
+          ? <a {...go("intake")} style={tab}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>물건접수</a>
+          : <a {...go("top")} style={tab}>{ic("M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z")}홈</a>}
       </nav>
     )}
     <div

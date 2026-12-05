@@ -36,6 +36,7 @@ export type NetworkSite = {
     theme: any;
     items: { id: string; label: string }[];
     smsNumber: string;
+    kakaoUrl?: string;
   };
 };
 
