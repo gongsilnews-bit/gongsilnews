@@ -376,6 +376,7 @@ function RealtyAdminContent() {
     const go = () => {
       setActiveMenu(key);
       router.push(`?menu=${key}`, { scroll: false });
+      if (key === "sns") window.dispatchEvent(new CustomEvent("gs-sns-home")); // 뉴스·SNS자동화는 늘 [내 물건]부터 (2026-12-06)
     };
     // 동영상제작에 저장 안 한 내용이 있으면 [저장 / 다른 이름으로 / 저장 안 함 / 취소] 를 먼저 묻는다 (편집 화면이 걸어 둔다)
     // 기사쓰기 등에 저장 안 한 글이 있으면 먼저 묻는다 (__leaveGuard, 2026-11-16)

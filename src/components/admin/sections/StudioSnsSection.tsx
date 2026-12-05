@@ -113,8 +113,14 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
   const [web, setWeb] = useState(false);
   // [내 물건 | 네트워크공실] (2026-12-03 회의) — 네트워크공실 = 건별로 가져온 남의 물건, 링크는 내 홈페이지
   const [owned, setOwnedState] = useState<"mine" | "network">("mine");
-  useEffect(() => { try { if (localStorage.getItem("gs-sns-owned") === "network") setOwnedState("network"); } catch {} }, []);
-  const setOwned = (v: "mine" | "network") => { setOwnedState(v); try { localStorage.setItem("gs-sns-owned", v); } catch {} };
+  // 왼쪽 [뉴스·SNS자동화]를 누르면 늘 [내 물건]부터 (2026-12-06 사장님) — 지난번 칸을 기억해 두지 않는다
+  //  이미 이 메뉴에 있을 때 다시 눌러도 [내 물건]으로 (realty_admin 이 "gs-sns-home" 을 보낸다)
+  useEffect(() => {
+    const home = () => setOwnedState("mine");
+    window.addEventListener("gs-sns-home", home);
+    return () => window.removeEventListener("gs-sns-home", home);
+  }, []);
+  const setOwned = (v: "mine" | "network") => setOwnedState(v);
   const [pickOpen, setPickOpen] = useState(false);
   const [netReload, setNetReload] = useState(0);
   useEffect(() => {

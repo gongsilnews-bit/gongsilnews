@@ -10,10 +10,11 @@ interface MapSearchBarProps {
   themeColor?: string;
   isPushedDown?: boolean;
   children?: React.ReactNode;
+  beforeLocation?: React.ReactNode; // [내 위치] 바로 앞 (공실열람 [☑ 아파트 실거래가], 2026-12-06 사장님)
   afterLocation?: React.ReactNode; // [내 위치] 바로 옆 (공실열람 [아파트 시세][오피스텔 시세], 2026-11-02)
 }
 
-export default function MapSearchBar({ onSearchCoord, onRegionSelect, mapCenterRegion, themeColor = "#ff8e15", isPushedDown = false, children, afterLocation }: MapSearchBarProps) {
+export default function MapSearchBar({ onSearchCoord, onRegionSelect, mapCenterRegion, themeColor = "#ff8e15", isPushedDown = false, children, beforeLocation, afterLocation }: MapSearchBarProps) {
   const [activePanel, setActivePanel] = useState<"region" | "search" | null>(null);
   const [activeTab, setActiveTab] = useState<"sido" | "gugun" | "dong">("sido");
 
@@ -314,6 +315,7 @@ export default function MapSearchBar({ onSearchCoord, onRegionSelect, mapCenterR
           </span>
         </span>
         <div style={{ width: 1, height: 12, background: "#ccc" }}></div>
+        {beforeLocation}
         <button
           type="button"
           onClick={moveToCurrentLocation}

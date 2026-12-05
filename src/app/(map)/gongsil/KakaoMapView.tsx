@@ -849,7 +849,7 @@ export default function KakaoMapView({
         }}
         themeColor="#1a73e8"
         isPushedDown={activeFilterDropdown !== null}
-        afterLocation={<span ref={setPriceButtonSlot} style={{ display: "inline-flex", gap: 6 }} />}
+        beforeLocation={<span ref={setPriceButtonSlot} style={{ display: "inline-flex", gap: 6 }} />}
       />
 
       <div ref={mapRef} data-gs-map="" style={{ width: "100%", height: "100%", background: "#e8eaed", touchAction: "none" }}>
@@ -959,6 +959,7 @@ export default function KakaoMapView({
       {(isAuctionMode || activeCategory !== "sale") && <AptPriceLayer
         siteMode={siteMode}
         buttonSlot={layerButtonSlot}
+        pcSlot={priceButtonSlot}
         // [아파트]·[오피스텔]·[빌라/주택] 칸은 그 종류 시세만 (2026-11-21 사장님) — [전체]는 [시세]를 눌러 고른다
         onlyKind={isAuctionMode ? undefined : activeCategory === "villa" ? "villa" : activeCategory === "apart" && activePills.length > 0 ? (activePills.every((p) => p.includes("오피스텔")) ? "offi" : activePills.some((p) => p.includes("오피스텔")) ? undefined : "apt") : undefined}
         autoShow={!isAuctionMode && (activeCategory === "all" || activeCategory === "apart")}

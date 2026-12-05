@@ -138,7 +138,7 @@ function matchVacancies(complexes: Complex[], vacancies: any[]) {
   return out;
 }
 
-export default function AptPriceLayer({ siteMode = false, onlyKind, villaTab = false, mobile = false, autoShow = false, buttonSlot, kakaoMapRef, mapLoaded, vacancies, kinds = { apt: true, offi: true }, onShowVacancies, onShowAuctions, onHideVacancies, mapPick }: {
+export default function AptPriceLayer({ siteMode = false, onlyKind, villaTab = false, mobile = false, autoShow = false, buttonSlot, pcSlot, kakaoMapRef, mapLoaded, vacancies, kinds = { apt: true, offi: true }, onShowVacancies, onShowAuctions, onHideVacancies, mapPick }: {
   /** 중개사 홈페이지 공실네트워크 (2026-12-01): 단지 창의 공실은 지도에 불러온 매물(내 매물 + 네트워크)만 세고, 뉴스·경매·찜·입점부동산은 없음 */
   siteMode?: boolean;
   /** 지도에서 공실 표시를 누름 (PC) — 그 단지 공실이면 창을 접고 [‹ 단지 정보], 다른 공실이면 창을 닫는다 */
@@ -151,6 +151,8 @@ export default function AptPriceLayer({ siteMode = false, onlyKind, villaTab = f
   villaTab?: boolean;
   mobile?: boolean; // 모바일 공실열람 — 상세 창을 아래 시트로
   autoShow?: boolean; // 처음부터 켜 둘 탭인지 ([전체] · [아파트·오피스텔])
+  /** PC 실거래가 체크 단추 자리 — 검색 줄 [내 위치] 바로 앞 (2026-12-06 사장님). 없으면 지도 왼쪽 위 */
+  pcSlot?: HTMLElement | null;
   buttonSlot?: HTMLElement | null; // 검색 줄 [내 위치] 옆 자리 (2026-11-02 사장님) — 없으면 지도 오른쪽
   mapLoaded: boolean;
   vacancies: any[];
@@ -684,27 +686,26 @@ export default function AptPriceLayer({ siteMode = false, onlyKind, villaTab = f
     setShow((v) => ({ ...v, [k]: !v[k] }));
     close();
   };
-  // PC 는 지도 왼쪽 위 흰 막대에 체크 상자 — "실거래가 ☑ 아파트 ☑ 오피스텔 ☐ 빌라" (2026-12-06 사장님: 오른쪽 네모는 눈에 안 띈다,
-  //  알약 단추는 AI 같다 → 휴대폰 체크 줄과 같은 평범한 모양으로. 공실뉴스 공실열람·공실홈페이지 공실네트워크 모두)
+  // PC 는 검색 줄 [내 위치] 바로 앞에 "☑ 아파트 실거래가" — 켜지면 파란 바탕에 흰 글씨 (2026-12-06 사장님: 잘 보이게)
+  //  꺼지면 흰 바탕에 그 색 글씨. 공실뉴스 공실열람·공실홈페이지 공실네트워크 모두
   const KIND_LABEL: Record<"apt" | "offi" | "villa", string> = { apt: "아파트", offi: "오피스텔", villa: "빌라" };
   const pcCheck = (k: "apt" | "offi" | "villa", checked: boolean, onClick: () => void) => {
     const color = k === "offi" ? OFFI : k === "villa" ? VILLA_ROSE : BRAND;
     return (
-      <button key={k} type="button" onClick={onClick} aria-pressed={checked}
-        style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 30, padding: "0 4px", border: 0, background: "transparent", cursor: "pointer", fontSize: 13.5, fontWeight: checked ? 800 : 600, color: checked ? "#111827" : "#6b7280", fontFamily: "inherit", whiteSpace: "nowrap" }}>
-        <span style={{ width: 16, height: 16, borderRadius: 3, border: `1.5px solid ${checked ? color : "#9ca3af"}`, background: checked ? color : "#fff", color: "#fff", fontSize: 11, fontWeight: 900, lineHeight: "13px", textAlign: "center", flexShrink: 0 }}>{checked ? "✓" : ""}</span>
-        {KIND_LABEL[k]}
+      <button key={k} type="button" onClick={onClick} aria-pressed={checked} title={`${KIND_LABEL[k]} 실거래가 켜기·끄기`}
+        style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 11px", borderRadius: 6, border: `1.5px solid ${color}`, background: checked ? color : "#fff", color: checked ? "#fff" : color, cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: "inherit", whiteSpace: "nowrap" }}>
+        <span style={{ width: 15, height: 15, borderRadius: 3, border: `1.5px solid ${checked ? "#fff" : color}`, background: "#fff", color, fontSize: 11, fontWeight: 900, lineHeight: "12px", textAlign: "center", flexShrink: 0 }}>{checked ? "✓" : ""}</span>
+        {KIND_LABEL[k]} 실거래가
       </button>
     );
   };
   const buttons = !mobile ? (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, height: 40, padding: "0 12px", background: "#fff", border: "1px solid #d1d5db", borderRadius: 4 }}>
-      <span style={{ fontSize: 13.5, fontWeight: 900, color: "#111827", whiteSpace: "nowrap", paddingRight: 8, borderRight: "1px solid #e5e7eb" }}>실거래가</span>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
       {onlyKind
         // 아파트·오피스텔·빌라/주택 칸은 그 종류 하나만
         ? pcCheck(onlyKind, on, () => { setShow({ apt: false, offi: false, villa: false, [onlyKind]: !on }); close(); })
         : (["apt", "offi", "villa"] as const).map((k) => pcCheck(k, show[k], () => toggle(k)))}
-    </div>
+    </span>
   ) : (
     // 모바일: [지도 표시] 창 안 체크 줄 — 앱과 같게 (2026-11-22 사장님: 줄 단추 대신 겹쳐 보기 아이콘을 누르면)
     <>
@@ -722,9 +723,9 @@ export default function AptPriceLayer({ siteMode = false, onlyKind, villaTab = f
 
   return (
     <>
-      {/* PC 는 지도 왼쪽 위에 직접, 휴대폰은 [지도 표시] 창 자리(buttonSlot)로 */}
+      {/* PC 는 검색 줄 [내 위치] 앞(pcSlot), 휴대폰은 [지도 표시] 창 자리(buttonSlot)로 */}
       {!mobile
-        ? <div style={{ position: "absolute", left: 12, top: 12, zIndex: 1000 }}>{buttons}</div>
+        ? pcSlot ? createPortal(buttons, pcSlot) : <div style={{ position: "absolute", left: 12, top: 12, zIndex: 1000 }}>{buttons}</div>
         : buttonSlot ? createPortal(buttons, buttonSlot) : <div style={{ position: "absolute", right: 14, top: "calc(30% + 48px)", zIndex: 1000, display: "grid", gap: 6 }}>{buttons}</div>}
 
       {on && (tooFar || loading || loadError) && (
