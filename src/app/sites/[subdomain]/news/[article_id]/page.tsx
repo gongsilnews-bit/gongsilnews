@@ -72,6 +72,7 @@ export default async function SubdomainArticlePage({ params }: PageProps) {
     <SitePageShell subdomain={subdomain} officeName={info.officeName} logoUrl={info.logoUrl} brandMode={info.brandMode} logoSize={info.logoSize} theme={info.theme}
       items={info.navItems} activeId="article" legalName={info.legalName} callNumber={info.callNumber} hideFooterBadge={info.hideFooterBadge}
       footer={{ logoUrl: info.logoUrl, intro: info.intro, ceo: info.ceo, phone: info.phone, mobile: info.agentMobile, address: info.address, regNum: info.regNum, bizNum: info.bizNum, snsLinks: info.snsLinks, allowSns: info.allowSns, kinds: info.kinds, kakaoChat: info.kakaoChat }}
+      intake={{ cfg: info.cfg, allowPhoto: info.allowIntakePhoto }}
       title="기사·칼럼" noTitle>
     <div className="subdomain-article-view mobile-news-detail-wrapper">
       {/*

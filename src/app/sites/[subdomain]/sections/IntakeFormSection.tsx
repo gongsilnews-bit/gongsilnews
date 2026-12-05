@@ -56,6 +56,10 @@ interface Props {
   phone?: string;
   /** 물건 접수 페이지: 위 회색 페이지 제목이 있어 첫 칸 제목은 뺀다 — 접수 뒤("접수되었습니다")만 보인다 (2026-12-01 사장님: 기사·칼럼과 같이) */
   pageMode?: boolean;
+  /** PC 접수 창 안에서 (2026-12-06 사장님: 페이지 이동 없이 위에 창) — 사진 배경·오른쪽 안내 없이 접수 상자만 */
+  modal?: boolean;
+  /** 문의 내용 칸에 미리 넣을 말 — 매물 상세에서 열면 "매물번호 87708 문의" */
+  initialNotes?: string;
 }
 
 const MAX_PHOTOS = 5;
@@ -101,7 +105,7 @@ const MOVE_IN_SEEKING = ["즉시", "1주 이내", "1달 이내", "협의"];
  * 폼의 목적은 물건 정보를 다 받는 것이 아니라 연락처를 받는 것이다. 나머지는
  * 전화로 물으면 된다. 열여섯 칸을 한 번에 세워두면 대부분 세 번째 칸에서 나간다.
  */
-export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowPhoto = false, pageMode }: Props) {
+export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowPhoto = false, pageMode, modal, initialNotes }: Props) {
   // 받을 항목 on/off. 저장된 적 없으면 전부 켠 상태가 기본이다.
   const showSeeking = cfg?.show_seeking !== false;
   /*
@@ -152,7 +156,7 @@ export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowP
   const [totalFloor, setTotalFloor] = useState("");
   const [detailAddr, setDetailAddr] = useState("");
   const [moveInDate, setMoveInDate] = useState("");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(initialNotes || "");
 
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -400,14 +404,15 @@ export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowP
     : INTAKE_WHY_DEFAULT.items.map((x, n) => ({ ...x, icon: n }));
 
   return (
-    <section id="intake" className="gs-ik" style={{ background: "#fff", scrollMarginTop: 54 }}>
+    <section id={modal ? undefined : "intake"} className={modal ? "gs-ikm" : "gs-ik"} style={{ background: "#fff", scrollMarginTop: 54 }}>
       {/* PC: 왼쪽 반은 실사 사진 위에 접수 상자, 오른쪽 반은 진행 순서 (2026-12-01 사장님: "사진 위에 넣을 수 있게") · 폰은 예전 그대로 */}
-      <style>{`.gs-ik-ph{padding:${pageMode ? "32px 0 64px" : "56px 0 64px"}}.gs-ik-why{display:none}
-@media(min-width:1024px){.gs-ik{display:grid;grid-template-columns:1.45fr 1fr;gap:56px;align-items:stretch;max-width:1192px;margin:0 auto;padding:${pageMode ? "40px 16px 72px" : "64px 16px 72px"};box-sizing:border-box}.gs-ik-ph .gs-ik-box{max-width:none!important}.gs-ik-ph{border-radius:6px;overflow:hidden;padding:52px 56px 60px;background:#e5e7eb url('${ikPhoto}') center/cover no-repeat;position:relative}.gs-ik-ph>*{position:relative}.gs-ik-ph::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.5)}.gs-ik-tt h2{color:#fff!important}.gs-ik-tt p{color:rgba(255,255,255,.88)!important}.gs-ik-tt>div>span:first-child{color:#fff!important;opacity:.85}.gs-ik-ph form,.gs-ik-ph .gs-ik-card{box-shadow:0 18px 50px rgba(15,23,42,.18)!important;border:0!important}.gs-ik-why{display:flex;flex-direction:column;justify-content:center;padding:0}${whyShow ? "" : ".gs-ik{grid-template-columns:1fr}"}}`}</style>
-      <div className="gs-ik-ph">
-{!(pageMode && step !== "detail" && step !== "done") && (
+      {/* 창 안에서는 페이지용 넓은 틀(사진 배경·두 칸)을 쓰지 않는다 — 이름도 달리 해 홈의 접수 칸 스타일이 섞이지 않게 */}
+      {!modal && <style>{`.gs-ik-ph{padding:${pageMode ? "32px 0 64px" : "56px 0 64px"}}.gs-ik-why{display:none}
+@media(min-width:1024px){.gs-ik{display:grid;grid-template-columns:1.45fr 1fr;gap:56px;align-items:stretch;max-width:1192px;margin:0 auto;padding:${pageMode ? "40px 16px 72px" : "64px 16px 72px"};box-sizing:border-box}.gs-ik-ph .gs-ik-box{max-width:none!important}.gs-ik-ph{border-radius:6px;overflow:hidden;padding:52px 56px 60px;background:#e5e7eb url('${ikPhoto}') center/cover no-repeat;position:relative}.gs-ik-ph>*{position:relative}.gs-ik-ph::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.5)}.gs-ik-tt h2{color:#fff!important}.gs-ik-tt p{color:rgba(255,255,255,.88)!important}.gs-ik-tt>div>span:first-child{color:#fff!important;opacity:.85}.gs-ik-ph form,.gs-ik-ph .gs-ik-card{box-shadow:0 18px 50px rgba(15,23,42,.18)!important;border:0!important}.gs-ik-why{display:flex;flex-direction:column;justify-content:center;padding:0}${whyShow ? "" : ".gs-ik{grid-template-columns:1fr}"}}`}</style>}
+      <div className={modal ? undefined : "gs-ik-ph"} style={modal ? { padding: "4px 0 8px" } : undefined}>
+{!((pageMode || modal) && step !== "detail" && step !== "done") && (
       // PC 는 사진 위에 검은 막을 깔고 글씨를 희게 — 어떤 사진이든 글씨가 보이게 (2026-12-02 사장님)
-      <div className="gs-ik-tt">
+      <div className={modal ? undefined : "gs-ik-tt"}>
       <SectionTitle
         theme={theme}
         label="SUBMIT"
@@ -1058,7 +1063,7 @@ export default function IntakeFormSection({ subdomain, theme, cfg, phone, allowP
       </div>
 
       {/* 오른쪽 — 진행 순서 (PC만) */}
-      {whyShow && <div className="gs-ik-why">
+      {whyShow && !modal && <div className="gs-ik-why">
         {/* 네트워크 강조 (2026-12-01 사장님: "네트워크로 중개합니다, 네트워크가 강조되면 좋을 것 같아") */}
         <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: "3px", color: theme.primary, marginBottom: 10 }}>NETWORK</div>
         <h3 style={{ margin: "0 0 14px", fontSize: 32, fontWeight: 800, color: "#111827", letterSpacing: "-1px", wordBreak: "keep-all" }}>

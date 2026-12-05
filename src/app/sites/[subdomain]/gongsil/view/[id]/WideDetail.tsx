@@ -5,6 +5,7 @@
  *  홈·추천물건에서는 팝업(openWideDetail)이 이 화면을 직접 그린다 — 팝업 바깥 막이 스크롤되어 스크롤은 화면 오른쪽 끝 하나
  */
 
+import { openIntakeModal } from "../../../sections/IntakeModalHost";
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Theme } from "../../../theme";
 import { formatAmount } from "@/app/(map)/gongsil/gongsilHelpers";
@@ -282,7 +283,8 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
                   <a href={tel(office.mobile)} style={{ color: "#111827", fontWeight: 700, textDecoration: "none" }}>{office.mobile}</a>
                 </div>
               )}
-              <button type="button" onClick={() => goTop(`${base}/intake`)}
+              {/* PC 는 상세 위에 접수 창 — 문의 내용에 매물번호를 미리 (2026-12-06 사장님). 창이 없으면 접수 페이지로 */}
+              <button type="button" onClick={() => { if (!openIntakeModal(v.no != null ? `매물번호 ${v.no} 문의드립니다.` : "")) goTop(`${base}/intake`); }}
                 style={{ marginTop: 8, padding: "14px 0", border: 0, borderRadius: 6, background: accent, color: "#fff", fontSize: 16, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
                 상담 신청하기
               </button>

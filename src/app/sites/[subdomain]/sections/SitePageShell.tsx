@@ -10,6 +10,7 @@ import React, { useSyncExternalStore } from "react";
 import SiteHeader, { type NavItem } from "./SiteHeader";
 import MobileQuickActions from "./MobileQuickActions";
 import SiteQuickMenu from "./SiteQuickMenu";
+import IntakeModalHost from "./IntakeModalHost";
 import SiteFooter, { type FooterInfo } from "./SiteFooter";
 import type { Theme } from "../theme";
 
@@ -22,12 +23,14 @@ export function useSitesBase(subdomain: string) {
   return useSyncExternalStore(noop, () => (window.location.pathname.startsWith(`/sites/${subdomain}`) ? `/sites/${subdomain}` : ""), () => "");
 }
 
-export default function SitePageShell({ subdomain, officeName, logoUrl, brandMode, logoSize, theme, items, activeId, legalName, callNumber, hideFooterBadge, title, desc, children, noTitle, footer }: {
+export default function SitePageShell({ subdomain, officeName, logoUrl, brandMode, logoSize, theme, items, activeId, legalName, callNumber, hideFooterBadge, title, desc, children, noTitle, footer, intake }: {
   subdomain: string; officeName: string; logoUrl: string | null; brandMode: "text" | "logo" | "both"; logoSize: "small" | "medium" | "large";
   theme: Theme; items: NavItem[]; activeId: string; legalName: string; callNumber: string; hideFooterBadge: boolean;
   title: string; desc?: string; children: React.ReactNode;
   /** 바닥줄 정보 (메뉴·매물 링크는 여기서 채운다) */
   footer: Omit<FooterInfo, "menu" | "listingsHref" | "onAdmin" | "officeName" | "legalName" | "hideBadge">;
+  /** PC 물건 접수 창에 쓰는 값 — 주면 접수 링크가 창으로 열린다 (2026-12-06 사장님). 접수 페이지 자체는 안 준다 */
+  intake?: { cfg: any; allowPhoto: boolean };
   /** 제목 칸 없이 머리줄 바로 아래부터 (추천물건 — 2026-12-01 사장님: "틈을 없애야 함") */
   noTitle?: boolean;
 }) {
@@ -70,6 +73,7 @@ export default function SitePageShell({ subdomain, officeName, logoUrl, brandMod
       }} />
 
       <SiteQuickMenu theme={theme} nav={anchor} items={items} phone={callNumber} />
+      {intake && items.some((n) => n.id === "intake") && <IntakeModalHost subdomain={subdomain} theme={theme} cfg={intake.cfg} phone={callNumber} allowPhoto={intake.allowPhoto} />}
       <MobileQuickActions theme={theme} phone={callNumber} anchor={anchor} nav={anchor} smsNumber={footer.mobile || callNumber} kakaoUrl={footer.kakaoChat} officeName={officeName} showIntake={items.some((n) => n.id === "intake")} />
     </div>
   );

@@ -11,6 +11,7 @@ import ContactSection from "./sections/ContactSection";
 import NetworkMapSection from "./sections/NetworkMapSection";
 import SiteFooter from "./sections/SiteFooter";
 import MobileQuickActions from "./sections/MobileQuickActions";
+import IntakeModalHost from "./sections/IntakeModalHost";
 import { clampIntro, pickTheme, scrollToSection, siteNavItems, siteKakaoKey } from "./theme";
 import { networkKindShown } from "@/utils/networkKinds";
 import { PreviewPhoneCtx } from "./previewDevice";
@@ -403,6 +404,8 @@ export default function SiteClient({
 
       {/* PC 오른쪽 빠른메뉴 — 공실뉴스와 같은 모양 (편집기 미리보기에는 넣지 않는다) */}
       {!preview && <SiteQuickMenu theme={theme} nav={navAnchor} items={navItems} phone={callNumber} />}
+      {/* PC 물건 접수는 페이지 이동 없이 창으로 (2026-12-06 사장님) */}
+      {!preview && showIntake && <IntakeModalHost subdomain={subdomain} theme={theme} cfg={cfg} phone={callNumber} allowPhoto={allowIntakePhoto} />}
 
       {preview !== "pc" && (
         <MobileQuickActions
