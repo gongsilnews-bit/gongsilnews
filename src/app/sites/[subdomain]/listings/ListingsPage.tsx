@@ -90,7 +90,10 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   const [limit, setLimit] = useState(STEP);
   const [mapOpen, setMapOpen] = useState(true);
   const [condOpen, setCondOpen] = useState(false); // 휴대폰에서 조건 칸 펼침
-  const [searchOpen, setSearchOpen] = useState(true); // 오른쪽 [검색]으로 조건 검색 칸을 열고 닫는다 (2026-12-01 사장님) · 처음엔 열린 채로 (2026-12-06 사장님)
+  // 오른쪽 [검색]으로 조건 검색 칸을 열고 닫는다 (2026-12-01 사장님) · 처음엔 PC 는 열린 채로, 휴대폰은 접힌 채로 (2026-12-06 사장님)
+  //  처음 값은 서버가 미리 본 휴대폰 여부(phoneFirst) — 태블릿 등 서버가 못 알아본 휴대폰 폭은 켜진 뒤 한 번 접는다
+  const [searchOpen, setSearchOpen] = useState(!p.phoneFirst);
+  useEffect(() => { if (window.innerWidth < 821) setSearchOpen(false); }, []); // 처음 한 번만 — 그 뒤엔 회원이 연 대로
   const [bounds, setBounds] = useState<{ s: number; w: number; n: number; e: number } | null>(null); // 지도에 보이는 범위 — null 이면 전체
 
   const countBy = (arr: any[], f: (v: any) => string | string[]) => {
