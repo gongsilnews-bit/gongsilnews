@@ -82,7 +82,8 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   const [sido, setSido] = useState("");
   const [gu, setGu] = useState("");
   const [dong, setDong] = useState("");
-  const [themeF, setThemeF] = useState("");
+  const [themeF, setThemeF] = useState<string[]>([]); // 고른 테마 — 여럿 고르면 모두 붙은 물건만 (2026-12-06 사장님: 중복 선택)
+  const toggleTheme = (k: string) => { setThemeF((t) => (t.includes(k) ? t.filter((x) => x !== k) : [...t, k])); setLimit(STEP); };
   const [form, setForm] = useState<Cond>(EMPTY); // 칸에 적는 중인 값
   const [cond, setCond] = useState<Cond>(EMPTY); // [매물 검색]으로 적용된 값
   const [sort, setSort] = useState<SortK>("new");
@@ -119,7 +120,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   // 조건(종류 · 지역 · 테마 · 검색 칸)에 맞는 물건 — 지도 말풍선
   const matched = useMemo(() => listings.filter((v) =>
     (!kind || kindOf(v) === kind) && (!sido || v.sido === sido) && (!gu || v.sigungu === gu) && (!dong || v.dong === dong) &&
-    (!themeF || themesOf(v).includes(themeF)) && match(v, cond)), [listings, kind, sido, gu, dong, themeF, cond]);
+    themeF.every((t) => themesOf(v).includes(t)) && match(v, cond)), [listings, kind, sido, gu, dong, themeF, cond]);
   // 아래 목록 = 그중 지도에 보이는 것 (좌표 없는 물건은 지역 조건만으로)
   const shown = useMemo(() => {
     const arr = matched.filter((v) => !bounds || !hasXY(v) || (Number(v.lat) >= bounds.s && Number(v.lat) <= bounds.n && Number(v.lng) >= bounds.w && Number(v.lng) <= bounds.e));
@@ -236,7 +237,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   const pickKind = (nk: string) => {
     const np = nk ? listings.filter((v) => kindOf(v) === nk) : listings;
     setKind(nk);
-    if (themeF && !np.some((v) => themesOf(v).includes(themeF))) setThemeF("");
+    setThemeF((t) => t.filter((x) => np.some((v) => themesOf(v).includes(x))));
     const fix = (c: Cond): Cond => ({
       ...c,
       trade: c.trade && !np.some((v) => v.trade_type === c.trade) ? "" : c.trade,
@@ -248,11 +249,15 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   };
   // 거래를 바꾸면 금액 칸이 바뀌므로 적어 둔 금액은 비운다
   const pickTrade = (t: string) => setForm((f) => (f.trade === t ? f : { ...f, ...NO_PRICE, trade: t }));
-  const toggleOpt = (o: string) => setForm((f) => ({ ...f, opts: f.opts.includes(o) ? f.opts.filter((x) => x !== o) : [...f.opts, o] }));
+  // 옵션도 테마처럼 누르는 즉시 걸린다 (여러 개 → 모두 갖춘 물건만)
+  const toggleOpt = (o: string) => {
+    const flip = (c: Cond): Cond => ({ ...c, opts: c.opts.includes(o) ? c.opts.filter((x) => x !== o) : [...c.opts, o] });
+    setForm(flip); setCond(flip); setLimit(STEP);
+  };
 
   const showAll = () => { setBounds(null); fitTo(matched.filter(hasXY)); };
   const search = () => { setCond(form); setLimit(STEP); };
-  const reset = () => { setKind(""); setSido(""); setGu(""); setDong(""); setThemeF(""); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); };
+  const reset = () => { setKind(""); setSido(""); setGu(""); setDong(""); setThemeF([]); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); };
   const set = (k: keyof Cond) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const toggle = (k: "photo" | "now" | "urgent") => setForm((f) => ({ ...f, [k]: !f[k] }));
 
@@ -298,9 +303,9 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
     <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden", marginTop: 12 }}>
       <div style={{ padding: "12px 16px", fontSize: 15, fontWeight: 900, color: "#fff", background: accent }}>테마</div>
       {themes.map(([k, n]) => {
-        const on = themeF === k;
+        const on = themeF.includes(k);
         return (
-          <button key={k} type="button" onClick={() => { setThemeF(on ? "" : k); setLimit(STEP); }}
+          <button key={k} type="button" onClick={() => toggleTheme(k)}
             style={{ display: "flex", alignItems: "center", width: "100%", padding: "10px 16px", border: 0, borderTop: "1px solid #f1f3f5", background: on ? "#fff7ed" : "#fff", color: on ? accent : "#1f2937", fontSize: 14, fontWeight: on ? 900 : 600, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
             <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{k}</span>
             <span style={{ fontSize: 12.5, color: on ? accent : "#9ca3af", fontWeight: 700 }}>{n}</span>
@@ -406,7 +411,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 8, borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
                   <span style={{ ...lab, width: isPhone ? 54 : 34, lineHeight: "30px", flexShrink: 0 }}>테마</span>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {themes.map(([k]) => <button key={k} type="button" onClick={() => { setThemeF(themeF === k ? "" : k); setLimit(STEP); }} style={chip(themeF === k)}>{k}</button>)}
+                    {themes.map(([k]) => <button key={k} type="button" onClick={() => toggleTheme(k)} style={chip(themeF.includes(k))}>{themeF.includes(k) ? "✓ " : ""}{k}</button>)}
                   </div>
                 </div>
               )}
@@ -426,7 +431,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="21" y2="21" /></svg>
                   매물 검색
                 </button>
-                <button type="button" onClick={() => { setKind(""); setThemeF(""); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); }} style={{ height: 38, padding: "0 14px", border: "1px solid #d1d5db", background: "#fff", borderRadius: 8, fontSize: 13.5, fontWeight: 700, cursor: "pointer", color: "#374151", fontFamily: "inherit" }}>↺ 초기화</button>
+                <button type="button" onClick={() => { setKind(""); setThemeF([]); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); }} style={{ height: 38, padding: "0 14px", border: "1px solid #d1d5db", background: "#fff", borderRadius: 8, fontSize: 13.5, fontWeight: 700, cursor: "pointer", color: "#374151", fontFamily: "inherit" }}>↺ 초기화</button>
               </div>
             </div>
           )}
