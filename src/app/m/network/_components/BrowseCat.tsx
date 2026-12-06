@@ -544,16 +544,8 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
 
       {/* 오른쪽 — 위 [내 위치] · 아래 [지도 표시] */}
       <div style={{ position: "absolute", right: 12, top: 118, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, zIndex: 9 }}>
-        <button style={layerBtn} onClick={goMe} disabled={locating} aria-label="내 위치">
-          {locating ? <span className="nw-spin" /> : <IoLocate size={22} color={C.navy} />}
-        </button>
-        {!auction && (
-          <button style={{ ...layerBtn, borderColor: (layers.news || layers.agency || (cat === "sale" && (layers.psLive || layers.psDone))) ? C.navy : "#e5e7eb" }} onClick={() => setLayerOpen((o) => !o)} aria-label="지도 표시">
-            <IoLayersOutline size={22} color={C.navy} />
-          </button>
-        )}
-        {/* [아파트 실거래] 바로 켜고 끄기 — 겹쳐 보기 아이콘 아래. 켜지면 그 색 바탕에 흰 글씨, 꺼지면 흰 바탕에 그 색 글씨 (2026-12-06 사장님) */}
-        {!auction && dealKind && (() => {
+        {/* [아파트 실거래] 바로 켜고 끄기 — 공실홈페이지: 맨 위, 그 아래 [내 위치], [지도 표시]는 없음 (2026-12-06 사장님). 켜지면 그 색 바탕에 흰 글씨, 꺼지면 흰 바탕에 그 색 글씨 (2026-12-06 사장님) */}
+        {site && !auction && dealKind && (() => {
           const col = colorOf(dealKind), onK = layers[dealKind];
           return (
             <button type="button" aria-pressed={onK} onClick={() => toggleLayer(dealKind)}
@@ -562,7 +554,25 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
             </button>
           );
         })()}
-        {layerOpen && !auction && (
+        <button style={layerBtn} onClick={goMe} disabled={locating} aria-label="내 위치">
+          {locating ? <span className="nw-spin" /> : <IoLocate size={22} color={C.navy} />}
+        </button>
+        {!auction && !site && (
+          <button style={{ ...layerBtn, borderColor: (layers.news || layers.agency || (cat === "sale" && (layers.psLive || layers.psDone))) ? C.navy : "#e5e7eb" }} onClick={() => setLayerOpen((o) => !o)} aria-label="지도 표시">
+            <IoLayersOutline size={22} color={C.navy} />
+          </button>
+        )}
+        {/* [아파트 실거래] 바로 켜고 끄기 — 겹쳐 보기 아이콘 아래. 켜지면 그 색 바탕에 흰 글씨, 꺼지면 흰 바탕에 그 색 글씨 (2026-12-06 사장님) */}
+        {!site && !auction && dealKind && (() => {
+          const col = colorOf(dealKind), onK = layers[dealKind];
+          return (
+            <button type="button" aria-pressed={onK} onClick={() => toggleLayer(dealKind)}
+              style={{ height: 34, padding: "0 10px", borderRadius: 8, border: `1.5px solid ${col}`, background: onK ? col : "#fff", color: onK ? "#fff" : col, fontSize: 12.5, fontWeight: 800, fontFamily: "inherit", whiteSpace: "nowrap", cursor: "pointer", boxShadow: "0 2px 6px rgba(0,0,0,.15)" }}>
+              {DEAL_LABEL[dealKind].replace("실거래", " 실거래")}
+            </button>
+          );
+        })()}
+        {layerOpen && !auction && !site && (
           <div style={{ background: "#fff", borderRadius: 10, padding: "6px 10px", boxShadow: "0 2px 6px rgba(0,0,0,.15)" }}>
             {dealKind && (
               <button style={layerRow} onClick={() => toggleLayer(dealKind)}>
