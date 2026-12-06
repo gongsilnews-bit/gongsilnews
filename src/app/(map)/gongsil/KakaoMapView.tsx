@@ -849,7 +849,9 @@ export default function KakaoMapView({
         }}
         themeColor="#1a73e8"
         isPushedDown={activeFilterDropdown !== null}
-        beforeLocation={<span ref={setPriceButtonSlot} style={{ display: "inline-flex", gap: 6 }} />}
+        // [아파트 실거래가] 자리 — 공실열람은 [내 위치] 앞, 공실홈페이지는 [내 위치] 뒤 (2026-12-06 사장님)
+        beforeLocation={siteMode ? undefined : <span ref={setPriceButtonSlot} style={{ display: "inline-flex", gap: 6 }} />}
+        afterLocation={siteMode ? <span ref={setPriceButtonSlot} style={{ display: "inline-flex", gap: 6, marginLeft: 6 }} /> : undefined}
       />
 
       <div ref={mapRef} data-gs-map="" style={{ width: "100%", height: "100%", background: "#e8eaed", touchAction: "none" }}>

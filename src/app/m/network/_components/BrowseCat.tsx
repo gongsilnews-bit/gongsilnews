@@ -9,7 +9,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
-  IoAdd, IoCaretDown, IoCheckbox, IoCheckmark, IoChevronBack, IoChevronDown, IoLocate, IoOptionsOutline, IoRefresh, IoSearchOutline, IoSquareOutline,
+  IoAdd, IoCaretDown, IoCheckbox, IoCheckmark, IoChevronBack, IoChevronDown, IoClose, IoLayersOutline, IoLocate, IoOptionsOutline, IoRefresh, IoSearchOutline, IoSquareOutline,
 } from "react-icons/io5";
 import FilterSheet, { SEC_TITLE, type SecKey } from "./FilterSheet";
 import VacancyMap, { type AgencyPin, type MapHandle, type NewsPin, type Place, type RegionPin } from "./VacancyMap";
@@ -22,6 +22,7 @@ import { CATS, condOf, matchPill, pillLabel, type CatKey, type CondKey, type Vac
 import { setListData, setNewsListData } from "../_lib/store";
 import { colorOf, fetchComplexes, fetchRegions, NEWS_ORANGE, type AptKind, type Complex, type RegionAgg } from "../_lib/apt";
 import { fetchPresalePins, PRESALE, PRESALE_DIM, presaleStage, type PresalePin } from "../_lib/presale";
+import PresaleDetailPanel, { type PresaleItem } from "@/app/(map)/gongsil/PresaleDetailPanel";
 import { shortPrice } from "../_lib/aptShared";
 import { section2Names, supabase, VACANCY_LIST_FIELDS } from "../_lib/data";
 import { safeLoc } from "../_lib/location";
@@ -319,6 +320,17 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
   const [newsPins, setNewsPins] = useState<NewsPin[]>([]);
   const [agencyPins, setAgencyPins] = useState<AgencyPin[]>([]);
   const [presalePins, setPresalePins] = useState<PresalePin[]>([]);
+  // 분양 상세 창 — 로드뷰 · 이름·주소 · 세대수·입주 · 시공·시행 · 청약 D-N · 평형 · 분양가 · 청약 일정 · [분양자료 신청하기]
+  const [presale, setPresale] = useState<PresaleItem | null>(null);
+  // 지도 표시 목록 — 처음엔 펼쳐 두고, 검정 ✕ 로 접으면 레이어 그림 단추로 (2026-12-06 사장님)
+  const [layerOpen, setLayerOpen] = useState(true);
+  const presaleSeq = useRef(0);
+  const openPresale = (id: string) => {
+    const my = ++presaleSeq.current;
+    fetch(`/api/presale?id=${encodeURIComponent(id)}`).then((r) => r.json())
+      .then((j) => { if (my === presaleSeq.current && j?.success && j.item) setPresale(j.item as PresaleItem); })
+      .catch(() => {});
+  };
   const layerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const regionAggOf = useRef(new Map<string, { agg: RegionAgg; kind: AptKind }>());
   // 우리동네뉴스는 지금 보는 종류의 기사만 — 아파트 칸이면 공실뉴스›아파트 기사만
@@ -527,8 +539,8 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
         onNewsGroup={(l) => openNews(l)}
         // 부동산 — 누르면 부동산 화면(사무소 카드 · 공실 · 기사) (2026-12-06 사장님, 앱 /agency/[id] 와 같음)
         agencies={site ? [] : agencyPins} onAgency={(a) => router.push(`/m/network/agency/${a.owner_id}`)}
-        // 분양 — 앱은 분양 화면(/presale/[id])이지만 웹 모바일엔 아직 없어 누르면 아무 일 없음 (2026-11-30)
-        presales={auction ? [] : presalePins} onPresale={() => {}}
+        // 분양 — 누르면 분양 상세 창(앱 /presale/[id] · PC 분양 창과 같은 것) (2026-12-06 사장님)
+        presales={auction ? [] : presalePins} onPresale={(x) => openPresale(x.id)}
         onPlace={setPlaceInfo}
         // 지역 말풍선 — 앱은 동·구를 누르면 동네 분석(/area)이지만 웹엔 아직 없어 시·도·구·동·블럭 모두 한 단계 확대 (2026-11-30)
         regions={auction ? [] : regionPins} onRegionTap={onRegionTap} />
@@ -575,21 +587,20 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
         </div>
       </div>
 
-      {/* 오른쪽 — 공실뉴스: [지도 표시] 목록(늘 펼침) / 공실홈페이지: [아파트 실거래] · [내 위치]는 위 검색 옆 */}
+      {/* 오른쪽 — [지도 표시] 목록(처음엔 펼침, ✕ 로 접기) — 공실뉴스·공실홈페이지 같은 모양 (공실홈페이지는 우리동네뉴스·부동산 없음) · [내 위치]는 위 검색 옆 */}
       <div style={{ position: "absolute", right: 12, top: 118, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, zIndex: 9 }}>
-        {/* [아파트 실거래] 바로 켜고 끄기 — 공실홈페이지: 맨 위, 그 아래 [내 위치], [지도 표시]는 없음 (2026-12-06 사장님). 켜지면 그 색 바탕에 흰 글씨, 꺼지면 흰 바탕에 그 색 글씨 (2026-12-06 사장님) */}
-        {site && !auction && dealKind && (() => {
-          const col = colorOf(dealKind), onK = layers[dealKind];
-          return (
-            <button type="button" aria-pressed={onK} onClick={() => toggleLayer(dealKind)}
-              style={{ height: 34, padding: "0 10px", borderRadius: 8, border: `1.5px solid ${col}`, background: onK ? col : "#fff", color: onK ? "#fff" : col, fontSize: 12.5, fontWeight: 800, fontFamily: "inherit", whiteSpace: "nowrap", cursor: "pointer", boxShadow: "0 2px 6px rgba(0,0,0,.15)" }}>
-              {DEAL_LABEL[dealKind].replace("실거래", " 실거래")}
+        {/* 지도 표시 — 처음엔 펼쳐 둔다 (2026-12-06 사장님: "내용을 풀어서 보여 달라") · 오른쪽 위 검정 ✕ 로 접으면 레이어 그림 단추, 누르면 다시 펼침 */}
+        {!auction && !layerOpen && (
+          <button style={{ ...layerBtn, borderColor: (layers.news || layers.agency || (cat === "sale" && (layers.psLive || layers.psDone))) ? C.navy : "#e5e7eb" }} onClick={() => setLayerOpen(true)} aria-label="지도 표시 펼치기">
+            <IoLayersOutline size={22} color={C.navy} />
+          </button>
+        )}
+        {!auction && layerOpen && (
+          <div style={{ position: "relative", background: "#fff", borderRadius: 10, padding: "6px 30px 6px 10px", boxShadow: "0 2px 6px rgba(0,0,0,.15)" }}>
+            <button onClick={() => setLayerOpen(false)} aria-label="지도 표시 접기"
+              style={{ position: "absolute", top: 4, right: 4, width: 24, height: 24, border: 0, background: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <IoClose size={18} color="#111827" />
             </button>
-          );
-        })()}
-        {/* 지도 표시 — 단추를 눌러 여는 대신 늘 펼쳐 둔다 (2026-12-06 사장님: "내용을 풀어서 보여 달라") */}
-        {!auction && !site && (
-          <div style={{ background: "#fff", borderRadius: 10, padding: "6px 10px", boxShadow: "0 2px 6px rgba(0,0,0,.15)" }}>
             {dealKind && (
               <button style={layerRow} onClick={() => toggleLayer(dealKind)}>
                 {layers[dealKind] ? <IoCheckbox size={20} color={colorOf(dealKind)} /> : <IoSquareOutline size={20} color="#9ca3af" />}
@@ -607,6 +618,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
       </div>
 
       {(loading || aptLoading) && <div style={loadingBox}><span className="nw-spin" /></div>}
+      {presale && createPortal(<PresaleDetailPanel item={presale} mobile onClose={() => setPresale(null)} />, document.body)}
       {/* 동네 분석은 한 페이지 — body 에 띄워 아래 메뉴까지 덮는다 (지도 칸 안에 두면 아래 메뉴가 위로 올라옴) */}
       {area && !apt && createPortal(
         <RegionPanel
