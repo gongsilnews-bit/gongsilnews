@@ -525,8 +525,8 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
         news={site ? [] : newsPins} onNews={(n) => router.push(`/m/network/news/${n.article_no || n.id}`)}
         // 뉴스 숫자 동그라미 — 앱처럼 "뉴스 N개" 목록으로 (2026-12-06 사장님)
         onNewsGroup={(l) => openNews(l)}
-        // 부동산 — 앱은 부동산 화면(/agency/[id])이지만 웹 모바일엔 아직 없어 누르면 아무 일 없음 (2026-11-30)
-        agencies={site ? [] : agencyPins} onAgency={() => {}}
+        // 부동산 — 누르면 부동산 화면(사무소 카드 · 공실 · 기사) (2026-12-06 사장님, 앱 /agency/[id] 와 같음)
+        agencies={site ? [] : agencyPins} onAgency={(a) => router.push(`/m/network/agency/${a.owner_id}`)}
         // 분양 — 앱은 분양 화면(/presale/[id])이지만 웹 모바일엔 아직 없어 누르면 아무 일 없음 (2026-11-30)
         presales={auction ? [] : presalePins} onPresale={() => {}}
         onPlace={setPlaceInfo}
