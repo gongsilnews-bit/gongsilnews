@@ -324,6 +324,8 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
   const [presale, setPresale] = useState<PresaleItem | null>(null);
   // 지도 표시 목록 — 처음엔 펼쳐 두고, 검정 ✕ 로 접으면 레이어 그림 단추로 (2026-12-06 사장님)
   const [layerOpen, setLayerOpen] = useState(true);
+  // 목록에 넣을 줄이 있을 때만 — 공실홈페이지는 우리동네뉴스·부동산이 없어 아파트·오피스텔·빌라(실거래)와 신축/분양(분양) 칸에서만 (2026-12-06 사장님)
+  const hasLayerRows = !site || !!COMPLEX_KIND[cat] || cat === "sale";
   const presaleSeq = useRef(0);
   const openPresale = (id: string) => {
     const my = ++presaleSeq.current;
@@ -590,12 +592,12 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
       {/* 오른쪽 — [지도 표시] 목록(처음엔 펼침, ✕ 로 접기) — 공실뉴스·공실홈페이지 같은 모양 (공실홈페이지는 우리동네뉴스·부동산 없음) · [내 위치]는 위 검색 옆 */}
       <div style={{ position: "absolute", right: 12, top: 118, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, zIndex: 9 }}>
         {/* 지도 표시 — 처음엔 펼쳐 둔다 (2026-12-06 사장님: "내용을 풀어서 보여 달라") · 오른쪽 위 검정 ✕ 로 접으면 레이어 그림 단추, 누르면 다시 펼침 */}
-        {!auction && !layerOpen && (
+        {!auction && hasLayerRows && !layerOpen && (
           <button style={{ ...layerBtn, borderColor: (layers.news || layers.agency || (cat === "sale" && (layers.psLive || layers.psDone))) ? C.navy : "#e5e7eb" }} onClick={() => setLayerOpen(true)} aria-label="지도 표시 펼치기">
             <IoLayersOutline size={22} color={C.navy} />
           </button>
         )}
-        {!auction && layerOpen && (
+        {!auction && hasLayerRows && layerOpen && (
           <div style={{ position: "relative", background: "#fff", borderRadius: 10, padding: "6px 30px 6px 10px", boxShadow: "0 2px 6px rgba(0,0,0,.15)" }}>
             <button onClick={() => setLayerOpen(false)} aria-label="지도 표시 접기"
               style={{ position: "absolute", top: 4, right: 4, width: 24, height: 24, border: 0, background: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
