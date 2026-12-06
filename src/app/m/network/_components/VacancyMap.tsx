@@ -21,7 +21,7 @@ export type MapHandle = {
   /** 지도 안에 실린 카카오 — 🔍 장소 검색이 같이 쓴다 */
   kakao: () => unknown;
 };
-export type NewsPin = { id: string; article_no: number | null; title: string; lat: number; lng: number; thumbnail_url?: string | null; published_at?: string | null; author_name?: string | null };
+export type NewsPin = { id: string; article_no: number | null; title: string; lat: number; lng: number; subtitle?: string | null; section2?: string | null; thumbnail_url?: string | null; published_at?: string | null; author_name?: string | null };
 export type AgencyPin = { owner_id: string; name: string; lat: number; lng: number };
 /** 지역·블럭 평균 말풍선 */
 export type RegionPin = { id: string; name: string; label: string; lat: number; lng: number; color: string; zoom: number; /** 있으면 말풍선 대신 원 안 숫자 (경공매 넓게 보기) */ count?: number };

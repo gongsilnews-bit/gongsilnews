@@ -157,10 +157,10 @@ function MobileBottomNavContent() {
     news: (on: boolean, c: string) => on
       ? <svg width="23" height="23" viewBox="0 0 24 24"><path d="M4 3h13v16a2 2 0 0 0 2 2H5a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2z" fill={c} /><path d="M18 8h3v10.5a2.5 2.5 0 0 1-5 0V8z" fill={c} opacity=".75" /><rect x="5.5" y="6.5" width="8" height="4" rx=".6" fill="#fff" /><rect x="5.5" y="13" width="8" height="1.6" rx=".8" fill="#fff" /><rect x="5.5" y="16" width="5.5" height="1.6" rx=".8" fill="#fff" /></svg>
       : <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16.5 20.5H5a2.5 2.5 0 0 1-2.5-2.5V4.5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v13.5a2.5 2.5 0 0 0 5 0V8.5h-3" /><rect x="6" y="7" width="7" height="3.5" rx=".5" /><line x1="6" y1="14" x2="13" y2="14" /><line x1="6" y1="17" x2="11" y2="17" /></svg>,
-    // 공실네트워크 — 지도 핀
+    // 공실네트워크 — 동그라미 셋을 이은 연결 그림 (2026-12-06 사장님: 지도 핀 대신)
     net: (on: boolean, c: string) => on
-      ? <svg width="23" height="23" viewBox="0 0 24 24"><path d="M12 1.8a8 8 0 0 0-8 8c0 5.8 8 12.4 8 12.4s8-6.6 8-12.4a8 8 0 0 0-8-8z" fill={c} /><circle cx="12" cy="9.8" r="3" fill="#fff" /></svg>
-      : <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round"><path d="M12 2.5a7.3 7.3 0 0 0-7.3 7.3c0 5.3 7.3 11.4 7.3 11.4s7.3-6.1 7.3-11.4A7.3 7.3 0 0 0 12 2.5z" /><circle cx="12" cy="9.8" r="2.7" /></svg>,
+      ? <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2.2" strokeLinecap="round"><path d="M10.6 7.6 6.6 14.6M13.4 7.6l4 7M8 18h8" /><circle cx="12" cy="5" r="3" fill={c} /><circle cx="5" cy="18" r="3" fill={c} /><circle cx="19" cy="18" r="3" fill={c} /></svg>
+      : <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round"><path d="M10.6 7.6 6.6 14.6M13.4 7.6l4 7M8 18h8" /><circle cx="12" cy="5" r="2.6" /><circle cx="5" cy="18" r="2.6" /><circle cx="19" cy="18" r="2.6" /></svg>,
     study: (on: boolean, c: string) => on
       ? <svg width="23" height="23" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill={c} /><path d="M10 8.2v7.6l6-3.8z" fill="#fff" /></svg>
       : <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round"><circle cx="12" cy="12" r="9.5" /><path d="M10 8.4v7.2l5.6-3.6z" /></svg>,

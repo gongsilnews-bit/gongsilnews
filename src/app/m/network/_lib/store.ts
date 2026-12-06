@@ -20,3 +20,20 @@ export const getListData = (): ListData | null => {
   } catch { /* 읽지 못하면 없는 것으로 */ }
   return null;
 };
+
+// 지도 → 뉴스 목록 (2026-12-06 사장님: 앱처럼 [뉴스 N] → "뉴스 N개" 목록 → 기사)
+export type NewsListItem = { id: string; article_no: number | null; title: string; subtitle?: string | null; section2?: string | null; thumbnail_url?: string | null; published_at?: string | null };
+const NEWS_KEY = "gsn_network_news";
+let currentNews: NewsListItem[] | null = null;
+export const setNewsListData = (items: NewsListItem[]) => {
+  currentNews = items;
+  try { sessionStorage.setItem(NEWS_KEY, JSON.stringify(items)); } catch { /* 메모리만 */ }
+};
+export const getNewsListData = (): NewsListItem[] | null => {
+  if (currentNews) return currentNews;
+  try {
+    const j = JSON.parse(sessionStorage.getItem(NEWS_KEY) || "null");
+    if (Array.isArray(j)) { currentNews = j; return j; }
+  } catch { /* 없음 */ }
+  return null;
+};

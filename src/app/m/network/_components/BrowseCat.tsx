@@ -9,7 +9,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
-  IoAdd, IoCaretDown, IoCheckbox, IoCheckmark, IoChevronBack, IoChevronDown, IoLayersOutline, IoLocate, IoOptionsOutline, IoRefresh, IoSearchOutline, IoSquareOutline,
+  IoAdd, IoCaretDown, IoCheckbox, IoCheckmark, IoChevronBack, IoChevronDown, IoLocate, IoOptionsOutline, IoRefresh, IoSearchOutline, IoSquareOutline,
 } from "react-icons/io5";
 import FilterSheet, { SEC_TITLE, type SecKey } from "./FilterSheet";
 import VacancyMap, { type AgencyPin, type MapHandle, type NewsPin, type Place, type RegionPin } from "./VacancyMap";
@@ -19,7 +19,7 @@ import { fitRegion, inRegion, SEOUL, type Cluster, type Region } from "../_lib/c
 import { APPRAISALS, applyFilters, AREA_MAX, BATHS, BID_COUNTS, BIDS, DISCOUNTS, EMPTY_FILTERS, filterCount, ROOMS, UNITS, type Filters } from "../_lib/filters";
 import { comma } from "../_lib/num";
 import { CATS, condOf, matchPill, pillLabel, type CatKey, type CondKey, type Vacancy } from "../_lib/gongsil";
-import { setListData } from "../_lib/store";
+import { setListData, setNewsListData } from "../_lib/store";
 import { colorOf, fetchComplexes, fetchRegions, NEWS_ORANGE, type AptKind, type Complex, type RegionAgg } from "../_lib/apt";
 import { fetchPresalePins, PRESALE, PRESALE_DIM, presaleStage, type PresalePin } from "../_lib/presale";
 import { shortPrice } from "../_lib/aptShared";
@@ -235,7 +235,6 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
   const [regionOpen, setRegionOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [layerOpen, setLayerOpen] = useState(false);
   const [rows, setRows] = useState<Vacancy[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -278,6 +277,29 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
 
   // 지도 위 겹쳐 보기 — 실거래 단지는 고른 종류만(늘 켜짐) · 뉴스 · 부동산 · 분양은 [지도 표시]에서
   const [layers, setLayers] = useState(() => ({ apt: COMPLEX_KIND[cat] === "apt", offi: COMPLEX_KIND[cat] === "offi", villa: COMPLEX_KIND[cat] === "villa", news: false, agency: false, psLive: cat === "sale", psDone: cat === "sale" }));
+  // 보던 그대로 — 목록·기사·검색에 갔다 돌아오면 조건·체크·지도 자리를 다시 꺼낸다 (2026-12-06 사장님: "검색하고 오면 조건이 풀려 있다")
+  //  이 탭에만(sessionStorage) · 종류마다 따로 · 탭을 닫으면 지워짐 · [초기화]는 조건을 처음 값으로 (적어 둔 것도 그 값으로 바뀐다)
+  const saveKey = () => `gsn_map_state:${window.location.pathname.startsWith("/sites/") ? window.location.pathname.split("/")[2] : window.location.host}:${cat}`;
+  const savedOnce = useRef(false);
+  useEffect(() => {
+    try {
+      const j = JSON.parse(sessionStorage.getItem(saveKey()) || "null");
+      if (!j) return;
+      if (Array.isArray(j.pills)) setPills(j.pills);
+      if (j.filters && typeof j.filters === "object") setFilters({ ...EMPTY_FILTERS, ...j.filters });
+      if (j.layers && typeof j.layers === "object") setLayers((L) => ({ ...L, ...j.layers }));
+      const r = j.region;
+      // 다른 종류에서 넘어온 자리(goto)가 먼저
+      if (!gotoRef.current && r && [r.latitude, r.longitude, r.latitudeDelta, r.longitudeDelta].every((x: unknown) => Number.isFinite(x))) {
+        gotoRef.current = { lat: r.latitude, lng: r.longitude, at: "saved" }; // 공실을 받은 뒤 지도를 공실 전체로 맞추지 않게
+        mapRef.current?.moveTo(r);
+      }
+    } catch { /* 못 읽으면 처음 화면 */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!savedOnce.current) { savedOnce.current = true; return; } // 처음(꺼내기 전 기본값)은 적지 않는다
+    try { sessionStorage.setItem(saveKey(), JSON.stringify({ pills, filters, layers, region })); } catch { /* 못 적으면 그만 */ }
+  }, [pills, filters, layers, region]); // eslint-disable-line react-hooks/exhaustive-deps
   const [complexes, setComplexes] = useState<Complex[]>([]);
   // 단지 경계선 — 화면 안 단지 경계를 사이트에서 받아 기억해 두고 단지 하나하나 보일 때만 그린다 (아파트·오피스텔만)
   const boundCache = useRef(new Map<string, [number, number][][] | null>());
@@ -333,7 +355,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
     }
     if (!L.news || tooWide) setNewsPins([]);
     // 공실뉴스 칸 · 발행된 것 · 화면 안 300개
-    else supabase.from("articles").select("id, article_no, title, lat, lng, thumbnail_url, published_at, author_name").eq("status", "APPROVED").eq("is_deleted", false)
+    else supabase.from("articles").select("id, article_no, title, subtitle, section2, lat, lng, thumbnail_url, published_at, author_name").eq("status", "APPROVED").eq("is_deleted", false)
       .eq("section1", "공실뉴스").in("section2", section2Names(CATS[cat].name)).lte("published_at", new Date().toISOString())
       .gte("lat", s0).lte("lat", n0).gte("lng", w0).lte("lng", e0).order("published_at", { ascending: false }).limit(300)
       .then(({ data }) => setNewsPins(((data as NewsPin[]) || []).filter((x) => x.lat && x.lng)));
@@ -398,6 +420,13 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
   }, [auction, aucRaw, pills]);
   const aucWideN = useMemo(() => aucDots.filter((v) => inRegion(region, v)).reduce((t, v) => t + v.__w, 0), [aucDots, region]);
 
+  // 지도 위 뉴스 — [뉴스 N] 단추 · 목록 (2026-12-06 사장님: 앱처럼)
+  const visibleNews = useMemo(() => newsPins.filter((n) => inRegion(region, n as unknown as Vacancy)), [newsPins, region]);
+  const openNews = (l: NewsPin[]) => {
+    setNewsListData([...l].sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")))
+      .map((n) => ({ id: n.id, article_no: n.article_no, title: n.title, subtitle: n.subtitle, section2: n.section2, thumbnail_url: n.thumbnail_url, published_at: n.published_at })));
+    router.push("/m/network/news");
+  };
   const openList = (title: string, items: Vacancy[]) => { setListData(cat, title, items); router.push(`${base}/m/network/list`); };
   const onCluster = (c: Cluster) => {
     // 경공매 넓게 보기 원 — 칸 묶음이라 실제 물건을 받아서 목록으로
@@ -493,9 +522,9 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
       `}</style>
       <VacancyMap ref={mapRef} initial={SEOUL} points={auction && aucRaw ? aucDots : auction ? shown : pinPoints} auction={auction} onRegion={onRegion} onCluster={onCluster}
         complexes={complexes} bounds={bounds} onComplex={onComplex}
-        news={site ? [] : newsPins} onNews={(n) => router.push(`/m/news/${n.article_no || n.id}`)}
-        // 뉴스 숫자 동그라미 — 앱은 "뉴스 N개" 목록(/apt-news)이지만 웹엔 여러 기사 목록 화면이 없어 가장 최근 기사 하나를 연다 (2026-11-30)
-        onNewsGroup={(l) => { const n = [...l].sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")))[0]; if (n) router.push(`/m/news/${n.article_no || n.id}`); }}
+        news={site ? [] : newsPins} onNews={(n) => router.push(`/m/network/news/${n.article_no || n.id}`)}
+        // 뉴스 숫자 동그라미 — 앱처럼 "뉴스 N개" 목록으로 (2026-12-06 사장님)
+        onNewsGroup={(l) => openNews(l)}
         // 부동산 — 앱은 부동산 화면(/agency/[id])이지만 웹 모바일엔 아직 없어 누르면 아무 일 없음 (2026-11-30)
         agencies={site ? [] : agencyPins} onAgency={() => {}}
         // 분양 — 앱은 분양 화면(/presale/[id])이지만 웹 모바일엔 아직 없어 누르면 아무 일 없음 (2026-11-30)
@@ -513,6 +542,10 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
             <IoCaretDown size={13} color="#9ca3af" style={{ flexShrink: 0 }} />
           </button>
           <button style={{ ...iconBtn, marginLeft: 6, padding: 6 }} onClick={() => setSearchOpen(true)} aria-label="지역, 지하철역 검색"><IoSearchOutline size={24} color={C.text} /></button>
+          {/* 내 위치 — 지도 오른쪽에서 검색 돋보기 옆으로 (2026-12-06 사장님) */}
+          <button style={{ ...iconBtn, marginLeft: 2, padding: 6 }} onClick={goMe} disabled={locating} aria-label="내 위치">
+            {locating ? <span className="nw-spin" /> : <IoLocate size={23} color={C.text} />}
+          </button>
           <div style={{ flex: 1 }} />
           <button onClick={() => setSheet(true)} aria-label="상세검색"
             style={{ position: "relative", width: 44, height: 40, borderRadius: 10, border: `1px solid ${fc ? tint : "#e5e7eb"}`, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
@@ -542,7 +575,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
         </div>
       </div>
 
-      {/* 오른쪽 — 위 [내 위치] · 아래 [지도 표시] */}
+      {/* 오른쪽 — 공실뉴스: [지도 표시] 목록(늘 펼침) / 공실홈페이지: [아파트 실거래] · [내 위치]는 위 검색 옆 */}
       <div style={{ position: "absolute", right: 12, top: 118, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, zIndex: 9 }}>
         {/* [아파트 실거래] 바로 켜고 끄기 — 공실홈페이지: 맨 위, 그 아래 [내 위치], [지도 표시]는 없음 (2026-12-06 사장님). 켜지면 그 색 바탕에 흰 글씨, 꺼지면 흰 바탕에 그 색 글씨 (2026-12-06 사장님) */}
         {site && !auction && dealKind && (() => {
@@ -554,25 +587,8 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
             </button>
           );
         })()}
-        <button style={layerBtn} onClick={goMe} disabled={locating} aria-label="내 위치">
-          {locating ? <span className="nw-spin" /> : <IoLocate size={22} color={C.navy} />}
-        </button>
+        {/* 지도 표시 — 단추를 눌러 여는 대신 늘 펼쳐 둔다 (2026-12-06 사장님: "내용을 풀어서 보여 달라") */}
         {!auction && !site && (
-          <button style={{ ...layerBtn, borderColor: (layers.news || layers.agency || (cat === "sale" && (layers.psLive || layers.psDone))) ? C.navy : "#e5e7eb" }} onClick={() => setLayerOpen((o) => !o)} aria-label="지도 표시">
-            <IoLayersOutline size={22} color={C.navy} />
-          </button>
-        )}
-        {/* [아파트 실거래] 바로 켜고 끄기 — 겹쳐 보기 아이콘 아래. 켜지면 그 색 바탕에 흰 글씨, 꺼지면 흰 바탕에 그 색 글씨 (2026-12-06 사장님) */}
-        {!site && !auction && dealKind && (() => {
-          const col = colorOf(dealKind), onK = layers[dealKind];
-          return (
-            <button type="button" aria-pressed={onK} onClick={() => toggleLayer(dealKind)}
-              style={{ height: 34, padding: "0 10px", borderRadius: 8, border: `1.5px solid ${col}`, background: onK ? col : "#fff", color: onK ? "#fff" : col, fontSize: 12.5, fontWeight: 800, fontFamily: "inherit", whiteSpace: "nowrap", cursor: "pointer", boxShadow: "0 2px 6px rgba(0,0,0,.15)" }}>
-              {DEAL_LABEL[dealKind].replace("실거래", " 실거래")}
-            </button>
-          );
-        })()}
-        {layerOpen && !auction && !site && (
           <div style={{ background: "#fff", borderRadius: 10, padding: "6px 10px", boxShadow: "0 2px 6px rgba(0,0,0,.15)" }}>
             {dealKind && (
               <button style={layerRow} onClick={() => toggleLayer(dealKind)}>
@@ -636,7 +652,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
           onShowVacancies={() => openIds(aptVacIds(apt), apt.name)}
           onShowAuctions={() => openIds(apt.auction_ids || [], `${apt.name} 경공매`)}
           // [뉴스 N] — 여러 기사 목록 화면이 웹에 없어 가장 최근 기사 하나를 연다
-          onShowNews={site ? undefined : () => { const n = [...(apt.news || [])].sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")))[0]; if (n) router.push(`/m/news/${n.id}`); }}
+          onShowNews={site ? undefined : () => { const n = [...(apt.news || [])].sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")))[0]; if (n) router.push(`/m/network/news/${n.id}`); }}
         />
       )}
       {!!err && <div style={loadingBox}><span style={{ color: C.red, fontWeight: 700, fontSize: 14 }}>{err}</span></div>}
@@ -685,6 +701,12 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
           ) : (
             <button className="nw-press" style={{ ...listBtn, background: auction ? C.auction : C.navy }} onClick={() => openList(auction ? "경공매" : "공실광고", visible)}>
               지도 위 {auction ? "경공매" : cat === "bldg" ? "매매" : cat === "sale" ? "신축/분양" : "공실"} {visible.length} ›
+            </button>
+          )}
+          {/* 우리동네뉴스를 켜면 옆에 주황 [뉴스 N] (폭 1/3) → 뉴스 목록 → 기사 (2026-12-06 사장님: 앱처럼) */}
+          {!auction && !site && layers.news && (
+            <button className="nw-press" style={{ ...listBtn, flex: 0.5, background: NEWS_ORANGE, whiteSpace: "nowrap" }} onClick={() => openNews(visibleNews)} disabled={!visibleNews.length}>
+              뉴스 {visibleNews.length} ›
             </button>
           )}
         </div>
