@@ -28,6 +28,8 @@ export function openIntakeModal(notes?: string): boolean {
 const isIntakeLink = (a: HTMLAnchorElement) => {
   const href = a.getAttribute("href") || "";
   if (!href || a.target === "_blank" || a.hasAttribute("download")) return false;
+  // 머리줄 메뉴 [물건 접수]는 접수 페이지로 간다 — 창은 [+ 물건 접수] 단추·빠른메뉴·매물 상담에서만 (2026-12-06 사장님)
+  if (a.hasAttribute("data-gs-page-link")) return false;
   if (href === "#intake") return true;
   try {
     const u = new URL(href, window.location.href);

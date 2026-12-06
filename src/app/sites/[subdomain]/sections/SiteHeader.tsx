@@ -149,7 +149,7 @@ export default function SiteHeader({ phone, search, officeName, logoUrl, brandMo
           {items.map((it) => {
             const on = activeId === it.id;
             return (
-              <a key={it.id} {...anchor(it.id)}
+              <a key={it.id} {...anchor(it.id)} data-gs-page-link=""
                 style={{ display: "inline-flex", alignItems: "center", padding: "0 16px", margin: "16px 0", borderRadius: 4, textDecoration: "none", fontSize: 16, fontWeight: 800, whiteSpace: "nowrap", letterSpacing: "-0.3px", color: on ? "#fff" : "#111827", background: on ? theme.primary : "transparent", cursor: "pointer" }}>
                 {it.label}
               </a>
