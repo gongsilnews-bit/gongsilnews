@@ -25,6 +25,8 @@ interface Props {
   moreHref?: string;
   /** 추천물건 페이지: 제목·거래 칩·더보기 없이 받은 매물을 같은 카드로 바둑판에 (2026-12-01 사장님: "우리 홈에 있는 그 박스 디자인으로") */
   listGrid?: boolean;
+  /** 휴대폰에서 상세 페이지로 넘어가기 직전 — 추천물건 페이지가 [뒤로] 올 때 되살릴 목록을 적어 둔다 (2026-12-07) */
+  onPhoneOpen?: () => void;
   /** 홈페이지 주소 — 있으면 PC 에서 넓은 상세 팝업(openWideDetail), 없으면(편집기 미리보기) 새 창 (2026-12-01 사장님: 부기사처럼 넓게) */
   subdomain?: string;
 }
@@ -76,7 +78,7 @@ function SpecIcon({ kind }: { kind: "area" | "room" | "bath" | "floor" }) {
  * 주소는 카드에서 동까지만 쓴다. 상세주소 공개 여부는 매물마다 다르고,
  * 카드처럼 목록으로 깔리는 자리에서 정책을 어기기 가장 쉽다.
  */
-export default function VacancySection({ officeName, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid, subdomain , total }: Props) {
+export default function VacancySection({ officeName, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid, subdomain , total, onPhoneOpen }: Props) {
   const forcedPhone = usePreviewPhone();
   const [filter, setFilter] = useState("전체");
   const lastCode = officeName.charCodeAt(officeName.length - 1);
@@ -175,6 +177,7 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
        * 늦게 뜨는 것을 가려주는 일은 막이 더 잘한다.
        */
       setOpening(true);
+      onPhoneOpen?.();
       window.location.assign(hrefFor(`/m/gongsil/detail/${v.id}`));
       return;
     }

@@ -10,7 +10,7 @@
  *  휴대폰: 종류는 가로 알약, 지도는 낮게(접기), 조건 칸은 접어 두고 펼치기
  */
 
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toPyeong, vacancyPrice, type Theme } from "../theme";
 import type { PortalVariant } from "../portal/PortalHeader";
 import VacancySection from "../sections/VacancySection";
@@ -50,7 +50,7 @@ const THEME_ICONS: [RegExp, string][] = [
   [/코너|대로|유동/, "M4 21V9l8-6 8 6v12M9 21v-6h6v6"],
 ];
 const THEME_DEFAULT = "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01";
-const themeIcon = (t: string) => (THEME_ICONS.find(([re]) => re.test(t))?.[1] || THEME_DEFAULT);
+export const themeIcon = (t: string) => (THEME_ICONS.find(([re]) => re.test(t))?.[1] || THEME_DEFAULT);
 const optsOf = (v: any): string[] => (Array.isArray(v?.options) ? v.options : []); // 공실 등록의 선택사항(옵션)
 
 // 왼쪽 목록 순서 — 공실열람 종류 순서를 따른다 (없는 이름은 뒤에)
@@ -65,6 +65,7 @@ const SORTS = [
 ] as const;
 type SortK = (typeof SORTS)[number]["k"];
 const STEP = 24;
+const BACK_KEY = "gs-lp-back"; // 휴대폰 상세에서 [뒤로] 올 때 되살릴 목록 상태
 
 /** 조건 검색 칸 값 — 금액은 만원, 면적은 평 */
 type Cond = {
@@ -122,8 +123,45 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   // 오른쪽 [검색]으로 조건 검색 칸을 열고 닫는다 (2026-12-01 사장님) · 처음엔 PC 는 열린 채로, 휴대폰은 접힌 채로 (2026-12-06 사장님)
   //  처음 값은 서버가 미리 본 휴대폰 여부(phoneFirst) — 태블릿 등 서버가 못 알아본 휴대폰 폭은 켜진 뒤 한 번 접는다
   const [searchOpen, setSearchOpen] = useState(!p.phoneFirst);
-  useEffect(() => { if (window.innerWidth < 821) setSearchOpen(false); }, []); // 처음 한 번만 — 그 뒤엔 회원이 연 대로
+  useEffect(() => { if (window.innerWidth < 821 && backScroll.current == null) setSearchOpen(false); }, []); // 처음 한 번만 — 그 뒤엔 회원이 연 대로
   const [bounds, setBounds] = useState<{ s: number; w: number; n: number; e: number } | null>(null); // 지도에 보이는 범위 — null 이면 전체
+
+  // 휴대폰: 상세는 다른 페이지로 넘어가므로, 뒤로 오면 목록이 처음(전체)으로 돌아갔다 (2026-12-07 사장님)
+  //  넘어가기 직전에 고른 조건 · 펼친 개수 · 스크롤 자리를 잠깐 적어 두고, [뒤로]로 돌아왔을 때만 되살린다 (메뉴로 새로 들어오면 전체)
+  const backScroll = useRef<number | null>(null);
+  const saveForBack = () => {
+    try {
+      sessionStorage.setItem(BACK_KEY, JSON.stringify({ path: window.location.pathname, at: Date.now(), y: window.scrollY,
+        kind, sido, gu, dong, complexF, themeF, form, cond, sort, view, limit, searchOpen, condOpen }));
+    } catch {}
+  };
+  useLayoutEffect(() => {
+    let st: any = null;
+    try { st = JSON.parse(sessionStorage.getItem(BACK_KEY) || "null"); sessionStorage.removeItem(BACK_KEY); } catch {}
+    const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (!st || nav?.type !== "back_forward" || st.path !== window.location.pathname || Date.now() - st.at > 6 * 3600e3) return;
+    setKind(st.kind || ""); setSido(st.sido || ""); setGu(st.gu || ""); setDong(st.dong || ""); setComplexF(st.complexF || "");
+    setThemeF(Array.isArray(st.themeF) ? st.themeF : []); setForm({ ...EMPTY, ...st.form }); setCond({ ...EMPTY, ...st.cond });
+    if (st.sort) setSort(st.sort); if (st.view) setView(st.view); if (st.limit) setLimit(st.limit);
+    setSearchOpen(!!st.searchOpen); setCondOpen(!!st.condOpen);
+    backScroll.current = Number(st.y) || 0;
+  }, []);
+  // 되살린 목록이 그려진 뒤 보던 자리로 (사진 칸이 늦게 잡혀도 맞게 한 번 더)
+  useEffect(() => {
+    const y = backScroll.current;
+    if (y == null) return;
+    backScroll.current = null;
+    const go = () => window.scrollTo(0, y);
+    requestAnimationFrame(go);
+    const t = setTimeout(go, 250);
+    return () => clearTimeout(t);
+  });
+  // 브라우저가 페이지를 통째로 살려 둔 경우(조건이 그대로 남음) — 적어 둔 것은 버린다
+  useEffect(() => {
+    const h = (e: PageTransitionEvent) => { if (e.persisted) try { sessionStorage.removeItem(BACK_KEY); } catch {} };
+    window.addEventListener("pageshow", h);
+    return () => window.removeEventListener("pageshow", h);
+  }, []);
 
   const countBy = (arr: any[], f: (v: any) => string | string[]) => {
     const m = new Map<string, number>();
@@ -302,10 +340,11 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   };
 
   const showAll = () => { setBounds(null); fitTo(matched.filter(hasXY)); };
+  const condRef = useRef(cond); condRef.current = cond;
   const search = () => { setCond(form); setLimit(STEP); };
   // [매물 검색] 단추 없이 — 금액·면적·층수·건물명도 적는 대로 0.4초 뒤 걸린다 (2026-12-06 사장님)
   useEffect(() => {
-    const t = setTimeout(() => { setCond((c) => (JSON.stringify(c) === JSON.stringify(form) ? c : form)); setLimit(STEP); }, 400);
+    const t = setTimeout(() => { setCond((c) => (JSON.stringify(c) === JSON.stringify(form) ? c : form)); if (JSON.stringify(condRef.current) !== JSON.stringify(form)) setLimit(STEP); }, 400); // 바뀐 게 없으면 펼친 개수는 그대로 ([뒤로] 되살림)
     return () => clearTimeout(t);
   }, [form]);
   // 걸린 조건 — 결과 줄에 [이름 ✕] 로 보여 주고 하나씩 푼다
@@ -333,7 +372,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   const toggle = (k: "photo" | "now" | "urgent") => setForm((f) => ({ ...f, [k]: !f[k] }));
 
   const openDetail = (v: any) => {
-    if (window.innerWidth < 821) { window.location.assign(`${base}/m/gongsil/detail/${v.id}`); return; }
+    if (window.innerWidth < 821) { saveForBack(); window.location.assign(`${base}/m/gongsil/detail/${v.id}`); return; }
     void import("../sections/WideDetailModal").then((m) => m.openWideDetail(p.subdomain, String(v.id))); // PC: 넓은 상세 팝업 (2026-12-01 사장님: 부기사처럼), 비교는 팝업 안 ↗ 새 창
   };
   useEffect(() => { openRef.current = openDetail; });
@@ -558,7 +597,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
             </div>
           ) : view === "card" || isPhone ? (
             // 카드는 홈 추천물건 칸과 같은 모양 (2026-12-01 사장님: "우리 홈에 있는 그 박스 디자인으로")
-            <VacancySection listGrid subdomain={p.subdomain} officeName={p.officeName} theme={theme} vacancies={shown.slice(0, limit)} phone={p.phone}
+            <VacancySection listGrid subdomain={p.subdomain} officeName={p.officeName} theme={theme} vacancies={shown.slice(0, limit)} phone={p.phone} onPhoneOpen={saveForBack}
               hrefFor={(path) => `${base}${path}`} anchor={(id) => ({ href: `${base}${id === "intake" ? "/intake" : "/"}`, onClick: () => {} })} />
           ) : (
             <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden" }}>

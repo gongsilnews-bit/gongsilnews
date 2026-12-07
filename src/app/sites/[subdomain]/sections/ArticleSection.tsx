@@ -18,6 +18,8 @@ interface Props {
   noTitle?: boolean;
 }
 
+const BACK_KEY = "gs-as-back"; // 기사를 열었다 [뒤로] 올 때 되살릴 목록 자리
+
 /** 2026-09-21T11:30 → "2026.09.21 11:30" */
 function pressDate(v?: string): string {
   if (!v) return "";
@@ -49,6 +51,30 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor, m
   const [limit, setLimit] = React.useState(PAGE);
   const remaining = articles.length - limit;
 
+  // 기사를 열었다가 [뒤로] 오면 다시 5개로 줄어 보던 자리에 다른 기사가 나왔다 (2026-12-07 사장님)
+  //  열기 직전에 펼친 개수 · 스크롤 자리를 적어 두고, 뒤로 돌아왔을 때만 되살린다 (메뉴로 새로 들어오면 처음부터)
+  const backScroll = React.useRef<number | null>(null);
+  const saveForBack = () => {
+    try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ path: window.location.pathname, at: Date.now(), y: window.scrollY, limit })); } catch {}
+  };
+  React.useLayoutEffect(() => {
+    let st: any = null;
+    try { st = JSON.parse(sessionStorage.getItem(BACK_KEY) || "null"); sessionStorage.removeItem(BACK_KEY); } catch {}
+    const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (!st || nav?.type !== "back_forward" || st.path !== window.location.pathname || Date.now() - st.at > 6 * 3600e3) return;
+    if (Number(st.limit) > PAGE) setLimit(Number(st.limit));
+    backScroll.current = Number(st.y) || 0;
+  }, []);
+  React.useEffect(() => {
+    const y = backScroll.current;
+    if (y == null) return;
+    backScroll.current = null;
+    const go = () => window.scrollTo(0, y);
+    requestAnimationFrame(go);
+    const t = setTimeout(go, 250);
+    return () => clearTimeout(t);
+  });
+
   // 기사·칼럼 페이지: 아래로 내려 [더보기] 자리에 닿으면 저절로 다음 기사를 펼친다 (2026-12-02 사장님) — 단추는 그대로 두어 눌러도 된다
   const moreRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -64,7 +90,7 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor, m
    * 그때 막이 덮인 채로 남으면 홈페이지가 영영 안 보인다. pageshow 에서 걷는다.
    */
   React.useEffect(() => {
-    const clear = () => setOpening(false);
+    const clear = (e: PageTransitionEvent) => { setOpening(false); if (e.persisted) try { sessionStorage.removeItem(BACK_KEY); } catch {} }; // 통째로 살아났으면 적어 둔 것은 버린다
     window.addEventListener("pageshow", clear);
     return () => window.removeEventListener("pageshow", clear);
   }, []);
@@ -83,12 +109,14 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor, m
        * 늦게 뜨는 것을 가려주는 일은 막이 더 잘한다.
        */
       setOpening(true);
+      saveForBack();
       window.location.assign(hrefFor(`/m/news/${key}`));
       return;
     }
     // PC 도 같은 창에서 — 홈페이지 머리줄·메뉴·바닥줄이 그대로 있는 기사 페이지로 (2026-12-02 사장님: 새 창 말고 그 창에서)
     if (forcedPhone !== undefined) return; // 편집기 미리보기에서는 움직이지 않는다
     setOpening(true);
+    saveForBack();
     window.location.assign(hrefFor(`/news/${key}`));
   };
 
