@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 /** 공실뉴스부동산 소개 페이지들 — "" = 첫 화면 */
-const SITE_PAGES = ['', '/pricing', '/benefits', '/guide', '/resources', '/community'];
+const SITE_PAGES = ['', '/pricing', '/benefits', '/guide', '/resources', '/community', '/sns', '/homepage', '/study']; // 혜택 세부 페이지 3장 (2026-12-07)
 
 const nextConfig: NextConfig = {
   images: {

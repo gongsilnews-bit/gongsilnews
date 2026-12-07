@@ -4,7 +4,6 @@ import React from "react";
 import AutoVideo from "./AutoVideo";
 import { useStartHref } from "./useStartHref";
 import Link from "next/link";
-import { ProTag } from "@/components/admin/ProBadge";
 import StudioPriceTable from "./StudioPriceTable";
 
 /**
@@ -42,6 +41,40 @@ const CSS = `
 .sv-shot{margin:56px auto 0;width:100%;border-radius:18px;background:repeating-linear-gradient(45deg,#f3f4f6,#f3f4f6 14px,#eef0f3 14px,#eef0f3 28px);border:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:15px;font-weight:600}
 .sv-img{display:block;margin:56px auto 0;width:100%;height:auto;border-radius:14px;border:1px solid #e5e7eb;box-shadow:0 24px 60px rgba(31,23,20,.16)}
 .sv-band{background:${ACCENT_SOFT};margin-top:120px;padding-bottom:120px}
+.sv-band.tight{padding-bottom:64px}.sv-band.tight>.sv-sec{padding-top:64px} /* "부동산 마케팅을 함께 합니다" 칸 위아래 여백 줄임 (2026-12-07 사장님: "너무 넓어") */
+.sv-band.top{margin-top:0} /* 세부 페이지 맨 위 결과 띠 (2026-12-07) */
+/* 세부 페이지 맨 위 — 직방 상품소개처럼 색 띠 · 왼쪽 큰 글 · 오른쪽 사진이 띠 바닥에 (2026-12-07 사장님: "가독성 있게" → 진한 주황 + 흰 글) */
+.sv-band.top{background:#33261f;padding-bottom:0;overflow:hidden} /* 진한 밤색 (2026-12-07 사장님: "너무 오렌지") */
+.sv-band.top .sv-sec{max-width:1120px;display:grid;grid-template-columns:1fr 1.1fr;column-gap:56px;align-items:start;text-align:left;padding:84px 24px 84px}
+.sv-band.top .sv-sec>*{grid-column:1}
+.sv-band.top .sv-res,.sv-band.top .sv-res .box{display:contents}
+.sv-band.top .vid{grid-column:2;grid-row:1/span 8;align-self:center;border-radius:18px;box-shadow:0 24px 50px rgba(0,0,0,.25)} /* 왼쪽 글 높이의 가운데 (2026-12-07 사장님: 균형) */
+.sv-band.top .tags{display:flex;align-items:center;gap:10px;margin-bottom:24px}
+.sv-band.top .tags span{font-size:16px;font-weight:900;color:#fff;letter-spacing:-.02em}
+.sv-band.top .tags span+span{background:#e0531f;border-radius:6px;padding:4px 10px}
+.sv-band.top .sv-h2{color:#fff;font-size:clamp(34px,4.6cqw,58px);line-height:1.25;margin:0 0 24px}
+.sv-band.top .sv-p{color:#fff;opacity:.95;font-size:18px;margin:0 0 28px;max-width:none}
+.sv-band.top .sv-p b{color:#fff}
+.sv-band.top .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.sv-band.top .chip{flex-direction:row;align-items:center;gap:8px;padding:9px 15px;border:0;border-radius:999px;font-size:14.5px}
+.sv-band.top .chip img.logo{width:20px;height:20px}
+.sv-band.top .chip svg{width:18px;height:18px}
+.sv-band.top .msg{text-align:left;color:#fff;font-size:17px;margin:24px 0 0}
+.sv-band.top .msg .ar,.sv-band.top .msg b{color:#f6a54a}
+.sv-band.top .sv-sec>p[style]{color:rgba(255,255,255,.8)!important;text-align:left!important;margin:16px 0 0!important}
+/* 공실홈페이지는 하늘색 · 파란색 (2026-12-07 사장님) */
+.sv-band.top.blue{background:linear-gradient(135deg,#1d6fe0,#2f9bf0)}
+.sv-band.top.blue .tags span+span{background:#fff;color:#1d6fe0}
+.sv-band.top.blue .msg .ar,.sv-band.top.blue .msg b{color:#fff6b0}
+/* 공실스터디는 녹색 — 부동산특강 페이지 색과 같은 계열 (2026-12-07 사장님) */
+.sv-band.top.green{background:linear-gradient(135deg,#0f7a4c,#1fa463)}
+.sv-band.top.green .tags span+span{background:#fff;color:#0f7a4c}
+.sv-band.top.green .msg .ar,.sv-band.top.green .msg b{color:#fff6b0}
+/* SNS 마케팅 자동화는 주황 — 다른 두 장처럼 진한 색에서 밝은 색으로 (2026-12-07 사장님) */
+.sv-band.top.orange{background:linear-gradient(135deg,#d9661f,#f39a2e)}
+.sv-band.top.orange .tags span+span{background:#fff;color:#d9661f}
+.sv-band.top.orange .msg .ar,.sv-band.top.orange .msg b{color:#fff6b0}
+@container (max-width:860px){.sv-band.top .sv-sec{grid-template-columns:1fr;padding-top:56px}.sv-band.top .sv-sec{padding-bottom:56px}.sv-band.top .vid{grid-column:1;grid-row:auto;order:9;margin-top:32px;border-radius:14px}.sv-band.top .sv-h2{font-size:32px}.sv-band.top .sv-p{font-size:16px}}
 .sv-band-y{background:#FFF8E6;margin-top:120px;padding:0 0 120px}
 .sv-band-y .sv-card{background:#fff;box-shadow:0 6px 20px rgba(120,90,20,.06)}
 .sv-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:48px;text-align:left}
@@ -92,26 +125,11 @@ button.sv-btn{cursor:pointer;font-family:inherit}
 .sv-rv-dots button{width:8px;height:8px;border-radius:4px;border:0;background:#d1d5db;cursor:pointer;padding:0}
 .sv-rv-dots button.on{width:22px;background:#1f1714}
 @container (max-width:860px){.sv-rv-wrap{--rv-w:calc(100cqw - 64px);--rv-gap:14px}.sv-rv{padding:28px}}
-.sv-after{margin:64px auto 0;padding:36px 32px;border-radius:20px;background:${ACCENT_SOFT};text-align:left}
-.sv-after .k{font-size:clamp(18px,2cqw,22px);font-weight:700;color:#9a3412;margin-bottom:8px}
-.sv-after h3{font-size:clamp(22px,2.8cqw,30px);line-height:1.35;margin:0 0 24px;letter-spacing:-0.02em;font-weight:800}
-.sv-after .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
-.sv-after .ch{padding:18px;background:#fff;border-radius:12px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px;color:#111827}
-.sv-after .ch svg{color:${ACCENT}}
 .sv-uses{display:grid;grid-template-columns:repeat(2,1fr);gap:56px 72px;max-width:900px;margin:56px auto 0}
 .sv-use img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;object-position:top;border-radius:18px;border:1px solid #e5e7eb}
 .sv-use .t{font-size:22px;font-weight:800;margin-top:22px}
 .sv-use .d{font-size:16px;line-height:1.7;color:#4b5563;margin-top:10px;white-space:pre-line}
 @container (max-width:860px){.sv-uses{grid-template-columns:1fr;gap:40px}}
-.sv-last-wrap{background:#1b1c1e;margin-top:120px} /* 맨 아래 진한 바탕 (2026-11-09 사장님) */
-.sv-last{padding-top:110px;padding-bottom:120px}
-.sv-last .logo{display:flex;align-items:center;justify-content:center;gap:20px;margin-bottom:48px}
-.sv-last .logo img{width:96px;height:96px;border-radius:50%;object-fit:cover}
-.sv-last .logo span{font-size:clamp(40px,5cqw,60px);font-weight:900;letter-spacing:-0.03em;color:#fff}
-.sv-last .sv-h2{margin-bottom:40px;color:#fff}
-@container (max-width:860px){.sv-last{padding-top:72px;padding-bottom:80px}.sv-last .logo{gap:10px;margin-bottom:32px}.sv-last .logo img{width:52px;height:52px}.sv-last .logo span{font-size:28px}} /* 폰에서 넘치지 않게 (2026-11-11) */
-.sv-last .os{font-size:15px;color:#9ca3af;margin:28px 0 14px}
-.sv-last .osi{display:inline-flex;width:42px;height:42px;border:1px solid #e5e7eb;border-radius:10px;align-items:center;justify-content:center;color:#374151}
 /* STEP 개요 칸 — 왼쪽 제목·목록 카드, 오른쪽 큰 번호·그림 (2026-12-07 사장님 시안) */
 .sv-ov{position:relative;max-width:1000px;margin:0 auto;padding:120px 24px 0;display:grid;grid-template-columns:380px 1fr;gap:48px 32px;align-items:center;text-align:left}
 .sv-ov>.head{grid-column:1/-1;position:relative;z-index:1}
@@ -126,8 +144,79 @@ button.sv-btn{cursor:pointer;font-family:inherit}
 .sv-ov .row .ic{flex:0 0 34px;display:flex;justify-content:center;color:#e0531f}
 .sv-ov .row .bd{background:#e0531f;color:#fff;font-size:12px;font-weight:900;padding:3px 7px;border-radius:4px}
 .sv-ov .pic{position:relative;z-index:1}
+.sv-ov>.more{grid-column:1/-1;order:3;text-align:center;position:relative;z-index:1} /* 첫 화면 → 세부 페이지 (2026-12-07) */
 .sv-ov .pic img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 20px 44px rgba(31,23,20,.12)}
 @container (max-width:860px){.sv-ov{grid-template-columns:1fr;padding-top:88px}.sv-ov .num{display:none}.sv-ov .box{padding:4px 20px}}
+/* STEP 2 개요 — 1번을 거울처럼: 제목 오른쪽 · 02 왼쪽, 사진 왼쪽 · 목록 오른쪽 (2026-12-07 사장님: "상세 내용을 우측에 1번과 같이 리스트로") */
+.sv-ov.wide{grid-template-columns:1fr 380px}
+.sv-ov.wide>.head{text-align:right}
+.sv-ov.wide .num{right:auto;left:24px}
+.sv-ov.wide .sv-dev{order:1}
+.sv-ov.wide .box{order:2}
+@container (max-width:860px){.sv-ov.wide{grid-template-columns:1fr}.sv-ov.wide>.head{text-align:left}}
+/* SNS 자동화 01~03 — 작은 주황 번호 글씨 · 좌우 칸 (2026-12-07 사장님) */
+.sv-lbl{font-size:15px;font-weight:800;letter-spacing:.04em;color:${ACCENT};margin-bottom:14px}
+.sv-zz-band{background:#f9f6f2;margin-top:120px}
+.sv-zz-band.white{background:#fff;margin-top:0}
+.sv-zz-band.white+.sv-zz-band,.sv-zz-band.white+.sv-band,.sv-zz-band.white+.sv-band-y{margin-top:0}
+.sv-zz .sv-src-list{margin-top:8px}
+.sv-dev{position:relative;z-index:1;padding:0 9% 6% 0}
+.sv-dev .pc{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 30px rgba(31,23,20,.18))}
+.sv-dev .sync{position:absolute;left:3%;top:-14%;background:#fff;border:1px solid #f0d9c8;border-radius:14px;padding:12px 16px;box-shadow:0 14px 30px rgba(31,23,20,.14)}
+.sv-dev .sync .top{display:flex;align-items:center;gap:10px}
+.sv-dev .sync img{height:30px;width:auto;display:block}
+.sv-dev .sync .arr{width:30px;height:30px;border-radius:50%;background:#e0531f;color:#fff;display:flex;align-items:center;justify-content:center}
+.sv-dev .sync b{font-size:16px;font-weight:900;color:#111827}
+.sv-dev .sync .sub{margin-top:6px;font-size:12.5px;font-weight:700;color:#e0531f;text-align:center}
+@container (max-width:860px){.sv-dev .sync{left:0;top:-8%;padding:8px 12px}.sv-dev .sync img{height:22px}}
+.sv-dev .mo{position:absolute;right:0;bottom:0;width:24%;height:auto;border-radius:18px;filter:drop-shadow(0 14px 24px rgba(31,23,20,.28))}
+.sv-zz-img.tall{max-width:380px;justify-self:center}
+.sv-ai{background:#fff;border:1px solid #ece7e2;border-radius:18px;padding:28px;box-shadow:0 20px 44px rgba(31,23,20,.10);max-width:460px;width:100%;justify-self:center}
+.sv-ai .hd{font-size:15px;font-weight:800;color:#6b7280;margin-bottom:14px}
+.sv-ai .row{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid #f1ece7;border-radius:12px;margin-bottom:10px}
+.sv-ai .dot{width:34px;height:34px;border-radius:10px;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+.sv-ai .nm{flex:1;font-size:17px;font-weight:800;color:#111827}
+.sv-ai .tg{font-size:13px;font-weight:700;color:#15803d;background:#ecfdf5;padding:4px 10px;border-radius:999px}
+.sv-ai .ft{display:flex;gap:10px;margin-top:16px}
+.sv-ai .ft span{flex:1;text-align:center;background:${ACCENT_SOFT};border-radius:10px;padding:12px 8px;font-size:14.5px;color:#374151}
+.sv-ai .ft b{color:#e0531f;font-weight:900}
+.sv-zz.rev>.sv-ai,.sv-zz.rev>.sv-src-view{order:-1}
+.sv-zz.rev>.sv-zz-img{order:-1}
+.sv-zz .sv-btns{justify-content:flex-start;margin-top:8px}
+.sv-zz{max-width:1120px;margin:0 auto;padding:110px 24px;display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;text-align:left}
+.sv-zz .sv-h2{margin-bottom:22px;font-size:clamp(24px,3cqw,34px)}
+.sv-zz .sv-p{margin:0 0 18px;max-width:none;font-size:17px}
+.sv-zz .src{font-size:12.5px;color:#9ca3af;margin:0;line-height:1.6}
+.sv-zz-img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 20px 44px rgba(31,23,20,.12)}
+@container (max-width:860px){.sv-zz{grid-template-columns:1fr;gap:32px;padding:72px 24px}.sv-zz.rev>.sv-zz-img,.sv-zz.rev>.sv-ai,.sv-zz.rev>.sv-src-view{order:0}.sv-zz .sv-btns{justify-content:center}}
+/* 희망찬 결과 칸 (2026-12-07 사장님 시안) */
+.sv-res{max-width:860px;margin:44px auto 0;padding:0;text-align:left}
+.sv-res .ln{width:1px;height:72px;background:#d6d3d1;margin:0 auto 28px}
+.sv-res .box{background:#fff;box-shadow:0 10px 30px rgba(120,80,20,.06);border-radius:18px;padding:28px}
+.sv-res .ph{aspect-ratio:16/7;border-radius:12px;background:repeating-linear-gradient(45deg,#f3f4f6,#f3f4f6 14px,#eef0f3 14px,#eef0f3 28px);border:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:15px;font-weight:600}
+.sv-res .vid{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 16px 36px rgba(31,23,20,.12)}
+.sv-res .chips{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:22px}
+.sv-res .chip{background:#fff;border:1px solid #efe9e3;border-radius:10px;padding:16px 14px;display:flex;flex-direction:column;gap:12px;font-size:14.5px;font-weight:700;color:#1f2937}
+.sv-res .chip svg{color:#e0531f}
+.sv-res .chip img.logo{width:30px;height:30px;object-fit:contain} /* 실제 SNS 아이콘 (2026-12-07 사장님) */
+.sv-res .msg{margin:26px 0 4px;text-align:center;font-size:17px;font-weight:600;color:#374151;word-break:keep-all}
+.sv-res .msg .ar{color:#e0531f;margin:0 6px}
+.sv-res .msg b{color:#e0531f;font-weight:800}
+@container (max-width:860px){.sv-res .box{padding:16px}.sv-res .chips{grid-template-columns:repeat(3,1fr)}.sv-res .chip{padding:12px 10px;font-size:13px}}
+/* 마지막 신청 띠 (2026-12-07) */
+.sv-cta{background:#1b1715;margin-top:120px} /* 참고 톤: 거의 검정 밤색 + 산호 주황 글자 + 회색 설명 (2026-12-07 사장님) */
+.sv-cta .k{font-size:14px;font-weight:800;letter-spacing:.12em;color:#f37344;margin:0 0 16px}
+.sv-cta .sv-h2 em{font-style:normal;color:#f37344}
+.sv-cta .sv-sec{padding:96px 24px 100px}
+.sv-cta .sv-h2{color:#fff;font-size:clamp(28px,3.6cqw,44px);margin-bottom:22px}
+.sv-cta .sub{font-size:17px;font-weight:500;color:#a39c99;margin:0 0 40px}
+.sv-cta .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.sv-cta .b{display:inline-flex;align-items:center;justify-content:center;height:56px;padding:0 26px;border-radius:10px;font-size:16px;font-weight:800;text-decoration:none}
+.sv-cta .b.w{background:#f37344;color:#fff}
+.sv-cta .b.w:hover{filter:brightness(1.08)}
+.sv-cta .b.o{border:1.5px solid #4a423e;color:#fff}
+.sv-cta .b.o:hover{background:rgba(255,255,255,.06)}
+@container (max-width:860px){.sv-cta .sv-sec{padding:72px 20px}.sv-cta .sub{font-size:15px}.sv-cta .b{height:52px;font-size:15px;padding:0 18px}}
 .sv-dl{max-width:820px;margin:40px auto 0;text-align:left}
 @container (max-width:860px){.sv-steps,.sv-grid,.sv-grid.five,.sv-cases,.sv-price{grid-template-columns:1fr}.sv-grid.five .sv-card,.sv-grid.five .sv-card:nth-child(4){grid-column:auto}.sv-sec{padding-top:88px}}
 /* 폰 — 버튼 두 개를 옆으로 한 줄, 높이·글자 같게 ([금액안내] 좁게 · [신청] 넓게) (2026-11-26 사장님: 모바일에서 버튼이 이상함 → 옆으로 1줄) */
@@ -182,6 +271,9 @@ const REVIEWS: { text: string; who: string }[] = [
   { text: "대형 부동산은 비싼 프로그램으로 매매보고서를 만든다던데,\n공실뉴스에서는 다양한 매물보고서를\n온라인 · 오프라인으로 바로 만들어 손님께 보내요.", who: "논현 사무실 전문 부동산" },
 ];
 
+/** STEP 1 SNS 칸 · STEP 3 부동산마케팅 칸에 나눠 보여 준다 (2026-12-07) */
+const MARKETING_REVIEWS = REVIEWS.slice(1);
+
 /** 실제 후기가 들어오기 전 자리 — 3개가 돌아가는 모양만 보여 준다 */
 const REVIEW_SLOTS = [1, 2, 3].map(() => ({ text: "공실뉴스부동산을 쓰는 대표님의 실제 후기가 이 자리에 들어갑니다.", who: "" }));
 
@@ -197,9 +289,9 @@ const AVATAR = (
   </svg>
 );
 
-function Reviews() {
+function Reviews({ items = REVIEWS }: { items?: { text: string; who: string }[] }) {
   // 3개가 안 되면 남은 칸은 자리 표시로 채운다
-  const list = [...REVIEWS, ...REVIEW_SLOTS.slice(REVIEWS.length)].map((r, k) => ({ ...r, empty: k >= REVIEWS.length }));
+  const list = [...items, ...REVIEW_SLOTS.slice(items.length)].map((r, k) => ({ ...r, empty: k >= items.length }));
   const n = list.length;
   // 옆으로 계속 흘러가는 띠 — 세 벌 이어 붙이고 가운데 벌에서 돈다 (끝에 닿으면 소리 없이 가운데로 되돌린다)
   const [pos, setPos] = React.useState(n);
@@ -228,14 +320,6 @@ function Reviews() {
     </>
   );
 }
-
-const CHANNELS = [
-  { t: "블로그", i: "M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4" },
-  { t: "인스타그램", i: "M4 4h16v16H4zM8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0M17 7h.01" },
-  { t: "페이스북", i: "M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M14 8h-1.5A1.5 1.5 0 0 0 11 9.5V21M9 13h5" },
-  { t: "스레드", i: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1" },
-  { t: "유튜브", i: "M3 6h18v12H3zM10 9l5 3-5 3z" },
-];
 
 const ico = (d: string) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
@@ -334,7 +418,12 @@ const MORE = [ // 공실뉴스부동산 혜택 (2026-11-05 사장님) — 쇼츠
   { t: "단지 실시간 실거래 알림", d: "찜한 단지에 새 실거래가 뜨면\n바로 알려 드립니다.", a: ART.alert },
 ];
 
-export default function StudioVrewLanding() {
+/** part — 첫 화면(main) · 세부 페이지 3장(sns · homepage · study) (2026-12-07 사장님: 혜택 메뉴 아래 세부 페이지 3장) */
+export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "sns" | "homepage" | "study" } = {}) {
+  const P = part;
+  const M = P === "main";
+  /** 세부 페이지에는 금액안내 칸이 없다 — 첫 화면의 금액안내로 */
+  const PRICE = M ? "#pricing" : "/newsrealty#pricing";
   const START_HREF = useStartHref();
   const [video, setVideo] = React.useState<string | null>(null);
   const [src, setSrc] = React.useState(0);
@@ -342,19 +431,136 @@ export default function StudioVrewLanding() {
   /** 칸마다 같은 두 버튼 — 첫 화면과 같이 [금액안내] · [공실뉴스부동산 신청 >>] (2026-11-26 사장님: 영상보기·무료로 시작하기 말고) */
   const btns = (
     <div className="sv-btns">
-      <a href="#pricing" className="sv-btn line big">금액안내</a>
+      <a href={PRICE} className="sv-btn line big">금액안내</a>
       <Link href="/newsrealty/pro-apply" className="sv-btn solid big">공실뉴스부동산 신청 &gt;&gt;</Link>
     </div>
+  );
+  /* STEP 개요 3개 — 첫 화면에서는 위, 세부 페이지에서는 맨 아래 (2026-12-07) */
+  const ovSns = (
+    <>
+        {/* STEP 1 개요 — SNS 마케팅 자동화 (2026-12-07 사장님: 맨 처음 01 로 대략적인 설명을 먼저) */}
+        <section className="sv-ov">
+          <div className="num" aria-hidden="true">01</div>
+          <div className="head">
+            <span className="tag">STEP 1</span>
+            <h3 className="hd"><em>공실뉴스</em>관리자에서<br />SNS자동화를 활용합니다!</h3>
+          </div>
+          <div className="box">
+            <div className="row">
+              <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg></span>
+              <span><b>공실 하나만 고르면</b><br />기사 · 블로그 · SNS 글이 한 번에</span>
+            </div>
+            <div className="row">
+              <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="4" /><path d="m10 9 5 3-5 3z" /></svg></span>
+              <span><b>유튜브 쇼츠까지</b><br />AI가 함께 만듭니다</span>
+            </div>
+            <div className="row">
+              <span className="ic"><span className="bd">AI</span></span>
+              <span>내 ChatGPT · Gemini · Claude로<br /><b>복사 · 붙여넣기만 하면 끝</b></span>
+            </div>
+            <div className="row">
+              <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="m7.5 8.5 2 7 2.5-5.5 2.5 5.5 2-7M7 12h10" /></svg></span>
+              <span>대표님의 AI 계정 활용<br /><b>별도의 비용이 들지 않습니다</b></span>
+            </div>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <div className="pic"><img src="/studio-shots/coffee-sns-poster.jpg?v=5" alt="블로그 · 인스타그램 · 스레드 · 유튜브 · 페이스북 글이 완성된 모습" loading="lazy" /></div>
+          {M && <div className="more"><Link href="/newsrealty/sns" className="sv-btn line big">SNS 마케팅 자동화 자세히 보기 →</Link></div>}
+        </section>
+    </>
+  );
+  const ovHomepage = (
+    <>
+        {/* STEP 2 개요 — 공실홈페이지 (2026-12-07 사장님: STEP 1과 같은 틀. 사진은 임시, 사장님이 나중에 바꿈) */}
+        <section className="sv-ov wide">
+          <div className="num" aria-hidden="true">02</div>
+          <div className="head">
+            <span className="tag">STEP 2</span>
+            <h3 className="hd">AI 마케팅 자동화 시대에<br />꼭 필요한 <em>부동산 전용 홈페이지!</em></h3>{/* 2026-12-07 사장님 문구 */}
+          </div>
+          <div className="box">
+            <div className="row">
+              <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg></span>
+              <span><b>디자인을 내 맘대로</b><br />PC · 모바일 홈페이지</span>
+            </div>
+            <div className="row">
+              <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="2.5" /><circle cx="5" cy="18" r="2.5" /><circle cx="19" cy="18" r="2.5" /><path d="m10.8 7.2-4.6 8.6M13.2 7.2l4.6 8.6M7.5 18h9" /></svg></span>
+              <span><b>공실네트워크 연동</b><br />공동중개, 임대인물건 자동 업데이트!</span>
+            </div>
+            <div className="row">
+              <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></svg></span>
+              <span>내가 쓴 공실뉴스 기사가<br /><b>기사 · 칼럼에 자동으로 실립니다</b></span>
+            </div>
+            <div className="row">
+              <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><rect x="4" y="10" width="5" height="11" /><rect x="10" y="4" width="6" height="17" /><rect x="17" y="13" width="4" height="8" /></svg></span>
+              <span>전국아파트/오피스텔/빌라 시세,<br /><b>경매/공매, 분양 정보 자동 업데이트</b></span>
+            </div>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {/* PC · 휴대폰 실제 홈페이지 화면 (2026-12-07 사장님 사진) */}
+          <div className="sv-dev">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="pc" src="/studio-shots/hp-pc.png" alt="노트북에 띄운 공실홈페이지 PC 화면" loading="lazy" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="mo" src="/studio-shots/hp-mobile.png" alt="휴대폰에 띄운 공실홈페이지 지도 화면" loading="lazy" />
+            {/* 공실뉴스 연동 딱지 (2026-12-07 사장님: "공실뉴스와 연동되는 것 보여줘") — 공실뉴스에 올린 공실 · 기사 · 공실네트워크가 홈페이지에 그대로 */}
+            <div className="sync">
+              <div className="top">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/logo.png" alt="공실뉴스" />
+                <span className="arr" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h15l-4-4M20 15H5l4 4" /></svg></span>
+                <b>공실홈페이지</b>
+              </div>
+              <div className="sub">공실 · 기사 · 공실네트워크 자동 연동</div>
+            </div>
+          </div>
+          {M && <div className="more"><Link href="/newsrealty/homepage" className="sv-btn line big">공실홈페이지 자세히 보기 →</Link></div>}
+        </section>
+    </>
+  );
+  const ovStudy = (
+    <>
+        {/* STEP 3 개요 — 공실스터디 강의 · 부동산 마케팅 활용 (2026-12-07 사장님: 아래 마케팅 칸들을 STEP 1·2와 같은 틀로. 위 메뉴 [부동산마케팅]은 여기로) */}
+        <section id="benefits" className="sv-ov" style={{ scrollMarginTop: 80 }}>
+          <div className="num" aria-hidden="true">03</div>
+          <div className="head">
+            <span className="tag">STEP 3</span>
+            <h3 className="hd"><em>공실스터디</em>로<br />부동산 마케팅 실력을 키웁니다!</h3>
+          </div>
+          <div className="box">
+            <div className="row">
+              <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M8 21h8M12 17v4M10 8.5l4 2-4 2z" /></svg></span>
+              <span><b>공실스터디 동영상 강의</b><br />AI 마케팅 · 유튜브 영상 제작</span>
+            </div>
+            <div className="row">
+              <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M9 12h6M9 16h4" /></svg></span>
+              <span><b>AI 매물보고서 · 유리창 홍보지</b><br />공실 하나로 바로 만듭니다</span>
+            </div>
+            <div className="row">
+              <span className="ic"><span className="bd">PSD</span></span>
+              <span>포토샵 파일까지 여는<br /><b>부동산 디자인 편집</b></span>
+            </div>
+            <div className="row">
+              <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="7" y="2" width="10" height="20" rx="2" /><path d="m11 9 3 2-3 2z" /></svg></span>
+              <span>공실 하나로 60초<br /><b>쇼츠 · 릴스 자동 발행</b></span>
+            </div>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <div className="pic"><img src="/images/study/real-estate-youtube-filming.png" alt="사무소에서 휴대폰으로 유튜브 강의를 찍는 중개사" loading="lazy" /></div>
+          {M && <div className="more"><Link href="/newsrealty/study" className="sv-btn line big">공실스터디 자세히 보기 →</Link></div>}
+        </section>
+    </>
   );
   return (
     <div className="sv">
       <style>{CSS}</style>
       {video && <VideoModal id={video} onClose={() => setVideo(null)} />}
 
+      {M && <>
       {/* 원페이지 — 위 메뉴를 누르면 이 칸들로 내려간다 (2026-11-09 사장님) */}
       <style>{`html{scroll-behavior:smooth}`}</style>
       {/* 1 SNS 자동화 — 여기부터 (2026-11-09 사장님: "공실만 등록하면 뉴스 블로그 SNS까지 여기서부터") */}
-      <section id="sns" className="sv-sec" style={{ paddingTop: 96, scrollMarginTop: 80 }}>
+      <section id="sns" className="sv-sec" style={{ paddingTop: 48, scrollMarginTop: 80 }}>{/* 맨 위 여백 96 → 48 (2026-12-07 사장님: "너무 넓어서") */}
         {/* 2026-11-09 사장님 문구 — "내 지역 공실! 이제 뉴스로 전달하세요." 대신 */}
         <p className="sv-kicker">내 지역 공실! 이제 <span style={{ color: ACCENT }}>SNS · 뉴스</span>로 전달하세요</p>{/* 2026-11-10 사장님 */}
         <h2 className="sv-h1">공실만 등록하면<br />뉴스 · 블로그 · SNS까지</h2>
@@ -365,7 +571,7 @@ export default function StudioVrewLanding() {
         </p>
         <div className="sv-btns">
           {/* 2026-11-10 사장님: 왼쪽 [금액안내] · 오른쪽 [공실뉴스부동산 신청 >>] */}
-          <a href="#pricing" className="sv-btn line big">금액안내</a>
+          <a href={PRICE} className="sv-btn line big">금액안내</a>
           <Link href="/newsrealty/pro-apply" className="sv-btn solid big">공실뉴스부동산 신청 &gt;&gt;</Link>
         </div>
         {/* 첫 화면 영상 — 사장님이 만든 studio.mp4 (소리 빼고 줄임, 2026-10-26). 소리 없이 자동 재생 · 반복 */}
@@ -373,11 +579,11 @@ export default function StudioVrewLanding() {
       </section>
 
       {/* 공실뉴스부동산이 되면 — 3단계 칸 (2026-11-10 사장님: 맨 위 소개 칸 없애고, 첫 화면 영상과 "클릭 한 번" 사이로 옮김. 위 메뉴 [공실뉴스부동산이란?]은 여기로) */}
-      <div id="intro" className="sv-band" style={{ scrollMarginTop: 80 }}>
+      <div id="intro" className="sv-band tight" style={{ scrollMarginTop: 80 }}>
         <section className="sv-sec">
           {/* 2026-12-07 사장님: 문구를 "부동산 마케팅을 함께 합니다!" 로 바꿈 */}
           <h2 className="sv-h2">부동산 마케팅을 함께 합니다!</h2>
-          <p className="sv-p">AI 시대, 1~2인 부동산에게 필요한<br />마케팅 플랫폼과 온라인 교육을 꾸준히 함께 합니다.</p>
+          <p className="sv-p">AI 시대, 1~2인 부동산에게 필요한<br />플랫폼을 구축하고, 온라인 마케팅 교육으로 자동화를 완성합니다.</p>
           <div className="sv-steps">
             <div className="sv-step"><div className="n">1</div><div className="t">SNS 마케팅 자동화</div><div className="d">블로그, 인스타그램, 쓰레드, 페이스북<br />유튜브쇼츠까지, 복사/붙여넣기만 하면 끝!</div></div>
             <div className="sv-step"><div className="n">2</div><div className="t">공실네트워크 홈페이지 제공</div><div className="d">임대인이 등록한 공실, 협력부동산의 공동중개<br />물건이 자동으로 네트워크 연동되는 홈페이지!</div></div>
@@ -385,57 +591,37 @@ export default function StudioVrewLanding() {
           </div>
         </section>
       </div>
-      {/* STEP 1 개요 — SNS 마케팅 자동화 (2026-12-07 사장님: 맨 처음 01 로 대략적인 설명을 먼저) */}
-      <section className="sv-ov">
-        <div className="num" aria-hidden="true">01</div>
-        <div className="head">
-          <span className="tag">STEP 1</span>
-          <h3 className="hd"><em>공실뉴스</em>관리자에서<br />SNS자동화를 활용합니다!</h3>
-        </div>
-        <div className="box">
-          <div className="row">
-            <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg></span>
-            <span><b>공실 하나만 고르면</b><br />기사 · 블로그 · SNS 글이 한 번에</span>
-          </div>
-          <div className="row">
-            <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="4" /><path d="m10 9 5 3-5 3z" /></svg></span>
-            <span><b>유튜브 쇼츠까지</b><br />AI가 함께 만듭니다</span>
-          </div>
-          <div className="row">
-            <span className="ic"><span className="bd">AI</span></span>
-            <span>내 ChatGPT · Gemini · Claude로<br /><b>복사 · 붙여넣기만 하면 끝</b></span>
-          </div>
-          <div className="row">
-            <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z" /><path d="m9 12 2 2 4-4" /></svg></span>
-            <span>[발행]은 대표님이 직접<br /><b>계정이 안전합니다</b></span>
-          </div>
-        </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <div className="pic"><img src="/studio-shots/coffee-sns-poster.jpg?v=5" alt="블로그 · 인스타그램 · 스레드 · 유튜브 · 페이스북 글이 완성된 모습" loading="lazy" /></div>
-      </section>
+      </>}
+      {M && ovSns}
 
-      {/* 2 뉴스·SNS 자동 발행 */}
-      <section className="sv-sec">
-        <h2 className="sv-h2">클릭 한 번으로<br />블로그 · 인스타그램 · 페이스북 · 스레드까지</h2>
-        <p className="sv-p">공실을 고르고 <b>[한 번에 쓰기]</b>만 누르세요.<br /><b>공실뉴스 기사 · 네이버 블로그 · 인스타그램 · 페이스북 · 스레드</b> 글이 동시에 완성됩니다.<br />채널마다 따로 쓸 필요 없이, [발행]만 누르면 포스팅 끝.</p>
-        {btns}
-        {/* 네이버 블로그 자동 채우기 영상 — 사장님이 찍은 naver.mp4 (소리 빼고 줄임, 2026-10-26) */}
-        <AutoVideo className="sv-img" style={{ maxWidth: 1060 }} src="/studio-shots/sns.mp4" poster="/studio-shots/sns-poster.jpg" preload="metadata" aria-label="공실뉴스가 네이버 블로그 글을 채우는 화면" />
-      </section>
-
-      {/* 2-1 어렵지 않아요 — 뉴스·SNS 바로 아래 (2026-10-26 사장님) */}
-      <div className="sv-band">
+      {P === "sns" && <>
+      {/* 세부 페이지: 결과 띠를 맨 앞, 개요를 맨 뒤로 (2026-12-07 사장님: "혜택에서 맨 앞과 뒤를 바꿔줘") */}
+      {/* 정리 — 회원 후기(흰 바탕) + SNS 뉴스 마케팅 결과(주황 바탕) (2026-12-07 사장님: 3단계 카드 대신, 소감은 위로) */}
+      {/* SNS 뉴스 마케팅! 어렵지 않아요 — 주황 바탕 (2026-12-07 사장님: SNS 칸 후기는 뺌) */}
+      <div className="sv-band top orange">
         <section className="sv-sec">
-          <h2 className="sv-h2">SNS 뉴스 마케팅! 어렵지 않아요.<br />3단계면 됩니다</h2>{/* 2026-11-10 사장님 */}
+          <div className="tags"><span>공실뉴스부동산</span><span>SNS 마케팅 자동화</span></div>
+          <h2 className="sv-h2">SNS 뉴스 마케팅!<br />어렵지 않아요.</h2>
           <p className="sv-p">블로그 · 인스타그램 · 스레드 · 페이스북, 몰라도 괜찮습니다.<br />대표님은 고르고, 확인하고, 누르기만 하세요.</p>
-          <div className="sv-steps">
-            {[
-              { n: "1", t: "공실등록하기", d: "내 지역/단지, 공실을 등록합니다." },
-              { n: "2", t: "AI 복사, 붙여넣기", d: "뉴스 · 블로그 · SNS 글과 유튜브 쇼츠를 AI가 만들어 채웁니다." },
-              { n: "3", t: "블로그, 인스타그램 등 SNS 발행", d: "확인하고 고친 뒤 [발행]은 대표님이 직접 누릅니다. 계정이 안전합니다." },
-            ].map((s) => (
-              <div key={s.n} className="sv-step"><div className="n">{s.n}</div><div className="t">{s.t}</div><div className="d">{s.d}</div></div>
-            ))}
+          {/* 희망찬 결과 — 다섯 곳 글 완성 (2026-12-07 사장님: "SNS마케팅 가능하다", 후기 칸과 합침) */}
+          <div className="sv-res">
+            <div className="box">
+              {/* 임시 — 사장님 영상 coffee-sns.mp4 (2026-11-05). 사장님이 결과 사진을 주시면 바꾼다 (2026-12-07) */}
+              <AutoVideo className="vid" src="/studio-shots/coffee-sns.mp4?v=5" poster="/studio-shots/coffee-sns-poster.jpg?v=5" preload="metadata" aria-label="커피를 마시는 사이 블로그·인스타그램·스레드·유튜브·페이스북 글이 완성되는 모습" />
+              <div className="chips">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div className="chip"><img className="logo" src="/studio-shots/sns-icons/blog.png" alt="" /><span>블로그</span></div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div className="chip"><img className="logo" src="/studio-shots/sns-icons/instagram.png" alt="" /><span>인스타그램</span></div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div className="chip"><img className="logo" src="/studio-shots/sns-icons/facebook.png" alt="" /><span>페이스북</span></div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div className="chip"><img className="logo" src="/studio-shots/sns-icons/threads.png" alt="" /><span>스레드</span></div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div className="chip"><img className="logo" src="/studio-shots/sns-icons/shorts.png" alt="" /><span>유튜브 쇼츠</span></div>
+              </div>
+              <p className="msg">어렵게만 느껴졌던 SNS 마케팅, <span className="ar">→</span> <b>이제 대표님도 꾸준히 할 수 있습니다.</b></p>
+            </div>
           </div>
           {/* 쓰기 전 준비물 — 작은 글씨 (2026-11-10 사장님) */}
           <p style={{ margin: "28px auto 0", fontSize: 13, color: "#6b7280", lineHeight: 1.7, textAlign: "center" }}>
@@ -445,134 +631,307 @@ export default function StudioVrewLanding() {
         </section>
       </div>
 
-      {/* SNS 안 하는 대표님께 경각심 (2026-11-05 사장님) — 숫자는 확인된 출처만 (가짜 데이터 금지) */}
-      <section className="sv-sec">
-        <h2 className="sv-h2">손님은 하루 5시간, 스마트폰을 봅니다.<br />대표님은 SNS 광고 하고 계신가요?</h2>
-        <p className="sv-p" style={{ marginBottom: 14 }}>
-          한국인 10명 중 4명이 인스타그램을 씁니다.<br />
-          이미, 대형 부동산은 <b>블로그 · 인스타그램 · 유튜브 · 스레드 · 페이스북</b>으로 손님을 꾸준히 만나고 있습니다.
-        </p>
-        <p style={{ fontSize: 12.5, color: "#9ca3af", margin: 0 }}>출처: data.ai 2023 모바일 현황 보고서(한국인 하루 앱 사용 약 5시간) · 와이즈앱 2023년 4월(인스타그램 이용자 2,167만 명, 42%)</p>
-        {/* 빈 SNS 칸 앞에서 막막해하는 중개사 (2026-11-05 사장님 영상, 슬로모션 앞뒤로 반복) */}
-        <AutoVideo className="sv-img" style={{ maxWidth: 960, marginTop: 36 }} src="/studio-shots/sns-frustrated.mp4?v=1" poster="/studio-shots/sns-frustrated-poster.jpg?v=1" preload="metadata" aria-label="블로그·인스타그램·유튜브·스레드 빈 글 칸 앞에서 막막해하는 중개사" />
-      </section>
+      {/* SNS 자동화 01~03 (2026-12-07 사장님: STEP 1 정리) — 좌우 · 우좌 · 좌우로 번갈아 */}
+      {/* 01 문제 — SNS 안 하는 대표님께 경각심. 숫자는 확인된 출처만 (가짜 데이터 금지) */}
+      <div className="sv-zz-band">
+        <section className="sv-zz">
+          <div>
+            <div className="sv-lbl">SNS 자동화 01</div>
+            <h2 className="sv-h2">손님은 하루 5시간,<br />스마트폰을 봅니다.<br /><span style={{ color: ACCENT }}>대표님은 SNS 광고 하고 계신가요?</span></h2>
+            <p className="sv-p">
+              한국인 10명 중 4명이 인스타그램을 씁니다.<br />
+              이미, 대형 부동산은 <b>블로그 · 인스타그램 · 유튜브 · 스레드 · 페이스북</b>으로 손님을 꾸준히 만나고 있습니다.<br />
+              하지만, <b>1~2인 부동산은 SNS 마케팅까지 신경 쓰기 힘듭니다.</b>
+            </p>
+            <p className="src">출처: data.ai 2023 모바일 현황 보고서(한국인 하루 앱 사용 약 5시간) · 와이즈앱 2023년 4월(인스타그램 이용자 2,167만 명, 42%)</p>
+          </div>
+          {/* 빈 SNS 칸 앞에서 막막해하는 중개사 (2026-11-05 사장님 영상, 슬로모션 앞뒤로 반복) */}
+          <AutoVideo className="sv-zz-img" src="/studio-shots/sns-frustrated.mp4?v=1" poster="/studio-shots/sns-frustrated-poster.jpg?v=1" preload="metadata" aria-label="블로그·인스타그램·유튜브·스레드 빈 글 칸 앞에서 막막해하는 중개사" />
+        </section>
+      </div>
 
-      {/* 해결 — 복사·붙여넣기만 하면 다섯 곳 글이 채워진다, [발행]은 대표님이 (2026-11-05 사장님. 자동 발행은 안 함 — 계정 보호) */}
-      <section className="sv-sec">
-        <h2 className="sv-h2">복사, 붙여넣기만 하면<br />블로그부터 인스타그램 · 페이스북 · 스레드까지</h2>
-        <p className="sv-p">
-          글쓰기 칸이 <b>알아서 자동으로 채워집니다.</b><br />
-          대표님은 마지막 <b>[발행]</b>만 누르세요.
-        </p>
-        {/* 실제 화면 하이퍼랩스 광고 영상 (2026-11-05 사장님 녹화 "1분이면 ok", 이름·메일 흐림, 6배속) — 소리 없이 자동 재생 · 반복 */}
-        <AutoVideo className="sv-img" style={{ maxWidth: 1060, marginTop: 36 }} src="/studio-shots/write-ad.mp4?v=3" poster="/studio-shots/write-ad-poster.jpg?v=3" preload="metadata" aria-label="공실 하나를 고르고 한 번에 쓰기를 누르면 AI가 기사·블로그·SNS 글을 쓰는 실제 화면" />
-      </section>
+      {/* 02 해결 — 영상 왼쪽 · 글 오른쪽 (2026-12-07 사장님: 02~03도 좌우로) */}
+      <div className="sv-zz-band white">
+        <section className="sv-zz rev">
+          <div>
+            <div className="sv-lbl">SNS 자동화 02</div>
+            <h2 className="sv-h2">클릭 한 번으로<br />블로그 · 인스타그램<br />페이스북 · 스레드까지</h2>
+            <p className="sv-p">공실을 고르고 <b>[한 번에 쓰기]</b>만 누르세요.<br /><b>공실뉴스 기사 · 네이버 블로그 · 인스타그램 · 페이스북 · 스레드</b> 글이 동시에 완성됩니다.<br />채널마다 따로 쓸 필요 없이, [발행]만 누르면 포스팅 끝.</p>
+          </div>
+          {/* 네이버 블로그 자동 채우기 영상 — 사장님이 찍은 naver.mp4 (소리 빼고 줄임, 2026-10-26) */}
+          <AutoVideo className="sv-zz-img" src="/studio-shots/sns.mp4" poster="/studio-shots/sns-poster.jpg" preload="metadata" aria-label="공실뉴스가 네이버 블로그 글을 채우는 화면" />
+        </section>
+      </div>
 
-      {/* 2026-11-05 사장님 — 해결(복사·붙여넣기) 다음, 비교표 앞 */}
-      <section className="sv-sec">
-        <h2 className="sv-h2" style={{ margin: 0 }}><span style={{ color: ACCENT }}>공실뉴스부동산</span>이 되시고,<br />내 지역 정보를 뉴스로 전달하세요!!</h2>
-        {/* 커피 한 잔 하는 사이 다섯 곳 글 완성 (2026-11-05 사장님 영상 + 완성 카드) — 소리 없이 자동 재생 · 반복 */}
-        <AutoVideo className="sv-img" style={{ maxWidth: 1060, marginTop: 40 }} src="/studio-shots/coffee-sns.mp4?v=5" poster="/studio-shots/coffee-sns-poster.jpg?v=5" preload="metadata" aria-label="커피를 마시는 사이 블로그·인스타그램·스레드·유튜브·페이스북 글이 완성되는 모습" />
-      </section>
+      {/* 03 쇼츠 · 릴스 자동 제작 (2026-12-07 사장님: 복사·붙여넣기 대신). 글 왼쪽 · 영상 오른쪽 */}
+      <div className="sv-zz-band">
+        <section className="sv-zz">
+          <div>
+            <div className="sv-lbl">SNS 자동화 03</div>
+            <h2 className="sv-h2">유튜브 쇼츠 · 릴스<br />자동 제작</h2>
+            <p className="sv-p">
+              등록된 공실이 <b>바로 영상으로 제작</b>됩니다.<br />
+              <b>100여 개의 성우 목소리</b>와 <b>드론 영상 · 저작권 무료 음악 · 각종 템플릿</b>까지 활용해<br />
+              쇼츠 · 릴스 영상을 만드세요.
+            </p>
+          </div>
+          {/* 사장님이 찍은 실제 화면 (2026-11-09) — 공실을 고르고 테마를 누르면 60초 쇼츠, 이름·메일 흐림, 소리 뺌 */}
+          <AutoVideo className="sv-zz-img" src="/studio-shots/shorts.mp4?v=1" poster="/studio-shots/shorts-poster.jpg?v=1" preload="metadata" aria-label="공실을 고르고 테마를 누르면 60초 쇼츠가 만들어지는 실제 화면" />
+        </section>
+      </div>
 
-      {/* 여기부터 혜택 이야기 — 노란 미색 띠로 구분 (2026-11-05 사장님) */}
-      <div id="benefits" className="sv-band-y" style={{ scrollMarginTop: 80 }}>
-        {/* 7 이것도 돼요 */}
-        <section className="sv-sec">
-          <h2 className="sv-h2"><span style={{ color: ACCENT }}>공실뉴스부동산</span>이 되시면,<br />부동산마케팅이 쉬워집니다.</h2>
-          <div className={`sv-grid${MORE.length % 3 === 2 ? " five" : ""}`}>
-            {MORE.map((m) => (
-              <div key={m.t} className="sv-card"><div className="ic">{m.a}</div><div className="t">{m.t}</div><div className="d">{m.d}</div></div>
+      {/* 04 비용 — 회원 본인 AI 계정으로 쓴다, 서버 API 키 안 씀 (2026-12-07 사장님). 그림 왼쪽 · 글 오른쪽, 흰 바탕 */}
+      <div className="sv-zz-band white">
+        <section className="sv-zz rev">
+          <div>
+            <div className="sv-lbl">SNS 자동화 04</div>
+            <h2 className="sv-h2">내가 사용 중인 AI를 활용해<br /><span style={{ color: ACCENT }}>추가 토큰 · API 비용 없음!</span></h2>
+            <p className="sv-p">
+              대표님이 이미 쓰고 계신 <b>ChatGPT · Gemini · Claude</b>로 글을 씁니다.<br />
+              따로 AI 토큰을 충전하거나 API 키를 발급받을 필요가 없습니다.
+            </p>
+          </div>
+          {/* 그림 — 내 AI 계정 셋 (실제 화면 아님, 설명 그림) */}
+          <div className="sv-ai">
+            <div className="hd">내 AI로 글쓰기</div>
+            {[
+              { n: "ChatGPT", c: "#10a37f" },
+              { n: "Gemini", c: "#4285f4" },
+              { n: "Claude", c: "#d97757" },
+            ].map((a) => (
+              <div key={a.n} className="row"><span className="dot" style={{ background: a.c }}>{a.n[0]}</span><span className="nm">{a.n}</span><span className="tg">내 계정</span></div>
             ))}
+            <div className="ft"><span>추가 토큰 <b>0원</b></span><span>API 키 <b>필요 없음</b></span></div>
           </div>
         </section>
       </div>
 
-      {/* 혜택 1 — 공실등록 20건 · 뉴스 월 4건 (2026-11-05 사장님: 혜택 5가지 순서대로) */}
-      <section className="sv-sec">
-        <h2 className="sv-h2">공실등록 20건 · 뉴스 월 4건</h2>
-        <p className="sv-p">광고 공실을 <b>20건</b>까지 올리고, 내 지역 소식을 <b>한 달 4건 공실뉴스 기사</b>로 냅니다.<br />공실 하나를 고르면 기사 · 블로그 · SNS 글을 AI가 함께 씁니다.</p>
-        {btns}
-        <Shot label="공실뉴스 기사 쓰기 화면" src="/studio-shots/f-news-web.webp" />
-      </section>
+      {ovSns}
+      </>}
+      {M && ovHomepage}
 
-      {/* 4 AI 물건보고서 */}
-      <section className="sv-sec">
-        <h2 className="sv-h2">AI 매물보고서 · 유리창 홍보지</h2>
-        <p className="sv-p">다양한 디자인 · 컬러를 골라 <b>온라인 · 오프라인 매물보고서</b>를 만듭니다.<br /><b>건축물대장 · 시세현황</b>까지 AI가 자동으로 작성합니다.</p>
-        <p className="sv-p" style={{ marginTop: -12 }}>사무소 유리창에 붙일 <b>매물 홍보지</b>도 공실 하나로 바로 만듭니다.</p>
-        {btns}
-        <Shot label="AI 매물보고서 화면" src="/studio-shots/home-report.webp" />
-      </section>
+      {P === "homepage" && <>
+      {/* 세부 페이지: 결과 띠를 맨 앞, 개요를 맨 뒤로 (2026-12-07 사장님: "혜택에서 맨 앞과 뒤를 바꿔줘") */}
+      {/* 공실홈페이지 정리 — 회원 후기(흰 바탕) + 결과(주황 바탕), SNS 자동화와 같은 틀 (2026-12-07 사장님) */}
+      {/* 홈페이지 후기 칸은 뺌 (2026-12-07 사장님) */}
+      <div className="sv-band top blue">
+        <section className="sv-sec">
+          <div className="tags"><span>공실뉴스부동산</span><span>공실홈페이지</span></div>
+          <h2 className="sv-h2">내 부동산 홈페이지!<br />어렵지 않아요.</h2>
+          <p className="sv-p">홈페이지 제작 · 관리, 몰라도 괜찮습니다.<br />대표님은 상호와 로고만 넣고, 공실을 등록하기만 하세요.</p>
+          <div className="sv-res">
+            <div className="box">
+              {/* 임시 사진 — 사장님이 결과 사진을 주시면 바꾼다 (2026-12-07) */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="vid" src="/images/newsrealty/newsrealty_partner_trio_success.jpg" alt="사무소에서 활짝 웃으며 주먹을 쥔 중개사 세 사람" loading="lazy" />
+              <div className="chips">
+                <div className="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m3 11 9-7 9 7" /><path d="M5 10v10h14V10" /></svg><span>추천공실</span></div>
+                <div className="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="2.5" /><circle cx="5" cy="18" r="2.5" /><circle cx="19" cy="18" r="2.5" /><path d="m10.8 7.2-4.6 8.6M13.2 7.2l4.6 8.6M7.5 18h9" /></svg><span>공실네트워크</span></div>
+                <div className="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></svg><span>기사 · 칼럼</span></div>
+                <div className="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M12 11v6M9 14h6" /></svg><span>물건 접수</span></div>
+                <div className="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg><span>문의하기</span></div>
+              </div>
+              <p className="msg">어렵게만 느껴졌던 부동산 홈페이지, <span className="ar">→</span> <b>이제 대표님도 바로 가질 수 있습니다.</b></p>
+            </div>
+          </div>
+          <p style={{ margin: "28px auto 0", fontSize: 13, color: "#6b7280", lineHeight: 1.7, textAlign: "center" }}>
+            * 공실뉴스부동산 회원에게 공실홈페이지를 만들어 드립니다.
+          </p>
+        </section>
+      </div>
 
-      {/* 3-1 물건접수홈페이지 제공 (2026-11-04 사장님: "매물접수홈페이지 제공도 넣어줘") — PRO 혜택. 그림은 실제 화면 */}
-      <section className="sv-sec">
-        <h2 className="sv-h2">부동산 홈페이지를<br />무료로 드립니다</h2>
-        <p className="sv-p">
-          공실뉴스부동산 회원에게 <b>공실홈페이지</b>를 만들어 드려요. 내 공실이 저절로 올라가고,<br />
-          집주인은 <b>[물건 접수]</b>로 직접 물건을 맡깁니다. 로고 · 색상 · 첫 화면 사진 · 영상도 내 마음대로.<br />
-          블로그 · SNS 글의 링크도 모두 <b>내 홈페이지</b>로 모입니다.
-        </p>
-        {btns}
-        <Shot label="공실홈페이지 화면" src="/studio-shots/f-intake.webp" />
-      </section>
+      {/* 공실홈페이지 01~04 — 위 개요 4가지와 같은 순서 (2026-12-07 사장님: 7개 → 4개로 줄임), 좌우 · 우좌로 번갈아 (2026-12-07 사장님: "내용에 관련된 것 7가지를 이렇게". 사진은 임시) */}
+      <div className="sv-zz-band">
+        <section className="sv-zz">
+          <div>
+            <div className="sv-lbl">공실홈페이지 01</div>
+            <h2 className="sv-h2">디자인을 내 맘대로<br />PC · 모바일 홈페이지</h2>
+            <p className="sv-p">
+              <b>로고 · 색상 · 첫 화면 사진 · 영상</b>을 내 마음대로 꾸밉니다.<br />
+              홈 · 추천공실 · 기사·칼럼 · 물건 접수 · 문의하기까지, 메뉴가 갖춰진 홈페이지를 바로 씁니다.
+            </p>
+            {btns}
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="sv-zz-img" src="/manual/realtor/img/06-04-homepage-preview.png" alt="공실홈페이지 PC 첫 화면 미리보기" loading="lazy" />
+        </section>
+      </div>
 
-      {/* 5 디자인 편집 */}
-      <section className="sv-sec">
-        <h2 className="sv-h2">부동산에 꼭 맞춘<br />디자인 편집 프로그램</h2>
-        <p className="sv-p"><b>유튜브 썸네일 · 인스타 카드 · 명함 · 유리창 홍보지</b>까지.<br />포토샵(PSD) 파일과도 호환됩니다. 실무에 꼭 필요한 <b>소스 · 템플릿</b>도 저작권 걱정 없이 한번에.</p>
-        {btns}
-        {/* 실무 소스와 합침 — 왼쪽 목록 · 오른쪽 그림 (2026-11-05 사장님) */}
-        <div className="sv-src">
-          <ul className="sv-src-list">
-            {SOURCES.map((x, i) => (
-              <li key={x.t}><button type="button" className={i === src ? "on" : ""} onClick={() => setSrc(i)}>{ico(x.i)}{x.t}</button></li>
-            ))}
-          </ul>
+      <div className="sv-zz-band white">
+        <section className="sv-zz rev">
+          <div>
+            <div className="sv-lbl">공실홈페이지 02</div>
+            <h2 className="sv-h2">공실네트워크 연동<br />공동중개 · 임대인물건 자동 업데이트</h2>
+            <p className="sv-p">
+              다른 부동산이 광고 중인 공실이 내 홈페이지에 <b>공동중개 매물</b>로 함께 보입니다.<br />
+              보여 줄 매물 종류는 골라서 켜고 끕니다.
+            </p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="sv-zz-img tall" src="/manual/realtor/img/hp-06-network.png" alt="공실홈페이지 설정 — 공실네트워크 매물 종류 고르기" loading="lazy" />
+        </section>
+      </div>
+
+      <div className="sv-zz-band">
+        <section className="sv-zz">
+          <div>
+            <div className="sv-lbl">공실홈페이지 03</div>
+            <h2 className="sv-h2">내가 쓴 공실뉴스 기사가<br />기사 · 칼럼에 자동으로</h2>
+            <p className="sv-p">
+              공실뉴스에 낸 내 기사가 승인되면 홈페이지 <b>기사 · 칼럼</b>에 자동으로 실립니다.<br />
+              손님은 대표님이 쓴 지역 소식을 보고 믿고 연락합니다.
+            </p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="sv-zz-img" src="/studio-shots/f-news-1.webp" alt="공실 하나로 공실뉴스 기사를 쓰는 화면" loading="lazy" />
+        </section>
+      </div>
+
+      <div className="sv-zz-band white">
+        <section className="sv-zz rev">
+          <div>
+            <div className="sv-lbl">공실홈페이지 04</div>
+            <h2 className="sv-h2">전국 시세 · 경매 · 분양<br />정보 자동 업데이트</h2>
+            <p className="sv-p">
+              <b>전국 아파트 · 오피스텔 · 빌라 시세</b>, <b>경매 · 공매</b>, <b>분양</b> 정보가 자동으로 업데이트됩니다.<br />
+              대표님이 따로 챙기지 않아도 내 홈페이지 정보가 늘 새것입니다.
+            </p>
+            {btns}
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="sv-zz-img" src="/images/study/real_gongsil_map.png" alt="지도 위에 경매 · 공매 매물이 표시된 화면" loading="lazy" />
+        </section>
+      </div>
+
+      {ovHomepage}
+      </>}
+      {M && ovStudy}
+
+      {P === "study" && <>
+      {/* 세부 페이지: 결과 띠를 맨 앞, 개요를 맨 뒤로 (2026-12-07 사장님: "혜택에서 맨 앞과 뒤를 바꿔줘") */}
+      <div className="sv-band top green">
+        <section className="sv-sec">
+          <div className="tags"><span>공실뉴스부동산</span><span>공실스터디</span></div>
+          <h2 className="sv-h2">부동산 마케팅!<br />어렵지 않아요.</h2>
+          <p className="sv-p">강의로 배우고, 도구로 바로 해 보세요.<br />대표님 사무소에 맞는 마케팅을 꾸준히 함께 합니다.</p>
+          <div className="sv-res">
+            <div className="box">
+              {/* 임시 사진 — 사장님이 결과 사진을 주시면 바꾼다 (2026-12-07) */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="vid" src="/images/study/study-real-trio-cheer.webp" alt="사무소에서 손을 흔들며 웃는 중개사 세 사람" loading="lazy" />
+              <div className="chips">
+                <div className="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M8 21h8M12 17v4M10 8.5l4 2-4 2z" /></svg><span>마케팅 강의</span></div>
+                <div className="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></svg><span>공실뉴스 기사</span></div>
+                <div className="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M9 12h6M9 16h4" /></svg><span>매물보고서</span></div>
+                <div className="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-5-5L5 21" /></svg><span>디자인 편집</span></div>
+                <div className="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="7" y="2" width="10" height="20" rx="2" /><path d="m11 9 3 2-3 2z" /></svg><span>쇼츠 · 릴스</span></div>
+              </div>
+              <p className="msg">혼자 배우기 어려웠던 부동산 마케팅, <span className="ar">→</span> <b>이제 배우고 바로 써먹습니다.</b></p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* 부동산마케팅 01~05 — 좌우 · 우좌로 번갈아 (2026-12-07 사장님: 예전 혜택 칸들을 옮김, 사진은 임시) */}
+      <div className="sv-zz-band">
+        <section className="sv-zz">
+          <div>
+            <div className="sv-lbl">부동산마케팅 01</div>
+            <h2 className="sv-h2">배우고 바로 쓰는<br />공실스터디 동영상 강의</h2>
+            <p className="sv-p">
+              <b>AI 마케팅 자동화 · 유튜브 영상 제작</b> 등<br />
+              시대 흐름에 맞는 강의를 1주 1회 새롭게 시청합니다.
+            </p>
+            {btns}
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="sv-zz-img" src="/images/study/gangnam-ai-lecture-2025.png" alt="부동산 중개 실무에 필요한 챗GPT/AI 실무특강 현장" loading="lazy" />
+        </section>
+      </div>
+
+      {/* 공실등록 20건 · 뉴스 월 4건 (2026-11-05 사장님: 혜택 순서대로) */}
+      <div className="sv-zz-band white">
+        <section className="sv-zz rev">
+          <div>
+            <div className="sv-lbl">부동산마케팅 02</div>
+            <h2 className="sv-h2">공실등록 20건<br />뉴스 월 4건</h2>
+            <p className="sv-p">광고 공실을 <b>20건</b>까지 올리고, 내 지역 소식을 <b>한 달 4건 공실뉴스 기사</b>로 냅니다.<br />공실 하나를 고르면 기사 · 블로그 · SNS 글을 AI가 함께 씁니다.</p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="sv-zz-img" src="/studio-shots/f-news-web.webp" alt="공실뉴스 기사 쓰기 화면" loading="lazy" />
+        </section>
+      </div>
+
+      {/* AI 매물보고서 · 유리창 홍보지 */}
+      <div className="sv-zz-band">
+        <section className="sv-zz">
+          <div>
+            <div className="sv-lbl">부동산마케팅 03</div>
+            <h2 className="sv-h2">AI 매물보고서<br />유리창 홍보지</h2>
+            <p className="sv-p">다양한 디자인 · 컬러를 골라 <b>온라인 · 오프라인 매물보고서</b>를 만듭니다.<br /><b>건축물대장 · 시세현황</b>까지 AI가 자동으로 작성합니다.<br />사무소 유리창에 붙일 <b>매물 홍보지</b>도 공실 하나로 바로 만듭니다.</p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="sv-zz-img" src="/studio-shots/home-report.webp" alt="AI 매물보고서 화면" loading="lazy" />
+        </section>
+      </div>
+
+      {/* 디자인 편집 — 왼쪽 글 아래 목록, 오른쪽 그림이 바뀐다 (2026-11-05 실무 소스와 합침) */}
+      <div className="sv-zz-band white">
+        <section className="sv-zz rev">
+          <div>
+            <div className="sv-lbl">부동산마케팅 04</div>
+            <h2 className="sv-h2">부동산에 꼭 맞춘<br />디자인 편집 프로그램</h2>
+            <p className="sv-p"><b>유튜브 썸네일 · 인스타 카드 · 명함 · 유리창 홍보지</b>까지.<br />포토샵(PSD) 파일과도 호환됩니다. 실무에 꼭 필요한 <b>소스 · 템플릿</b>도 저작권 걱정 없이 한번에.</p>
+            <ul className="sv-src-list">
+              {SOURCES.map((x, i) => (
+                <li key={x.t}><button type="button" className={i === src ? "on" : ""} onClick={() => setSrc(i)}>{ico(x.i)}{x.t}</button></li>
+              ))}
+            </ul>
+          </div>
           <div className="sv-src-view">
             {SOURCES[src].src
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={SOURCES[src].src} alt={SOURCES[src].t} />
               : <div className="sv-shot" style={{ aspectRatio: "16 / 10", margin: 0 }}>{SOURCES[src].t} 화면 자리</div>}
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      {/* 단지 실시간 실거래 알림 칸은 뺌 (2026-11-10 사장님) */}
-
-      {/* 쇼츠 자동 발행기 (2026-11-09 사장님). 실제 기능대로: 공실 하나로 60초 쇼츠 → 도우미가 올리기 칸 채움 → 게시는 회원
-          11-10 사장님: 디자인 편집 칸과 같은 모양 — 왼쪽 단계 목록 · 오른쪽 실제 화면 영상 */}
-      <section className="sv-sec">
-        <h2 className="sv-h2">쇼츠 자동 발행기</h2>
-        <p className="sv-p">공실 하나로 <b>60초 쇼츠</b>를 만들고,<br /><b>유튜브 쇼츠 · 인스타그램 릴스 · 스레드 · 페이스북</b>에 올립니다.</p>
-        {btns}
-        <div className="sv-src">
-          <ul className="sv-src-list">
-            {SHORTS_STEPS.map((x, i) => (
-              <li key={x.t}>
-                <button type="button" className={i === shortsStep ? "on" : ""} onClick={() => setShortsStep(i)}>
-                  <span style={{ flex: "0 0 auto", width: 26, height: 26, borderRadius: "50%", background: i === shortsStep ? ACCENT : "#e5e7eb", color: i === shortsStep ? "#fff" : "#6b7280", fontSize: 13, fontWeight: 900, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
-                  {x.t}
-                </button>
-                {i === shortsStep && <p style={{ margin: "4px 18px 8px 56px", fontSize: 14.5, lineHeight: 1.6, color: "#6b7280" }}>{x.d}</p>}
-              </li>
-            ))}
-          </ul>
-          <div className="sv-src-view">
-            {/* 사장님이 찍은 실제 화면 (2026-11-09) — 위쪽 이름·메일은 흐림, 소리 뺌 */}
-            <AutoVideo style={{ display: "block", width: "100%", height: "auto", borderRadius: 14, border: "1px solid #e5e7eb", boxShadow: "0 24px 60px rgba(31,23,20,.16)" }} src="/studio-shots/shorts.mp4?v=1" poster="/studio-shots/shorts-poster.jpg?v=1" preload="metadata" aria-label="공실을 고르고 테마를 누르면 60초 쇼츠가 만들어지는 실제 화면" />
+      {/* 쇼츠 자동 발행기 (2026-11-09 사장님). 실제 기능대로: 공실 하나로 60초 쇼츠 → 도우미가 올리기 칸 채움 → 게시는 회원 */}
+      <div className="sv-zz-band">
+        <section className="sv-zz">
+          <div>
+            <div className="sv-lbl">부동산마케팅 05</div>
+            <h2 className="sv-h2">쇼츠 자동 발행기</h2>
+            <p className="sv-p">공실 하나로 <b>60초 쇼츠</b>를 만들고,<br /><b>유튜브 쇼츠 · 인스타그램 릴스 · 스레드 · 페이스북</b>에 올립니다.</p>
+            <ul className="sv-src-list">
+              {SHORTS_STEPS.map((x, i) => (
+                <li key={x.t}>
+                  <button type="button" className={i === shortsStep ? "on" : ""} onClick={() => setShortsStep(i)}>
+                    <span style={{ flex: "0 0 auto", width: 26, height: 26, borderRadius: "50%", background: i === shortsStep ? ACCENT : "#e5e7eb", color: i === shortsStep ? "#fff" : "#6b7280", fontSize: 13, fontWeight: 900, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
+                    {x.t}
+                  </button>
+                  {i === shortsStep && <p style={{ margin: "4px 18px 8px 56px", fontSize: 14.5, lineHeight: 1.6, color: "#6b7280" }}>{x.d}</p>}
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
-      </section>
+          {/* 사장님이 찍은 실제 화면 (2026-11-09) — 위쪽 이름·메일은 흐림, 소리 뺌 */}
+          <AutoVideo className="sv-zz-img" src="/studio-shots/shorts.mp4?v=1" poster="/studio-shots/shorts-poster.jpg?v=1" preload="metadata" aria-label="공실을 고르고 테마를 누르면 60초 쇼츠가 만들어지는 실제 화면" />
+        </section>
+      </div>
 
-      {/* 7-1 후기 — 브루 "가벼우니까, 쉬우니까"식 (2026-10-26 사장님) */}
+      {/* 부동산마케팅 정리 — 회원 후기(흰 바탕) + 결과(주황 바탕), STEP 1·2와 같은 틀 (2026-12-07 사장님) */}
+      {/* 후기 — 보고서 · 포토studio 이야기 (실제 회원 글만 REVIEWS) */}
       <section id="reviews" className="sv-sec" style={{ scrollMarginTop: 80 }}>
-        {/* 제목 「부동산 마케팅, 이거 하나면 끝!」·설명·단추는 11-09 사장님 지시로 없앰 — 후기만 */}
-        <Reviews />
+        <Reviews items={MARKETING_REVIEWS} />
       </section>
-
+      {ovStudy}
+      </>}
+      {M && <>
       {/* 8 활용 사례 */}
-      <section className="sv-sec">
+      <div style={{ background: ACCENT_SOFT, marginTop: 120, paddingBottom: 100 }}>{/* 연한 살구색 바탕 — "부동산 마케팅을 함께 합니다" 칸과 같은 색 (2026-12-07 사장님) */}
+      <section className="sv-sec" style={{ paddingTop: 88 }}>
         <h2 className="sv-h2">1~2인 부동산에 강력 추천합니다.</h2>
         <div className="sv-cases">
           {/* 사진 새로 (2026-11-26 사장님: 예전 사진이 촌스러움) — 보고서 뽑기 · SNS 올리기 · 유튜브 찍기, 카드 글과 맞춤 */}
@@ -586,41 +945,30 @@ export default function StudioVrewLanding() {
             <div key={c.t} className="sv-case"><img src={c.src} alt={c.t} loading="lazy" style={{ display: "block", width: "100%", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: 14, marginBottom: 16 }} /><div className="t">{c.t}</div><div className="d">{c.d}</div></div>
           ))}
         </div>
-        {/* "공실뉴스부동산 PRO와 12개월 뒤" 상자 (2026-10-26 사장님) */}
-        <div className="sv-after">
-          <div className="k">공실뉴스부동산이 되시면,</div>
-          <h3>블로그/유튜브 채널이 완성되고, SNS로 꾸준히 홍보할 수 있습니다.</h3>
-          <div className="row">
-            {CHANNELS.map((c) => (
-              <div key={c.t} className="ch">{ico(c.i)}<span>{c.t}</span></div>
-            ))}
-          </div>
-        </div>
+        {/* "공실뉴스부동산이 되시면" 상자는 뺌 (2026-12-07 사장님) */}
       </section>
+      </div>
 
       {/* 만든 사람(대표 소개) 띠는 11-09 사장님 지시로 없앰 */}
       {/* 부동산회원 · 공실뉴스부동산 비교표는 11-09 사장님 지시로 없앰 */}
 
       {/* 금액안내 — 원페이지라 따로 떨어진 페이지 대신 여기 (2026-11-09 사장님) */}
       <div id="pricing" style={{ scrollMarginTop: 80 }}>
-        <StudioPriceTable />
+        <StudioPriceTable noMarquee simple />
       </div>
 
-      {/* 마지막 — 브루 맨 아래처럼 큰 로고 · 한 줄 · 버튼 (2026-10-26 사장님) */}
-      <div className="sv-last-wrap">
-      <section id="start" className="sv-sec sv-last" style={{ scrollMarginTop: 80 }}>
-        <div className="logo">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/new_logo.png" alt="" />
-          <span>공실뉴스부동산</span>
-          <ProTag size="md" style={{ fontSize: 16, padding: "4px 8px 5px", borderRadius: 4 }} />
-        </div>
-        {/* 2026-11-10 사장님: 문구 바꾸고 [금액안내]는 뺌, [신청하기 >>]만 · 11-14 문구 "하루 10분! / 블로그, SNS마케팅 / 꾸준히 하실 수 있습니다!" */}
-        <h2 className="sv-h2">하루 10분!<br /><span style={{ color: ACCENT }}>블로그, SNS마케팅</span><br />꾸준히 하실 수 있습니다!</h2>
-        <div className="sv-btns">
-          <Link href="/newsrealty/pro-apply" className="sv-btn solid">신청하기 &gt;&gt;</Link>
-        </div>
-      </section>
+      </>}
+      {/* 마지막 신청 띠 (2026-12-07 사장님: 참고안 newsrealty-final 의 진한 갈색 띠처럼) */}
+      <div className="sv-cta">
+        <section id="start" className="sv-sec" style={{ scrollMarginTop: 80 }}>
+          <p className="k">START</p>
+          <h2 className="sv-h2">2027 공실뉴스부동산이 되시고,<br /><em>AI 부동산 마케팅 자동화</em> 함께 만듭니다.</h2>
+          <p className="sub">나만의 고객과 채널을 만들고 싶은 부동산이라면 지금 시작하세요.</p>
+          <div className="btns">
+            <Link href="/newsrealty/pro-apply" className="b w">공실뉴스부동산 신청하기 →</Link>
+            <a href={PRICE} className="b o">금액안내 보기</a>
+          </div>
+        </section>
       </div>
     </div>
   );

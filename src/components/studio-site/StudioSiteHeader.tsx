@@ -23,6 +23,8 @@ interface NavItem {
   match: (pathname: string) => boolean;
   subItems?: SubNavItem[];
   mega?: boolean;
+  /** 아래로 펼치는 진한 목록 (혜택 ▾, 2026-12-07) */
+  drop?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -31,8 +33,16 @@ const NAV_ITEMS: NavItem[] = [
   // 주요 기능 · 사용법 배우기 메뉴는 뺐다 (2026-11-09 사장님) — 페이지(/newsrealty/feature · /newsrealty/guide)는 그대로
   // 원페이지 (2026-11-09 사장님) — 누르면 첫 화면의 그 칸으로 내려간다. 다른 페이지에 있으면 첫 화면으로 와서 내려간다
   { label: "공실뉴스부동산이란?", href: "/newsrealty#intro", match: () => false },
-  { label: "SNS 자동화", href: "/newsrealty#sns", match: () => false },
-  { label: "부동산마케팅", href: "/newsrealty#benefits", match: () => false },
+  // 혜택 ▾ — 세부 페이지 3장 (2026-12-07 사장님: 참고안 newsrealty-final 처럼. 예전 [SNS 자동화] · [부동산마케팅] 칸 이동 메뉴 대신)
+  {
+    label: "혜택", href: "/newsrealty/sns", drop: true,
+    match: (p) => ["/newsrealty/sns", "/newsrealty/homepage", "/newsrealty/study", "/marketing/sns", "/marketing/homepage", "/marketing/study"].includes(p),
+    subItems: [
+      { label: "SNS 마케팅 자동화", href: "/newsrealty/sns" },
+      { label: "공실홈페이지", href: "/newsrealty/homepage" },
+      { label: "공실스터디", href: "/newsrealty/study" },
+    ],
+  },
   { label: "금액안내", href: "/newsrealty#pricing", match: () => false },
   // "신청하기"는 뺐다 (2026-10-26 사장님) — 금액안내의 [공실뉴스부동산 PRO 신청하기] 버튼으로 신청 (/newsrealty/pro-apply 화면은 그대로)
   // 자료실·커뮤니티는 2026-10-26 부동산특강(/study)에서 옮겨 왔다 — 게시판은 그대로, 회원 전용(4레벨) 혜택
@@ -109,7 +119,7 @@ export default function StudioSiteHeader(_props: StudioSiteHeaderProps = {}) {
           <div className="ssh-menu" style={{ display: "flex", alignItems: "center", gap: "24px", flexWrap: "wrap" }}>
             {NAV_ITEMS.map((item) => {
               const isActive = item.match(pathname);
-              const showSubBar = Boolean(item.subItems && hoveredNav === item.label);
+              const showSubBar = Boolean(item.subItems && !item.drop && hoveredNav === item.label);
               return (
                 <div
                   key={item.href}
@@ -154,8 +164,26 @@ export default function StudioSiteHeader(_props: StudioSiteHeaderProps = {}) {
                     onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.color = POINT; }}
                     onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.color = "#6b7280"; }}
                   >
-                    {item.label}{item.mega && <span style={{ fontSize: 11, marginLeft: 4 }}>▾</span>}
+                    {item.label}{(item.mega || item.drop) && <span style={{ fontSize: 11, marginLeft: 4 }}>{item.drop && hoveredNav === item.label ? "▴" : "▾"}</span>}
                   </Link>
+
+                  {item.drop && item.subItems && hoveredNav === item.label && (
+                    <div style={{ position: "absolute", top: "100%", left: -12, zIndex: 9999999, paddingTop: 10 }}>
+                      <div style={{ background: "#2f241f", borderRadius: 8, boxShadow: "0 16px 36px rgba(0,0,0,0.22)", padding: "10px 0", minWidth: 220 }}>
+                        {item.subItems.map((sub) => {
+                          const on = pathname === sub.href || pathname === sub.href.replace("/newsrealty", "/marketing");
+                          return (
+                            <Link key={sub.href} href={sub.href} onClick={() => setHoveredNav(null)}
+                              style={{ display: "block", padding: "13px 22px", fontSize: 15, fontWeight: 800, color: on ? "#f6a54a" : "#fff", textDecoration: "none", whiteSpace: "nowrap" }}
+                              onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.08)"; }}
+                              onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+                              {sub.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {item.mega && hoveredNav === item.label && (
                     <div style={{ position: "absolute", top: "100%", left: -290, zIndex: 9999999, paddingTop: 8 }}>{/* 5칸이라 왼쪽으로 당겨 화면 안에 */}

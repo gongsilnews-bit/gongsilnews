@@ -156,7 +156,9 @@ const coin = (
 /** 폰에서는 항목을 한 줄씩 — 창 너비가 아니라 금액표가 담긴 칸의 너비로 (2026-11-11 · 11-24 한 칸으로 바꾸며) */
 const PT_ONE_CSS = `@container (max-width:620px){.pt1-list,.pt1-base{grid-template-columns:1fr !important}}`;
 
-export default function StudioPriceTable({ compact = false, current, allowed }: { compact?: boolean; current?: string; allowed?: string[] } = {}) {
+/** noMarquee — 공실뉴스부동산 소개 첫 화면에서는 "2027년 부동산마케팅이 쉬워집니다" 흐르는 줄을 뺀다 (2026-12-07 사장님). 업그레이드 창 · /pricing 은 그대로 */
+export default function StudioPriceTable({ compact = false, current, allowed, noMarquee = false, simple = false }: { compact?: boolean; current?: string; allowed?: string[]; noMarquee?: boolean; simple?: boolean } = {}) {
+  // simple — 소개 첫 화면용 간단한 금액 칸: 하루 금액 · 기본 제공 두 칸 · 사용 가능 항목 목록 대신 한 줄 (2026-12-07 사장님: "간단하게 써줘")
   // 2026-11-24 사장님: 금액안내에 0원(부동산회원) 칸은 빼고 공실뉴스부동산 1만원 한 칸만 크게
   const p = PLANS.find((x) => x.key === "standard")!;
   const pr = p.price(false); // 연 구독만 — 금액은 늘 월 금액으로 보여 준다
@@ -168,7 +170,12 @@ export default function StudioPriceTable({ compact = false, current, allowed }: 
         {TEMP_PRICES && <div style={{ display: "inline-block", marginBottom: 18, padding: "6px 14px", borderRadius: 999, background: "#fef3c7", color: "#92400e", fontSize: 13, fontWeight: 700 }}>임시 금액 · 요금제 금액과 항목은 아직 정해지지 않았어요</div>}
         {/* 제목 (2026-11-06 사장님: "공실뉴스부동산이 되시면" 대신) */}
         <h1 style={{ fontSize: compact ? 30 : "clamp(30px,4.4cqw,52px)", fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.25, margin: compact ? "0 0 16px" : "0 0 24px" }}>
-          부동산 SNS 뉴스 마케팅!<br />월 <span style={{ color: ACCENT }}>1만원</span>이면 다 됩니다.
+          {/* 소개 첫 화면 제목 (2026-12-07 사장님: "2027년 공실뉴스부동산 사전등록 / 월 1만원 EVENT (2026.12.08~)") */}
+          {simple ? (
+            <>2027년 공실뉴스부동산 사전등록<br />월 <span style={{ color: ACCENT }}>1만원</span> EVENT <span style={{ fontSize: "0.5em", fontWeight: 600, color: "#6b7280", letterSpacing: 0 }}>(2026.12.08~)</span></>
+          ) : (
+            <>부동산 SNS 뉴스 마케팅!<br />월 <span style={{ color: ACCENT }}>1만원</span>이면 다 됩니다.</>
+          )}
         </h1>
         {/* 제목 아래 설명 (2026-11-06 사장님) */}
         <p style={{ fontSize: compact ? 15 : "clamp(15px,1.4cqw,18px)", color: "#374151", lineHeight: 1.7, margin: compact ? "0 0 26px" : "0 0 44px" }}>
@@ -177,23 +184,25 @@ export default function StudioPriceTable({ compact = false, current, allowed }: 
         </p>
 
         {/* 연 구독만 — 월·연 고르는 칸은 없앴다 (2026-10-30) */}
-        <div style={{ fontSize: 15, color: "#4b5563", marginBottom: 14 }}>모든 요금제는 <b style={{ color: "#111827" }}>1년 단위</b>로 결제해요</div>
-        {/* 사전모집 이벤트 안내 (2026-11-11 사장님: "2027 공실뉴스부동산 사전모집 EVENT · 3만원 → 1만원, 테스트로 안내") */}
+        {!simple && <div style={{ fontSize: 15, color: "#4b5563", marginBottom: 14 }}>모든 요금제는 <b style={{ color: "#111827" }}>1년 단위</b>로 결제해요</div>}
+        {/* 사전모집 이벤트 안내 — 소개 첫 화면(simple)에서는 금액 칸 머리 띠로 합침 (2026-12-07 사장님: "깔끔하게") (2026-11-11 사장님: "2027 공실뉴스부동산 사전모집 EVENT · 3만원 → 1만원, 테스트로 안내") */}
+        {!simple && (<>
         <div style={{ display: "inline-flex", alignItems: "center", gap: 10, flexWrap: "wrap", justifyContent: "center", padding: "10px 20px", borderRadius: 999, background: "#fff7ed", border: `1.5px solid ${ACCENT}`, marginBottom: compact ? 28 : 40 }}>
           <span style={{ background: ACCENT, color: "#fff", fontSize: 12.5, fontWeight: 800, padding: "3px 10px", borderRadius: 999, letterSpacing: "0.02em" }}>EVENT</span>
           <b style={{ fontSize: 16, color: "#111827" }}>2027 공실뉴스부동산 사전모집</b>
           <span style={{ fontSize: 16, color: "#6b7280" }}>월 <s>3만원</s> → <b style={{ color: ACCENT, fontSize: 18 }}>1만원</b></span>
         </div>
+        </>)}
       </section>
 
       {/* 요금제 칸 — 2026-11-24 사장님: "0원 필요 없고 그냥 1만원으로 가독성 있게" → 공실뉴스부동산 한 칸만 크게 */}
       <section style={{ maxWidth: 720, margin: "0 auto", padding: "0 24px", boxSizing: "content-box" }}>
         <style>{PT_ONE_CSS}</style>
         <div style={{ border: `2px solid ${ACCENT}`, borderRadius: 18, overflow: "hidden", background: "#fff", boxShadow: "0 12px 40px rgba(232,137,12,.12)" }}>
-          {p.tag && <div style={{ height: 44, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 800, color: "#fff", background: ACCENT, letterSpacing: "0.02em" }}>{p.tag}</div>}
+          {p.tag && <div style={{ height: 44, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 800, color: "#fff", background: ACCENT, letterSpacing: "0.02em" }}>{simple ? (<><span style={{ background: "#fff", color: ACCENT, fontSize: 12, fontWeight: 900, padding: "2px 9px", borderRadius: 999, marginRight: 10 }}>EVENT</span>2027 공실뉴스부동산 사전등록 특별 할인</>) : p.tag}</div>}
           {/* 이름 · 가격 · 신청 */}
           <div style={{ background: SOFT, padding: compact ? "28px 24px 26px" : "36px 28px 32px", textAlign: "center" }}>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 20, fontWeight: 800, color: ACCENT }}>{p.icon}{p.name}{p.pro && <ProTag size="md" style={{ marginLeft: 2 }} />}</div>
+            {!simple && (<div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 20, fontWeight: 800, color: ACCENT }}>{p.icon}{p.name}{p.pro && <ProTag size="md" style={{ marginLeft: 2 }} />}</div>)}
             {pr.was && (
               <div style={{ marginTop: 16, fontSize: 17, color: "#9ca3af" }}>
                 <s>월 ₩{pr.was}</s>
@@ -206,16 +215,23 @@ export default function StudioPriceTable({ compact = false, current, allowed }: 
               <span style={{ fontSize: 22, fontWeight: 700, color: "#111827" }}>원</span>
             </div>
             <div style={{ marginTop: 8, fontSize: 15, color: "#4b5563" }}>VAT 별도 · {pr.sub}</div>
-            <div style={{ marginTop: 2, fontSize: 14, color: "#9ca3af" }}>{pr.day}</div>
+            {!simple && <div style={{ marginTop: 2, fontSize: 14, color: "#9ca3af" }}>{pr.day}</div>}
             <Link href={p.cta.href} target={compact ? "_blank" : undefined} style={{ display: "flex", alignItems: "center", justifyContent: "center", maxWidth: 360, height: 56, margin: "24px auto 0", borderRadius: 12, fontSize: 17, fontWeight: 800, textDecoration: "none", background: ACCENT, color: "#fff" }}>{p.cta.label}</Link>
             {/* 기본 제공 — 크게 두 개 */}
+            {simple ? (
+              <div style={{ marginTop: 20, fontSize: 16, lineHeight: 1.7, color: "#374151", fontWeight: 600 }}>
+                <b style={{ color: "#111827" }}>SNS 마케팅 자동화 · 공실홈페이지 · 공실스터디 강의</b>
+              </div>
+            ) : (
             <div className="pt1-base" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 24 }}>
               {p.base.map((b) => (
                 <div key={b} style={{ background: "#fff", border: "1px solid #f3d9b5", borderRadius: 12, padding: "14px 12px", fontSize: 15.5, color: "#374151", fontWeight: 600 }}><Bold t={b} /></div>
               ))}
             </div>
+            )}
           </div>
           {/* 사용 가능 항목 */}
+          {!simple && (
           <div style={{ padding: compact ? "24px 24px 26px" : "30px 32px 34px", textAlign: "left" }}>
             <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 4 }}>사용 가능 항목</div>
             <div style={{ fontSize: 14, color: "#6b7280", marginBottom: 18 }}>웹에서 바로 써요. 설치할 것이 없어요.</div>
@@ -223,6 +239,7 @@ export default function StudioPriceTable({ compact = false, current, allowed }: 
               {p.items.map((t) => <div key={t} style={{ fontSize: 15, lineHeight: 1.55, color: "#374151", display: "flex", gap: 10 }}>{check}<span><Bold t={t} /></span></div>)}
             </div>
           </div>
+          )}
           {/* "함께 드려요"(p.extra) 칸은 뺐다 — 2026-11-24 사장님 */}
         </div>
 
@@ -233,6 +250,7 @@ export default function StudioPriceTable({ compact = false, current, allowed }: 
       </section>
 
       {/* 모든 플랜에서 */}
+      {!noMarquee && (<>
       {/* 창 안에서도 아래 기능 알약 줄이 흘러가게 (2026-10-31 사장님) */}
       <section style={{ maxWidth: 1440, margin: "0 auto", padding: compact ? "64px 0 72px" : "96px 0 112px", textAlign: "center" }}>
         <style>{MARQUEE_CSS}</style>
@@ -246,6 +264,7 @@ export default function StudioPriceTable({ compact = false, current, allowed }: 
           <Marquee items={ROW2} reverse />
         </div>
       </section>
+      </>)}
 
     </div>
   );
