@@ -30,12 +30,13 @@ const area = (m2: number | null) => (m2 ? `${m2.toLocaleString("ko-KR", { maximu
 const tel = (n: string) => `tel:${n.replace(/[^\d]/g, "")}`;
 
 export default function WideDetail({ subdomain, theme, vacancy: v, office, related, areaName, onClose, onOpen, gated }: {
-  subdomain: string; theme: Theme; vacancy: WideVacancy; office: WideOffice; related: WideRelated[]; areaName: string; gated?: boolean;
+  /** 비우면 공실뉴스(블럭지도검색)에서 띄운 것 — 상담 신청 창 없이 등록 부동산 연락처만 (2026-12-06) */
+  subdomain?: string; theme: Theme; vacancy: WideVacancy; office: WideOffice; related: WideRelated[]; areaName: string; gated?: boolean;
   /** 팝업에서 띄울 때 — 닫기 · 다른 매물 열기 */
   onClose?: () => void; onOpen?: (id: string) => void;
 }) {
   const accent = theme.primary;
-  const base = useSyncExternalStore(noop, () => (window.location.pathname.startsWith(`/sites/${subdomain}`) ? `/sites/${subdomain}` : ""), () => "");
+  const base = useSyncExternalStore(noop, () => (subdomain && window.location.pathname.startsWith(`/sites/${subdomain}`) ? `/sites/${subdomain}` : ""), () => "");
 
   const close = () => {
     if (onClose) return onClose();
@@ -111,7 +112,7 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
   const iconBtn: React.CSSProperties = { width: 40, height: 40, borderRadius: "50%", border: "1px solid #e5e7eb", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#374151", padding: 0 };
 
   // 부동산에게만 보이는 매물 — 공실번호와 [물건열람신청]만 (2026-12-02 사장님)
-  if (gated) return (
+  if (gated && subdomain) return (
     <div style={{ background: "#fff", padding: "40px 20px", position: "relative" }}>
       {onClose && <button type="button" aria-label="닫기" onClick={onClose} style={{ position: "absolute", top: 16, right: 16, width: 40, height: 40, borderRadius: "50%", border: 0, background: theme.primary, color: "#fff", fontSize: 20, fontWeight: 900, cursor: "pointer" }}>×</button>}
       <ViewRequestGate subdomain={subdomain} vacancyNo={v.no} accent={theme.primary} phone={office.phone} summary={[v.kind, v.price].filter(Boolean).join(" · ")} />
@@ -284,10 +285,10 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
                 </div>
               )}
               {/* PC 는 상세 위에 접수 창 — 문의 내용에 매물번호를 미리 (2026-12-06 사장님). 창이 없으면 접수 페이지로 */}
-              <button type="button" onClick={() => { if (!openIntakeModal(v.no != null ? `매물번호 ${v.no} 문의드립니다.` : "")) goTop(`${base}/intake`); }}
+              {subdomain && <button type="button" onClick={() => { if (!openIntakeModal(v.no != null ? `매물번호 ${v.no} 문의드립니다.` : "")) goTop(`${base}/intake`); }}
                 style={{ marginTop: 8, padding: "14px 0", border: 0, borderRadius: 6, background: accent, color: "#fff", fontSize: 16, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
                 상담 신청하기
-              </button>
+              </button>}
               <div style={{ fontSize: 12.5, color: "#9ca3af", textAlign: "center", wordBreak: "keep-all" }}>매물번호 {v.no ?? "-"} 을(를) 말씀해 주시면 빠르게 안내해 드립니다</div>
             </div>
           </div>

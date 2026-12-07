@@ -29,7 +29,7 @@ const GONGSIL_BUBBLES: { text: (auction: number) => string; icon: "gongsil" | "m
   { text: () => "전국 오피스텔 실거래가", icon: "officetel" },
 ];
 
-export default function Header({ topFullBanners, headerTextBanners, navCounts }: { topFullBanners?: any[], headerTextBanners?: any[], navCounts?: NavCounts }) {
+export default function Header({ topFullBanners, headerTextBanners, navCounts, homeLook }: { topFullBanners?: any[], headerTextBanners?: any[], navCounts?: NavCounts, /** 첫 화면 모양(남색 윗줄·큰 로고)으로 — 공실네트워크 블럭지도검색 (2026-12-06 사장님) */ homeLook?: boolean }) {
   const pathname = usePathname();
   const studioBoard = useStudioBoardPage(); // 공실마케팅 게시판 글 읽기·쓰기 (2026-10-26)
   // 핵심 메뉴(공실열람·공실스터디) 위에 가끔 떠오르는 말풍선
@@ -237,7 +237,7 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts }:
   }, []);
 
   const isHomePage = pathname === '/';
-  const isSmallHeader = !isHomePage || isScrolled;
+  const isSmallHeader = !(isHomePage || homeLook) || isScrolled;
 
   // 공실스터디(/study)·공실뉴스부동산(/newsrealty)은 메인 헤더 아래에 각자의 메뉴 줄(StudyHeader·NewsrealtyHeader)을 붙여 쓴다.
   if (pathname?.startsWith('/gongsilstudy')) {
@@ -289,8 +289,8 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts }:
         </div>
       )}
 
-      {/* 1. Top Nav Bar (메인 홈에서만 표시) */}
-      {isHomePage && (
+      {/* 1. Top Nav Bar (메인 홈에서만 표시 · 블럭지도검색도) */}
+      {(isHomePage || homeLook) && (
         <div className="top-bar">
         <div className="top-bar-left">
           <div className="top-logo" onClick={() => window.location.href = "/"} style={{ cursor: "pointer" }}>공실뉴스</div>

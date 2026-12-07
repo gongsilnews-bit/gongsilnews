@@ -44,6 +44,8 @@ interface KakaoMapViewProps {
   activeFilterDropdown: string | null;
   dbVacancies: any[];
   onResetSearch?: () => void;
+  /** [리스트검색] — 공실뉴스 공실네트워크만 (2026-12-06). 없으면 "준비중입니다." */
+  onListSearch?: () => void;
 }
 
 export default function KakaoMapView({
@@ -80,6 +82,7 @@ export default function KakaoMapView({
   activeFilterDropdown,
   dbVacancies,
   onResetSearch,
+  onListSearch,
 }: KakaoMapViewProps) {
   const mapRef = useRef<HTMLDivElement>(null);
 
@@ -817,12 +820,12 @@ export default function KakaoMapView({
         }}
       >
         <span
-          onClick={() => { alert("준비중입니다."); }}
+          onClick={() => { if (onListSearch) onListSearch(); else alert("준비중입니다."); }}
           style={{ fontSize: 13, fontWeight: 600, color: "#6b7280", cursor: "pointer", transition: "color 0.15s" }}
           onMouseEnter={(e) => (e.currentTarget.style.color = "#2845B3")}
           onMouseLeave={(e) => (e.currentTarget.style.color = "#6b7280")}
         >
-          리스트검색
+          {onListSearch ? "블럭지도검색" : "리스트검색"}{/* 2026-12-06 사장님: 공실뉴스는 "블럭지도검색" */}
         </span>
         <span style={{ color: "#d1d5db", fontSize: 14 }}>|</span>
         <h2 style={{ fontSize: 16, fontWeight: 800, color: "#2845B3", margin: 0 }}>지도검색</h2>

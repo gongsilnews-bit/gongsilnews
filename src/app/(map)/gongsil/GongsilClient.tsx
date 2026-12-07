@@ -23,6 +23,7 @@ import MyStarsBoard, { MY_DIM } from "./MyStarsBoard";
 import KakaoMapView from "./KakaoMapView";
 import WebCapture from "@/components/capture/WebCapture";
 import GongsilFilterBar from "./GongsilFilterBar";
+import GongsilListView from "./GongsilListView";
 import { filterVacancies } from "./filterVacancies";
 import ConditionChips from "./ConditionChips";
 import { useGongsilFilterState } from "./useGongsilFilterState";
@@ -66,6 +67,10 @@ import {
   getJitteredCoords,
 } from "./gongsilHelpers";
 import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
+import NewsWideModal from "./NewsWideModal";
+import Header from "@/components/Header";
+import { getBannersByPlacement } from "@/app/actions/banner";
+import { getNavHighlightCounts } from "@/app/actions/navHighlight";
 import { prepareSiteKakao } from "@/utils/siteKakao";
 
 /**
@@ -711,6 +716,19 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
     filterAuctionStartDate,
   };
   const filteredVacancies = React.useMemo(() => filterVacancies(vacancyFilterOptions), [vacancyFilterOptions]);
+  // [리스트검색] 화면 (2026-12-06) — 켜질 때 지도검색에서 보던 자리로 연다
+  const [listMode, setListMode] = useState(false);
+  const listOn = listMode && !site && activeCategory !== "wish";
+  const [wideId, setWideId] = useState<string | null>(null);
+  const closeWide = useCallback(() => setWideId(null), []);
+  // 블럭지도검색 머리줄 — 글 배너·메뉴 말풍선 숫자는 처음 열 때 한 번 받는다
+  const [listHead, setListHead] = useState<{ text: any[]; counts: any } | null>(null);
+  useEffect(() => {
+    if (!listOn || listHead) return;
+    Promise.all([getBannersByPlacement("HEADER_TEXT").catch(() => ({ data: [] })), getNavHighlightCounts().catch(() => ({ data: undefined }))])
+      .then(([b, c]: any[]) => setListHead({ text: b?.data || [], counts: c?.data }));
+  }, [listOn, listHead]);
+  const [listStart, setListStart] = useState<{ lat: number; lng: number; level: number } | null>(null);
 
   // Reset pagination whenever the filtered list or cluster selection substantially changes
   const prevFilteredLenRef = useRef(filteredVacancies.length);
@@ -2037,7 +2055,8 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         // 아래 화면(MY관심 3000·상세 창)보다 위 — 🔔 알림 목록·검색 창이 가려지지 않게 (2026-11-04)
         style={{ background: "#fff", width: "100%", zIndex: 3500, position: "relative", borderBottom: "1px solid #ccc", flexShrink: 0 }}
       >
-        <GongsilFilterBar
+        {/* 블럭지도검색일 때는 위 메뉴를 공실뉴스 첫 화면 머리줄로 (2026-12-06 사장님) */}
+        {listOn ? <Header homeLook headerTextBanners={listHead?.text} navCounts={listHead?.counts} /> : <GongsilFilterBar
           siteHeader={site?.header}
           siteAccent={site?.accent}
           siteKindsOff={site?.kindsOff}
@@ -2049,10 +2068,10 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
           popoverSearchKeyword={popoverSearchKeyword}
           setPopoverSearchKeyword={setPopoverSearchKeyword}
           handleSearch={handleSearch}
-        />
+        />}
 
         {/* 3줄 (2026-11-17 사장님): 알약 · 칸 조건 칩 전부 · ↺ 조건삭제 (지역 검색은 지도 위 그대로) */}
-        {activeCategory !== "wish" && activeCategory !== "all" && (
+        {activeCategory !== "wish" && activeCategory !== "all" && !listOn && (
           <div
             ref={row3Ref}
             style={{
@@ -2795,9 +2814,10 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         />
 
         {/* MY관심 화면 위에서도 공실 상세가 보이게 — 상세 창은 그대로, 바깥만 위로 (2026-11-04 사장님) */}
-        <div className="gs-wish-detail" style={activeCategory === "wish" && !(showDetail && wishDetailOn) ? { display: "none" } : activeCategory === "wish" ? { position: "absolute", top: 20, bottom: 20, left: "calc(50% - 680px)", width: 980, zIndex: 3100, pointerEvents: "none" } : { display: "contents" }}>
+        {/* [리스트검색]에서도 같은 모양 — 목록 위 가운데 창 (2026-12-06 사장님: "공실홈페이지와 같이") */}
+        <div className="gs-wish-detail" style={(activeCategory === "wish" && !(showDetail && wishDetailOn)) || (listOn && !showDetail) ? { display: "none" } : activeCategory === "wish" || listOn ? { position: "absolute", top: 20, bottom: 20, left: "calc(50% - 680px)", width: 980, zIndex: 3100, pointerEvents: "none" } : { display: "contents" }}>
           {/* 상세 창은 380px 옆에 그려진다 — 바깥을 왼쪽으로 680 당겨 상세(600)가 화면 가운데에 오게 */}
-          {activeCategory === "wish" && showDetail && wishDetailOn && <div style={{ ...MY_DIM, position: "fixed", pointerEvents: "auto" }} onClick={() => setShowDetail(false)} />}
+          {((activeCategory === "wish" && wishDetailOn) || listOn) && showDetail && <div style={{ ...MY_DIM, position: "fixed", pointerEvents: "auto" }} onClick={() => setShowDetail(false)} />}
         <style>{".gs-wish-detail > *{pointer-events:auto}"}</style>
         <GongsilDetailPanel
           siteContact={site?.contact}
@@ -2904,7 +2924,36 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
             setFilterSearchKeyword("");
             setPopoverSearchKeyword("");
           }}
+          onListSearch={site ? undefined : () => {
+            const map = kakaoMapRef.current;
+            const c = map?.getCenter?.();
+            setListStart(c ? { lat: c.getLat(), lng: c.getLng(), level: map.getLevel() } : null);
+            setShowDetail(false);
+            setListMode(true);
+          }}
         />
+        {/* [리스트검색] — 지도 화면 위에 덮는 목록 화면 (2026-12-06 사장님: 공실닷컴처럼 지도 + 블럭으로 찾기) */}
+        {listMode && !site && activeCategory !== "wish" && (
+          <GongsilListView
+            filter={(arr) => filterVacancies({ ...vacancyFilterOptions, dbVacancies: arr })}
+            isAuctionMode={isAuctionMode}
+            mapLoaded={mapLoaded}
+            start={listStart}
+            onMapSearch={() => { setShowDetail(false); setListMode(false); }}
+            onOpen={(v) => {
+              // 일반 매물은 홈페이지 추천매물처럼 넓은 팝업 (2026-12-06 사장님) · 경공매는 원래 상세
+              if (v.trade_type !== "경매" && v.trade_type !== "공매") { setWideId(String(v.id)); return; }
+              // 목록에서 고른 공실을 상세 창이 찾을 수 있게 넣어 두고 연다
+              setDbVacancies((prev) => (prev.some((x) => String(x.id) === String(v.id)) ? prev : [...prev, { ...v, images: Array.isArray(v.vacancy_photos) ? [...v.vacancy_photos].sort((a: any, b: any) => a.sort_order - b.sort_order).map((x: any) => x.url) : [] }]));
+              setPrevPropertyId(null);
+              setActiveProperty(v.id);
+              setShowDetail(true);
+              setActiveDetailTab(v.trade_type === "경매" ? "auction_detail" : "info");
+              setGalleryIndex(0);
+            }}
+          />
+        )}
+        {listOn && wideId && <NewsWideModal id={wideId} onClose={closeWide} />}
 
         {/* 💡 지도가 너무 줌아웃되었을 때 뜨는 "줌인/확대안내" 오버레이 바 */}
         {zoomLevel >= 9 && activeCategory !== "wish" && (
