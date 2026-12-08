@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- 스마트스토어 "공실홈페이지 1년" 대표이미지 3장 (정사각형 1000) — 목록·검색에서 작게 보여도 읽히게 글은 크고 짧게 (2026-12-08 사장님) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1000px; font-family: Pretendard, sans-serif; letter-spacing: -0.04em; word-break: keep-all; }
+  section { width: 1000px; height: 1000px; position: relative; overflow: hidden; padding: 80px 70px; }
+  .tag { display: inline-block; font-size: 36px; font-weight: 800; border-radius: 999px; padding: 12px 30px; }
+  h1 { font-size: 104px; font-weight: 900; line-height: 1.18; letter-spacing: -0.05em; margin-top: 34px; }
+  h2 { font-size: 88px; font-weight: 900; line-height: 1.2; letter-spacing: -0.05em; margin-top: 30px; }
+  em { font-style: normal; }
+
+  /* 1 */
+  .s1 { background: linear-gradient(160deg, #1d84e8, #2fa0f5); color: #fff; text-align: center; }
+  .s1 .tag { background: rgba(255,255,255,.2); }
+  .s1 em { color: #ffe27a; }
+  .s1 .devs { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); width: 900px; height: 470px; }
+  .s1 .pc { position: absolute; left: 0; bottom: 30px; width: 720px; filter: drop-shadow(0 30px 50px rgba(10,40,90,.4)); }
+  .s1 .mo { position: absolute; right: 20px; bottom: 0; width: 230px; background: #111827; border-radius: 34px; padding: 10px; box-shadow: 0 30px 60px rgba(10,40,90,.45); }
+  .s1 .mo img { display: block; width: 100%; border-radius: 26px; }
+
+  /* 2 */
+  .s2 { background: #fff; color: #1f1714; }
+  .s2 .tag { background: #e6f1fd; color: #1d84e8; }
+  .s2 em { color: #1d84e8; }
+  .s2 .list { margin-top: 46px; display: flex; flex-direction: column; gap: 18px; }
+  .s2 .list div { display: flex; align-items: center; gap: 28px; background: #f3f8fe; border-radius: 28px; padding: 20px 34px; font-size: 46px; font-weight: 900; }
+  .s2 .list i { flex: none; width: 76px; height: 76px; border-radius: 22px; background: #1d84e8; color: #fff; display: flex; align-items: center; justify-content: center; }
+
+  /* 3 */
+  .s3 { background: #eef6fe; color: #1f1714; }
+  .s3 .tag { background: #1d84e8; color: #fff; }
+  .s3 em { color: #1d84e8; }
+  .s3 .phones { position: absolute; left: 70px; right: 70px; bottom: -150px; display: flex; gap: 34px; justify-content: center; }
+  .s3 .ph { width: 270px; background: #111827; border-radius: 40px; padding: 11px; box-shadow: 0 30px 60px rgba(15,23,42,.25); }
+  .s3 .ph img { display: block; width: 100%; border-radius: 30px; }
+  .s3 .ph:nth-child(2) { transform: translateY(-50px); }
+</style>
+</head>
+<body>
+
+<section class="s1" data-shot="r1">
+  <span class="tag">부동산 전용 홈페이지 · 1년</span>
+  <h1>매물이 업데이트되는<br /><em>공실홈페이지</em></h1>
+  <div class="devs">
+    <img class="pc" src="../../../public/studio-shots/hp-pc.png" alt="" />
+    <div class="mo"><img src="../../../public/studio-shots/hp-feat/home-mo.webp" alt="" /></div>
+  </div>
+</section>
+
+<section class="s2" data-shot="r2">
+  <span class="tag">공실홈페이지</span>
+  <h2>올리면 <em>자동으로</em><br />업데이트됩니다</h2>
+  <div class="list">
+    <div><i><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-7 9 7" /><path d="M5 10v10h14V10" /></svg></i>내가 등록한 공실</div>
+    <div><i><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5" /><circle cx="5" cy="18" r="2.5" /><circle cx="19" cy="18" r="2.5" /><path d="m10.8 7.2-4.6 8.6M13.2 7.2l4.6 8.6M7.5 18h9" /></svg></i>공동중개 네트워크 매물</div>
+    <div><i><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></svg></i>내가 쓴 기사 · 칼럼</div>
+    <div><i><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18" /><rect x="4" y="10" width="5" height="11" /><rect x="10" y="4" width="6" height="17" /><rect x="17" y="13" width="4" height="8" /></svg></i>시세 · 경매 · 분양 정보</div>
+  </div>
+</section>
+
+<section class="s3" data-shot="r3">
+  <span class="tag">모바일 100% 연동</span>
+  <h2>휴대폰으로<br /><em>카톡 · 문자</em> 바로 전송</h2>
+  <div class="phones">
+    <div class="ph"><img src="../../../public/studio-shots/hp-feat/listings-mo.webp" alt="" /></div>
+    <div class="ph"><img src="../../../public/studio-shots/hp-feat/home-mo.webp" alt="" /></div>
+    <div class="ph"><img src="../../../public/studio-shots/hp-feat/network-mo.webp" alt="" /></div>
+  </div>
+</section>
+
+</body>
+</html>

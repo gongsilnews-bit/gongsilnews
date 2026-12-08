@@ -28,7 +28,7 @@ export const TIER_LIMIT_DEFAULTS: TierLimits = {
   freeWrites: LIMITS.freeBlogPerMonth,
   proVacancies: LIMITS.vacancy.pro,
   proHomepageVacancies: HOMEPAGE_ONLY_LIMIT,
-  proTotalVacancies: 50,
+  proTotalVacancies: 100, // 2026-12-08 사장님: 50 → 100 (공실홈페이지 베이직 "내 공실 100건")
   proArticles: LIMITS.proArticlePerMonth,
   bizVacancies: 0,
   bizArticles: 10,

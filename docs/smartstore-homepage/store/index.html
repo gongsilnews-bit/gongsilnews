@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<!-- 스마트스토어 "공실홈페이지 1년" 상세 — 휴대폰에서 읽히게 새로 짠 것 (2026-12-08 사장님: "가독성이 너무 없어")
+     폭 860px 한 칸 세로, 제목 56~64px · 본문 30px 이상 (휴대폰에서 실제 14~15px), 한 장에 메시지 하나.
+     render-store.mjs 가 section 마다 한 장씩 찍는다. 문구는 웹 /newsrealty/homepage 그대로 쓰고 모양만 바꿈 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 860px; font-family: Pretendard, sans-serif; color: #1f1714; letter-spacing: -0.03em; word-break: keep-all; background: #fff; }
+  section { width: 860px; padding: 100px 64px; position: relative; overflow: hidden; }
+  .kick { display: inline-block; font-size: 26px; font-weight: 800; color: #1d84e8; background: #e6f1fd; border-radius: 999px; padding: 10px 24px; margin-bottom: 30px; }
+  h1 { font-size: 68px; font-weight: 900; line-height: 1.25; letter-spacing: -0.045em; }
+  h2 { font-size: 58px; font-weight: 900; line-height: 1.3; letter-spacing: -0.045em; }
+  .lead { font-size: 31px; line-height: 1.65; color: #4b5563; margin-top: 28px; }
+  .lead b { color: #1d84e8; }
+  .c { text-align: center; }
+
+  /* 1 첫 장 */
+  .hero { background: linear-gradient(180deg, #1d84e8 0%, #2b95f0 70%, #eaf4fe 70%, #eaf4fe 100%); color: #fff; padding-bottom: 80px; }
+  .hero .kick { background: rgba(255,255,255,.18); color: #fff; }
+  .hero h1 em { font-style: normal; color: #ffe27a; }
+  .hero .lead { color: rgba(255,255,255,.92); }
+  .devs { position: relative; margin: 60px auto 0; width: 732px; height: 520px; }
+  .devs .pc { position: absolute; left: -20px; top: 0; width: 640px; filter: drop-shadow(0 24px 40px rgba(10,40,90,.35)); }
+  .devs .mo { position: absolute; right: 0; top: 70px; width: 200px; border-radius: 30px; background: #111827; padding: 9px; box-shadow: 0 24px 50px rgba(10,40,90,.4); }
+  .devs .mo img { display: block; width: 100%; border-radius: 22px; }
+  .price { margin-top: 40px; background: #fff; border-radius: 28px; padding: 36px 40px; box-shadow: 0 18px 40px rgba(29,132,232,.16); color: #1f1714; display: flex; align-items: center; justify-content: space-between; }
+  .price .l small { display: block; font-size: 26px; color: #6b7280; font-weight: 700; }
+  .price .l s { font-size: 30px; color: #9ca3af; }
+  .price .r { text-align: right; }
+  .price .r .pct { font-size: 34px; font-weight: 900; color: #e11d48; margin-right: 12px; }
+  .price .r .won { font-size: 64px; font-weight: 900; color: #1d84e8; letter-spacing: -0.04em; }
+  .price .r .won span { font-size: 36px; }
+  .price .r small { display: block; font-size: 22px; color: #6b7280; margin-top: 4px; }
+
+  /* 2 기능 한 장 */
+  .feat { background: #fff; }
+  .num { font-size: 30px; font-weight: 900; color: #1d84e8; margin-bottom: 18px; }
+  .feat h2 em { font-style: normal; color: #1d84e8; }
+  .points { margin-top: 44px; display: flex; flex-direction: column; gap: 18px; }
+  .points div { display: flex; align-items: center; gap: 20px; font-size: 31px; font-weight: 700; background: #f3f8fe; border-radius: 20px; padding: 24px 28px; }
+  .points i { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #1d84e8; color: #fff; font-style: normal; font-size: 26px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .shot { margin-top: 50px; border-radius: 28px; overflow: hidden; border: 2px solid #e5e9f0; box-shadow: 0 18px 40px rgba(15,23,42,.08); }
+  .shot img { display: block; width: 100%; }
+  .gifcap { margin-top: 22px; font-size: 26px; color: #6b7280; text-align: center; }
+
+  /* 3 비교 */
+  .cmp { background: #eef6fe; }
+  .tbl { margin-top: 56px; background: #fff; border-radius: 30px; padding: 16px 0; box-shadow: 0 18px 40px rgba(15,23,42,.06); }
+  .th, .tr { display: grid; grid-template-columns: 1fr 210px 210px; align-items: center; }
+  .th { padding: 18px 28px 22px; }
+  .th span { font-size: 26px; font-weight: 900; text-align: center; border-radius: 16px; padding: 16px 0; }
+  .th .us { background: #1d84e8; color: #fff; }
+  .th .them { background: #eef1f5; color: #6b7280; }
+  .tr { padding: 26px 28px; border-top: 2px solid #f1f3f6; }
+  .tr b { font-size: 31px; font-weight: 800; line-height: 1.35; }
+  .tr .o, .tr .x { text-align: center; font-size: 25px; line-height: 1.35; font-weight: 700; }
+  .tr .o { color: #1d84e8; }
+  .tr .o::before { content: "✓"; display: block; margin: 0 auto 8px; width: 46px; height: 46px; line-height: 46px; border-radius: 50%; background: #1d84e8; color: #fff; font-size: 26px; font-weight: 900; }
+  .tr .x { color: #9ca3af; }
+  .tr .x::before { content: "–"; display: block; margin: 0 auto 8px; width: 46px; height: 46px; line-height: 44px; border-radius: 50%; background: #e5e7eb; color: #9ca3af; font-size: 30px; font-weight: 900; }
+
+  /* 기능 장 — 아래에 GIF 가 바로 붙으므로 아래 여백을 줄임 */
+  .feat { padding-bottom: 56px; }
+  .feat.sky { background: #fff; }
+  /* 고민 */
+  .worry { background: #f5f9ff; }
+  .wq { margin-top: 50px; display: flex; flex-direction: column; gap: 26px; }
+  .wq .q { background: #fff; border-radius: 26px; padding: 34px 36px; box-shadow: 0 12px 30px rgba(15,23,42,.06); }
+  .wq .q small { display: block; font-size: 22px; font-weight: 800; color: #9ca3af; margin-bottom: 10px; }
+  .wq .q b { display: block; font-size: 34px; font-weight: 900; line-height: 1.35; }
+  .wq .q .a { margin-top: 20px; display: flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 800; color: #1d84e8; background: #eaf4fe; border-radius: 16px; padding: 18px 22px; }
+  .wq .q .a::before { content: "→"; font-weight: 900; }
+  /* 두 휴대폰 */
+  .phones { margin-top: 50px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+  .phones figure { text-align: center; }
+  .phones .ph { background: #111827; border-radius: 34px; padding: 10px; box-shadow: 0 18px 40px rgba(15,23,42,.18); }
+  .phones .ph img { display: block; width: 100%; border-radius: 26px; }
+  .phones figcaption { margin-top: 22px; font-size: 28px; font-weight: 800; }
+  .phones figcaption span { display: block; font-size: 24px; font-weight: 600; color: #6b7280; margin-top: 6px; line-height: 1.5; }
+  /* FAQ */
+  .faq { background: #fff; }
+  .fq { margin-top: 50px; display: flex; flex-direction: column; gap: 22px; }
+  .fq div { border: 2px solid #e5e9f0; border-radius: 24px; padding: 32px 34px; }
+  .fq b { display: block; font-size: 32px; font-weight: 900; line-height: 1.4; }
+  .fq b::before { content: "Q. "; color: #1d84e8; }
+  .fq p { margin-top: 14px; font-size: 28px; line-height: 1.65; color: #4b5563; }
+  /* 끝 장 */
+  .end { background: linear-gradient(180deg, #1d84e8, #1570cf); color: #fff; }
+  .end h2 em { font-style: normal; color: #ffe27a; }
+  .end .lead { color: rgba(255,255,255,.9); }
+  .end .price { margin-top: 56px; }
+  .end ul { list-style: none; margin-top: 44px; display: flex; flex-direction: column; gap: 16px; text-align: left; }
+  .end li { font-size: 30px; font-weight: 700; background: rgba(255,255,255,.12); border-radius: 18px; padding: 22px 28px; }
+  .end li::before { content: "✓  "; color: #ffe27a; font-weight: 900; }
+
+  /* 초기 세팅비 줄 */
+  .setup { margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 18px; background: #fff7d6; color: #1f1714; border-radius: 20px; padding: 20px 28px; font-size: 30px; font-weight: 800; }
+  .setup s { color: #9ca3af; font-weight: 700; }
+  .setup b { color: #e11d48; font-weight: 900; }
+  /* 안내 · 환불 */
+  .notice { background: #f7f8fa; padding: 90px 64px; }
+  .notice h3 { font-size: 40px; font-weight: 900; margin-bottom: 26px; }
+  .notice h3 + ul, .notice ol { margin-bottom: 64px; }
+  .notice ul { list-style: none; }
+  .notice li { position: relative; padding-left: 26px; font-size: 27px; line-height: 1.7; color: #374151; margin-bottom: 14px; }
+  .notice ul li::before { content: "*"; position: absolute; left: 0; color: #6b7280; }
+  .notice ol { list-style: none; counter-reset: n; }
+  .notice ol li { padding-left: 50px; counter-increment: n; }
+  .notice ol li::before { content: counter(n); position: absolute; left: 0; top: 5px; width: 36px; height: 36px; border-radius: 50%; background: #1f1714; color: #fff; font-size: 21px; font-weight: 900; text-align: center; line-height: 36px; }
+  .notice li b { color: #1f1714; }
+  .notice .ex { background: #fff; border: 2px solid #e5e7eb; border-radius: 22px; padding: 28px 32px; font-size: 27px; line-height: 1.8; color: #374151; }
+  .notice .ex b { display: block; font-size: 28px; color: #1f1714; margin-bottom: 8px; }
+  .notice .ex .eq { font-weight: 800; color: #1d84e8; }
+</style>
+</head>
+<body>
+
+<!-- 1 첫 장 -->
+<section class="hero c" data-shot="01">
+  <div class="kick">부동산 전용 홈페이지 · 1년 이용권</div>
+  <h1>매물이 업데이트되는<br /><em>공실홈페이지!</em></h1>
+  <p class="lead">내가 등록한 매물·뉴스뿐 아니라<br />네트워크 매물까지 자동으로 올라갑니다.</p>
+  <div class="devs">
+    <img class="pc" src="../../../public/studio-shots/hp-pc.png" alt="" />
+    <div class="mo"><img src="../../../public/studio-shots/hp-feat/home-mo.webp" alt="" /></div>
+  </div>
+  <div class="price">
+    <div class="l"><small>1년 이용 정가</small><s>396,000원</s></div>
+    <div class="r"><span class="won">132,000<span>원</span></span><small>부가세 포함 · 1년</small></div>
+  </div>
+  <div class="setup"><span>초기 세팅비</span><s>100,000원</s><b>지금 무료</b></div>
+</section>
+
+<!-- 2 고민 -->
+<section class="worry" data-shot="02">
+  <div class="c"><div class="kick">이런 고민 있으셨죠?</div>
+  <h2>SNS 글이 많아져도,<br />손님은 어디로 가야 할까요?</h2></div>
+  <div class="wq">
+    <div class="q"><small>고민 01</small><b>홈페이지 만들기가 어렵고 부담돼요</b><div class="a">메뉴가 갖춰진 홈페이지를 바로 사용</div></div>
+    <div class="q"><small>고민 02</small><b>같은 매물을 여기저기 따로 올려요</b><div class="a">공실 등록하면 홈페이지에 자동 반영</div></div>
+    <div class="q"><small>고민 03</small><b>SNS 글을 올려도 문의로 이어지지 않아요</b><div class="a">SNS 글 링크가 내 홈페이지로</div></div>
+    <div class="q"><small>고민 04</small><b>보여 줄 매물이 적어서 비어 보여요</b><div class="a">공실네트워크 매물까지 함께 노출</div></div>
+  </div>
+</section>
+<section class="feat" data-shot="03">
+  <div class="num">공실홈페이지 01</div>
+  <h2>디자인을 내 맘대로<br /><em>PC · 모바일 홈페이지</em></h2>
+  <p class="lead">로고 · 색상 · 첫 화면 사진만 고르면<br />우리 사무소 홈페이지가 바로 완성됩니다.</p>
+  <div class="points"><div><i>1</i>색상을 누르면 홈페이지 색이 바로 바뀝니다</div><div><i>2</i>홈 · 추천공실 · 기사 · 물건 접수 · 문의하기</div><div><i>3</i>PC와 휴대폰 모두 보기 좋게</div></div>
+</section>
+<section class="feat" data-shot="04">
+  <div class="num">공실홈페이지 02</div>
+  <h2>공실네트워크 연동<br /><em>공동중개 매물 자동 업데이트</em></h2>
+  <p class="lead">다른 부동산이 광고 중인 공실이<br />내 홈페이지에 공동중개 매물로 함께 보입니다.</p>
+  <div class="points"><div><i>1</i>공동중개 · 임대인 물건 자동 업데이트</div><div><i>2</i>보여 줄 매물 종류는 골라서 켜고 끄기</div><div><i>3</i>내 매물이 적어도 홈페이지가 풍성하게</div></div>
+</section>
+<section class="feat" data-shot="05">
+  <div class="num">공실홈페이지 03</div>
+  <h2>내가 쓴 공실뉴스 기사가<br /><em>기사 · 칼럼에 자동으로</em></h2>
+  <p class="lead">공실뉴스에 낸 내 기사가 승인되면<br />홈페이지 기사 · 칼럼에 자동으로 실립니다.</p>
+  <div class="points"><div><i>1</i>승인되면 홈페이지에 자동 게시</div><div><i>2</i>기사를 카카오톡으로 바로 공유</div><div><i>3</i>지역 소식으로 믿음을 주는 사무소</div></div>
+</section>
+<section class="feat" data-shot="06">
+  <div class="num">공실홈페이지 04</div>
+  <h2>전국 시세 · 경매 · 분양<br /><em>정보 자동 업데이트</em></h2>
+  <p class="lead">따로 챙기지 않아도<br />내 홈페이지 정보가 늘 새것입니다.</p>
+  <div class="points"><div><i>1</i>아파트 · 오피스텔 · 빌라 시세</div><div><i>2</i>경매 · 공매 정보</div><div><i>3</i>분양 정보</div></div>
+</section>
+<section class="feat" data-shot="07">
+  <div class="num">공실홈페이지 05</div>
+  <h2>스마트폰 연동<br /><em>모바일 100% 연동</em></h2>
+  <p class="lead">휴대폰에서 내 홈페이지 매물을<br />카카오톡 · 문자로 손님에게 바로 보냅니다.</p>
+  <div class="points"><div><i>1</i>카카오톡 · 문자로 매물 바로 보내기</div><div><i>2</i>유튜브 · 블로그 · 인스타그램 · 스레드 연결</div><div><i>3</i>휴대폰으로 보기 좋은 화면</div></div>
+</section>
+<!-- 8 추천물건 · 물건 접수 -->
+<section class="feat" data-shot="08" style="padding-bottom:100px">
+  <div class="num">공실홈페이지 06</div>
+  <h2>추천물건과 물건 접수<br /><em>손님도 집주인도 휴대폰으로</em></h2>
+  <div class="phones">
+    <figure><div class="ph"><img src="../../../public/studio-shots/hp-feat/listings-mo.webp" alt="" /></div><figcaption>추천물건<span>내가 등록한 공실이<br />추천물건으로 자동 게시</span></figcaption></figure>
+    <figure><div class="ph"><img src="../../../public/studio-shots/hp-feat/intake-mo.webp" alt="" /></div><figcaption>물건 접수<span>집주인이 휴대폰으로<br />매물을 맡기면 바로 접수</span></figcaption></figure>
+  </div>
+</section>
+<!-- 3 비교 -->
+<section class="cmp" data-shot="09">
+  <div class="c">
+    <div class="kick">무엇이 다른가요?</div>
+    <h2>일반 홈페이지와<br />공실홈페이지 비교</h2>
+  </div>
+  <div class="tbl">
+    <div class="th"><span></span><span class="us">공실홈페이지</span><span class="them">일반 홈페이지</span></div>
+    <div class="tr"><b>매물 올리기</b><div class="o">등록하면<br />자동 반영</div><div class="x">하나씩<br />직접 등록</div></div>
+    <div class="tr"><b>공동중개 매물</b><div class="o">네트워크 매물<br />자동 업데이트</div><div class="x">내 매물만</div></div>
+    <div class="tr"><b>기사 · 칼럼</b><div class="o">내 기사<br />자동 게시</div><div class="x">직접 써서<br />올림</div></div>
+    <div class="tr"><b>시세 · 경매 · 분양</b><div class="o">전국 정보<br />자동 업데이트</div><div class="x">따로<br />찾아봐야 함</div></div>
+    <div class="tr"><b>SNS 마케팅 연결</b><div class="o">SNS 글 링크가<br />내 홈페이지로</div><div class="x">SNS는<br />따로 운영</div></div>
+  </div>
+</section>
+
+<!-- 10 자주 묻는 질문 -->
+<section class="faq" data-shot="10">
+  <div class="c"><div class="kick">FAQ</div><h2>자주 묻는 질문</h2></div>
+  <div class="fq">
+    <div><b>홈페이지를 만들어 본 적이 없어도 되나요?</b><p>네. 메뉴가 갖춰진 홈페이지가 준비되어 있습니다. 로고 · 색상 · 첫 화면 사진만 고르면 됩니다.</p></div>
+    <div><b>매물은 어떻게 올리나요?</b><p>공실뉴스에 공실을 등록하면 내 홈페이지에 자동으로 반영됩니다. 같은 매물을 곳곳에 다시 올릴 필요가 없습니다.</p></div>
+    <div><b>다른 부동산 매물도 보이나요?</b><p>공실네트워크와 연동되어 다른 부동산이 광고 중인 공실이 공동중개 매물로 함께 보입니다. 보여 줄 종류는 골라서 켜고 끕니다.</p></div>
+    <div><b>휴대폰에서도 잘 보이나요?</b><p>PC와 휴대폰 모두에 맞게 보입니다. 휴대폰에서 매물을 카카오톡 · 문자로 손님에게 바로 보낼 수 있습니다.</p></div>
+  </div>
+</section>
+
+<!-- 11 끝 장 -->
+<section class="end c" data-shot="11">
+  <h2>매물이 업데이트되는<br /><em>공실홈페이지</em>, 지금 시작하세요</h2>
+  <div class="price">
+    <div class="l"><small>1년 이용 정가</small><s>396,000원</s></div>
+    <div class="r"><span class="won">132,000<span>원</span></span><small>부가세 포함 · 1년</small></div>
+  </div>
+  <div class="setup"><span>초기 세팅비</span><s>100,000원</s><b>지금 무료</b></div>
+  <ul>
+    <li>PC · 모바일 부동산 전용 홈페이지</li>
+    <li>내 공실 · 네트워크 매물 자동 업데이트</li>
+    <li>기사 · 시세 · 경매 · 분양 정보 자동</li>
+    <li>카카오톡 · 문자로 매물 바로 보내기</li>
+  </ul>
+</section>
+
+<!-- 12 이용 안내 · 환불 규정 (2026-12-08 사장님: "하단에 오해 없이 명시") -->
+<section class="notice" data-shot="12">
+  <h3>이용 안내</h3>
+  <ul>
+    <li>공실홈페이지는 공실뉴스 서버에서 운영되며, 서버(호스팅)를 따로 제공하지 않습니다. 자동 프로그램 접속 등으로 사용량이 비정상적으로 많으면 이용이 제한될 수 있습니다.</li>
+    <li>베이직 기준 공실은 100건까지 등록할 수 있고(그중 공실뉴스 광고 20건), 공실네트워크 매물은 건수 제한 없이 자동으로 보입니다.</li>
+    <li>가지고 계신 도메인을 등록할 수 있으며, 도메인을 구입한 곳에서 내 공실홈페이지 주소로 포워딩 설정을 직접 해 주셔야 합니다.</li>
+    <li>매물 위치 지도는 카카오지도로 보여 드리며, 카카오 개발자 사이트에서 지도 API 키를 직접 발급받아 설정에 넣어 주셔야 합니다.</li>
+    <li>개별 맞춤 제작(커스터마이징)은 하지 않으며, 준비된 틀 안에서 로고 · 색상 · 사진 · 영상을 골라 꾸미는 방식입니다.</li>
+    <li>초기 세팅비는 100,000원이며, 지금은 무료로 제공합니다.</li>
+  </ul>
+  <h3>환불 규정</h3>
+  <ul>
+    <li>홈페이지 개설 전: 전액 환불</li>
+    <li>개설 후: <b>휴업 · 폐업 시에만</b>, 초기 세팅비(100,000원)를 뺀 금액을 일할 계산해 환불</li>
+  </ul>
+</section>
+
+</body>
+</html>

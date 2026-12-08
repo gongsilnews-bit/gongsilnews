@@ -844,7 +844,7 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
           <div className="pic"><AutoVideo src="/studio-shots/coffee-sns.mp4?v=1" poster="/studio-shots/coffee-sns-poster.jpg?v=5" preload="metadata" aria-label="커피를 마시는 동안 블로그 · 인스타그램 · 스레드 · 유튜브 · 페이스북 글이 완성되는 모습" /></div>
           {/* 2026-12-08 사장님: 기본형 건수 · 개인 AI 계정 · 수동 입력 · 확장 프로그램 안내 — 회색 작은 글씨 (SNS 세부 페이지에만) */}
           {P === "sns" && <ul className="sv-ov-note">
-            <li>기본형 기준으로 공실뉴스 관리자 페이지에서 공실 등록 50건, 홈페이지 매물 등록 100건까지 쓸 수 있습니다.</li>
+            <li>공실은 100건까지 등록할 수 있고(그중 공실뉴스 광고 20건), 공실네트워크 매물은 건수 제한 없이 홈페이지에 자동으로 보입니다.</li>
             <li>글은 대표님 개인의 AI(ChatGPT · Gemini · Claude) 계정으로 씁니다. 로그인된 AI 계정이 있어야 하고, 쓰시는 AI의 이용량에 따라 쓸 수 있는 양이 달라질 수 있습니다.</li>
             <li>블로그 · SNS마다 특징이 달라, 채널에 따라 직접 복사 · 붙여넣기하거나 수동으로 입력해야 하는 경우가 있습니다.</li>
             <li>블로그 · SNS 채우기는 공실뉴스 크롬 확장 프로그램을 설치해야 쓸 수 있습니다. 엣지 · 어사이드에서는 확장 프로그램을 본인이 직접 설치해야 하며, 크롬에서 쓰시길 권합니다.</li>
