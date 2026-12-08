@@ -45,6 +45,7 @@ const CSS = `
 .hpc .c.us.ok::before,.hpc .c.them.ok::before{content:"✓";display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:900;margin-right:6px;color:#fff}
 .hpc .c.us.ok::before{background:#1d84e8}.hpc .c.them.ok::before{background:#9ca3af}
 .hpc .c.us.last,.hpc .c.them.last{border-radius:0 0 16px 16px;border-bottom:0}
+.hpc .note{list-style:none;margin:22px 0 0;padding:0 6px}.hpc .note li{position:relative;padding-left:12px;font-size:13px;line-height:1.8;color:#8a919c;word-break:keep-all}.hpc .note li::before{content:"*";position:absolute;left:0;top:0}
 @container (max-width:860px){.hpc{padding:0 16px 72px}.hpc .sub{font-size:15px;margin-bottom:24px}.hpc .tb{grid-template-columns:1fr 96px 96px;padding:12px;column-gap:6px}.hpc .hd0 b{font-size:16px}.hpc .hd b{font-size:13.5px}.hpc .hd small,.hpc .hd.us i{display:none}.hpc .c0 b{font-size:13px}.hpc .c0 span{display:none}.hpc .c{font-size:11.5px;padding:10px 4px}}
 `;
 
@@ -78,6 +79,14 @@ export default function HpCompare() {
           </div>
         ))}
       </div>
+      {/* 2026-12-08 사장님: 자주 묻는 질문이 길어서 서버 · 도메인 · 카카오지도 · 맞춤 제작 안내를 표 아래 회색 작은 글씨로 옮김 */}
+      <ul className="note">
+        <li>공실홈페이지는 공실뉴스 서버에서 운영되며, 서버(호스팅)를 따로 제공하지 않습니다. 서버 사용량에는 제한이 있을 수 있습니다.</li>
+        <li>회원 혜택으로 제공되어 홈페이지 매물 등록 수에는 제한이 있을 수 있습니다.</li>
+        <li>가지고 계신 도메인을 등록할 수 있으며, 도메인을 구입한 곳에서 내 공실홈페이지 주소로 포워딩 설정을 직접 해 주셔야 합니다.</li>
+        <li>매물 위치 지도는 카카오지도로 보여 드리며, 카카오 개발자 사이트에서 지도 API 키를 직접 발급받아 설정에 넣어 주셔야 합니다.</li>
+        <li>개별 맞춤 제작(커스터마이징)은 하지 않으며, 준비된 틀 안에서 로고 · 색상 · 사진 · 영상을 골라 꾸미는 방식입니다.</li>
+      </ul>
     </section>
   );
 }
