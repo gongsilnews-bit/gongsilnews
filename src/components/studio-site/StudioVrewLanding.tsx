@@ -500,6 +500,25 @@ button.sv-btn{cursor:pointer;font-family:inherit}
 @container (max-width:860px){.sv-steps,.sv-grid,.sv-grid.five,.sv-cases,.sv-price{grid-template-columns:1fr}.sv-grid.five .sv-card,.sv-grid.five .sv-card:nth-child(4){grid-column:auto}.sv-sec{padding-top:88px}}
 /* 폰 — 버튼 두 개를 옆으로 한 줄, 높이·글자 같게 ([금액안내] 좁게 · [신청] 넓게) (2026-11-26 사장님: 모바일에서 버튼이 이상함 → 옆으로 1줄) */
 @container (max-width:860px){.sv-btns{flex-wrap:nowrap;gap:8px;width:100%;max-width:460px;margin-left:auto;margin-right:auto}.sv-btns .sv-btn.big{height:56px;min-width:0;padding:0 10px;border-radius:12px;font-size:15.5px;letter-spacing:-.3px;white-space:nowrap}.sv-btns .sv-btn.big.line{flex:0 0 34%}.sv-btns .sv-btn.big.solid{flex:1 1 auto}}
+/* ── 휴대폰 가독성 (2026-12-08 사장님: "PC는 건드리지 말고 모바일은 바꿔줘 가독성 있게") — 아래는 모두 폭 860px 이하에서만 ── */
+@container (max-width:860px){
+  /* 지그재그 칸: 작은 제목 → 제목 → 그림·영상 → 설명 순서 (글 덩어리를 풀어 순서를 다시 매김) */
+  .sv-zz{gap:0;padding:56px 20px}
+  .sv-zz>div:not([class]){display:contents}
+  .sv-zz>div:not([class])>*{order:4}
+  .sv-zz>div:not([class])>.sv-lbl{order:1;margin-bottom:10px;font-size:13.5px}
+  .sv-zz>div:not([class])>.sv-h2{order:2;margin:0 0 20px;font-size:24px;line-height:1.35}
+  .sv-zz>.sv-zz-img,.sv-zz.rev>.sv-zz-img,.sv-zz>.sv-ai,.sv-zz.rev>.sv-ai,.sv-zz>.sv-src-view,.sv-zz.rev>.sv-src-view{order:3;margin-bottom:22px}
+  .sv-zz>div:not([class])>.sv-p{font-size:15.5px;line-height:1.75;margin:0 0 12px}
+  .sv-zz>div:not([class])>.sv-p br{content:""}.sv-zz>div:not([class])>.sv-p br::after{content:" "}
+  /* 칸 사이 빈 공간 절반으로 */
+  .sv-zz-band{margin-top:0}
+  .sv-band{margin-top:56px;padding-bottom:56px}
+  .sv-ov-band{padding-bottom:56px}
+  .sv-sec{padding-top:64px}
+  .sv-ov{padding-top:56px;gap:28px}
+  .sv-p{font-size:16px}
+}
 `;
 
 /** 그림 — src 가 있으면 실제 앱에서 찍은 화면 (public/studio-shots, 2026-10-26), 없으면 자리 표시 */

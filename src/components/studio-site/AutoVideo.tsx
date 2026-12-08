@@ -20,7 +20,8 @@ export default function AutoVideo(props: React.VideoHTMLAttributes<HTMLVideoElem
     v.setAttribute("muted", "");
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
-    const tryPlay = () => { const p = v.play(); if (p) p.catch(() => {}); };
+    // 2026-12-08 사장님(갤럭시 크롬에서 정지 그림으로만 보임): 자동 재생이 막히면 브라우저 재생 단추(▶)를 띄워 눌러서 보게
+    const tryPlay = () => { const p = v.play(); if (p) p.then(() => { v.controls = false; }).catch(() => { v.controls = true; }); };
     if (typeof IntersectionObserver === "undefined") { tryPlay(); return; }
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) tryPlay();
