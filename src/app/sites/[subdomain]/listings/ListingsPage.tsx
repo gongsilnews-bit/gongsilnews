@@ -263,43 +263,86 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
   };
   // 지도 표시 — 가까운 물건은 동그라미 숫자로 묶고, 하나만 있으면 가격 말풍선 (2026-12-01 사장님: "매물 동그라미에 숫자로")
   //  동그라미를 누르면 그 자리로 한 단계 확대. 지도를 움직이거나 확대할 때마다 다시 묶는다
+  //  2026-12-09 사장님: 공실열람 지도·어플과 같이 — 확대하면 큰 묶음 자리에서 흩어지고, 축소하면 모이며 사라진다. 색은 한 가지(반투명 테두리 뺌)
   const ptsRef = useRef<any[]>([]);
+  const anchorRef = useRef<any>(null);
   const draw = () => {
     const kakao = kakaoRef.current, map = mapRef.current;
     if (!kakao || !map) return;
-    overlays.current.forEach((o) => o.setMap(null));
+    if (!document.getElementById("gs-lg-style")) {
+      const st = document.createElement("style");
+      st.id = "gs-lg-style";
+      st.textContent = ".gs-lg{transition:transform .22s ease-out,opacity .22s}";
+      document.head.appendChild(st);
+    }
     const proj = map.getProjection();
-    const CELL = 64; // 화면에서 이 칸(px) 안의 물건은 하나로 묶는다
-    const groups = new Map<string, any[]>();
+    if (!anchorRef.current) anchorRef.current = new kakao.maps.LatLng(37.5665, 126.978);
+    const a0 = proj.containerPointFromCoords(anchorRef.current);
+    const px = (lat: number, lng: number) => { const p = proj.containerPointFromCoords(new kakao.maps.LatLng(lat, lng)); return { x: p.x - a0.x, y: p.y - a0.y }; };
+    const CELL = 64; // 화면에서 이 칸(px) 안의 물건은 하나로 묶는다 (고정점 기준 — 지도를 옮겨도 묶음이 그대로)
+    const cells = new Map<string, any[]>();
     ptsRef.current.forEach((v) => {
-      const pt = proj.containerPointFromCoords(new kakao.maps.LatLng(Number(v.lat), Number(v.lng)));
+      const pt = px(Number(v.lat), Number(v.lng));
       const key = `${Math.floor(pt.x / CELL)}:${Math.floor(pt.y / CELL)}`;
-      (groups.get(key) || groups.set(key, []).get(key)!).push(v);
+      (cells.get(key) || cells.set(key, []).get(key)!).push(v);
     });
-    overlays.current = [...groups.values()].map((g) => {
+    type G = { key: string; ids: string[]; n: number; lat: number; lng: number; o?: any; el?: HTMLElement };
+    const old: G[] = overlays.current as any;
+    const where: Record<string, number> = {}, same: Record<string, number> = {};
+    old.forEach((g, i) => { g.ids.forEach((id) => { where[id] = i; }); same[g.key] = i; });
+    const kept = new Set<number>(), ghost: Record<number, G> = {};
+    const play = (el: HTMLElement, t: string, o: string) => {
+      el.style.transition = "none"; el.style.transform = t; el.style.opacity = o;
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ""; el.style.transform = ""; el.style.opacity = ""; }));
+    };
+    const next: G[] = [...cells.values()].map((g) => {
       const lat = g.reduce((a, v) => a + Number(v.lat), 0) / g.length;
       const lng = g.reduce((a, v) => a + Number(v.lng), 0) / g.length;
+      const ids = g.map((v) => String(v.id));
+      const ng: G = { key: ids.join(",") + "|" + accent, ids, n: g.length, lat, lng };
+      const si = same[ng.key];
+      if (si != null && old[si].o && Math.abs(old[si].lat - lat) < 1e-9 && Math.abs(old[si].lng - lng) < 1e-9) {
+        ng.o = old[si].o; ng.el = old[si].el; kept.add(si); return ng; // 그대로인 것은 두기 (깜빡임 없음)
+      }
       const el = document.createElement("div");
+      el.className = "gs-lg";
       if (g.length === 1) {
         const v = g[0];
         el.style.cssText = `padding:4px 8px;border-radius:6px;background:${accent};color:#fff;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)`;
         el.textContent = `${v.trade_type || ""} ${vacancyPrice(v)}`.trim();
         el.onclick = () => openRef.current(v);
-        return new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.1, clickable: true, zIndex: 2 });
+        ng.o = new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.1, clickable: true, zIndex: 2 });
+      } else {
+        const size = g.length >= 100 ? 58 : g.length >= 20 ? 50 : 42;
+        el.style.cssText = `width:${size}px;height:${size}px;border-radius:999px;background:${accent};color:#fff;display:flex;align-items:center;justify-content:center;font-size:${size >= 50 ? 16 : 14}px;font-weight:900;cursor:pointer;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)`;
+        el.textContent = String(g.length);
+        el.title = `물건 ${g.length}건 — 눌러서 확대`;
+        el.onclick = () => {
+          const b = new kakao.maps.LatLngBounds();
+          g.forEach((v) => b.extend(new kakao.maps.LatLng(Number(v.lat), Number(v.lng))));
+          const lv = map.getLevel();
+          map.setBounds(b, 60, 60, 60, 60);
+          if (map.getLevel() >= lv) map.setLevel(Math.max(1, lv - 1), { anchor: new kakao.maps.LatLng(lat, lng), animate: { duration: 300 } });
+        };
+        ng.o = new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 0.5, xAnchor: 0.5, clickable: true, zIndex: 3 });
       }
-      const size = g.length >= 100 ? 58 : g.length >= 20 ? 50 : 42;
-      el.style.cssText = `width:${size}px;height:${size}px;border-radius:999px;background:${accent};color:#fff;display:flex;align-items:center;justify-content:center;font-size:${size >= 50 ? 16 : 14}px;font-weight:900;cursor:pointer;border:3px solid rgba(255,255,255,.9);box-shadow:0 0 0 4px ${accent}40, 0 2px 6px rgba(0,0,0,.25)`;
-      el.textContent = String(g.length);
-      el.title = `물건 ${g.length}건 — 눌러서 확대`;
-      el.onclick = () => {
-        const b = new kakao.maps.LatLngBounds();
-        g.forEach((v) => b.extend(new kakao.maps.LatLng(Number(v.lat), Number(v.lng))));
-        const lv = map.getLevel();
-        map.setBounds(b, 60, 60, 60, 60);
-        if (map.getLevel() >= lv) map.setLevel(Math.max(1, lv - 1), { anchor: new kakao.maps.LatLng(lat, lng) });
-      };
-      return new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 0.5, xAnchor: 0.5, clickable: true, zIndex: 3 });
+      ng.el = el;
+      const pi = where[ids[0]], pg = pi == null ? null : old[pi];
+      if (pg && pg.n > ng.n) { const a = px(pg.lat, pg.lng), b = px(lat, lng); play(el, `translate(${(a.x - b.x) * 0.5}px,${(a.y - b.y) * 0.5}px)`, ".5"); }
+      else if (pg && pg.n < ng.n) { play(el, "scale(.85)", "0"); ids.forEach((id) => { const j = where[id]; if (j != null && ghost[j] == null && old[j].n < ng.n) ghost[j] = ng; }); }
+      else play(el, "scale(.85)", "0");
+      return ng;
     });
+    old.forEach((pg, i) => {
+      if (kept.has(i) || !pg.o) return;
+      const to = ghost[i];
+      if (!to || !pg.el) { pg.o.setMap(null); return; }
+      const a = px(pg.lat, pg.lng), b = px(to.lat, to.lng);
+      pg.el.style.transform = `translate(${(b.x - a.x) * 0.5}px,${(b.y - a.y) * 0.5}px)`;
+      pg.el.style.opacity = "0"; pg.el.style.pointerEvents = "none";
+      setTimeout(() => pg.o.setMap(null), 240);
+    });
+    overlays.current = next as any;
   };
   useEffect(() => { drawRef.current = draw; });
   // 조건이 바뀌면 다시 찍고, 지도를 그 물건들에 맞춘다 (목록은 전체로)

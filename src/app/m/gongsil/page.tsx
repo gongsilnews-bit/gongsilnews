@@ -1540,7 +1540,8 @@ function MobileGongsilContent() {
             {/* 기사 동그라미 — PC 우리동네부동산 [우리동네뉴스]와 같은 것 (2026-11-11 사장님). 들어올 때는 꺼진 채로, 단추는 단지 단추들 뒤에 */}
             <NewsLayer mobile kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} buttonSlot={priceSlot} category="all" />
             {/* 회원 부동산 이름표 — PC [부동산]과 같은 것 (2026-11-11 사장님: "부동산도 나타나게, 모바일에서"). PC 처럼 켜진 채로 시작 */}
-            <AgencyLayer mobile kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} buttonSlot={priceSlot} />
+            {/* 2026-12-09 사장님: 지도 위 부동산 당분간 숨김 — 다시 켤 때 false 를 지운다 */}
+            {false && <AgencyLayer mobile kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} buttonSlot={priceSlot} />}
             {/* 청약홈 분양 단지(보라) — [지도 표시] 창의 "분양 단지" 줄, 처음엔 꺼 둠 (2026-11-26 사장님: 모바일에도) */}
             <PresaleLayer mobile enabled kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} buttonSlot={priceSlot} />
             {/* 지도에서 연 기사는 우리동네뉴스 기사 화면 모양으로 (2026-11-11 사장님) */}

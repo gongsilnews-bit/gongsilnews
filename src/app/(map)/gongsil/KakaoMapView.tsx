@@ -87,9 +87,6 @@ export default function KakaoMapView({
   const mapRef = useRef<HTMLDivElement>(null);
 
   // Refs for high-performance map marker layer management
-  const markersRef = useRef<any[]>([]);
-  const clustererRef = useRef<any>(null);
-  const markerIdMapRef = useRef<Map<any, string>>(new Map());
   const filteredVacanciesRef = useRef<any[]>([]);
   const selectedClusterIdsRef = useRef<string[] | null>(null);
   const dbVacanciesRef = useRef<any[]>(initialVacancies);
@@ -299,107 +296,181 @@ export default function KakaoMapView({
     });
   }, [mapLoaded]);
 
-  // 숫자 크기(매물 밀집도)에 따라 마커의 버블 크기와 폰트 크기를 다이내믹하게 결정하는 헬퍼 함수
-  const getMarkerDimensions = (count: number) => {
-    if (count === 1) {
-      return { size: 38, radius: 17, fontSize: 13 };
-    } else if (count < 10) {
-      return { size: 44, radius: 20, fontSize: 14 };
-    } else if (count < 100) {
-      return { size: 50, radius: 23, fontSize: 15 };
-    } else {
-      return { size: 58, radius: 27, fontSize: 17 };
-    }
+  // ── 공실 묶음 (2026-12-09 사장님: 어플과 같이) ──
+  //  예전: 카카오 MarkerClusterer — 반투명 색이라 겹치면 연하고 진하게 보였고, 확대·축소 때 통째로 다시 그려 뚝뚝 끊겼다
+  //  지금: 어플 지도(kakaoMapHtml.ts gdraw)와 같은 방식 — 화면에서 64px 안이면 하나로 묶고,
+  //   확대하면 큰 묶음 자리에서 작은 묶음들이 퍼져 나가고, 축소하면 작은 묶음들이 큰 묶음 자리로 모이며 사라진다. 색은 한 가지(불투명)
+  type VPoint = { ids: string[]; lat: number; lng: number };
+  type VGroup = { key: string; ids: string[]; pts: VPoint[]; n: number; lat: number; lng: number; o?: any; node?: HTMLDivElement };
+  const vGroupsRef = useRef<VGroup[]>([]);
+  const vAnchorRef = useRef<any>(null);
+  const vColor = isAuctionMode ? "#1a4282" : "#4b89ff";
+
+  const isGroupOn = (g: VGroup) =>
+    g.ids.some((id) => selectedClusterIdsRef.current?.includes(id) || String(activeProperty) === id);
+
+  const paintGroup = (g: VGroup) => {
+    const d = g.node?.firstElementChild as HTMLElement | null;
+    if (!d) return;
+    const on = isGroupOn(g);
+    d.style.background = on ? "#fff" : vColor;
+    d.style.color = on ? vColor : "#fff";
+    d.style.borderColor = on ? vColor : "#fff";
+    g.o?.setZIndex(on ? 99 : 4);
   };
 
-  // 가격 및 원형 마커 SVG를 줌 레벨과 밀집도에 따라 동적 생성하는 헬퍼 함수
-  const getMarkerSvg = (
-    prop: any,
-    group: any[],
-    isSelected: boolean,
-    isZoomedIn: boolean,
-    isHover: boolean = false
-  ) => {
-    const overlappingCount = group.length;
-    const color = isAuctionMode ? "%231a4282" : "%234b89ff";
-    const textVal = overlappingCount.toString();
-    const { size, radius, fontSize } = getMarkerDimensions(overlappingCount);
-
-    const svgSize = isHover ? size + 6 : size;
-    const center = svgSize / 2;
-    const finalRadius = isHover ? radius + 3 : radius;
-    const finalFontSize = isHover ? fontSize + 1 : fontSize;
-
-    if (isHover) {
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="${svgSize}" height="${svgSize}"><circle cx="${center}" cy="${center}" r="${finalRadius}" fill="${color}" stroke="white" stroke-width="2"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="white" font-size="${finalFontSize}" font-weight="bold" font-family="sans-serif">${textVal}</text></svg>`;
-    } else {
-      if (isSelected) {
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="${svgSize}" height="${svgSize}"><circle cx="${center}" cy="${center}" r="${finalRadius}" fill="white" stroke="${color}" stroke-width="2"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="${color}" font-size="${finalFontSize}" font-weight="bold" font-family="sans-serif">${textVal}</text></svg>`;
-      } else {
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="${svgSize}" height="${svgSize}"><circle cx="${center}" cy="${center}" r="${finalRadius}" fill="${color}" stroke="white" stroke-width="2"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="white" font-size="${finalFontSize}" font-weight="bold" font-family="sans-serif">${textVal}</text></svg>`;
-      }
-    }
+  const clearGroups = () => {
+    vGroupsRef.current.forEach((g) => g.o?.setMap(null));
+    vGroupsRef.current = [];
   };
 
-  // Reactive Update of selection markers state for smooth transitions
+  // 고른 것이 바뀌면 동그라미 색만 바꾼다
   useEffect(() => {
-    if (markersRef.current && (window as any).kakao?.maps && kakaoMapRef.current) {
-      const map = kakaoMapRef.current;
-      const isZoomedIn = map.getLevel() <= 5;
+    vGroupsRef.current.forEach(paintGroup);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeProperty, selectedClusterIds, isAuctionMode]);
 
-      markersRef.current.forEach((marker: any) => {
-        const idStr = markerIdMapRef.current.get(marker);
-        const prop = filteredVacanciesRef.current.find((v: any) => String(v.id) === idStr);
-        if (!prop) return;
-
-        const coordsProp = getJitteredCoords(prop, isZoomedIn);
-        const group = filteredVacanciesRef.current.filter((v: any) => {
-          const coordsV = getJitteredCoords(v, isZoomedIn);
-          return Math.abs(coordsV.lat - coordsProp.lat) < 0.000001 && Math.abs(coordsV.lng - coordsProp.lng) < 0.000001;
-        });
-        const isSelected = group.some(
-          (v) => selectedClusterIds?.includes(String(v.id)) || String(activeProperty) === String(v.id)
-        );
-
-        const { size } = getMarkerDimensions(group.length);
-        const width = size;
-        const height = size;
-
-        const normalSvg = getMarkerSvg(prop, group, isSelected, isZoomedIn, false);
-        const activeSvg = getMarkerSvg(prop, group, true, isZoomedIn, false);
-
-        marker.setImage(
-          new (window as any).kakao.maps.MarkerImage(
-            `data:image/svg+xml,${isSelected ? activeSvg : normalSvg}`,
-            new (window as any).kakao.maps.Size(width, height),
-            { offset: new (window as any).kakao.maps.Point(width / 2, height / 2) }
-          )
-        );
-        marker.setZIndex(isSelected ? 99 : 0);
-      });
+  const drawGroups = (points: VPoint[]) => {
+    const kakao = (window as any).kakao;
+    const map = kakaoMapRef.current;
+    if (!map || !kakao?.maps) return;
+    if (typeof document !== "undefined" && !document.getElementById("gs-vg-style")) {
+      const st = document.createElement("style");
+      st.id = "gs-vg-style";
+      st.textContent =
+        ".gs-vg{position:relative;transition:transform .22s ease-out,opacity .22s;cursor:pointer}" +
+        ".gs-vg>div{box-sizing:border-box;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;" +
+        "font-weight:700;font-family:sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .15s}" +
+        ".gs-vg:hover>div{transform:scale(1.12)}";
+      document.head.appendChild(st);
     }
-  }, [activeProperty, selectedClusterIds]);
+    if (!vAnchorRef.current) vAnchorRef.current = new kakao.maps.LatLng(37.5665, 126.978);
+    const proj = map.getProjection();
+    const a0 = proj.containerPointFromCoords(vAnchorRef.current);
+    const px = (lat: number, lng: number) => {
+      const p = proj.containerPointFromCoords(new kakao.maps.LatLng(lat, lng));
+      return { x: p.x - a0.x, y: p.y - a0.y };
+    };
+    // 3단계 이하(아주 가까이)에서는 묶지 않는다 — 예전 minLevel 4 와 같게
+    const VG = map.getLevel() <= 3 ? 0 : 64;
 
-  // Main effect to cluster and render vacancies markers
+    // 묶기 — 고정점 기준 화면 좌표, 같은 순서로 (지도를 옮겨도 묶음이 바뀌지 않게)
+    const sorted = points.slice().sort((a, b) => b.lat - a.lat || a.lng - b.lng);
+    const raw: { pts: VPoint[]; x0: number; y0: number; la: number; ln: number }[] = [];
+    const cell: Record<string, typeof raw> = {};
+    sorted.forEach((pt) => {
+      const p = px(pt.lat, pt.lng);
+      let hit: (typeof raw)[number] | null = null;
+      if (VG > 0) {
+        const cx = Math.floor(p.x / VG), cy = Math.floor(p.y / VG);
+        for (let dx = -1; dx <= 1 && !hit; dx++)
+          for (let dy = -1; dy <= 1 && !hit; dy++) {
+            const l = cell[`${cx + dx}:${cy + dy}`];
+            if (!l) continue;
+            for (const g of l) if (Math.abs(g.x0 - p.x) < VG && Math.abs(g.y0 - p.y) < VG) { hit = g; break; }
+          }
+        if (!hit) {
+          const g = { pts: [pt], x0: p.x, y0: p.y, la: pt.lat, ln: pt.lng };
+          raw.push(g);
+          (cell[`${cx}:${cy}`] = cell[`${cx}:${cy}`] || []).push(g);
+          return;
+        }
+        hit.pts.push(pt); hit.la += pt.lat; hit.ln += pt.lng;
+        return;
+      }
+      raw.push({ pts: [pt], x0: p.x, y0: p.y, la: pt.lat, ln: pt.lng });
+    });
+    const next: VGroup[] = raw.map((g) => {
+      const ids = g.pts.flatMap((p) => p.ids);
+      const k = g.pts.length;
+      return { key: ids.join(","), ids, pts: g.pts, n: ids.length, lat: g.la / k, lng: g.ln / k };
+    });
+
+    const old = vGroupsRef.current;
+    const where: Record<string, number> = {};
+    const sameKey: Record<string, number> = {};
+    old.forEach((g, i) => { g.ids.forEach((id) => { where[id] = i; }); sameKey[g.key] = i; });
+    const kept = new Set<number>();
+    const ghost: Record<number, VGroup> = {};
+
+    const play = (node: HTMLElement, t: string, o: string) => {
+      node.style.transition = "none"; node.style.transform = t; node.style.opacity = o;
+      requestAnimationFrame(() => requestAnimationFrame(() => { node.style.transition = ""; node.style.transform = ""; node.style.opacity = ""; }));
+    };
+
+    next.forEach((g) => {
+      // 그대로인 묶음은 지우지 않고 둔다 (깜빡임 없음)
+      const si = sameKey[g.key];
+      if (si != null && old[si].o && Math.abs(old[si].lat - g.lat) < 1e-9 && Math.abs(old[si].lng - g.lng) < 1e-9) {
+        g.o = old[si].o; g.node = old[si].node; kept.add(si);
+        // 누를 때 쓰는 묶음 정보를 새 것으로
+        (g.node as any).__g = g;
+        paintGroup(g);
+        return;
+      }
+      const s = g.n >= 1000 ? 62 : g.n >= 100 ? 56 : g.n >= 20 ? 50 : g.n >= 5 ? 46 : 40;
+      const t = g.n.toLocaleString("ko-KR");
+      const node = document.createElement("div");
+      node.className = "gs-vg";
+      node.innerHTML = `<div style="width:${s}px;height:${s}px;font-size:${t.length >= 5 ? 12 : t.length >= 4 ? 13 : 15}px">${t}</div>`;
+      (node as any).__g = g;
+      node.addEventListener("mousedown", (e) => e.stopPropagation());
+      node.addEventListener("click", (e) => {
+        e.stopPropagation();
+        onGroupClick((node as any).__g as VGroup);
+      });
+      g.node = node;
+      g.o = new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(g.lat, g.lng), content: node, yAnchor: 0.5, xAnchor: 0.5, zIndex: 4, clickable: true });
+      paintGroup(g);
+      const pi = where[g.ids[0]];
+      const pg = pi == null ? null : old[pi];
+      if (pg && pg.n > g.n) {
+        // 흩어짐 — 옛 묶음 자리에서 반쯤 떨어진 곳에서 출발
+        const a = px(pg.lat, pg.lng), b = px(g.lat, g.lng);
+        play(node, `translate(${(a.x - b.x) * 0.5}px,${(a.y - b.y) * 0.5}px)`, ".5");
+      } else if (pg && pg.n < g.n) {
+        // 모임 — 새 묶음은 살짝 커지며 나타나고, 옛 묶음들은 이리로 모이며 사라진다
+        play(node, "scale(.85)", "0");
+        g.ids.forEach((id) => { const j = where[id]; if (j != null && ghost[j] == null && old[j].n < g.n) ghost[j] = g; });
+      } else if (!pg) {
+        play(node, "scale(.85)", "0");
+      }
+    });
+
+    old.forEach((pg, i) => {
+      if (kept.has(i) || !pg.o) return;
+      const to = ghost[i];
+      if (!to || !pg.node) { pg.o.setMap(null); return; }
+      const a = px(pg.lat, pg.lng), b = px(to.lat, to.lng);
+      pg.node.style.transform = `translate(${(b.x - a.x) * 0.5}px,${(b.y - a.y) * 0.5}px)`;
+      pg.node.style.opacity = "0";
+      pg.node.style.pointerEvents = "none";
+      setTimeout(() => pg.o.setMap(null), 240);
+    });
+    vGroupsRef.current = next;
+  };
+
+  const onGroupClick = (g: VGroup) => {
+    window.dispatchEvent(new CustomEvent("gs-vacancy-pick")); // 왼쪽 목록이 뉴스·부동산을 보고 있어도 공실로 (11-04 사장님)
+    const ids = g.ids;
+    if (g.pts.length === 1) {
+      // 한 자리 공실 — 뉴스 말풍선과 같은 공실 개요 말풍선 (VacancyBalloon)
+      window.dispatchEvent(new CustomEvent("gs-vacancy-marker", { detail: { ids, lat: g.pts[0].lat, lng: g.pts[0].lng } }));
+      // 같은 표시를 또 누르면 — 고른 것을 풀고 왼쪽 목록은 지도 화면 공실로 (11-04 사장님)
+      const cur = selectedClusterIdsRef.current;
+      if (cur && cur.length === ids.length && ids.every((id) => cur.includes(id))) { setSelectedClusterIds(null); return; }
+    }
+    // 묶음은 어플처럼 확대하지 않고 그 숫자만큼 목록으로
+    setSelectedClusterIds(ids);
+    setShowDetail(false);
+    setMapPick((b) => ({ ids, n: (b?.n || 0) + 1 }));
+  };
+
+  // 공실 묶음 그리기 — 자료·확대 단계가 바뀔 때마다 다시 묶고, 옛 묶음과 견줘 흩어지고 모인다
   useEffect(() => {
     if (!kakaoMapRef.current) return;
 
-    // 기존 마커 및 클러스터러를 항상 제거하여 완벽하게 초기화 (메모리 누수 및 중복 렌더링 방지)
-    if (clustererRef.current) {
-      clustererRef.current.clear();
-      clustererRef.current = null;
-    }
-    if (markersRef.current && markersRef.current.length > 0) {
-      markersRef.current.forEach((m: any) => {
-        if (m && typeof m.setMap === "function") {
-          m.setMap(null);
-        }
-      });
-    }
-    markersRef.current = [];
-    markerIdMapRef.current.clear();
-
-    // 1. 성능 최적화: 마커는 클러스터 선택에 영향받지 않고 전체 화면/선택지역 범위를 기준으로 노출하여 다른 마커 소멸 방지
+    // 1. 마커는 클러스터 선택에 영향받지 않고 전체 화면/선택지역 범위를 기준으로 노출
     let targetVacancies = filteredVacancies;
     if (activeCategory !== "wish") {
       if (selectedRegion) {
@@ -430,375 +501,39 @@ export default function KakaoMapView({
     drawnVacanciesRef.current = targetVacancies;
     const currentLevel = kakaoMapRef.current?.getLevel() || 6;
 
-    // [대표님 지침] 지도가 멀리 줌아웃된 상태(레벨 >= 9)에서는 직방처럼 지도 위에 아무런 매물/클러스터 마커도 노출하지 않고 메모리/성능을 극대화합니다.
-    if (currentLevel >= 9 && activeCategory !== "wish") {
-      if (clustererRef.current) {
-        clustererRef.current.clear();
-      }
+    // 전국이 보일 만큼 멀면(11단계~) 숨김 — 2026-12-09 사장님 "멀면 없어지는데 그러면 안되지" 9 → 11
+    if ((currentLevel >= 11 && activeCategory !== "wish") || targetVacancies.length === 0) {
+      clearGroups();
       return;
     }
-
-    // 2. 멀리 줌아웃된 상태에서 레벨별 그리드 최적화 (성능 60fps 극대화)
-    let dynamicGridSize = 60;
-
-    if (currentLevel >= 8) {
-      dynamicGridSize = 100; // 매우 강력한 클러스터링으로 싱글 마커 생성 억제
-    } else if (currentLevel === 7) {
-      dynamicGridSize = 80; // 중간 수준 클러스터링
-    } else if (currentLevel <= 5) {
-      dynamicGridSize = 40; // 상세 동네 단위: 정밀 클러스터링
-    }
-
-    if (targetVacancies.length === 0) return;
-
-    const kakao = (window as any).kakao;
-    const map = kakaoMapRef.current;
-
-    // 묶음(clusterer)이 없는 지도로 불렸으면 멈추지 말고 낱개로 그린다 (2026-11-23 "MarkerClusterer is not a constructor")
-    const noCluster = typeof kakao.maps.MarkerClusterer !== "function";
-    const ev = noCluster ? () => {} : kakao.maps.event.addListener;
-    clustererRef.current = noCluster ? {
-      list: [] as any[],
-      addMarkers(ms: any[]) { ms.forEach((m) => { m.setMap(map); this.list.push(m); }); },
-      clear() { this.list.forEach((m: any) => m.setMap(null)); this.list = []; },
-    } : new kakao.maps.MarkerClusterer({
-      map: map,
-      averageCenter: true,
-      minLevel: 4,
-      gridSize: dynamicGridSize,
-      disableClickZoom: true,
-      calculator: [10, 30, 50],
-      texts: (count: number) => count.toString(),
-      styles: isAuctionMode
-        ? [
-            {
-              width: "38px",
-              height: "38px",
-              background: "rgba(26, 66, 130, 0.85)",
-              color: "#fff",
-              textAlign: "center",
-              lineHeight: "38px",
-              borderRadius: "50%",
-              fontWeight: "900",
-              fontSize: "13px",
-              border: "2px solid #ffffff",
-              boxShadow: "0 2px 6px rgba(0,0,0,0.18)",
-              boxSizing: "border-box",
-            },
-            {
-              width: "46px",
-              height: "46px",
-              background: "rgba(26, 66, 130, 0.85)",
-              color: "#fff",
-              textAlign: "center",
-              lineHeight: "46px",
-              borderRadius: "50%",
-              fontWeight: "900",
-              fontSize: "14px",
-              border: "2px solid #ffffff",
-              boxShadow: "0 2px 6px rgba(0,0,0,0.18)",
-              boxSizing: "border-box",
-            },
-            {
-              width: "54px",
-              height: "54px",
-              background: "rgba(26, 66, 130, 0.85)",
-              color: "#fff",
-              textAlign: "center",
-              lineHeight: "54px",
-              borderRadius: "50%",
-              fontWeight: "900",
-              fontSize: "15px",
-              border: "2px solid #ffffff",
-              boxShadow: "0 2px 6px rgba(0,0,0,0.18)",
-              boxSizing: "border-box",
-            },
-            {
-              width: "62px",
-              height: "62px",
-              background: "rgba(26, 66, 130, 0.85)",
-              color: "#fff",
-              textAlign: "center",
-              lineHeight: "62px",
-              borderRadius: "50%",
-              fontWeight: "900",
-              fontSize: "16px",
-              border: "2px solid #ffffff",
-              boxShadow: "0 3px 8px rgba(0,0,0,0.18)",
-              boxSizing: "border-box",
-            },
-          ]
-        : [
-            {
-              width: "38px",
-              height: "38px",
-              background: "rgba(75, 137, 255, 0.75)",
-              color: "#fff",
-              textAlign: "center",
-              lineHeight: "38px",
-              borderRadius: "50%",
-              fontWeight: "900",
-              fontSize: "13px",
-              border: "2px solid #ffffff",
-              boxShadow: "0 2px 6px rgba(0,0,0,0.18)",
-              boxSizing: "border-box",
-            },
-            {
-              width: "46px",
-              height: "46px",
-              background: "rgba(75, 137, 255, 0.75)",
-              color: "#fff",
-              textAlign: "center",
-              lineHeight: "46px",
-              borderRadius: "50%",
-              fontWeight: "900",
-              fontSize: "14px",
-              border: "2px solid #ffffff",
-              boxShadow: "0 2px 6px rgba(0,0,0,0.18)",
-              boxSizing: "border-box",
-            },
-            {
-              width: "54px",
-              height: "54px",
-              background: "rgba(75, 137, 255, 0.75)",
-              color: "#fff",
-              textAlign: "center",
-              lineHeight: "54px",
-              borderRadius: "50%",
-              fontWeight: "900",
-              fontSize: "15px",
-              border: "2px solid #ffffff",
-              boxShadow: "0 2px 6px rgba(0,0,0,0.18)",
-              boxSizing: "border-box",
-            },
-            {
-              width: "62px",
-              height: "62px",
-              background: "rgba(75, 137, 255, 0.75)",
-              color: "#fff",
-              textAlign: "center",
-              lineHeight: "62px",
-              borderRadius: "50%",
-              fontWeight: "900",
-              fontSize: "16px",
-              border: "2px solid #ffffff",
-              boxShadow: "0 3px 8px rgba(0,0,0,0.18)",
-              boxSizing: "border-box",
-            },
-          ],
-    });
-
-    // Add cluster events only once
-    ev(clustererRef.current, "clusterover", (cluster: any) => {
-      const overlay = cluster.getClusterMarker().getContent();
-      if (overlay && overlay.style) {
-        overlay.style.transform = "scale(1.15)";
-        overlay.style.transition = "transform 0.2s";
-        overlay.style.zIndex = "100";
-      }
-    });
-
-    ev(clustererRef.current, "clusterout", (cluster: any) => {
-      const overlay = cluster.getClusterMarker().getContent();
-      if (overlay && overlay.style) {
-        overlay.style.transform = "scale(1)";
-        overlay.style.zIndex = "0";
-      }
-    });
-
-    ev(clustererRef.current, "clusterclick", (cluster: any) => {
-      window.dispatchEvent(new CustomEvent("gs-vacancy-pick")); // 묶음 동그라미도 낱개 표시처럼 — 사무소·뉴스 화면을 닫고 공실 목록으로 (11-23)
-      const markers = cluster.getMarkers();
-      const ids = markers.flatMap((m: any) => {
-        const pos = m.getPosition();
-        const isZoom = kakaoMapRef.current ? kakaoMapRef.current.getLevel() <= 5 : true;
-        return drawnVacanciesRef.current
-          .filter((v: any) => {
-            const coords = getJitteredCoords(v, isZoom);
-            return Math.abs(coords.lat - pos.getLat()) < 0.00001 && Math.abs(coords.lng - pos.getLng()) < 0.00001;
-          })
-          .map((v: any) => String(v.id));
-      });
-      setSelectedClusterIds(Array.from(new Set(ids)));
-      setShowDetail(false);
-      setMapPick((b) => ({ ids: Array.from(new Set(ids)) as string[], n: (b?.n || 0) + 1 }));
-    });
-
-    ev(clustererRef.current, "clustered", (clusters: any[]) => {
-      clusters.forEach((cluster) => {
-        const markers = cluster.getMarkers();
-        // Sum the counts of all coordinate groups inside this cluster
-        let totalCount = 0;
-        markers.forEach((m: any) => {
-          const pos = m.getPosition();
-          // Find the number of properties at this marker's coordinate
-          const isZoom = kakaoMapRef.current ? kakaoMapRef.current.getLevel() <= 5 : true;
-          const count = drawnVacanciesRef.current.filter((v: any) => {
-            const coords = getJitteredCoords(v, isZoom);
-            return Math.abs(coords.lat - pos.getLat()) < 0.00001 && Math.abs(coords.lng - pos.getLng()) < 0.00001;
-          }).length;
-          totalCount += count;
-        });
-
-        const overlay = cluster.getClusterMarker().getContent();
-        if (overlay) {
-          overlay.innerText = totalCount.toString();
-
-          // Dynamically adjust cluster marker size proportional to the total property count
-          let size = "38px";
-          let lh = "38px";
-          let fs = "13px";
-          if (totalCount >= 100) {
-            size = "62px";
-            lh = "62px";
-            fs = "16px";
-          } else if (totalCount >= 30) {
-            size = "54px";
-            lh = "54px";
-            fs = "15px";
-          } else if (totalCount >= 10) {
-            size = "46px";
-            lh = "46px";
-            fs = "14px";
-          }
-          overlay.style.width = size;
-          overlay.style.height = size;
-          overlay.style.lineHeight = lh;
-          overlay.style.fontSize = fs;
-          overlay.style.boxSizing = "border-box";
-        }
-
-        // Apply selected cluster styles if match
-        if (selectedClusterIdsRef.current && selectedClusterIdsRef.current.length > 0) {
-          const ids = markers.flatMap((m: any) => {
-            const pos = m.getPosition();
-            const isZoom = kakaoMapRef.current ? kakaoMapRef.current.getLevel() <= 5 : true;
-            return drawnVacanciesRef.current
-              .filter((v: any) => {
-                const coords = getJitteredCoords(v, isZoom);
-                return Math.abs(coords.lat - pos.getLat()) < 0.00001 && Math.abs(coords.lng - pos.getLng()) < 0.00001;
-              })
-              .map((v: any) => String(v.id));
-          });
-          const isMatch = ids.some((id: any) => id && selectedClusterIdsRef.current?.includes(id));
-          if (isMatch && overlay && overlay.style) {
-            overlay.style.background = "#ffffff";
-            overlay.style.color = isAuctionMode ? "#1a4282" : "#4b89ff";
-            overlay.style.border = isAuctionMode ? "2px solid #1a4282" : "2px solid #4b89ff";
-            overlay.style.zIndex = "999";
-          }
-        }
-      });
-    });
 
     const isZoomedIn = currentLevel <= 5;
     lastZoomWasInRef.current = isZoomedIn;
 
-    // 1. Group vacancies by unique coordinate (with dynamic snap-to-landmark for private listings)
-    const coordinateGroups = new Map<string, any[]>();
+    // 같은 자리(좌표) 공실은 한 점으로
+    const byCoord = new Map<string, VPoint>();
     targetVacancies.forEach((v) => {
-      const coords = getJitteredCoords(v, isZoomedIn);
-      if (coords.lat && coords.lng) {
-        const key = `${coords.lat.toFixed(6)}_${coords.lng.toFixed(6)}`;
-        if (!coordinateGroups.has(key)) {
-          coordinateGroups.set(key, []);
-        }
-        coordinateGroups.get(key)!.push({ ...v, lat: coords.lat, lng: coords.lng });
-      }
+      const c = getJitteredCoords(v, isZoomedIn);
+      if (!c.lat || !c.lng) return;
+      const key = `${c.lat.toFixed(6)}_${c.lng.toFixed(6)}`;
+      const p = byCoord.get(key);
+      if (p) p.ids.push(String(v.id));
+      else byCoord.set(key, { ids: [String(v.id)], lat: c.lat, lng: c.lng });
     });
-
-    const newMarkers: any[] = [];
-
-    coordinateGroups.forEach((group, coordKey) => {
-      if (group.length === 0) return;
-
-      // Select the active/selected property as representative if present, otherwise the first one
-      const activeInGroup = group.find((v) => String(v.id) === String(activeProperty));
-      const selectedInGroup = group.find((v) => selectedClusterIdsRef.current?.includes(String(v.id)));
-      const prop = activeInGroup || selectedInGroup || group[0];
-
-      const position = new kakao.maps.LatLng(prop.lat, prop.lng);
-      const strId = String(prop.id);
-
-      // Group selection check: if ANY property in the group is active or selected, draw in active state
-      const isSelected = group.some(
-        (v) => selectedClusterIdsRef.current?.includes(String(v.id)) || String(activeProperty) === String(v.id)
-      );
-
-      const { size } = getMarkerDimensions(group.length);
-      const width = size;
-      const height = size;
-
-      const normalSvg = getMarkerSvg(prop, group, isSelected, isZoomedIn, false);
-      const activeSvg = getMarkerSvg(prop, group, true, isZoomedIn, false);
-      const hoverSvg = getMarkerSvg(prop, group, isSelected, isZoomedIn, true);
-
-      const markerImage = new kakao.maps.MarkerImage(
-        `data:image/svg+xml,${isSelected ? activeSvg : normalSvg}`,
-        new kakao.maps.Size(width, height),
-        { offset: new kakao.maps.Point(width / 2, height / 2) }
-      );
-
-      const hoverImage = new kakao.maps.MarkerImage(
-        `data:image/svg+xml,${hoverSvg}`,
-        new kakao.maps.Size(width + 6, height + 6),
-        { offset: new kakao.maps.Point((width + 6) / 2, (height + 6) / 2) }
-      );
-
-      const marker = new kakao.maps.Marker({ position, image: markerImage, title: strId });
-      markerIdMapRef.current.set(marker, strId);
-
-      kakao.maps.event.addListener(marker, "mouseover", () => {
-        marker.setImage(hoverImage);
-        marker.setZIndex(100);
-      });
-      kakao.maps.event.addListener(marker, "mouseout", () => {
-        const currentSelected = group.some(
-          (v) => selectedClusterIdsRef.current?.includes(String(v.id)) || String(activeProperty) === String(v.id)
-        );
-        const updatedSvg = currentSelected ? activeSvg : normalSvg;
-        const currentWidth = size;
-        const currentHeight = size;
-        marker.setImage(
-          new kakao.maps.MarkerImage(
-            `data:image/svg+xml,${updatedSvg}`,
-            new kakao.maps.Size(currentWidth, currentHeight),
-            { offset: new kakao.maps.Point(currentWidth / 2, currentHeight / 2) }
-          )
-        );
-        marker.setZIndex(currentSelected ? 99 : 0);
-      });
-
-      kakao.maps.event.addListener(marker, "click", () => {
-        window.dispatchEvent(new CustomEvent("gs-vacancy-pick")); // 왼쪽 목록이 뉴스·부동산을 보고 있어도 공실로 (11-04 사장님)
-        // 뉴스 말풍선과 같은 공실 개요 말풍선 (VacancyBalloon)
-        window.dispatchEvent(new CustomEvent("gs-vacancy-marker", { detail: { ids: group.map((v) => String(v.id)), lat: position.getLat(), lng: position.getLng() } }));
-        // 같은 표시를 또 누르면 — 고른 것을 풀고 왼쪽 목록은 지도 화면 공실로 (11-04 사장님)
-        const ids = group.map((v) => String(v.id));
-        const cur = selectedClusterIdsRef.current;
-        if (cur && cur.length === ids.length && ids.every((id) => cur.includes(id))) { setSelectedClusterIds(null); return; }
-        setSelectedClusterIds(group.map((v) => String(v.id)));
-        setShowDetail(false);
-        setMapPick((b) => ({ ids: group.map((v) => String(v.id)), n: (b?.n || 0) + 1 }));
-      });
-
-      newMarkers.push(marker);
-      markersRef.current.push(marker);
-    });
-
-    if (clustererRef.current && newMarkers.length > 0) {
-      clustererRef.current.addMarkers(newMarkers);
-    }
+    drawGroups(Array.from(byCoord.values()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     filteredVacancies,
     selectedRegion,
     activeCategory,
-    activeProperty,
     mapLoaded,
     isAuctionMode,
     zoomLevel,
     hiddenVacancyIds,
   ]);
+
+  // 색(공실·경공매)이 바뀌면 처음부터 다시
+  useEffect(() => () => clearGroups(), [isAuctionMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div style={{ flex: 1, height: "100%", position: "relative", minWidth: 0, background: "#eee" }}>
@@ -988,7 +723,8 @@ export default function KakaoMapView({
       {<PresaleLayer kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} enabled={!isAuctionMode && activeCategory === "sale"} buttonSlot={layerButtonSlot} pcButton />}
       {/* [우리동네뉴스] 켜기·끄기 — 실거래가 단추 옆, 모든 기사를 지도 위 자리 그대로 (2026-11-04 사장님) */}
       {/* [부동산] 켜기·끄기 — 회원 부동산 집 모양 · 누르면 왼쪽 목록에 그 사무소 (2026-11-04 사장님) */}
-      {!siteMode && <AgencyLayer kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} buttonSlot={layerButtonSlot} />}
+      {/* 2026-12-09 사장님: "지도위에 부동산 보이는 거 당분간 숨기자" — 다시 켤 때 false 를 지운다 */}
+      {false && !siteMode && <AgencyLayer kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} buttonSlot={layerButtonSlot} />}
       {/* [우리동네뉴스] — [부동산] 아래 (2026-11-21 사장님: 우리동네뉴스도 있어야지) */}
       {!siteMode && <NewsLayer kakaoMapRef={kakaoMapRef} mapLoaded={mapLoaded} buttonSlot={layerButtonSlot} category={isAuctionMode ? "auction" : activeCategory} />}
     </div>

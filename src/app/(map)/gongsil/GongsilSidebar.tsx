@@ -423,7 +423,7 @@ export default function GongsilSidebar({
             {fromApt && (
               <button onClick={() => window.history.back()} title="단지 정보로" aria-label="단지 정보로" style={{ border: "none", background: "none", padding: "0 6px 0 0", fontSize: 20, lineHeight: 1, fontWeight: 700, color: "#333", cursor: "pointer" }}>‹</button>
             )}
-            {zoomLevel >= 9 ? (
+            {zoomLevel >= 11 ? ( /* 2026-12-09 사장님: 9 → 11, 수도권이 보일 때도 목록은 보여야 */
               "지도를 더 확대해 주세요"
             ) : (
               <>
@@ -454,7 +454,7 @@ export default function GongsilSidebar({
               </>
             )}
           </span>
-          {isAuctionMode && zoomLevel < 9 && (
+          {isAuctionMode && zoomLevel < 11 && (
             <select
               value={auctionSort}
               onChange={(e) => setAuctionSort(e.target.value as AuctionSortKey)}
@@ -543,7 +543,7 @@ export default function GongsilSidebar({
         }}
         style={{ flex: 1, overflowY: "auto", padding: 0, background: "#fff", display: ((news || newsPicked) && newsMode && !agency) || showArts || (agList && agListMode && !agency) ? "none" : undefined }}
       >
-        {zoomLevel >= 9 && activeCategory !== "wish" && !agency ? (
+        {zoomLevel >= 11 && activeCategory !== "wish" && !agency ? (
           <div
             style={{
               padding: "80px 30px",

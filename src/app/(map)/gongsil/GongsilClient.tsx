@@ -2955,20 +2955,21 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         )}
         {listOn && wideId && <NewsWideModal id={wideId} onClose={closeWide} />}
 
-        {/* 💡 지도가 너무 줌아웃되었을 때 뜨는 "줌인/확대안내" 오버레이 바 */}
-        {zoomLevel >= 9 && activeCategory !== "wish" && (
+        {/* 💡 지도가 너무 줌아웃되었을 때 뜨는 "줌인/확대안내" 오버레이 바
+            2026-12-09 사장님: "너무 빨리 뜨네" — 9단계(수도권)에서도 매물 묶음이 다 보여서 11단계(전국)부터, 가운데 → 위쪽 검색줄 아래 작게. 공실홈페이지 네트워크 지도도 이 부품이라 같이 바뀜 */}
+        {zoomLevel >= 11 && activeCategory !== "wish" && (
           <div
             style={{
               position: "absolute",
-              top: "50%",
+              top: 92,
               left: "50%",
-              transform: "translate(-50%, -50%)",
+              transform: "translateX(-50%)",
               zIndex: 1000,
               background: "rgba(30, 41, 59, 0.9)", // 시인성을 높이기 위해 Slate 900 불투명도 약간 상승
               backdropFilter: "blur(12px)",
               WebkitBackdropFilter: "blur(12px)",
-              padding: "16px 36px", // 조금 더 시원하고 묵직하게 패딩 확장
-              borderRadius: "30px",
+              padding: "10px 22px",
+              borderRadius: "24px",
               boxShadow: "0 12px 30px rgba(0, 0, 0, 0.25)",
               border: "1px solid rgba(255, 255, 255, 0.15)",
               display: "flex",
@@ -2980,16 +2981,16 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
           >
             <style>{`
               @keyframes pulseGlow {
-                0% { opacity: 0.95; transform: translate(-50%, -50%) scale(1); }
-                50% { opacity: 1; transform: translate(-50%, -50%) scale(1.03); }
-                100% { opacity: 0.95; transform: translate(-50%, -50%) scale(1); }
+                0% { opacity: 0.95; transform: translateX(-50%) scale(1); }
+                50% { opacity: 1; transform: translateX(-50%) scale(1.03); }
+                100% { opacity: 0.95; transform: translateX(-50%) scale(1); }
               }
             `}</style>
             
-            <span style={{ fontSize: 18 }}>🔍</span>
+            <span style={{ fontSize: 15 }}>🔍</span>
             <span
               style={{
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: 700,
                 color: "#ffffff",
                 letterSpacing: "-0.5px",
