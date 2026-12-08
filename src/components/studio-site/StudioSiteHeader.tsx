@@ -21,6 +21,8 @@ interface NavItem {
   label: string;
   href: string;
   match: (pathname: string) => boolean;
+  /** 이 메뉴만의 색 (공실홈페이지 파랑 · 공실스터디 녹색, 2026-12-08 사장님). 없으면 주황 */
+  color?: string;
   subItems?: SubNavItem[];
   mega?: boolean;
   /** 아래로 펼치는 진한 목록 (혜택 ▾, 2026-12-07) */
@@ -34,15 +36,10 @@ const NAV_ITEMS: NavItem[] = [
   // 원페이지 (2026-11-09 사장님) — 누르면 첫 화면의 그 칸으로 내려간다. 다른 페이지에 있으면 첫 화면으로 와서 내려간다
   { label: "공실뉴스부동산이란?", href: "/newsrealty#intro", match: () => false },
   // 혜택 ▾ — 세부 페이지 3장 (2026-12-07 사장님: 참고안 newsrealty-final 처럼. 예전 [SNS 자동화] · [부동산마케팅] 칸 이동 메뉴 대신)
-  {
-    label: "혜택", href: "/newsrealty/sns", drop: true,
-    match: (p) => ["/newsrealty/sns", "/newsrealty/homepage", "/newsrealty/study", "/marketing/sns", "/marketing/homepage", "/marketing/study"].includes(p),
-    subItems: [
-      { label: "SNS 마케팅 자동화", href: "/newsrealty/sns" },
-      { label: "공실홈페이지", href: "/newsrealty/homepage" },
-      { label: "공실스터디", href: "/newsrealty/study" },
-    ],
-  },
+  // 2026-12-08 사장님: "혜택을 숨기지 말고 그냥 메뉴 3개 넣어줘" — 펼침 대신 위 메뉴에 바로 셋
+  { label: "SNS 마케팅 자동화", href: "/newsrealty/sns", match: (p) => p === "/newsrealty/sns" || p === "/marketing/sns" },
+  { label: "공실홈페이지", href: "/newsrealty/homepage", color: "#1d84e8", match: (p) => p === "/newsrealty/homepage" || p === "/marketing/homepage" },
+  { label: "공실스터디", href: "/newsrealty/study", color: "#0f7a4c", match: (p) => p === "/newsrealty/study" || p === "/marketing/study" },
   // 금액안내는 따로 된 페이지로 (2026-12-08 사장님: "금액안내를 별도의 페이지로")
   { label: "금액안내", href: "/newsrealty/pricing", match: (p) => p === "/newsrealty/pricing" || p === "/marketing/pricing" },
   // "신청하기"는 뺐다 (2026-10-26 사장님) — 금액안내의 [공실뉴스부동산 PRO 신청하기] 버튼으로 신청 (/newsrealty/pro-apply 화면은 그대로)
@@ -155,14 +152,14 @@ export default function StudioSiteHeader(_props: StudioSiteHeaderProps = {}) {
                     style={{
                       fontSize: "16px",
                       fontWeight: isActive ? 800 : 600,
-                      color: isActive ? POINT : "#6b7280",
+                      color: isActive ? (item.color ?? POINT) : "#6b7280",
                       textDecoration: "none",
                       whiteSpace: "nowrap",
                       transition: "color 0.15s ease",
                       display: "inline-block",
                       padding: "6px 0",
                     }}
-                    onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.color = POINT; }}
+                    onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.color = item.color ?? POINT; }}
                     onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.color = "#6b7280"; }}
                   >
                     {item.label}{(item.mega || item.drop) && <span style={{ fontSize: 11, marginLeft: 4 }}>{item.drop && hoveredNav === item.label ? "▴" : "▾"}</span>}

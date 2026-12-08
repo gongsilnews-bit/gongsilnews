@@ -190,7 +190,7 @@ button.sv-btn{cursor:pointer;font-family:inherit}
 .sv-ov .hd em{font-style:normal;color:#e0531f}
 .sv-ov .num{position:absolute;right:24px;top:96px;font-size:clamp(120px,19cqw,210px);line-height:1;font-weight:900;color:#f1ebe6;letter-spacing:-.05em;pointer-events:none;user-select:none}
 /* 도입 전·후 카드 4장 (2026-12-07 사장님: 부기사 고객사례 모양) */
-.sv-ba{max-width:1120px;margin:0 auto;padding:110px 24px 0} /* 페이지 맨 아래, 신청 띠 바로 위 */
+.sv-ba{max-width:1120px;margin:0 auto;padding:110px 24px 110px} /* 페이지 맨 아래, 신청 띠 바로 위 · 아래 여백 0 → 110 (2026-12-08 사장님: 자주 묻는 질문 칸과 붙어서 "공간 좀 넣어줘") */
 .sv-ba .k{text-align:center;font-size:16px;font-weight:800;color:${ACCENT};margin-bottom:14px}
 .sv-ba h2{text-align:center;font-size:clamp(24px,3cqw,34px);font-weight:900;letter-spacing:-.04em;color:#1f1714;margin:0 0 16px;line-height:1.3}
 .sv-ba .sub{text-align:center;font-size:17px;color:#5b524d;margin:0 0 48px}
@@ -213,7 +213,7 @@ button.sv-btn{cursor:pointer;font-family:inherit}
 .sv-ba .b span{display:block;font-size:14px;color:#7a716c}
 .sv-ba .a span{display:block;font-size:14.5px;font-weight:800;color:#1f1714}
 .sv-ba .ar{width:26px;height:26px;margin:-8px auto;position:relative;z-index:1;border-radius:50%;background:${ACCENT};color:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center}
-@container (max-width:860px){.sv-ba{padding:72px 20px 0}.sv-ba .sub{font-size:15px;margin-bottom:28px}.sv-ba .grid{grid-template-columns:1fr 1fr;gap:10px}.sv-ba .ba{padding:16px 12px}.sv-ba .hd b{font-size:13px}.sv-ba .q{font-size:14.5px}}
+@container (max-width:860px){.sv-ba{padding:72px 20px 72px}.sv-ba .sub{font-size:15px;margin-bottom:28px}.sv-ba .grid{grid-template-columns:1fr 1fr;gap:10px}.sv-ba .ba{padding:16px 12px}.sv-ba .hd b{font-size:13px}.sv-ba .q{font-size:14.5px}}
 .sv-ov-band{background:#f9f6f2;margin-top:0;padding-bottom:120px} /* 위 칸과 사이 빈 공간 없앰 (2026-12-07 사장님: 공간 줄여줘) */
 .sv-ov-band .sv-ov .num{display:none}
 .sv-ov-band.green{background:#edf7f1} /* 공실스터디 맨 아래 개요 — 연한 녹색 (2026-12-08 사장님) */
@@ -944,7 +944,7 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
       {/* 원페이지 — 위 메뉴를 누르면 이 칸들로 내려간다 (2026-11-09 사장님) */}
       <style>{`html{scroll-behavior:smooth}`}</style>
       {/* 1 SNS 자동화 — 여기부터 (2026-11-09 사장님: "공실만 등록하면 뉴스 블로그 SNS까지 여기서부터") */}
-      <section id="sns" className="sv-sec" style={{ paddingTop: 48, scrollMarginTop: 80 }}>{/* 맨 위 여백 96 → 48 (2026-12-07 사장님: "너무 넓어서") */}
+      <section id="intro" className="sv-sec" style={{ paddingTop: 48, scrollMarginTop: 80 }}>{/* 2026-12-08 사장님: 메뉴 [공실뉴스부동산이란?] 은 맨 앞(첫 화면)으로 · 맨 위 여백 96 → 48 (2026-12-07 사장님: "너무 넓어서") */}
         {/* 2026-11-09 사장님 문구 — "내 지역 공실! 이제 뉴스로 전달하세요." 대신 */}
         <p className="sv-kicker">내 지역 공실! 이제 <span style={{ color: ACCENT }}>SNS · 뉴스</span>로 전달하세요</p>{/* 2026-11-10 사장님 */}
         <h2 className="sv-h1">공실만 등록하면<br />뉴스 · 블로그 · SNS까지</h2>
@@ -963,7 +963,7 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
       </section>
 
       {/* 공실뉴스부동산이 되면 — 3단계 칸 (2026-11-10 사장님: 맨 위 소개 칸 없애고, 첫 화면 영상과 "클릭 한 번" 사이로 옮김. 위 메뉴 [공실뉴스부동산이란?]은 여기로) */}
-      <div id="intro" className="sv-band tight" style={{ scrollMarginTop: 80 }}>
+      <div className="sv-band tight">
         <section className="sv-sec">
           {/* 2026-12-07 사장님: 문구를 "부동산 마케팅을 함께 합니다!" 로 바꿈 */}
           <h2 className="sv-h2">부동산 마케팅을 함께 합니다!</h2>

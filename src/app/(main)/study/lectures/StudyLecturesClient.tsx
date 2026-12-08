@@ -184,7 +184,7 @@ export default function StudyLecturesClient({
                   신청하기
                 </Link>
                 <Link
-                  href="/newsrealty/pricing"
+                  href="/newsrealty" /* 2026-12-08 사장님: 자세히 보기는 공실뉴스부동산 소개 첫 화면으로 (전: 금액안내) */
                   style={{ display: "inline-flex", alignItems: "center", padding: "10px 4px", color: "#ffffff", fontSize: 14, fontWeight: 800, textDecoration: "none" }}
                 >
                   자세히 보기 &gt;&gt;

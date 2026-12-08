@@ -15,8 +15,8 @@ const ORANGE = "#e8890c";
 const MENU = [
   { label: "공실뉴스부동산이란?", href: "/newsrealty#intro", id: "intro" },
   { label: "SNS 마케팅 자동화", href: "/newsrealty/sns", part: "sns" },
-  { label: "공실홈페이지", href: "/newsrealty/homepage", part: "homepage" },
-  { label: "공실스터디", href: "/newsrealty/study", part: "study" },
+  { label: "공실홈페이지", href: "/newsrealty/homepage", part: "homepage", color: "#1d84e8" },
+  { label: "공실스터디", href: "/newsrealty/study", part: "study", color: "#0f7a4c" },
   { label: "금액안내", href: "/newsrealty#pricing", id: "pricing" },
 ];
 
@@ -44,7 +44,7 @@ export default function MobileNewsrealtyShell({ part = "main" }: { part?: "main"
         </div>
         <nav aria-label="공실뉴스부동산 메뉴" style={{ display: "flex", gap: 18, overflowX: "auto", padding: "0 16px", height: 40, alignItems: "center", scrollbarWidth: "none" }}>
           {MENU.map((m) => (
-            <a key={m.label} href={m.href} onClick={go(m.id)} style={{ fontSize: 14, fontWeight: m.part === part ? 800 : 600, color: m.part === part ? ORANGE : "#6b7280", textDecoration: "none", whiteSpace: "nowrap" }}>{m.label}</a>
+            <a key={m.label} href={m.href} onClick={go(m.id)} style={{ fontSize: 14, fontWeight: m.part === part ? 800 : 600, color: m.part === part ? (("color" in m && m.color) || ORANGE) : "#6b7280", textDecoration: "none", whiteSpace: "nowrap" }}>{m.label}</a>
           ))}
         </nav>
       </div>

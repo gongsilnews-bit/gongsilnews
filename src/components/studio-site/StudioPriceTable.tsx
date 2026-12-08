@@ -154,7 +154,14 @@ const coin = (
  * current · allowed 는 예전 업그레이드 창(지금 등급 회색 · 고르기)에서 쓰던 것 — 지금은 화면에 안 쓴다
  */
 /** 폰에서는 항목을 한 줄씩 — 창 너비가 아니라 금액표가 담긴 칸의 너비로 (2026-11-11 · 11-24 한 칸으로 바꾸며) */
-const PT_ONE_CSS = `@container (max-width:620px){.pt1-list,.pt1-base{grid-template-columns:1fr !important}}`;
+const PT_ONE_CSS = `@container (max-width:620px){.pt1-list,.pt1-base,.pt1-groups{grid-template-columns:1fr !important}}`;
+
+/** 금액 칸 아래 혜택 3가지 — 소개 페이지(/newsrealty) STEP 1·2·3 칸과 같은 내용 · 같은 색 (2026-12-08 사장님) */
+const BENEFITS = [
+  { n: 1, t: "SNS 마케팅 자동화", c: ACCENT, bg: "#fffaf3", line: "#f3d9b5", items: ["공실 하나만 고르면 기사 · 블로그 · SNS 글이 한 번에", "블로그 · 인스타그램 · 스레드 · 페이스북 · 유튜브 쇼츠", "내 ChatGPT · Gemini · Claude로 복사 · 붙여넣기", "대표님 AI 계정 활용, 별도 비용 없음"] },
+  { n: 2, t: "공실홈페이지", c: "#2563eb", bg: "#f5f8ff", line: "#cfdcfb", items: ["디자인을 내 맘대로, PC · 모바일 홈페이지", "공실네트워크 연동 (공동중개 · 임대인 물건 자동 업데이트)", "내 공실뉴스 기사 · 칼럼 자동 게재", "아파트 · 오피스텔 · 빌라 시세, 경매 · 공매 · 분양 정보 자동 업데이트"] },
+  { n: 3, t: "공실스터디 강의", c: "#0f7a4c", bg: "#f3faf6", line: "#c6e6d5", items: ["공실스터디 동영상 강의 (AI 마케팅 · 유튜브 영상 제작)", "AI 매물보고서 · 유리창 홍보지", "포토샵 파일까지 여는 부동산 디자인 편집", "공실 하나로 60초 쇼츠 · 릴스"] },
+];
 
 /** noMarquee — 공실뉴스부동산 소개 첫 화면에서는 "2027년 부동산마케팅이 쉬워집니다" 흐르는 줄을 뺀다 (2026-12-07 사장님). 업그레이드 창 · /pricing 은 그대로 */
 export default function StudioPriceTable({ compact = false, current, allowed, noMarquee = false, simple = false }: { compact?: boolean; current?: string; allowed?: string[]; noMarquee?: boolean; simple?: boolean } = {}) {
@@ -174,12 +181,12 @@ export default function StudioPriceTable({ compact = false, current, allowed, no
           {simple ? (
             <>2027년 공실뉴스부동산 사전등록<br />월 <span style={{ color: ACCENT }}>1만원</span> EVENT <span style={{ fontSize: "0.5em", fontWeight: 600, color: "#6b7280", letterSpacing: 0 }}>(2026.12.08~)</span></>
           ) : (
-            <>부동산 SNS 뉴스 마케팅!<br />월 <span style={{ color: ACCENT }}>1만원</span>이면 다 됩니다.</>
+            <>부동산 SNS 뉴스 마케팅!<br />2027년 사전신청 월 <span style={{ color: ACCENT }}>1만원</span>!</>
           )}
         </h1>
         {/* 제목 아래 설명 (2026-11-06 사장님) */}
         <p style={{ fontSize: compact ? 15 : "clamp(15px,1.4cqw,18px)", color: "#374151", lineHeight: 1.7, margin: compact ? "0 0 26px" : "0 0 44px" }}>
-          <b>공실등록 20건, 공실뉴스 4건, SNS자동화, 인스타그램, 페이스북, 스레드, 유튜브쇼츠, 홈페이지까지!</b><br />
+          <b>SNS자동화, 인스타그램, 페이스북, 스레드, 유튜브쇼츠, 공실홈페이지, 공실스터디강의까지!</b><br />
           12개월 동안 내 마케팅 채널을 완성하실 수 있습니다.
         </p>
 
@@ -222,21 +229,25 @@ export default function StudioPriceTable({ compact = false, current, allowed, no
               <div style={{ marginTop: 20, fontSize: 16, lineHeight: 1.7, color: "#374151", fontWeight: 600 }}>
                 <b style={{ color: "#111827" }}>SNS 마케팅 자동화 · 공실홈페이지 · 공실스터디 강의</b>
               </div>
-            ) : (
-            <div className="pt1-base" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 24 }}>
-              {p.base.map((b) => (
-                <div key={b} style={{ background: "#fff", border: "1px solid #f3d9b5", borderRadius: 12, padding: "14px 12px", fontSize: 15.5, color: "#374151", fontWeight: 600 }}><Bold t={b} /></div>
-              ))}
-            </div>
-            )}
+            ) : null /* [공실 20건 · 기사 쓰기 월 4건] 두 칸은 뺐다 (2026-12-08 사장님) — 숫자는 p.base 에 그대로 둠 */}
           </div>
           {/* 사용 가능 항목 */}
           {!simple && (
           <div style={{ padding: compact ? "24px 24px 26px" : "30px 32px 34px", textAlign: "left" }}>
-            <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 4 }}>사용 가능 항목</div>
-            <div style={{ fontSize: 14, color: "#6b7280", marginBottom: 18 }}>웹에서 바로 써요. 설치할 것이 없어요.</div>
-            <div className="pt1-list" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 28, rowGap: 14 }}>
-              {p.items.map((t) => <div key={t} style={{ fontSize: 15, lineHeight: 1.55, color: "#374151", display: "flex", gap: 10 }}>{check}<span><Bold t={t} /></span></div>)}
+            {/* 2026-12-08 사장님: "공실뉴스부동산 혜택 내용과 맞춰서, 명확하게" — 소개 페이지 STEP 1·2·3 칸 문구 그대로, 색도 같게 (주황 · 파랑 · 녹색) */}
+            <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 18 }}>공실뉴스부동산 혜택 3가지</div>
+            <div className="pt1-groups" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
+              {BENEFITS.map((g) => (
+                <div key={g.t} style={{ border: `1px solid ${g.line}`, background: g.bg, borderRadius: 14, padding: "16px 16px 18px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+                    <span style={{ flexShrink: 0, width: 24, height: 24, borderRadius: 999, background: g.c, color: "#fff", fontSize: 13, fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{g.n}</span>
+                    <b style={{ fontSize: 16, fontWeight: 800, color: g.c }}>{g.t}</b>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+                    {g.items.map((t) => <div key={t} style={{ fontSize: 14.5, lineHeight: 1.5, color: "#374151", display: "flex", gap: 8, wordBreak: "keep-all" }}>{check}<span>{t}</span></div>)}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
           )}
