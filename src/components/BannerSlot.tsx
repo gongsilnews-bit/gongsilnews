@@ -18,6 +18,19 @@ interface BannerSlotProps {
   slideCompact?: boolean;
 }
 
+/** 배너 자리별 안내 크기 (관리자 배너 등록 화면과 같게) — 그림이 오기 전 빈칸을 이 비율로 잡아
+ *  화면이 크게 벌어졌다 줄어드는 출렁임을 막음 (2026-12-08 사장님). 그림이 오면 실제 비율로 그려짐 */
+const SLOT_SIZE: Record<string, [number, number]> = {
+  TOP_FULL: [1920, 80],
+  MAIN_TOP: [1200, 200],
+  MAIN_MIDDLE: [1200, 150],
+  SIDEBAR: [320, 500],
+  LIST_INLINE: [800, 120],
+  LIST_SIDEBAR: [320, 500],
+  NEWS_DETAIL: [800, 150],
+  MOBILE_NEWS_TOP: [600, 260],
+};
+
 function filterSlotBanners(list: any[], placement: string, category?: string, tab?: string) {
   let fetched = list;
   if ((placement === "LIST_INLINE" || placement === "LIST_SIDEBAR") && category) {
@@ -241,8 +254,8 @@ export default function BannerSlot({ placement, category, tab, className, style,
       <Image
         src={banner.image_url}
         alt={banner.title}
-        width={1200}
-        height={400}
+        width={(SLOT_SIZE[placement] || [1200, 400])[0]}
+        height={(SLOT_SIZE[placement] || [1200, 400])[1]}
         sizes="100vw"
         style={{
           width: "100%",

@@ -43,7 +43,8 @@ const NAV_ITEMS: NavItem[] = [
       { label: "공실스터디", href: "/newsrealty/study" },
     ],
   },
-  { label: "금액안내", href: "/newsrealty#pricing", match: () => false },
+  // 금액안내는 따로 된 페이지로 (2026-12-08 사장님: "금액안내를 별도의 페이지로")
+  { label: "금액안내", href: "/newsrealty/pricing", match: (p) => p === "/newsrealty/pricing" || p === "/marketing/pricing" },
   // "신청하기"는 뺐다 (2026-10-26 사장님) — 금액안내의 [공실뉴스부동산 PRO 신청하기] 버튼으로 신청 (/newsrealty/pro-apply 화면은 그대로)
   // 자료실·커뮤니티는 2026-10-26 부동산특강(/study)에서 옮겨 왔다 — 게시판은 그대로, 회원 전용(4레벨) 혜택
   // 자료실 메뉴는 뺐다 (2026-11-09 사장님: "의미가 없어") — 게시판·주소(/newsrealty/resources)는 그대로

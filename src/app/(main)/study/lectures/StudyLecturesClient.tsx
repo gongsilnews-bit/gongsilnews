@@ -184,7 +184,7 @@ export default function StudyLecturesClient({
                   신청하기
                 </Link>
                 <Link
-                  href="/newsrealty#pricing"
+                  href="/newsrealty/pricing"
                   style={{ display: "inline-flex", alignItems: "center", padding: "10px 4px", color: "#ffffff", fontSize: 14, fontWeight: 800, textDecoration: "none" }}
                 >
                   자세히 보기 &gt;&gt;
