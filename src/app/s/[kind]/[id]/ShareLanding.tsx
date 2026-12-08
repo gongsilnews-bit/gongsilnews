@@ -3,7 +3,8 @@
 //  - 안드로이드 폰에서만 이 화면. 아이폰·PC·우리 앱 안(GongsilNewsApp)은 원래 웹 화면으로 바로 넘긴다
 //  - [앱에서 보기] → 앱이 있으면 앱의 그 화면(gongsilnews://open?u=…), 없으면 플레이스토어 설치
 //    설치 화면 주소에 referrer 로 원래 주소를 붙여 둔다 — 다음 앱 빌드에서 설치 뒤 첫 실행 때 그 화면을 연다
-//  - 앱이 플레이스토어에 오르기 전(NEXT_PUBLIC_APP_STORE_LIVE 가 1 이 아님)에는 단추를 누르면 웹 화면으로 (주소 끝 ?apptest=1 이면 미리 시험)
+//  - 2026-12-08 사장님 회의: 카톡에서 누르면 단추를 기다리지 않고 열리자마자 앱을 부른다 — 앱 있으면 곧바로 앱, 없으면 플레이스토어 설치로 바로.
+//    아이폰은 앱이 없어 지금처럼 웹 공실 화면. 앱이 플레이스토어에 올라가 있어 예전 NEXT_PUBLIC_APP_STORE_LIVE 막음은 뺐다
 import { useEffect, useState } from "react";
 
 export type ShareCard = { kind: "v" | "n"; title: string; desc: string; image: string | null; price: string; place: string; webPath: string };
@@ -11,29 +12,28 @@ export type ShareCard = { kind: "v" | "n"; title: string; desc: string; image: s
 const NAVY = "#102c57";
 const ORANGE = "#ff8e15";
 const PACKAGE = "com.gongsilnews.app";
-const LIVE = process.env.NEXT_PUBLIC_APP_STORE_LIVE === "1";
+// 앱(있으면 그 화면) → 없으면 플레이스토어. 설치 주소에 referrer 로 원래 주소를 붙인다
+const appUrl = (webPath: string) => {
+  const store = `https://play.google.com/store/apps/details?id=${PACKAGE}&referrer=${encodeURIComponent(`u=${webPath}`)}`;
+  return `intent://open?u=${encodeURIComponent(webPath)}#Intent;scheme=gongsilnews;package=${PACKAGE};S.browser_fallback_url=${encodeURIComponent(store)};end`;
+};
 
 export default function ShareLanding({ card }: { card: ShareCard | null }) {
   const [ready, setReady] = useState(false);
-  const [test, setTest] = useState(false);
 
   useEffect(() => {
     const ua = navigator.userAgent || "";
     const inApp = /GongsilNewsApp/.test(ua) || !!(window as unknown as { ReactNativeWebView?: unknown }).ReactNativeWebView;
     const t = new URLSearchParams(location.search).get("apptest") === "1";
-    setTest(t);
     if (!card) { location.replace("/m"); return; }
     if (inApp || (!/Android/i.test(ua) && !t)) { location.replace(card.webPath); return; } // 아이폰·PC·앱 안 → 원래 화면
     setReady(true);
+    location.href = appUrl(card.webPath); // 열리자마자 앱으로 (없으면 설치 화면). 돌아와도 이 화면이 남아 단추로 다시 누를 수 있다
   }, [card]);
 
   if (!card || !ready) return <div style={{ minHeight: "100vh", background: "#fff" }} />;
 
-  const openApp = () => {
-    if (!LIVE && !test) { location.href = card.webPath; return; } // 스토어 오르기 전
-    const store = `https://play.google.com/store/apps/details?id=${PACKAGE}&referrer=${encodeURIComponent(`u=${card.webPath}`)}`;
-    location.href = `intent://open?u=${encodeURIComponent(card.webPath)}#Intent;scheme=gongsilnews;package=${PACKAGE};S.browser_fallback_url=${encodeURIComponent(store)};end`;
-  };
+  const openApp = () => { location.href = appUrl(card.webPath); };
   const isV = card.kind === "v";
 
   return (

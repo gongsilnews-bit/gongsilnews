@@ -21,14 +21,27 @@ export default function AutoVideo(props: React.VideoHTMLAttributes<HTMLVideoElem
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
     // 2026-12-08 사장님(갤럭시 크롬에서 정지 그림으로만 보임): 자동 재생이 막히면 브라우저 재생 단추(▶)를 띄워 눌러서 보게
-    const tryPlay = () => { const p = v.play(); if (p) p.then(() => { v.controls = false; }).catch(() => { v.controls = true; }); };
-    if (typeof IntersectionObserver === "undefined") { tryPlay(); return; }
+    // 2026-12-08 사장님(모바일 공실뉴스부동산 안내에서 영상이 자동으로 안 돎): 휴대폰 절전·데이터 절약 등으로 자동 재생이 막히면
+    //  화면을 한 번 톡 건드리는 순간(어디든) 다시 재생 — 사람이 건드린 뒤에는 브라우저가 재생을 허락한다
+    let waiting = false;
+    const onTouch = () => { waiting = false; off(); if (inView) tryPlay(); };
+    const off = () => { document.removeEventListener("pointerup", onTouch, true); document.removeEventListener("touchend", onTouch, true); };
+    const tryPlay = () => {
+      const p = v.play();
+      if (p) p.then(() => { v.controls = false; }).catch(() => {
+        v.controls = true;
+        if (!waiting) { waiting = true; document.addEventListener("pointerup", onTouch, true); document.addEventListener("touchend", onTouch, true); }
+      });
+    };
+    let inView = true;
+    if (typeof IntersectionObserver === "undefined") { tryPlay(); return off; }
     const io = new IntersectionObserver(([e]) => {
+      inView = e.isIntersecting;
       if (e.isIntersecting) tryPlay();
       else v.pause();
     }, { threshold: 0.15 });
     io.observe(v);
-    return () => io.disconnect();
+    return () => { io.disconnect(); off(); };
   }, []);
 
   return <video ref={ref} autoPlay muted loop playsInline {...props} />;

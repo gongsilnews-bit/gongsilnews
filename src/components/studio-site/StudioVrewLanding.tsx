@@ -1603,7 +1603,7 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
             <p className="sv-p">손님 전화로 연결될 수 있는<br /><b>유튜브 영상 제작 및 운영법</b>을 알려드립니다.</p>
           </div>
           {/* 2026-12-08 사장님: 여자 사진이 먼저 보이다가 디졸브로 영상제작 영상 (원본 영상관련/영상제작 .mp4, 앞 2.8초 사진 + 1.2초 겹침) */}
-          <ZoomVideo className="sv-zz-img" src="/studio-shots/study-video-make.mp4?v=1" poster="/studio-shots/study-video-make-poster.jpg?v=1" preload="metadata" aria-label="컴퓨터로 유튜브 영상을 편집하는 중개사, 이어서 쇼츠릴스studio로 영상을 만드는 화면" />
+          <ZoomVideo className="sv-zz-img" src="/studio-shots/study-video-make.mp4?v=2" poster="/studio-shots/study-video-make-poster.jpg?v=1" preload="metadata" aria-label="컴퓨터로 유튜브 영상을 편집하는 중개사, 이어서 쇼츠릴스studio로 영상을 만드는 화면" />
         </section>
       </div>
 
