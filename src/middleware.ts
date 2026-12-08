@@ -103,8 +103,9 @@ export const config = {
      * - favicon.ico (favicon file)
      * - static image files (.png, .jpg, etc.)
      * - manual/ (회원 매뉴얼 정적 HTML. 휴대폰에서 /m 으로 바뀌면 404 가 난다)
+     * - 영상·소리·글꼴·PDF 파일 (2026-12-08: 휴대폰에서 /studio-shots/*.mp4 가 /m/… 으로 바뀌어 404 → 공실뉴스부동산 안내 영상이 폰에서 안 나왔다)
      */
-    '/((?!api|manual/|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|webp|svg)).*)',
+    '/((?!api|manual/|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|webp|svg|mp4|webm|mov|m4v|mp3|wav|ogg|m4a|woff|woff2|ttf|otf|pdf|ico)).*)',
   ],
 };
 
