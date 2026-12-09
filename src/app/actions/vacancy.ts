@@ -367,6 +367,64 @@ let _serverVacanciesCache: string | null = null;
 let _serverVacanciesCacheTime: number = 0;
 const SERVER_CACHE_TTL = 3 * 60 * 1000; // 3분 캐시
 
+/** 공실관리 상세검색 값 — 화면 입력 그대로(문자열). 금액 만원 · 면적 평 */
+export type VacancyAdvSearch = {
+  depositMin?: string; depositMax?: string;
+  rentMin?: string; rentMax?: string;
+  priceMin?: string; priceMax?: string;
+  exMin?: string; exMax?: string;
+  supMin?: string; supMax?: string;
+  floor?: string;      // 전체 · 지하 · 1층 · 2층이상
+  rooms?: string;      // 전체 · 1 · 2 · 3 · 4 (4 = 4개 이상)
+  commission?: string; // 전체 · 공동중개 · 수수료25% …
+};
+
+const PYEONG_M2 = 3.305785;
+
+/** 상세검색 조건을 공실 목록 쿼리에 붙인다. 층은 글자로 섞여 저장돼(2 · B1 · 2~5 · 저층 …) 범위 대신 묶음으로 찾는다. */
+function applyAdvSearch(q: any, adv?: VacancyAdvSearch) {
+  if (!adv) return q;
+  const num = (v?: string) => { const n = Number(String(v ?? "").replace(/[^0-9.]/g, "")); return String(v ?? "").trim() !== "" && Number.isFinite(n) ? n : null; };
+  const won = (v?: string) => { const n = num(v); return n === null ? null : Math.round(n * 10000); };
+  // 매매는 매매가를 deposit 에 저장한다 — 보증금(전세·월세)과 매매가(매매)를 나눠 찾는다
+  const dMin = won(adv.depositMin), dMax = won(adv.depositMax), pMin = won(adv.priceMin), pMax = won(adv.priceMax);
+  const range = (lo: number | null, hi: number | null) => [lo !== null ? `deposit.gte.${lo}` : "", hi !== null ? `deposit.lte.${hi}` : ""].filter(Boolean);
+  const hasD = dMin !== null || dMax !== null, hasP = pMin !== null || pMax !== null;
+  if (hasD && hasP) {
+    q = q.or(`and(trade_type.eq.매매,${range(pMin, pMax).join(",")}),and(trade_type.in.(전세,월세),${range(dMin, dMax).join(",")})`);
+  } else if (hasP) {
+    q = q.eq("trade_type", "매매");
+    if (pMin !== null) q = q.gte("deposit", pMin);
+    if (pMax !== null) q = q.lte("deposit", pMax);
+  } else if (hasD) {
+    q = q.in("trade_type", ["전세", "월세"]); // 경매 등은 빼고 (2026-12-09 시험에서 경매가 섞여 나옴)
+    if (dMin !== null) q = q.gte("deposit", dMin);
+    if (dMax !== null) q = q.lte("deposit", dMax);
+  }
+  const rMin = won(adv.rentMin), rMax = won(adv.rentMax);
+  if (rMin !== null) q = q.gte("monthly_rent", rMin);
+  if (rMax !== null) q = q.lte("monthly_rent", rMax);
+  // 평 → ㎡ (끝값이 반올림으로 빠지지 않게 0.01㎡ 여유)
+  const m2 = (v: string | undefined, edge: number) => { const n = num(v); return n === null ? null : Math.round((n * PYEONG_M2 + edge) * 100) / 100; };
+  const eMin = m2(adv.exMin, -0.01), eMax = m2(adv.exMax, 0.01), sMin = m2(adv.supMin, -0.01), sMax = m2(adv.supMax, 0.01);
+  if (eMin !== null) q = q.gte("exclusive_m2", eMin);
+  if (eMax !== null) q = q.lte("exclusive_m2", eMax);
+  if (sMin !== null) q = q.gte("supply_m2", sMin);
+  if (sMax !== null) q = q.lte("supply_m2", sMax);
+  if (adv.floor === "지하") q = q.or("current_floor.ilike.B*,current_floor.ilike.b*,current_floor.ilike.*지하*");
+  else if (adv.floor === "1층") q = q.in("current_floor", ["1", "1층", "1F", "1f"]);
+  else if (adv.floor === "2층이상") q = q.not("current_floor", "is", null).not("current_floor", "in", "(1,1층,1F,1f,ㅡ)").not("current_floor", "ilike", "B*").not("current_floor", "ilike", "*지하*");
+  if (adv.rooms && adv.rooms !== "전체") {
+    const n = Number(adv.rooms);
+    if (n >= 4) q = q.gte("room_count", 4); else if (n > 0) q = q.eq("room_count", n);
+  }
+  // 중개보수 — 값이 비어 있는 예전 공실은 등록 화면 기본값(공동중개)으로 본다
+  if (adv.commission && adv.commission !== "전체") {
+    q = adv.commission === "공동중개" ? q.or("realtor_commission.is.null,realtor_commission.eq.공동중개") : q.eq("realtor_commission", adv.commission);
+  }
+  return q;
+}
+
 export async function getVacancies(options?: {
   ownerId?: string;
   status?: string;
@@ -386,6 +444,8 @@ export async function getVacancies(options?: {
    *  metadata(JSONB 통째), agencies(*), vacancy_photos 조인을 제외해 전송량과 조인 비용을 줄인다.
    *  기존 호출처의 응답 형태를 바꾸지 않기 위해 명시적으로 켠 경우에만 적용된다. */
   slim?: boolean;
+  /** 공실관리 상세검색 (2026-12-09 사장님) — 금액은 만원, 면적은 평으로 받는다. 빈 값은 조건 없음 */
+  adv?: VacancyAdvSearch;
 }) {
   // 1. 서버 캐시 확인 (전체 조회 & stringify 옵션 시에만 적용)
   if (options?.all && options?.stringify) {
@@ -458,6 +518,7 @@ export async function getVacancies(options?: {
       if (options?.subCategory && options.subCategory !== "전체") {
         pageQuery = pageQuery.eq('sub_category', options.subCategory);
       }
+      pageQuery = applyAdvSearch(pageQuery, options?.adv);
 
       const { data, error, count } = await pageQuery;
       if (error) {

@@ -10,6 +10,12 @@ import WebSnsNewsModal from "./WebSnsNewsModal";
 import { createPortal } from "react-dom";
 import { isHomepageOnly, HOMEPAGE_ONLY } from "@/utils/tier";
 import VacancyCardGrid from "./VacancyCardGrid";
+import type { VacancyAdvSearch } from "@/app/actions/vacancy";
+
+/** 공실관리 상세검색 빈 값 (2026-12-09) */
+const EMPTY_ADV: VacancyAdvSearch = { depositMin: "", depositMax: "", rentMin: "", rentMax: "", priceMin: "", priceMax: "", exMin: "", exMax: "", supMin: "", supMax: "", floor: "전체", rooms: "전체", commission: "전체" };
+/** 중개보수 지급 — 공실등록 화면 선택지와 같게 (VacancyRegisterForm) */
+const ADV_COMMISSIONS = ["공동중개", "수수료25%", "수수료50%", "수수료75%", "수수료100%"];
 import { getVacancies, updateVacancyStatus, updateVacancy, deleteVacancy, getVacancyDetail, getVacancyTabCounts, getVacancyFlyerStates } from "@/app/actions/vacancy";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -105,7 +111,16 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
   const [searchKeyword, setSearchKeyword] = useState("");
   const [searchPropertyType, setSearchPropertyType] = useState("전체");
   const [searchSubCategory, setSearchSubCategory] = useState("전체");
-  const [activeFilters, setActiveFilters] = useState({ vacancyNo: "", type: "전체", keyword: "", propertyType: "전체", subCategory: "전체" });
+  // 상세검색 (2026-12-09 사장님: 공실닷컴처럼 열고 닫기 · 면적은 평 · 중개보수) — 금액 만원, 면적 평
+  const [adv, setAdv] = useState<VacancyAdvSearch>(EMPTY_ADV);
+  const [advOpen, setAdvOpen] = useState(false);
+  const [activeFilters, setActiveFilters] = useState<{ vacancyNo: string; type: string; keyword: string; propertyType: string; subCategory: string; adv?: VacancyAdvSearch }>({ vacancyNo: "", type: "전체", keyword: "", propertyType: "전체", subCategory: "전체", adv: EMPTY_ADV });
+  const advCount = (a?: VacancyAdvSearch) => a ? Object.entries(a).filter(([, v]) => v && v !== "전체").length : 0;
+  const runSearch = () => {
+    setActiveFilters({ vacancyNo: searchVacancyNo, type: searchType, keyword: searchKeyword, propertyType: searchPropertyType, subCategory: searchSubCategory, adv });
+    if (searchVacancyNo || searchKeyword || searchType !== "전체" || searchPropertyType !== "전체" || advCount(adv) > 0) setActiveTab("전체");
+    setCurrentPage(1);
+  };
   const [excludeOnbid, setExcludeOnbid] = useState(role === "admin");
 
   const SUB_CATEGORY_MAP: Record<string, string[]> = {
@@ -133,6 +148,8 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
         if (parsed.searchPropertyType !== undefined) setSearchPropertyType(parsed.searchPropertyType);
         if (parsed.searchSubCategory !== undefined) setSearchSubCategory(parsed.searchSubCategory);
         if (parsed.activeFilters !== undefined) setActiveFilters(parsed.activeFilters);
+        if (parsed.adv) setAdv({ ...EMPTY_ADV, ...parsed.adv });
+        if (parsed.advOpen !== undefined) setAdvOpen(!!parsed.advOpen);
         if (parsed.activeTab !== undefined) setActiveTab(parsed.activeTab);
         if (parsed.currentPage !== undefined) setCurrentPage(parsed.currentPage);
         if (parsed.pageSize !== undefined) setPageSize(parsed.pageSize);
@@ -146,9 +163,9 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
     if (!isStateRestored) return;
     sessionStorage.setItem("vacancy_search_state", JSON.stringify({
       searchVacancyNo, searchType, searchKeyword, searchPropertyType, searchSubCategory,
-      activeFilters, activeTab, currentPage, pageSize, excludeOnbid
+      activeFilters, activeTab, currentPage, pageSize, excludeOnbid, adv, advOpen
     }));
-  }, [searchVacancyNo, searchType, searchKeyword, searchPropertyType, searchSubCategory, activeFilters, activeTab, currentPage, pageSize, excludeOnbid, isStateRestored]);
+  }, [searchVacancyNo, searchType, searchKeyword, searchPropertyType, searchSubCategory, activeFilters, activeTab, currentPage, pageSize, excludeOnbid, isStateRestored, adv, advOpen]);
 
   const fetchAllVacancies = async () => {
     const params: any = {
@@ -179,6 +196,7 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
     if (activeFilters.keyword) params.searchKeyword = activeFilters.keyword;
     if (activeFilters.propertyType !== "전체") params.propertyType = activeFilters.propertyType;
     if (activeFilters.subCategory !== "전체") params.subCategory = activeFilters.subCategory;
+    if (advCount(activeFilters.adv) > 0) params.adv = activeFilters.adv;
 
     // 목록과 탭 카운트는 서로 의존하지 않으므로 병렬로 조회한다 (직렬 실행 시 두 대기시간이 그대로 합산됨)
     const [res, countsRes] = await Promise.all([
@@ -360,7 +378,7 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
       <div className="gs-al-card" style={{ padding: "16px 24px", background: cardBg, borderRadius: 14, boxShadow: "0 2px 8px rgba(0,0,0,0.05)", marginBottom: 20, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <label style={{ fontSize: 13, fontWeight: 600, color: textSecondary, whiteSpace: "nowrap" }}>공실광고 번호</label>
-          <input type="text" value={searchVacancyNo} onChange={e => setSearchVacancyNo(e.target.value)} onKeyDown={e => { if(e.key === 'Enter') { setActiveFilters({ vacancyNo: searchVacancyNo, type: searchType, keyword: searchKeyword, propertyType: searchPropertyType, subCategory: searchSubCategory }); if (searchVacancyNo || searchKeyword || searchType !== "전체" || searchPropertyType !== "전체") setActiveTab("전체"); setCurrentPage(1); } }} placeholder="번호 검색" style={{ height: 36, padding: "0 12px", border: `1px solid ${border}`, borderRadius: 6, fontSize: 13, color: textPrimary, background: darkMode ? "#2c2d31" : "#fff", outline: "none", width: 130 }} />
+          <input type="text" value={searchVacancyNo} onChange={e => setSearchVacancyNo(e.target.value)} onKeyDown={e => { if(e.key === 'Enter') { runSearch(); } }} placeholder="번호 검색" style={{ height: 36, padding: "0 12px", border: `1px solid ${border}`, borderRadius: 6, fontSize: 13, color: textPrimary, background: darkMode ? "#2c2d31" : "#fff", outline: "none", width: 130 }} />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <label style={{ fontSize: 13, fontWeight: 600, color: textSecondary, whiteSpace: "nowrap" }}>1차 카테고리</label>
@@ -382,7 +400,7 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
             <option value="전체">전체</option><option value="매매">매매</option><option value="전세">전세</option><option value="월세">월세</option>
           </select>
         </div>
-        <input type="text" value={searchKeyword} onChange={e => setSearchKeyword(e.target.value)} onKeyDown={e => { if(e.key === 'Enter') { setActiveFilters({ vacancyNo: searchVacancyNo, type: searchType, keyword: searchKeyword, propertyType: searchPropertyType, subCategory: searchSubCategory }); if (searchVacancyNo || searchKeyword || searchType !== "전체" || searchPropertyType !== "전체") setActiveTab("전체"); setCurrentPage(1); } }} placeholder="주소, 등록자 또는 연락처 검색" style={{ height: 36, padding: "0 12px", border: `1px solid ${border}`, borderRadius: 6, fontSize: 13, color: textPrimary, background: darkMode ? "#2c2d31" : "#fff", outline: "none", flex: 1, minWidth: 180 }} />
+        <input type="text" value={searchKeyword} onChange={e => setSearchKeyword(e.target.value)} onKeyDown={e => { if(e.key === 'Enter') { runSearch(); } }} placeholder="주소, 등록자 또는 연락처 검색" style={{ height: 36, padding: "0 12px", border: `1px solid ${border}`, borderRadius: 6, fontSize: 13, color: textPrimary, background: darkMode ? "#2c2d31" : "#fff", outline: "none", flex: 1, minWidth: 180 }} />
         {role === "admin" && (
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, color: "#2563eb", cursor: "pointer", background: darkMode ? "#1e293b" : "#eff6ff", padding: "8px 12px", borderRadius: 8, border: `1px solid ${darkMode ? "#334155" : "#bfdbfe"}`, height: 36, boxSizing: "border-box", whiteSpace: "nowrap" }}>
@@ -401,8 +419,54 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
             <option value={100}>100개씩</option>
           </select>
         </div>
-        <button onClick={() => { setActiveFilters({ vacancyNo: searchVacancyNo, type: searchType, keyword: searchKeyword, propertyType: searchPropertyType, subCategory: searchSubCategory }); if (searchVacancyNo || searchKeyword || searchType !== "전체" || searchPropertyType !== "전체") setActiveTab("전체"); setCurrentPage(1); }} className="gs-al-pri" style={{ height: 36, padding: "0 18px", background: darkMode ? "#2c2d31" : "#374151", color: "#fff", border: "none", borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>검색</button>
-        <button onClick={() => { setSearchVacancyNo(""); setSearchType("전체"); setSearchKeyword(""); setSearchPropertyType("전체"); setSearchSubCategory("전체"); setActiveFilters({ vacancyNo: "", type: "전체", keyword: "", propertyType: "전체", subCategory: "전체" }); setActiveTab("전체"); setCurrentPage(1); sessionStorage.removeItem("vacancy_search_state"); }} className="gs-al-sec" style={{ height: 36, padding: "0 14px", background: darkMode ? "#2c2d31" : "#fff", color: textSecondary, border: `1px solid ${border}`, borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>초기화</button>
+        <button type="button" onClick={() => setAdvOpen(o => !o)} aria-expanded={advOpen} className="gs-al-sec" style={{ height: 36, padding: "0 14px", background: advOpen ? (darkMode ? "#1e293b" : "#eef2ff") : (darkMode ? "#2c2d31" : "#fff"), color: advOpen ? (darkMode ? "#c7d2fe" : "#1a3a6b") : textSecondary, border: `1px solid ${advOpen ? (darkMode ? "#334155" : "#c7d2fe") : border}`, borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
+          상세검색{advCount(activeFilters.adv) > 0 && <span style={{ minWidth: 18, height: 18, padding: "0 5px", borderRadius: 9, background: "#1a3a6b", color: "#fff", fontSize: 11, fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{advCount(activeFilters.adv)}</span>}
+          <span aria-hidden style={{ fontSize: 10 }}>{advOpen ? "▲" : "▼"}</span>
+        </button>
+        <button onClick={() => { runSearch(); }} className="gs-al-pri" style={{ height: 36, padding: "0 18px", background: darkMode ? "#2c2d31" : "#374151", color: "#fff", border: "none", borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>검색</button>
+        <button onClick={() => { setSearchVacancyNo(""); setSearchType("전체"); setSearchKeyword(""); setSearchPropertyType("전체"); setSearchSubCategory("전체"); setAdv(EMPTY_ADV); setActiveFilters({ vacancyNo: "", type: "전체", keyword: "", propertyType: "전체", subCategory: "전체", adv: EMPTY_ADV }); setActiveTab("전체"); setCurrentPage(1); sessionStorage.removeItem("vacancy_search_state"); }} className="gs-al-sec" style={{ height: 36, padding: "0 14px", background: darkMode ? "#2c2d31" : "#fff", color: textSecondary, border: `1px solid ${border}`, borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>초기화</button>
+        {/* 상세검색 칸 — [상세검색 ▼]로 열고 닫음 (2026-12-09 사장님). 금액은 만원, 면적은 평으로 입력 → 서버에서 ㎡로 바꿔 찾음 */}
+        {advOpen && (() => {
+          const fld = { height: 34, padding: "0 10px", border: `1px solid ${border}`, borderRadius: 6, fontSize: 13, color: textPrimary, background: darkMode ? "#2c2d31" : "#fff", outline: "none", boxSizing: "border-box" as const };
+          const lab = { fontSize: 13, fontWeight: 600, color: textSecondary, whiteSpace: "nowrap" as const, width: 92, flexShrink: 0 };
+          const unit = { fontSize: 12, color: textSecondary, whiteSpace: "nowrap" as const };
+          const set = (k: keyof VacancyAdvSearch, v: string) => setAdv(a => ({ ...a, [k]: v }));
+          const onEnter = (e: React.KeyboardEvent) => { if (e.key === "Enter") runSearch(); };
+          const rng = (label: string, lo: keyof VacancyAdvSearch, hi: keyof VacancyAdvSearch, u: string) => (
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={lab}>{label}</span>
+              <input inputMode="decimal" value={adv[lo] || ""} onChange={e => set(lo, e.target.value.replace(/[^0-9.]/g, ""))} onKeyDown={onEnter} style={{ ...fld, width: 84 }} />
+              <span style={unit}>~</span>
+              <input inputMode="decimal" value={adv[hi] || ""} onChange={e => set(hi, e.target.value.replace(/[^0-9.]/g, ""))} onKeyDown={onEnter} style={{ ...fld, width: 84 }} />
+              <span style={unit}>{u}</span>
+            </div>
+          );
+          const pick = (label: string, k: keyof VacancyAdvSearch, opts: [string, string][]) => (
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={lab}>{label}</span>
+              <select value={adv[k] || "전체"} onChange={e => set(k, e.target.value)} style={{ ...fld, width: 196 }}>
+                {opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
+            </div>
+          );
+          return (
+            <div style={{ flexBasis: "100%", marginTop: 4, paddingTop: 16, borderTop: `1px dashed ${border}`, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(330px, 1fr))", gap: "12px 24px" }}>
+              {rng("보증금", "depositMin", "depositMax", "만원")}
+              {rng("월세", "rentMin", "rentMax", "만원")}
+              {rng("매매가", "priceMin", "priceMax", "만원")}
+              {rng("전용면적", "exMin", "exMax", "평")}
+              {rng("공급면적", "supMin", "supMax", "평")}
+              {pick("층", "floor", [["전체", "전체"], ["지하", "지하"], ["1층", "1층"], ["2층이상", "2층 이상"]])}
+              {pick("방 수", "rooms", [["전체", "전체"], ["1", "1개"], ["2", "2개"], ["3", "3개"], ["4", "4개 이상"]])}
+              {pick("중개보수", "commission", [["전체", "전체"], ...ADV_COMMISSIONS.map(c => [c, c] as [string, string])])}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, gridColumn: "-2 / -1" }}>
+                <span style={{ fontSize: 12, color: textSecondary }}>1평 = 3.3058㎡</span>
+                <button type="button" onClick={() => setAdv(EMPTY_ADV)} className="gs-al-sec" style={{ height: 34, padding: "0 12px", background: darkMode ? "#2c2d31" : "#fff", color: textSecondary, border: `1px solid ${border}`, borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>조건 지우기</button>
+                <button type="button" onClick={runSearch} className="gs-al-pri" style={{ height: 34, padding: "0 18px", background: darkMode ? "#2c2d31" : "#374151", color: "#fff", border: "none", borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>이 조건으로 검색</button>
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       <div className="gs-al-card" style={{ background: cardBg, borderRadius: 14, boxShadow: "0 2px 8px rgba(0,0,0,0.05)", overflow: "hidden" }}>

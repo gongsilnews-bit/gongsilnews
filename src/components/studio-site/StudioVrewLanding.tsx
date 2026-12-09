@@ -96,6 +96,7 @@ const CSS = `
 .hp-share .ph>video{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:27px}
 .hp-devs .pc-cap{left:0;width:85%}
 .hp-devs .mo-cap{right:0;width:27%}
+.hp-devs .sample{font-weight:800;color:#fff;text-decoration:underline;text-underline-offset:4px}.hp-devs .sample:hover{color:#ffe08a}
 .hp-devs .dnote{position:absolute;left:0;right:0;top:calc(100% + 60px);margin:0;text-align:center;font-size:13px;line-height:1.7;color:rgba(255,255,255,.85)} /* SNS 첫 칸 준비물 글 — 기기 아래 (2026-12-08) */
 .sv-phero .mock{position:absolute;left:calc(50% + 22px);top:50%;transform:translateY(-60%);width:min(520px,41%);z-index:1} /* 공실스터디 첫 칸 노트북+휴대폰 (2026-12-08) */
 .sv-phero .mock .lap .scr{background:#111;border-radius:14px 14px 0 0;padding:10px 10px 12px;box-shadow:0 30px 60px rgba(0,0,0,.45)}
@@ -1242,6 +1243,8 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
                 <div className="mo"><video src="/studio-shots/hp-mobile-video.mp4" poster="/studio-shots/hp-mobile-video.webp" autoPlay muted loop playsInline preload="metadata" aria-label="휴대폰으로 본 공실홈페이지(빌드온) 화면" /></div>
                 {/* 2026-12-08 사장님: PC 아래 작은 글 */}
                 <span className="dcap pc-cap">부동산홈페이지 PC 모바일</span>
+                {/* 2026-12-09 사장님: 휴대폰 아래 샘플 홈페이지 링크 */}
+                <a className="dcap mo-cap sample" href="https://buildon.gongsilnews.com/" target="_blank" rel="noopener noreferrer">샘플 홈페이지 Go &gt;&gt;</a>
               </div>
               <div className="chips">
                 <div className="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m3 11 9-7 9 7" /><path d="M5 10v10h14V10" /></svg><span>추천공실</span></div>
