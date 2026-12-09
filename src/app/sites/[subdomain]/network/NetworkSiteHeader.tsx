@@ -11,6 +11,8 @@
 import React, { useEffect, useSyncExternalStore } from "react";
 import type { NavItem } from "../sections/SiteHeader";
 import { pickTheme } from "../theme";
+import { useSiteOwner } from "../sections/siteOwner";
+import OwnerAdminLink from "../sections/OwnerAdminLink";
 
 const noop = () => () => {};
 
@@ -25,6 +27,8 @@ export default function NetworkSiteHeader({ subdomain, officeName, logoUrl, bran
   items: NavItem[];
 }) {
   const theme = pickTheme(themeName);
+  // 홈페이지 주인이면 [관리자페이지] + 지도에서 누른 매물은 공실뉴스 상세로 (2026-12-09 사장님)
+  const isOwner = useSiteOwner(subdomain);
   // 로컬은 /sites/{주소} 아래, 실제 서비스는 {주소}.gongsilnews.com 바로 아래
   const base = useSyncExternalStore(
     noop,
@@ -78,6 +82,7 @@ export default function NetworkSiteHeader({ subdomain, officeName, logoUrl, bran
           style={{ flexShrink: 0, padding: "11px 20px", borderRadius: 999, border: "none", color: "#fff", background: theme.primary, fontSize: 15, fontWeight: 900, textDecoration: "none", whiteSpace: "nowrap" }}>
           ＋ 물건 접수
         </a>
+        {isOwner && <OwnerAdminLink />}
       </div>
     </div>
   );

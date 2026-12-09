@@ -11,6 +11,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import WideDetail from "../gongsil/view/[id]/WideDetail";
 import { loadWideDetail, type WideProps } from "../gongsil/view/[id]/loadWideDetail";
+import { isSiteOwner, portalDetailUrl } from "./siteOwner";
+import { openDetailModal } from "./detailModal";
 
 /**
  * 미리 받아 두기 (2026-12-02 사장님: "뜨는 속도가 너무 늦어")
@@ -83,6 +85,8 @@ let current: { root: Root; el: HTMLDivElement } | null = null;
 /** PC 에서 매물을 넓은 팝업으로 연다 */
 export function openWideDetail(subdomain: string, id: string) {
   if (typeof document === "undefined") return;
+  // 홈페이지 주인(공실뉴스 로그인)이면 공실뉴스 상세를 — 등급 규칙대로 중개보수·등록자 연락처까지 (2026-12-09 사장님)
+  if (isSiteOwner()) { openDetailModal(portalDetailUrl(id)); return; }
   if (current) { current.root.unmount(); current.el.remove(); current = null; }
   const el = document.createElement("div");
   document.body.appendChild(el);

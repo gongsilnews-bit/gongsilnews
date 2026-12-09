@@ -1,3 +1,5 @@
+import { isSiteOwner, portalDetailUrl } from "./siteOwner";
+
 /**
  * 매물 상세를 PC 에서 새 창 대신 화면 가운데 팝업으로 (2026-12-01 사장님: "가운데 뜨고 뒤는 살짝 배경으로, 새 창 말고 팝업 같이")
  *  홈페이지 상세(/gongsil/detail/{id})를 가운데 상자 안에 띄우고 뒤는 어둡게. 바깥 누르기·Esc·상세 안 ✕ 로 닫힘
@@ -84,6 +86,8 @@ export function openDetailModal(url: string, nav?: { urls: string[]; index: numb
 let opened = 0;
 export function openDetailWindow(url: string, id: string | number) {
   if (typeof window === "undefined") return;
+  // 홈페이지 주인이면 공실뉴스 상세로 (2026-12-09 사장님)
+  if (isSiteOwner() && url.includes("/gongsil/detail/")) url = portalDetailUrl(id);
   // 나란히 놓고 비교하게 — 화면 폭에 들어가는 만큼 옆으로 줄 세우고(오른쪽부터), 다 차면 처음 자리로 조금 내려서
   const sw = window.screen.availWidth, sh = window.screen.availHeight;
   const w = Math.min(620, sw - 20), h = Math.min(880, sh - 60);

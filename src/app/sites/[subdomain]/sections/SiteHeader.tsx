@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Theme } from "../theme";
+import { useSiteOwner } from "./siteOwner";
+import OwnerAdminLink from "./OwnerAdminLink";
 
 export interface NavItem {
   id: string;
@@ -41,6 +43,8 @@ interface Props {
 export default function SiteHeader({ phone, search, officeName, logoUrl, brandMode = "both", logoSize = "medium", theme, items, activeId, anchor, preview, wide, overlay }: Props) {
   // [섹션]에서 물건 접수를 끄면 머리줄 접수 단추도 뺀다
   const hasIntake = items.some((it) => it.id === "intake");
+  // 홈페이지 주인이 공실뉴스에 로그인해 있으면 오른쪽 끝 [관리자페이지] (2026-12-09 사장님) — 손님에게는 안 보임
+  const isOwner = useSiteOwner(search?.subdomain, preview);
   const barRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
@@ -170,6 +174,7 @@ export default function SiteHeader({ phone, search, officeName, logoUrl, brandMo
         </a>}
         {/* 검색 — 물건 접수 오른쪽, 동그라미 없이 돋보기만 (2026-12-06 사장님) */}
         {search && <SearchByNo theme={theme} search={search} preview={preview} pc light={clear} />}
+        {isOwner && <OwnerAdminLink light={clear} />}
       </div>
 
       {/* 로고 줄 (휴대폰·좁은 화면) */}
