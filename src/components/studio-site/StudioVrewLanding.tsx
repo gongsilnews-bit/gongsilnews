@@ -89,7 +89,7 @@ const CSS = `
 .sv-band.top .vid.hp-devs{position:relative;border-radius:0;box-shadow:none;padding:0 15% 7% 0} /* 공실홈페이지 첫 칸 — 노트북 + 휴대폰 (2026-12-08 사장님) */
 .hp-devs .pc{display:block;width:100%;height:auto;filter:drop-shadow(0 24px 36px rgba(0,0,0,.28))}
 .hp-devs .mo{position:absolute;right:0;bottom:0;width:27%;aspect-ratio:9/19;background:#111;border-radius:22px;padding:6px;box-shadow:0 24px 40px rgba(0,0,0,.35)}
-.hp-devs .mo img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:17px}
+.hp-devs .mo img,.hp-devs .mo video{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:17px}
 .hp-devs .dcap{position:absolute;top:calc(100% + 14px);text-align:center;font-size:19px;line-height:28px;font-weight:500;color:#fff;letter-spacing:-.02em;white-space:nowrap} /* SNS 첫 칸 기기 이름 (2026-12-08) */
 .hp-share{position:relative;justify-self:center;width:300px;max-width:100%;margin:10px 0} /* 공실홈페이지 05 휴대폰 공유 그림 (2026-12-08) */
 .hp-share .ph{position:relative;aspect-ratio:1080/2340;background:#111;border-radius:34px;padding:8px;box-shadow:0 24px 50px rgba(15,40,90,.28);overflow:hidden}
@@ -227,6 +227,13 @@ button.sv-btn{cursor:pointer;font-family:inherit}
 .sv-ov .pic{position:relative;z-index:1}
 .sv-ov>.more{grid-column:1/-1;order:3;text-align:center;position:relative;z-index:1} /* 첫 화면 → 세부 페이지 (2026-12-07) */
 .sv-ov .pic img,.sv-ov .pic video{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 20px 44px rgba(31,23,20,.12)}
+/* 03 공실스터디 — 편집장 특강 화면 노트북 + 휴대폰 (2026-12-09 사장님, 예전: AI 그림 real-estate-youtube-filming.png) */
+.sv-ov .pic.smock{padding:0 12% 9% 0}
+.smock .lap .scr{background:#111;border-radius:14px 14px 0 0;padding:10px 10px 12px;box-shadow:0 24px 44px rgba(31,23,20,.22)}
+.sv-ov .pic.smock .lap .scr img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:4px;box-shadow:none}
+.smock .lap .base{height:14px;margin:0 -7%;background:linear-gradient(#d9dbe0,#a9adb5);border-radius:0 0 14px 14px;box-shadow:0 14px 24px rgba(31,23,20,.25)}
+.smock .ph{position:absolute;right:0;bottom:0;width:27%;aspect-ratio:9/19.5;background:#111;border-radius:20px;padding:5px;box-shadow:0 20px 36px rgba(31,23,20,.35)}
+.sv-ov .pic.smock .ph img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:16px;box-shadow:none}
 @container (max-width:860px){.sv-ov{grid-template-columns:1fr;padding-top:88px}.sv-ov .num{display:none}.sv-ov .box{padding:4px 20px}}
 /* STEP 2 개요 — 1번을 거울처럼: 제목 오른쪽 · 02 왼쪽, 사진 왼쪽 · 목록 오른쪽 (2026-12-07 사장님: "상세 내용을 우측에 1번과 같이 리스트로") */
 .sv-ov-note{grid-column:1/-1;list-style:none;margin:-16px 0 0;padding:0 4px}.sv-ov-note li{position:relative;padding-left:12px;font-size:13px;line-height:1.8;color:#8a919c;word-break:keep-all}.sv-ov-note li::before{content:"*";position:absolute;left:0;top:0} /* 2026-12-08 */
@@ -432,7 +439,12 @@ button.sv-btn{cursor:pointer;font-family:inherit}
 .sv-dev .sync b{font-size:16px;font-weight:900;color:#111827}
 .sv-dev .sync .sub{margin-top:6px;font-size:12.5px;font-weight:700;color:#e0531f;text-align:center}
 @container (max-width:860px){.sv-dev .sync{left:0;top:-8%;padding:8px 12px}.sv-dev .sync img{height:22px}}
-.sv-dev .mo{position:absolute;right:0;bottom:0;width:24%;height:auto;border-radius:18px;filter:drop-shadow(0 14px 24px rgba(31,23,20,.28))}
+.sv-dev .mo{position:absolute;right:0;bottom:0;width:24%;filter:drop-shadow(0 14px 24px rgba(31,23,20,.28))}
+.sv-dev .mo img{display:block;width:100%;height:auto;border-radius:18px}
+/* 목업 화면 칸에 실제 홈페이지 영상 (2026-12-09 사장님) — 칸 위치는 hp-pc.png(1100x655)·hp-mobile.png(340x710) 의 화면 픽셀에서 잰 값 */
+.pcw{position:relative}
+.pcw .scr{position:absolute;left:12.09%;top:8.55%;width:75.82%;height:78.02%;object-fit:cover;object-position:top;background:#000}
+.sv-dev .mo .scr{position:absolute;left:3.53%;top:1.83%;width:93.53%;height:95.63%;object-fit:cover;object-position:top;border-radius:8%/3.8%;background:#000}
 .sv-zz-img.tall{max-width:380px;justify-self:center}
 .sv-ai{background:#fff;border:1px solid #ece7e2;border-radius:18px;padding:28px;box-shadow:0 20px 44px rgba(31,23,20,.10);max-width:460px;width:100%;justify-self:center}
 .sv-ai .hd{font-size:15px;font-weight:800;color:#6b7280;margin-bottom:14px}
@@ -883,10 +895,17 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {/* PC · 휴대폰 실제 홈페이지 화면 (2026-12-07 사장님 사진) */}
           <div className="sv-dev">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="pc" src="/studio-shots/hp-pc.png" alt="노트북에 띄운 공실홈페이지 PC 화면" loading="lazy" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="mo" src="/studio-shots/hp-mobile.png" alt="휴대폰에 띄운 공실홈페이지 지도 화면" loading="lazy" />
+            <div className="pcw">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="pc" src="/studio-shots/hp-pc.png" alt="노트북에 띄운 공실홈페이지 PC 화면" loading="lazy" />
+              {/* 화면 안 실제 홈페이지 영상 (2026-12-09 사장님 녹화) */}
+              <video className="scr" src="/studio-shots/hp-pc-video.mp4" poster="/studio-shots/hp-pc-video.webp" autoPlay muted loop playsInline preload="metadata" aria-hidden="true" />
+            </div>
+            <div className="mo">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/studio-shots/hp-mobile.png" alt="휴대폰에 띄운 공실홈페이지 화면" loading="lazy" />
+              <video className="scr" src="/studio-shots/hp-mobile-video.mp4" poster="/studio-shots/hp-mobile-video.webp" autoPlay muted loop playsInline preload="metadata" aria-hidden="true" />
+            </div>
             {/* 공실뉴스 연동 딱지 (2026-12-07 사장님: "공실뉴스와 연동되는 것 보여줘") — 공실뉴스에 올린 공실 · 기사 · 공실네트워크가 홈페이지에 그대로 */}
             <div className="sync">
               <div className="top">
@@ -930,7 +949,15 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
             </div>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <div className="pic"><img src="/images/study/real-estate-youtube-filming.png" alt="사무소에서 휴대폰으로 유튜브 강의를 찍는 중개사" loading="lazy" /></div>
+          <div className="pic smock">
+            <div className="lap">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <div className="scr"><img src="/images/study/study-mock-pc.webp" alt="노트북으로 본 공실스터디 편집장 특강 화면" loading="lazy" /></div>
+              <div className="base" />
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <div className="ph"><img src="/images/study/study-mock-mo.webp" alt="휴대폰으로 본 공실스터디 편집장 특강 화면" loading="lazy" /></div>
+          </div>
           {M && <div className="more"><Link href="/newsrealty/study" className="sv-btn line big">공실스터디 자세히 보기 →</Link></div>}
         </section>
     </>
@@ -1205,9 +1232,14 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
               {/* 실제 공실홈페이지(빌드온) PC + 휴대폰 화면 (2026-12-08 사장님: "공실홈페이지와 모바일 보여줘 빌드온"). 예전: AI 그림 hp-hero-flow.webp */}
               <div className="vid hp-devs">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="pc" src="/studio-shots/hp-pc.png" alt="노트북으로 본 공실홈페이지(빌드온) 첫 화면" />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <div className="mo"><img src="/studio-shots/hp-feat/home-mo.webp" alt="휴대폰으로 본 공실홈페이지(빌드온) 첫 화면" /></div>
+                <div className="pcw">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className="pc" src="/studio-shots/hp-pc.png" alt="노트북으로 본 공실홈페이지(빌드온) 첫 화면" />
+                  {/* 화면 안 실제 홈페이지 영상 (2026-12-09 사장님 녹화) */}
+                  <video className="scr" src="/studio-shots/hp-pc-video.mp4" poster="/studio-shots/hp-pc-video.webp" autoPlay muted loop playsInline preload="metadata" aria-hidden="true" />
+                </div>
+                {/* 예전: hp-feat/home-mo.webp 사진 */}
+                <div className="mo"><video src="/studio-shots/hp-mobile-video.mp4" poster="/studio-shots/hp-mobile-video.webp" autoPlay muted loop playsInline preload="metadata" aria-label="휴대폰으로 본 공실홈페이지(빌드온) 화면" /></div>
                 {/* 2026-12-08 사장님: PC 아래 작은 글 */}
                 <span className="dcap pc-cap">부동산홈페이지 PC 모바일</span>
               </div>
