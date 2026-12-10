@@ -29,7 +29,7 @@ const GONGSIL_BUBBLES: { text: (auction: number) => string; icon: "gongsil" | "m
   { text: () => "전국 오피스텔 실거래가", icon: "officetel" },
 ];
 
-export default function Header({ topFullBanners, headerTextBanners, navCounts, homeLook }: { topFullBanners?: any[], headerTextBanners?: any[], navCounts?: NavCounts, /** 첫 화면 모양(남색 윗줄·큰 로고)으로 — 공실네트워크 블럭지도검색 (2026-12-06 사장님) */ homeLook?: boolean }) {
+export default function Header({ topFullBanners, headerTextBanners, navCounts, homeLook, topOnly }: { topFullBanners?: any[], headerTextBanners?: any[], navCounts?: NavCounts, /** 첫 화면 모양(남색 윗줄·큰 로고)으로 — 공실네트워크 블럭지도검색 (2026-12-06 사장님) */ homeLook?: boolean, /** 남색 윗줄만 — 블럭지도검색은 그 아래를 매물 종류 칸으로 (2026-12-10 사장님) */ topOnly?: boolean }) {
   const pathname = usePathname();
   const studioBoard = useStudioBoardPage(); // 공실마케팅 게시판 글 읽기·쓰기 (2026-10-26)
   // 핵심 메뉴(공실열람·공실스터디) 위에 가끔 떠오르는 말풍선
@@ -290,7 +290,7 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts, h
       )}
 
       {/* 1. Top Nav Bar (메인 홈에서만 표시 · 블럭지도검색도) */}
-      {(isHomePage || homeLook) && (
+      {(isHomePage || homeLook || topOnly) && (
         <div className="top-bar">
         <div className="top-bar-left">
           <div className="top-logo" onClick={() => window.location.href = "/"} style={{ cursor: "pointer" }}>공실뉴스</div>
@@ -355,6 +355,7 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts, h
         </div>
       </div>
       )}      {/* 2. Main Header Placeholder & Header */}
+      {!topOnly && <>
       <div ref={placeholderRef} style={{ width: "100%", height: 0 }} />
       <header className="header" ref={headerRef}>
         <div className="container px-20">
@@ -562,6 +563,7 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts, h
           </div>
         )}
       </header>
+      </>}
 
       {/* 중앙일보 스타일 풀스크린 검색 모달 (Portal 사용) */}
       {isSearchActive && typeof document !== 'undefined' && createPortal(

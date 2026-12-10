@@ -979,7 +979,7 @@ export async function getVacanciesForMap(options?: {
     const promises = [];
     // 홈페이지 공실네트워크는 주인이 가져온 물건만 (2026-12-10 사장님 회의: 직접 보고 고른 것만 내 광고)
     const sitePicks = options?.siteOwnerId ? await sitePickedIds(supabase, options.siteOwnerId) : [];
-    const mapSelectFields = `id, vacancy_no, owner_id, lat, lng, trade_type, property_type, sub_category, deposit, monthly_rent, maintenance_fee, sido, sigungu, dong, detail_addr, building_name, hosu, exclusive_m2, supply_m2, room_count, bath_count, direction, parking, owner_role, realtor_commission, commission_type, status, themes, options, address_exposure, exposure_type, created_at, metadata${options?.includePhotos === false ? "" : ", vacancy_photos(url, sort_order)"}`;
+    const mapSelectFields = `id, vacancy_no, owner_id, lat, lng, trade_type, property_type, sub_category, deposit, monthly_rent, maintenance_fee, sido, sigungu, dong, detail_addr, building_name, hosu, exclusive_m2, supply_m2, room_count, bath_count, direction, parking, current_floor, total_floor, move_in_date, owner_role, realtor_commission, commission_type, status, themes, options, address_exposure, exposure_type, created_at, metadata${options?.includePhotos === false ? "" : ", vacancy_photos(url, sort_order)"}`;
     
     for (let i = 0; i < pages; i++) {
       let pageQuery = supabase
@@ -1065,6 +1065,9 @@ export async function getVacanciesForMap(options?: {
         fail_count: Number(metadata.fail_count ?? metadata.usbdNft ?? metadata.pbctCnt ?? metadata.pbct_cnt ?? 0) || 0,
         usbdNft: Number(metadata.usbdNft ?? metadata.fail_count ?? metadata.pbctCnt ?? 0) || 0,
         discount_rate: metadata.discount_rate,
+        // 블럭지도검색 리스트보기 [건축년도] 칸 (2026-12-10)
+        approval_year: metadata.approval_year,
+        use_approval_date: metadata.use_approval_date,
       } : {};
       return { ...rest, metadata: lightMetadata, vacancy_photos };
     });

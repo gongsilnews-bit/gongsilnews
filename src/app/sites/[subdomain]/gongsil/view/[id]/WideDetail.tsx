@@ -22,6 +22,10 @@ export type WideVacancy = {
   floor: string; totalFloor: string; rooms: number | null; baths: number | null; restroom?: string; commercial?: boolean; approval?: string; illegal?: string; direction: string; parking: string; moveIn: string;
   commission: string; themes: string[]; options: string[]; description: string; photos: string[];
   lat: number | null; lng: number | null; exactSpot: boolean; network: boolean; createdAt: string;
+  /** 공실뉴스(블럭지도검색) 팝업에서만 — 지도보기 상세의 나머지 항목 (중개보수·대지면적·연면적·건물규모·주용도…). 홈페이지는 비움 */
+  extra?: { k: string; v?: string; m2?: number }[];
+  /** 공실뉴스 팝업에서만 — 주변환경 (지하철역·버스·병원·학교…) */
+  infra?: [string, string[]][];
 };
 export type WideOffice = { name: string; ceo: string; regNum: string; address: string; phone: string; mobile: string };
 export type WideRelated = { id: string; photo: string | null; area: string; price: string; kind: string; m2: number | null };
@@ -29,11 +33,13 @@ export type WideRelated = { id: string; photo: string | null; area: string; pric
 const noop = () => () => {};
 const tel = (n: string) => `tel:${n.replace(/[^\d]/g, "")}`;
 
-export default function WideDetail({ subdomain, theme, vacancy: v, office, related, areaName, onClose, onOpen, gated }: {
+export default function WideDetail({ subdomain, theme, vacancy: v, office, related, areaName, onClose, onOpen, onPrint, gated }: {
   /** 비우면 공실뉴스(블럭지도검색)에서 띄운 것 — 상담 신청 창 없이 등록 부동산 연락처만 (2026-12-06) */
   subdomain?: string; theme: Theme; vacancy: WideVacancy; office: WideOffice; related: WideRelated[]; areaName: string; gated?: boolean;
   /** 팝업에서 띄울 때 — 닫기 · 다른 매물 열기 */
   onClose?: () => void; onOpen?: (id: string) => void;
+  /** [인쇄] 단추 — 공실뉴스 팝업에서만 (2026-12-10 사장님: "프린트 출력도") */
+  onPrint?: () => void;
 }) {
   const areaUnit = useAreaUnit(); // 면적 ㎡/평 바꿔 보기 — 매물 광고라 "㎡ (평)" 같이 적지 않음 (2026-12-10 사장님)
   const py = (m2: number | null) => (m2 ? formatAreaWithPy(m2, areaUnit) : "");
@@ -63,6 +69,8 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
   // 로드뷰 — 주소를 공개한 매물만 (공실뉴스 매물 상세와 같은 장치, 2026-12-02 사장님)
   const rvEl = useRef<HTMLDivElement>(null);
   const [mapFail, setMapFail] = useState(false);
+  // 공실뉴스(블럭지도검색) 팝업은 지도보기 상세처럼 로드뷰를 늘 — 주소 비공개 매물은 가까운 역 자리 (2026-12-10 사장님: "위치와 로드뷰도")
+  const showRv = v.exactSpot || !subdomain;
   useEffect(() => {
     if (!v.lat || !v.lng || !mapEl.current) return;
     let alive = true;
@@ -74,10 +82,12 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
       map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
       if (v.exactSpot) new kakao.maps.Marker({ map, position: pos });
       else new kakao.maps.Circle({ map, center: pos, radius: 450, strokeWeight: 0, fillColor: accent, fillOpacity: 0.35 });
-      if (v.exactSpot && rvEl.current) cleanupRv = mountKakaoRoadview({ kakao, container: rvEl.current, lat: Number(v.lat), lng: Number(v.lng) });
+      // 팝업이 막 그려질 땐 지도 칸 크기가 0 이라 가운데가 어긋난다(동그라미가 귀퉁이로) — 자리 잡은 뒤 다시 맞춘다
+      setTimeout(() => { if (alive) { map.relayout(); map.setCenter(pos); } }, 250);
+      if (showRv && rvEl.current) cleanupRv = mountKakaoRoadview({ kakao, container: rvEl.current, lat: Number(v.lat), lng: Number(v.lng) });
     }).catch(() => setMapFail(true));
     return () => { alive = false; cleanupRv?.(); };
-  }, [v.lat, v.lng, v.exactSpot, accent]);
+  }, [v.lat, v.lng, v.exactSpot, accent, showRv]);
 
   const isSale = v.trade === "매매" || v.trade === "전세";
   const priceBadges: [string, string][] = isSale
@@ -108,6 +118,8 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
   const shownRows = rows
     .filter(([k, val]) => (k === "건물명" ? val !== "" && val != null : !(isLand && landSkip.includes(k) && (val === "" || val == null))))
     .map(([k, val]) => [k, val === "" || val == null ? "-" : val] as [string, React.ReactNode]);
+  // 공실뉴스 팝업 — 지도보기 상세의 나머지 항목을 이어 붙인다 (이미 있는 이름은 빼고, 2026-12-10)
+  for (const x of v.extra || []) if (!shownRows.some(([k]) => k === x.k)) shownRows.push([x.k, x.m2 ? area(x.m2) : x.v || "-"]);
 
   const box: React.CSSProperties = { border: "1px solid #e5e7eb", borderTop: `2px solid ${accent}`, background: "#fff" };
   const boxHead = (t: string, sub?: string, right?: React.ReactNode) => (
@@ -119,6 +131,28 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
       {right}
     </div>
   );
+  // ── 인쇄 — A4 한 장에 맞춘 따로 된 모양을 숨은 틀에 그려 그것만 뽑는다 (2026-12-10 사장님: "딱 맞춰서 1장에") ──
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const printSheet = () => {
+    const el = sheetRef.current;
+    if (!el) return;
+    const f = document.createElement("iframe");
+    Object.assign(f.style, { position: "fixed", right: "0", bottom: "0", width: "0", height: "0", border: "0" });
+    document.body.appendChild(f);
+    const d = f.contentDocument;
+    if (!d || !f.contentWindow) { f.remove(); return; }
+    d.open();
+    d.write(`<!doctype html><html><head><meta charset="utf-8"><title>매물번호 ${v.no ?? ""}</title><style>@page{size:A4 portrait;margin:9mm}html,body{margin:0;padding:0;font-family:'Pretendard Variable',Pretendard,'Malgun Gothic',sans-serif;color:#111827;-webkit-print-color-adjust:exact;print-color-adjust:exact}*{box-sizing:border-box}</style></head><body>${el.innerHTML}</body></html>`);
+    d.close();
+    const imgs = Array.from(d.images);
+    const loaded = Promise.all(imgs.map((im) => (im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; }))));
+    void Promise.race([loaded, new Promise((r) => setTimeout(r, 4000))]).then(() => {
+      f.contentWindow?.focus();
+      f.contentWindow?.print();
+      setTimeout(() => f.remove(), 1500);
+    });
+  };
+
   const iconBtn: React.CSSProperties = { width: 40, height: 40, borderRadius: "50%", border: "1px solid #e5e7eb", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#374151", padding: 0 };
 
   // 부동산에게만 보이는 매물 — 공실번호와 [물건열람신청]만 (2026-12-02 사장님)
@@ -139,6 +173,12 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
         {v.network && <span style={{ fontSize: 12, fontWeight: 800, color: accent, border: `1px solid ${accent}`, borderRadius: 4, padding: "2px 7px" }}>공실네트워크</span>}
         <div style={{ flex: 1 }} />
         {/* 공유 — 카카오톡 · 페이스북 · 문자 · 링크 복사 (2026-12-02 사장님: "링크 복사만 말고") */}
+        {onPrint && (
+          <button type="button" className="wd-noprint" onClick={printSheet} title="A4 한 장으로 인쇄" style={{ ...iconBtn, width: "auto", padding: "0 14px", borderRadius: 999, gap: 6, fontSize: 14, fontWeight: 700, fontFamily: "inherit" }}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V2h12v7" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
+            인쇄
+          </button>
+        )}
         <ShareMenu url={typeof window !== "undefined" ? `${window.location.origin}${base}/gongsil/detail/${v.id}` : ""} title={`${v.title} ${v.price}`.trim()} description={[v.kind, v.address].filter(Boolean).join(" · ")} image={v.photos[0] || null} accent={accent} size={40} />
         <button type="button" aria-label="닫기" onClick={close} style={{ ...iconBtn, border: 0, background: accent, color: "#fff" }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
@@ -191,6 +231,11 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
                 ))}
               </div>
             ))}
+            {/* 면적 ㎡/평 바꿔 보기 — 표 바로 위에도 (2026-12-10 사장님) */}
+            <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8, padding: "10px 20px 0" }}>
+              <span style={{ fontSize: 12.5, color: "#6b7280" }}>면적 단위</span>
+              <AreaUnitToggle />
+            </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))" }}>
               {shownRows.map(([k, val], i) => (
                 <div key={k} style={{ display: "flex", gap: 12, padding: "13px 20px", borderBottom: "1px solid #f1f3f5", gridColumn: k === "소재지" ? "1 / -1" : undefined, background: i % 4 < 2 ? "#fff" : "#fff" }}>
@@ -216,6 +261,23 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
             </div>
           )}
 
+          {/* 주변환경 — 공실뉴스 팝업에서만 (2026-12-10) */}
+          {!!v.infra?.length && (
+            <div style={box}>
+              {boxHead("주변환경", "Neighborhood")}
+              <div style={{ padding: "8px 20px 14px" }}>
+                {v.infra.map(([cat, list]) => (
+                  <div key={cat} style={{ display: "flex", gap: 12, padding: "8px 0", alignItems: "flex-start" }}>
+                    <span style={{ width: 86, flexShrink: 0, fontSize: 14, color: "#6b7280", lineHeight: "28px" }}>{cat}</span>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      {list.map((p) => <span key={p} style={{ fontSize: 13.5, color: "#374151", background: "#f3f4f6", borderRadius: 4, padding: "5px 10px" }}>{p}</span>)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* 위치 */}
           {v.lat && v.lng && (
             <div style={box}>
@@ -224,7 +286,7 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
                 <div ref={mapEl} style={{ position: "absolute", inset: 0 }} />
                 {mapFail && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", fontSize: 14 }}>지도를 불러오지 못했어요</div>}
               </div>
-              {v.exactSpot && <div ref={rvEl} style={{ position: "relative", height: 340, background: "#f3f4f6", borderTop: "1px solid #e5e7eb" }} />}
+              {showRv && <div ref={rvEl} style={{ position: "relative", height: 340, background: "#f3f4f6", borderTop: "1px solid #e5e7eb" }} />}
             </div>
           )}
 
@@ -305,6 +367,72 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
           </div>
         </div>
       </div>
+
+      {/* 인쇄용 한 장 (화면엔 안 보임) — A4 세로: 머리 · 큰 사진+가격·부동산 · 작은 사진 · 기본정보 표 · 테마 · 설명(길면 자름) */}
+      {onPrint && (
+        <div ref={sheetRef} style={{ display: "none" }}>
+          {/* 종이 한 장 높이(A4 297mm − 위아래 여백 18mm)로 묶고, 상세설명이 남은 자리를 다 쓴다 (2026-12-10 사장님: "상세설명 짤린다") */}
+          <div style={{ width: "100%", height: "277mm", display: "flex", flexDirection: "column", overflow: "hidden", fontSize: 11, lineHeight: 1.45 }}>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 10, borderBottom: `2.5px solid ${accent}`, paddingBottom: 6 }}>
+              <div style={{ fontSize: 17, fontWeight: 900 }}>{v.title}</div>
+              <div style={{ fontSize: 11.5, color: "#6b7280" }}>매물번호 {v.no ?? "-"}</div>
+              <div style={{ marginLeft: "auto", fontSize: 10.5, color: "#6b7280" }}>{v.createdAt ? `${v.createdAt.slice(0, 10).replace(/-/g, ".")} 등록` : ""}</div>
+            </div>
+            <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+              <div style={{ flex: "0 0 58%", height: 250, background: "#f3f4f6", overflow: "hidden" }}>
+                {v.photos[0] && <img src={v.photos[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+              </div>
+              <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ border: "1px solid #e5e7eb", borderTop: `2px solid ${accent}`, padding: "10px 12px", textAlign: "center" }}>
+                  <div style={{ fontSize: 10.5, color: "#6b7280" }}>{v.kind} · {v.trade}</div>
+                  <div style={{ fontSize: 20, fontWeight: 900, color: accent, marginTop: 2 }}>{v.price}</div>
+                </div>
+                <div style={{ border: "1px solid #e5e7eb", borderTop: `2px solid ${accent}`, padding: "8px 12px", flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 4 }}>{office.name || "-"}</div>
+                  {[["대표", office.ceo], ["등록번호", office.regNum], ["소재지", office.address], ["전화", office.phone], ["휴대폰", office.mobile]].filter(([, x]) => x).map(([k, x]) => (
+                    <div key={k} style={{ display: "flex", gap: 8 }}>
+                      <span style={{ width: 48, flexShrink: 0, color: "#6b7280" }}>{k}</span>
+                      <span style={{ fontWeight: k === "전화" ? 900 : 500, color: k === "전화" ? accent : "#111827", fontSize: k === "전화" ? 13 : 11 }}>{x}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {v.photos.length > 1 && (
+              <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                {v.photos.slice(1, 6).map((ph) => (
+                  <div key={ph} style={{ flex: "0 0 calc((100% - 24px) / 5)", height: 78, background: "#f3f4f6", overflow: "hidden" }}>
+                    <img src={ph} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                  </div>
+                ))}
+              </div>
+            )}
+            <div style={{ marginTop: 10, fontSize: 12.5, fontWeight: 900, borderBottom: `1.5px solid ${accent}`, paddingBottom: 3 }}>기본정보</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))" }}>
+              {shownRows.map(([k, val]) => (
+                <div key={k} style={{ display: "flex", gap: 8, padding: "3.5px 4px", borderBottom: "1px solid #eef0f3", gridColumn: k === "소재지" ? "1 / -1" : undefined }}>
+                  <span style={{ width: 78, flexShrink: 0, color: "#6b7280" }}>{k}</span>
+                  <span style={{ minWidth: 0, wordBreak: "keep-all" }}>{val}</span>
+                </div>
+              ))}
+            </div>
+            {(v.themes.length > 0 || v.options.length > 0) && (
+              <div style={{ marginTop: 6, color: "#374151" }}><b style={{ color: accent }}>테마·옵션</b> {[...v.themes, ...v.options].join(" · ")}</div>
+            )}
+            {v.description.trim() && (<>
+              <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 900, borderBottom: `1.5px solid ${accent}`, paddingBottom: 3 }}>상세설명</div>
+              {(() => {
+                const desc = v.description.replace(/\n{3,}/g, "\n\n").trim(); // 빈 줄 여러 개는 하나로
+                const long = desc.length > 700; // 길면 두 단으로 나눠 더 담는다
+                return <div style={{ marginTop: 4, flex: 1, minHeight: 0, overflow: "hidden", whiteSpace: "pre-wrap", wordBreak: "keep-all", fontSize: long ? 9.5 : 10.5, lineHeight: 1.5, color: "#374151", columnCount: long ? 2 : 1, columnGap: 16, columnFill: "auto" }}>{desc}</div>;
+              })()}
+            </>)}
+            <div style={{ marginTop: "auto", paddingTop: 4, borderTop: "1px solid #e5e7eb", fontSize: 9.5, color: "#9ca3af", display: "flex", flexShrink: 0 }}>
+              <span>공실뉴스 · 매물번호 {v.no ?? "-"} 을(를) 말씀해 주시면 빠르게 안내해 드립니다</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -51,7 +51,7 @@ export default function NewsWideModal({ id: firstId, onClose }: { id: string; on
           {!ready ? (
             <div style={{ height: 520, display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 15 }}>매물 정보를 불러오는 중…</div>
           ) : data.d ? (
-            <WideDetail theme={NAVY_THEME} {...data.d} onClose={onClose} onOpen={setId} />
+            <WideDetail theme={NAVY_THEME} {...data.d} onClose={onClose} onOpen={setId} onPrint={() => window.print()} />
           ) : (
             <div style={{ height: 360, display: "flex", flexDirection: "column", gap: 16, alignItems: "center", justifyContent: "center", color: "#475569", fontSize: 16 }}>
               이미 거래가 끝났거나 볼 수 없는 매물입니다.

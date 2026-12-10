@@ -69,8 +69,7 @@ import {
 import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
 import NewsWideModal from "./NewsWideModal";
 import Header from "@/components/Header";
-import { getBannersByPlacement } from "@/app/actions/banner";
-import { getNavHighlightCounts } from "@/app/actions/navHighlight";
+import { ListModeHead, ListQuickMenu } from "./ListModeHead";
 import { prepareSiteKakao } from "@/utils/siteKakao";
 import { formatMoveIn } from "@/utils/moveIn";
 
@@ -721,16 +720,12 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
   const filteredVacancies = React.useMemo(() => filterVacancies(vacancyFilterOptions), [vacancyFilterOptions]);
   // [리스트검색] 화면 (2026-12-06) — 켜질 때 지도검색에서 보던 자리로 연다
   const [listMode, setListMode] = useState(false);
+  const [listSearch, setListSearch] = useState(""); // 블럭지도검색 머리줄 검색칸 (2026-12-10)
   const listOn = listMode && !site && activeCategory !== "wish";
+  // 블럭지도검색엔 신축/분양/재건축 · 경매/공매 칸이 없다 — 그 칸에서 들어오면 [전체]로 (2026-12-10 사장님)
+  useEffect(() => { if (listOn && (activeCategory === "sale" || activeCategory === "auction")) handleCategoryChange("all"); }, [listOn, activeCategory]); // eslint-disable-line react-hooks/exhaustive-deps
   const [wideId, setWideId] = useState<string | null>(null);
   const closeWide = useCallback(() => setWideId(null), []);
-  // 블럭지도검색 머리줄 — 글 배너·메뉴 말풍선 숫자는 처음 열 때 한 번 받는다
-  const [listHead, setListHead] = useState<{ text: any[]; counts: any } | null>(null);
-  useEffect(() => {
-    if (!listOn || listHead) return;
-    Promise.all([getBannersByPlacement("HEADER_TEXT").catch(() => ({ data: [] })), getNavHighlightCounts().catch(() => ({ data: undefined }))])
-      .then(([b, c]: any[]) => setListHead({ text: b?.data || [], counts: c?.data }));
-  }, [listOn, listHead]);
   const [listStart, setListStart] = useState<{ lat: number; lng: number; level: number } | null>(null);
 
   // Reset pagination whenever the filtered list or cluster selection substantially changes
@@ -2059,8 +2054,24 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         // 아래 화면(MY관심 3000·상세 창)보다 위 — 🔔 알림 목록·검색 창이 가려지지 않게 (2026-11-04)
         style={{ background: "#fff", width: "100%", zIndex: 3500, position: "relative", borderBottom: "1px solid #ccc", flexShrink: 0 }}
       >
-        {/* 블럭지도검색일 때는 위 메뉴를 공실뉴스 첫 화면 머리줄로 (2026-12-06 사장님) */}
-        {listOn ? <Header homeLook headerTextBanners={listHead?.text} navCounts={listHead?.counts} /> : <GongsilFilterBar
+        {/* 블럭지도검색 — 남색 윗줄 + 로고 · 매물 종류 칸 (2026-12-10 사장님: 뉴스 메뉴 대신 매물 메뉴로) */}
+        {listOn ? (<>
+          <Header topOnly />
+          <ListModeHead activeCategory={activeCategory} groupTab={groupTab}
+            onAll={() => handleCategoryChange("all")} onGroup={pickGroupTab} onAuction={() => handleCategoryChange("auction")}
+            search={listSearch} onSearch={(kw) => {
+              // 매물번호(숫자)면 그 매물 상세 창을 바로 연다 — 목록에 없어도 서버에서 찾음
+              if (/^\d+$/.test(kw)) {
+                void getVacancyByVacancyNo(parseInt(kw, 10)).then((res) => {
+                  const d: any = res?.success ? res.data : null;
+                  if (d && d.trade_type !== "경매" && d.trade_type !== "공매") setWideId(String(d.id));
+                  else setListSearch(kw);
+                }).catch(() => setListSearch(kw));
+                return;
+              }
+              setListSearch(kw);
+            }} />
+        </>) : <GongsilFilterBar
           siteHeader={site?.header}
           siteAccent={site?.accent}
           siteKindsOff={site?.kindsOff}
@@ -2938,8 +2949,22 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         />
         {/* [리스트검색] — 지도 화면 위에 덮는 목록 화면 (2026-12-06 사장님: 공실닷컴처럼 지도 + 블럭으로 찾기) */}
         {listMode && !site && activeCategory !== "wish" && (
+          <>
+          <ListQuickMenu
+            registerHref={currentUser ? `${currentUser.role === "ADMIN" ? "/admin" : currentUser.role === "REALTOR" ? "/realty_admin" : "/user_admin"}?menu=gongsil&action=write` : `/login?returnTo=${encodeURIComponent("/realty_admin?menu=gongsil&action=write")}`}
+            onMapSearch={() => { setShowDetail(false); setListMode(false); }}
+            onWish={() => { setShowDetail(false); setListMode(false); setWishTab("wish"); handleCategoryChange("wish"); }}
+            onRecent={() => { setShowDetail(false); setListMode(false); setWishTab("recent"); handleCategoryChange("wish"); }} />
           <GongsilListView
             filter={(arr) => filterVacancies({ ...vacancyFilterOptions, dbVacancies: arr })}
+            base={(arr) => filterVacancies({ ...vacancyFilterOptions, activeCategory: "all", activePills: [], dbVacancies: arr })}
+            showCommission={userLevel >= 2}
+            search={listSearch} onSearch={setListSearch}
+            headTabs={[
+              { id: "all", name: "전체", on: activeCategory === "all", go: () => handleCategoryChange("all") },
+              // 신축/분양/재건축 · 경매/공매는 뺌 (2026-12-10 사장님) — 위 큰 메뉴와 같게
+              ...GROUP_TABS.filter((t) => t.id !== "sale").map((t) => ({ id: t.id, name: t.name, on: activeCategory === t.base && groupTab === t.id, go: () => pickGroupTab(t.id) })),
+            ]}
             isAuctionMode={isAuctionMode}
             mapLoaded={mapLoaded}
             start={listStart}
@@ -2956,6 +2981,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
               setGalleryIndex(0);
             }}
           />
+          </>
         )}
         {listOn && wideId && <NewsWideModal id={wideId} onClose={closeWide} />}
 

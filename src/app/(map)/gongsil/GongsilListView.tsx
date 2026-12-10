@@ -12,7 +12,9 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getVacanciesForMap } from "@/app/actions/vacancy";
-import { getCleanAddrText, getPriceText, formatAreaWithPy } from "./gongsilHelpers";
+import { getListOffices, type ListOffice } from "@/app/actions/listOffices";
+import { listArea, roomBathParts } from "@/utils/restroom";
+import { getCleanAddrText, getPriceText, formatAreaWithPy, GROUP_TABS, matchGroupPill, CATEGORY_TO_PROPERTY_TYPE } from "./gongsilHelpers";
 import { themeIcon } from "@/app/sites/[subdomain]/listings/ListingsPage"; // 테마 단색 그림 — 공실홈페이지 추천물건과 같은 것
 
 const NAVY = "#2845B3";
@@ -107,6 +109,15 @@ type SortK = (typeof SORTS)[number]["k"];
 export default function GongsilListView(p: {
   /** 지도검색과 같은 조건으로 거르기 (종류 칸·거래·가격·면적…) */
   filter: (arr: any[]) => any[];
+  /** 위 큰 메뉴(종류 칸)를 빼고 거르기 — 왼쪽 매물 종류는 늘 이것으로 센다 */
+  base?: (arr: any[]) => any[];
+  /** 위 큰 메뉴 칸 그대로 — 왼쪽 매물 종류도 같은 칸 (2026-12-10 사장님: "상단 메뉴와 좌측 메뉴가 같아야지") */
+  headTabs?: { id: string; name: string; on: boolean; go: () => void }[];
+  /** 중개보수 조건(공동중개 등) 딱지 — 부동산회원 이상만 (지도보기 목록과 같게) */
+  showCommission?: boolean;
+  /** 위 머리줄 검색칸 값 — 건물명·단지명·매물번호 */
+  search?: string;
+  onSearch?: (q: string) => void;
   isAuctionMode: boolean;
   mapLoaded: boolean;
   /** 처음 지도 자리 — 지도검색에서 보던 곳 */
@@ -195,6 +206,9 @@ export default function GongsilListView(p: {
   }, [p.isAuctionMode]);
 
   const matched = useMemo(() => p.filter([...store.values()]).filter((v) => Number(v.lat) && Number(v.lng)), [store, p]);
+  // 왼쪽 매물 종류는 위 큰 메뉴와 상관없이 늘 전체 목록 (2026-12-10 사장님: "늘 전체가 보이고 클릭하면 해당에 위치하게")
+  const allMatched = useMemo(() => (p.base ? p.base([...store.values()]).filter((v) => Number(v.lat) && Number(v.lng)) : matched), [store, p, matched]);
+  const asideRef = useRef<HTMLElement>(null);
 
   // 블럭 그리기 (한 번) · 고른 블럭·공실 수가 바뀌면 모양만 바꾼다
   useEffect(() => {
@@ -224,22 +238,40 @@ export default function GongsilListView(p: {
   // 아파트·오피스텔은 동을 고르면 블럭과 상관없이 그 동 공실 (2026-12-06 사장님: 공실닷컴처럼 그 동 단지 목록)
   const kindNames = countBy(matched, kindOf).map(([k]) => k);
   const complexMode = !!reg.dong && (COMPLEX_KINDS.test(kind) || (!kind && kindNames.length > 0 && kindNames.every((k) => COMPLEX_KINDS.test(k))));
-  const area = useMemo(() => matched.filter((v) => {
+  const inArea = (v: any) => {
     const lat = Number(v.lat), lng = Number(v.lng);
     if (complexMode) return v.sigungu === reg.gu && v.dong === reg.dong;
     if (picked.length) return picked.some((b) => inBlock(b, lng, lat));
     return !bounds || (lat >= bounds.s && lat <= bounds.n && lng >= bounds.w && lng <= bounds.e);
-  }), [matched, picked, bounds, complexMode, reg.gu, reg.dong]); // eslint-disable-line react-hooks/exhaustive-deps
+  };
+  const area = useMemo(() => matched.filter(inArea), [matched, picked, bounds, complexMode, reg.gu, reg.dong]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allArea = useMemo(() => allMatched.filter(inArea), [allMatched, picked, bounds, complexMode, reg.gu, reg.dong]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 위 큰 메뉴를 누르면 왼쪽에서 불 들어온 칸이 보이게 굴린다
+  const onTab = p.headTabs?.find((t) => t.on)?.id;
+  useEffect(() => { asideRef.current?.querySelector<HTMLElement>("[data-on]")?.scrollIntoView({ block: "nearest" }); }, [onTab]);
+  //  칸마다 수 — 위 큰 메뉴를 누른 것과 같은 거르기(그 칸 알약 전부). 경매/공매는 그 칸일 때만
+  const tabCount = (id: string): number | null => {
+    if (p.isAuctionMode) return id === "auction" ? area.length : null;
+    if (id === "all") return allArea.length;
+    const g = GROUP_TABS.find((t) => t.id === id);
+    if (!g) return null;
+    const pills = g.pills.filter((x) => x !== "오피스텔만 보기");
+    return allArea.filter((v) => pills.some((x) => matchGroupPill(v, x, { fallbackType: CATEGORY_TO_PROPERTY_TYPE[g.base] || "" }))).length;
+  };
   // 메뉴(종류·테마·거래·옵션) 이름은 불러온 공실 전체에서 정한다 — 블럭을 고르거나 지도를 옮겨도 메뉴가 사라지지 않게 (2026-12-06 사장님)
   //  수는 고른 블럭(또는 지도 범위) 안의 것, 없으면 0
   const withCount = (names: string[], arr: any[], f: (v: any) => string | string[]) => {
     const m = new Map(countBy(arr, f));
     return names.map((k) => [k, m.get(k) || 0] as [string, number]);
   };
-  const kinds = withCount(countBy(matched, kindOf).map(([k]) => k), area, kindOf).sort((a, b) => rankKind(a[0]) - rankKind(b[0]) || b[1] - a[1]);
+  //  위 큰 메뉴(원룸투룸 등)를 골라도 왼쪽 종류는 [전체] 때와 같은 목록·같은 수 — 그 큰 메뉴에 드는 종류에 불이 들어온다
+  const kinds = withCount(countBy(allMatched, kindOf).map(([k]) => k), allArea, kindOf).sort((a, b) => rankKind(a[0]) - rankKind(b[0]) || b[1] - a[1]);
   const menuPool = kind ? matched.filter((v) => kindOf(v) === kind) : matched;
   const pool = kind ? area.filter((v) => kindOf(v) === kind) : area;
-  const themes = withCount(countBy(menuPool, themesOf).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k]) => k), pool, themesOf).sort((a, b) => b[1] - a[1]);
+  //  테마 이름도 위 큰 메뉴에 공실이 없으면 전체 공실에서 (메뉴가 사라지지 않게)
+  const top = (arr: any[]) => countBy(arr, themesOf).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k]) => k);
+  const themeNames = top(menuPool).length ? top(menuPool) : top(kind ? allMatched.filter((v) => kindOf(v) === kind) : allMatched);
+  const themes = withCount(themeNames, pool, themesOf).sort((a, b) => b[1] - a[1]);
   const trades = ["매매", "전세", "월세", "단기"].filter((t) => menuPool.some((v) => v.trade_type === t));
   const opts = withCount(countBy(menuPool, optsOf).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k]) => k), pool, optsOf);
   const hasRooms = menuPool.some((v) => Number(v.room_count) > 0);
@@ -248,7 +280,9 @@ export default function GongsilListView(p: {
   const toggleOpt = (o: string) => { const f = (c: Cond): Cond => ({ ...c, opts: c.opts.includes(o) ? c.opts.filter((x) => x !== o) : [...c.opts, o] }); setForm(f); setCond(f); setLimit(STEP); };
   // 그 동의 단지 — 건물 이름으로 묶는다 (이름 없는 공실은 묶지 않음), 매물이 있는 단지만
   const complexes = complexMode ? countBy(pool, (v) => String(v.building_name || "").trim()).sort((a, b) => a[0].localeCompare(b[0], "ko")) : [];
-  const resetAll = () => { setKind(""); setThemeF([]); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); };
+  const resetAll = () => { setKind(""); setThemeF([]); setForm(EMPTY); setCond(EMPTY); setLimit(STEP); p.onSearch?.(""); };
+  // 위 머리줄 검색칸 → 건물명·단지명·매물번호 거르기
+  useEffect(() => { setForm((f) => (f.name === (p.search || "") ? f : { ...f, name: p.search || "" })); }, [p.search]);
   const shown = useMemo(() => {
     const arr = pool.filter((v) => (!complexMode || !complexF || String(v.building_name || "").trim() === complexF) && themeF.every((t) => themesOf(v).includes(t)) && match(v, cond));
     const by: Record<SortK, (a: any, b: any) => number> = {
@@ -351,16 +385,17 @@ export default function GongsilListView(p: {
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "16px 20px 60px", display: "flex", gap: 20, alignItems: "flex-start" }}>
         {/* 왼쪽 — 매물 종류 · 테마 (공실홈페이지 추천물건과 같은 모양) */}
         {/* 아래로 내려도 왼쪽은 그 자리에 (2026-12-06 사장님: "메뉴와 같이 고정") — 길면 그 안에서 굴린다 */}
-        <aside style={{ width: 210, flexShrink: 0, alignSelf: "flex-start" }}>
+        {/* 2026-12-10 사장님: "메뉴는 항상 보이도록" — 목록을 내려도 왼쪽 매물 종류·테마는 화면에 붙어 있고, 길면 그 안에서만 굴린다 */}
+        <aside ref={asideRef} className="no-scrollbar" style={{ width: 210, flexShrink: 0, alignSelf: "flex-start", position: "sticky", top: 16, maxHeight: "calc(100vh - 200px)", overflowY: "auto", overscrollBehavior: "contain" }}>
           <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden" }}>
             <div style={{ padding: "12px 16px", fontSize: 15, fontWeight: 900, color: "#fff", background: NAVY }}>매물 종류</div>
-            {[["전체", area.length] as [string, number], ...kinds].map(([k, n]) => {
-              const on = (k === "전체" && !kind) || k === kind;
+            {(p.headTabs || []).map(({ id, name: k, on, go }) => {
+              const n = tabCount(id);
               return (
-                <button key={k} type="button" onClick={() => { setKind(k === "전체" ? "" : k); setThemeF([]); setLimit(STEP); }}
+                <button key={id} type="button" data-on={on ? "1" : undefined} onClick={() => { go(); setKind(""); setThemeF([]); setLimit(STEP); }}
                   style={{ display: "flex", alignItems: "center", width: "100%", padding: "11px 16px", border: 0, borderTop: "1px solid #f1f3f5", background: on ? "#eef2ff" : "#fff", color: on ? NAVY : "#1f2937", fontSize: 14.5, fontWeight: on ? 900 : 600, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
                   <span style={{ flex: 1 }}>{k}</span>
-                  <span style={{ fontSize: 12.5, color: on ? NAVY : "#9ca3af", fontWeight: 700 }}>{n}</span>
+                  {n !== null && <span style={{ fontSize: 12.5, color: on ? NAVY : "#9ca3af", fontWeight: 700 }}>{n}</span>}
                   <span style={{ marginLeft: 6, color: "#cbd5e1" }}>›</span>
                 </button>
               );
@@ -389,9 +424,9 @@ export default function GongsilListView(p: {
         <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderBottom: "1px solid #f1f3f5", flexWrap: "wrap" }}>
             {/* 공실닷컴처럼 — 매물 종류 · 시/도 · 시/군/구 · 읍/면/동 */}
-            <select value={kind} aria-label="매물 종류" onChange={(e) => { setKind(e.target.value); setThemeF([]); setLimit(STEP); }} style={{ ...sel, width: 140 }}>
-              <option value="">매물종류 전체</option>
-              {kinds.map(([k, n]) => <option key={k} value={k}>{k} ({n})</option>)}
+            {/* 매물 종류 — 위 큰 메뉴 · 왼쪽 메뉴와 같은 칸 (2026-12-10 사장님: "매물종류를 맞춰줘야지") */}
+            <select value={onTab || "all"} aria-label="매물 종류" onChange={(e) => { p.headTabs?.find((t) => t.id === e.target.value)?.go(); setKind(""); setThemeF([]); setLimit(STEP); }} style={{ ...sel, width: 170 }}>
+              {(p.headTabs || []).map((t) => { const n = tabCount(t.id); return <option key={t.id} value={t.id}>{t.id === "all" ? "매물종류 전체" : t.name}{n !== null ? ` (${n})` : ""}</option>; })}
             </select>
             <span style={{ color: "#d1d5db", fontSize: 18 }}>›</span>
             <select value={reg.sido} aria-label="시/도" onChange={(e) => pickRegion({ sido: e.target.value, gu: "", dong: "" })} style={{ ...sel, width: 130 }}>
@@ -441,64 +476,51 @@ export default function GongsilListView(p: {
           {blocks.length > 0 && <div style={{ padding: "4px 12px", fontSize: 11, color: "#9ca3af", textAlign: "right" }}>블럭 경계 © OpenStreetMap contributors (시험판)</div>}
         </div>
 
-        {/* 물건 고르기 — 매물 종류 · 거래 · 건물 검색 (누르는 즉시 걸린다) */}
-        <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, padding: "14px 18px", marginTop: 12, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 13, fontWeight: 800, color: "#374151", width: 34 }}>거래</span>
-          {["", ...trades].map((t) => (
-            <button key={t || "all"} type="button" onClick={() => pickTrade(t)} style={chip(cond.trade === t)}>{t || "전체"}</button>
-          ))}
-          <span style={{ flex: 1, minWidth: 12 }} />
-          <label style={{ position: "relative", display: "flex", alignItems: "center", width: 260 }}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" style={{ position: "absolute", left: 11 }}><circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="21" y2="21" /></svg>
-            <input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="건물명 · 단지명 · 매물번호" aria-label="건물 검색"
-              style={{ width: "100%", height: 36, border: "1px solid #d1d5db", borderRadius: 8, padding: "0 12px 0 32px", fontSize: 13.5, fontFamily: "inherit" }} />
-          </label>
-        </div>
-
-        {/* 상세검색 — 머리줄을 눌러 열고 닫기 */}
-        <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, marginTop: 12, overflow: "hidden" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 10px 4px 18px", borderBottom: searchOpen ? "1px solid #f1f3f5" : 0 }}>
-            <button type="button" onClick={() => setSearchOpen((o) => !o)} style={{ flex: 1, padding: "8px 0", border: 0, background: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", fontSize: 14.5, fontWeight: 900, color: "#111827" }}>상세검색</button>
-            <button type="button" onClick={resetAll} style={{ height: 30, padding: "0 10px", border: "1px solid #e5e7eb", background: "#fff", borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: "pointer", color: "#4b5563", fontFamily: "inherit" }}>↺ 초기화</button>
-            <button type="button" onClick={() => setSearchOpen((o) => !o)} style={{ height: 30, padding: "0 8px", border: 0, background: "none", cursor: "pointer", fontSize: 13, fontWeight: 700, color: "#6b7280", fontFamily: "inherit" }}>{searchOpen ? "접기 ⌃" : "펼치기 ⌄"}</button>
-          </div>
-          {searchOpen && (
-            <div style={{ padding: "14px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, max-content)", columnGap: 28, rowGap: 10 }}>
-                {!form.trade && range("매매·전세가", "saleMin", "saleMax", "만원")}
-                {form.trade === "매매" && range("매매가", "saleMin", "saleMax", "만원")}
-                {form.trade === "전세" && range("전세금", "saleMin", "saleMax", "만원")}
-                {(!form.trade || form.trade === "월세" || form.trade === "단기") && range("보증금", "depMin", "depMax", "만원")}
-                {(!form.trade || form.trade === "월세" || form.trade === "단기") && range("월세", "rentMin", "rentMax", "만원")}
-                {range("면적", "areaMin", "areaMax", "평")}
-                {hasRooms && (
-                  <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <span style={{ fontSize: 13, fontWeight: 800, color: "#374151" }}>방 수</span>
-                    <select value={form.rooms} onChange={(e) => setForm((f) => ({ ...f, rooms: e.target.value }))} style={{ ...sel, width: 110 }}>
-                      <option value="">전체</option><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개 이상</option>
-                    </select>
-                  </label>
-                )}
+        {/* 거래·건물 검색 + 상세검색을 한 상자로 (2026-12-10 사장님: "합쳐줘") — 표 모양(왼쪽 이름칸 · 오른쪽 입력칸), 모양은 우리 것 그대로 */}
+        {(() => {
+          const L: React.CSSProperties = { display: "flex", alignItems: "center", padding: "0 14px", minHeight: 48, background: "#f8fafc", borderTop: "1px solid #eef0f3", fontSize: 13, fontWeight: 800, color: "#374151", whiteSpace: "nowrap" };
+          const C: React.CSSProperties = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", padding: "8px 14px", minHeight: 48, borderTop: "1px solid #eef0f3", minWidth: 0 };
+          const wide: React.CSSProperties = { ...C, gridColumn: "span 3" };
+          const rng = (x: keyof Cond, y: keyof Cond, unit: string) => (<>
+            <input inputMode="numeric" value={form[x] as string} onChange={(e) => setForm((f) => ({ ...f, [x]: e.target.value }))} style={box} />
+            <span style={{ color: "#9ca3af" }}>~</span>
+            <input inputMode="numeric" value={form[y] as string} onChange={(e) => setForm((f) => ({ ...f, [y]: e.target.value }))} style={box} />
+            <span style={{ fontSize: 12, color: "#9ca3af", whiteSpace: "nowrap" }}>{unit}</span>
+          </>);
+          const monthly = !form.trade || form.trade === "월세" || form.trade === "단기";
+          const fields: [string, React.ReactNode][] = [
+            ...(form.trade !== "월세" && form.trade !== "단기" ? [[!form.trade ? "매매·전세가" : form.trade === "매매" ? "매매가" : "전세금", rng("saleMin", "saleMax", "만원")] as [string, React.ReactNode]] : []),
+            ...(monthly ? [["보증금", rng("depMin", "depMax", "만원")], ["월세", rng("rentMin", "rentMax", "만원")]] as [string, React.ReactNode][] : []),
+            ["면적", rng("areaMin", "areaMax", "평")],
+            ...(hasRooms ? [["방 수", (
+              <select value={form.rooms} onChange={(e) => setForm((f) => ({ ...f, rooms: e.target.value }))} style={{ ...sel, width: 110 }}>
+                <option value="">전체</option><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개 이상</option>
+              </select>
+            )]] as [string, React.ReactNode][] : []),
+          ];
+          return (
+            <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, marginTop: 12, overflow: "hidden", display: "grid", gridTemplateColumns: "100px minmax(0,1fr) 100px minmax(0,1fr)" }}>
+              {/* 거래 — 누르는 즉시 걸린다 · 오른쪽 건물 검색 */}
+              <div style={{ ...L, borderTop: 0 }}>거래</div>
+              <div style={{ ...wide, borderTop: 0 }}>
+                {["", ...trades].map((t) => (
+                  <button key={t || "all"} type="button" onClick={() => pickTrade(t)} style={chip(cond.trade === t)}>{t || "전체"}</button>
+                ))}
+                <span style={{ flex: 1, minWidth: 12 }} />
+                {/* 건물 검색칸은 위 머리줄 오른쪽으로 옮김 (2026-12-10 사장님: "검색으로 넣어줘") */}
+                <button type="button" onClick={resetAll} style={{ height: 34, padding: "0 12px", border: "1px solid #d1d5db", background: "#fff", borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: "pointer", color: "#4b5563", fontFamily: "inherit" }}>↺ 초기화</button>
               </div>
-              {themes.length > 0 && (
-                <div style={{ display: "flex", alignItems: "flex-start", gap: 8, borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: "#374151", width: 34, lineHeight: "30px", flexShrink: 0 }}>테마</span>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {themes.map(([k]) => <button key={k} type="button" onClick={() => toggleTheme(k)} style={chip(themeF.includes(k))}>{themeF.includes(k) ? "✓ " : ""}{k}</button>)}
-                  </div>
-                </div>
-              )}
-              {opts.length > 0 && (
-                <div style={{ display: "flex", alignItems: "flex-start", gap: 8, borderTop: "1px solid #f1f3f5", paddingTop: 12 }}>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: "#374151", width: 34, lineHeight: "30px", flexShrink: 0 }}>옵션</span>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {opts.map(([k]) => <button key={k} type="button" onClick={() => toggleOpt(k)} style={chip(cond.opts.includes(k))}>{cond.opts.includes(k) ? "✓ " : ""}{k}</button>)}
-                  </div>
-                </div>
-              )}
+              {/* 금액 · 면적 · 방 수 — 두 쌍씩 한 줄 */}
+              {fields.map(([k, node], i) => (
+                <React.Fragment key={k}>
+                  <div style={L}>{k}</div>
+                  <div style={i === fields.length - 1 && fields.length % 2 === 1 ? wide : C}>{node}</div>
+                </React.Fragment>
+              ))}
+              {/* 테마·옵션 줄은 뺌 (2026-12-10 사장님) — 테마는 왼쪽 메뉴에서 */}
             </div>
-          )}
-        </div>
+          );
+        })()}
 
         {/* 결과 머리 */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "22px 0 12px" }}>
@@ -539,19 +561,7 @@ export default function GongsilListView(p: {
             })}
           </div>
         ) : (
-          <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden" }}>
-            {shown.slice(0, limit).map((v) => (
-              <button key={v.id} type="button" onClick={() => open(v)} style={{ display: "flex", alignItems: "center", gap: 16, width: "100%", textAlign: "left", padding: "12px 18px", border: 0, borderBottom: "1px solid #f1f3f5", background: "#fff", cursor: "pointer", fontFamily: "inherit" }}>
-                <div style={{ width: 110, height: 74, borderRadius: 6, flexShrink: 0, background: photoOf(v) ? `#e5e7eb center/cover no-repeat url(${photoOf(v)})` : "#f3f4f6" }} />
-                <span style={{ width: 64, fontSize: 13, fontWeight: 800, color: "#9ca3af" }}>{v.vacancy_no}</span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 15.5, fontWeight: 800, color: "#111", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{getCleanAddrText(v)}</span>
-                  <span style={{ display: "block", fontSize: 13, color: "#6b7280", marginTop: 3 }}>{[v.sigungu, v.dong, kindOf(v)].filter(Boolean).join(" · ")}{m2Of(v) ? ` · ${formatAreaWithPy(m2Of(v), "m2")}` : ""}</span>
-                </span>
-                <span style={{ fontSize: 16.5, fontWeight: 900, color: NAVY, whiteSpace: "nowrap" }}>{getPriceText(v)}</span>
-              </button>
-            ))}
-          </div>
+          <ListRows rows={shown.slice(0, limit)} showCommission={!!p.showCommission} onOpen={open} />
         )}
         {limit < shown.length && (
           <div ref={moreRef} style={{ textAlign: "center", marginTop: 22 }}>
@@ -562,6 +572,66 @@ export default function GongsilListView(p: {
         )}
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── 리스트보기 (2026-12-10 사장님: "우리 지도보기에서 나오는 리스트 모양대로 · 쭉 일자로 · 부동산 연락처 보이게") ──
+//  지도보기 왼쪽 목록 한 칸과 같은 모양(딱지·매물번호·날짜 / 주소 / 가격 / 종류|면적|방향 / 방·옵션 / 오른쪽 사진)을
+//  한 줄로 길게 잇고, 사진 앞에 올린 부동산 상호·연락처. 값이 없으면 빈칸
+function ListRows({ rows, showCommission, onOpen }: { rows: any[]; showCommission: boolean; onOpen: (v: any) => void }) {
+  const [offices, setOffices] = useState<Record<string, ListOffice>>({});
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    const need = [...new Set(rows.map((v) => String(v.owner_id || "")).filter((id) => id && !asked.current.has(id)))];
+    if (!need.length) return;
+    need.forEach((id) => asked.current.add(id));
+    void getListOffices(need).then((m) => setOffices((o) => ({ ...o, ...m }))).catch(() => {});
+  }, [rows]);
+  const sep = <span style={{ color: "#ddd", margin: "0 6px" }}>|</span>;
+  const line: React.CSSProperties = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
+  return (
+    <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden" }}>
+      {rows.map((v) => {
+        const o = offices[String(v.owner_id || "")];
+        const ph = photoOf(v);
+        const a = listArea(v);
+        const d = new Date(v.created_at || "");
+        const extra = [...roomBathParts(v), ...(Array.isArray(v.options) ? v.options : [])].filter(Boolean).join(", ");
+        return (
+          <button key={v.id} type="button" onClick={() => onOpen(v)}
+            style={{ display: "flex", alignItems: "center", gap: 20, width: "100%", textAlign: "left", padding: "16px 20px", border: 0, borderBottom: "1px solid #eef0f3", background: "#fff", cursor: "pointer", fontFamily: "inherit" }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "#f8faff")} onMouseLeave={(e) => (e.currentTarget.style.background = "#fff")}>
+            {/* 사진은 왼쪽 (2026-12-10 사장님) */}
+            <div style={{ width: 110, height: 110, borderRadius: 6, flexShrink: 0, background: ph ? `#e5e7eb center/cover no-repeat url(${ph})` : "#f3f4f6" }} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                {showCommission && (v.realtor_commission || v.commission_type) && (
+                  <span style={{ fontSize: 11, color: "#d9363e", border: "1px solid #d9363e", padding: "1px 5px", borderRadius: 4, fontWeight: 700 }}>{v.realtor_commission || v.commission_type}</span>
+                )}
+                <span style={{ fontSize: 12, color: "#d9363e", fontWeight: 700 }}>{v.vacancy_no}</span>
+                {!isNaN(d.getTime()) && <span style={{ fontSize: 12, color: "#aaa" }}>{d.toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" }).replace(/\s/g, "")}</span>}
+              </div>
+              <div style={{ ...line, fontSize: 15, fontWeight: 700, color: "#111", marginBottom: 4 }}>{getCleanAddrText(v)}</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: "#1a73e8", marginBottom: 4 }}>{getPriceText(v)}</div>
+              <div style={{ ...line, fontSize: 13, color: "#555" }}>
+                {v.property_type}{sep}{a.m2 ? `${a.label}${formatAreaWithPy(a.m2, "m2")}` : "면적미상"}{sep}{v.direction || "방향없음"}
+                {extra && <>{sep}<span style={{ color: "#666" }}>{extra}</span></>}
+              </div>
+            </div>
+            {/* 올린 부동산 — 상호 · 연락처 */}
+            <div style={{ width: 230, flexShrink: 0, borderLeft: "1px solid #eef0f3", paddingLeft: 18, minHeight: 60, display: "flex", flexDirection: "column", justifyContent: "center", gap: 4 }}>
+              <div style={{ ...line, fontSize: 14, fontWeight: 800, color: "#1f2937" }}>{o?.name || ""}</div>
+              {o?.phone && (
+                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 14, fontWeight: 700, color: "#c2410c" }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></svg>
+                  {o.phone}
+                </div>
+              )}
+            </div>
+          </button>
+        );
+      })}
     </div>
   );
 }
