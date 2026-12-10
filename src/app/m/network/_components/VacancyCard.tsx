@@ -66,7 +66,7 @@ export default function VacancyCard({ v }: { v: Vacancy }) {
       </Link>
     );
   }
-  const spec1 = [v.sub_category || v.property_type, v.direction, v.exclusive_m2 ? areaWithPy(v.exclusive_m2) : ""].filter(Boolean).join(" | ");
+  const spec1 = [v.sub_category || v.property_type, v.direction, v.exclusive_m2 ? areaWithPy(v.exclusive_m2, "m2") : ""].filter(Boolean).join(" | ");
   const spec2 = [v.room_count != null ? `룸 ${v.room_count}개` : null, v.bath_count != null ? `욕실 ${v.bath_count}개` : null, ...(Array.isArray(v.options) ? v.options : [])].filter(Boolean).join(", ");
   return (
     <Link href={href} className="nw-card" style={s.card}>

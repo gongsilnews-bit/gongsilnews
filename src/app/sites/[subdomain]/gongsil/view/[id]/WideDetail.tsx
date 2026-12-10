@@ -6,6 +6,8 @@
  */
 
 import { openIntakeModal } from "../../../sections/IntakeModalHost";
+import { useAreaUnit, AreaUnitToggle } from "@/utils/areaUnit";
+import { formatAreaWithPy } from "@/app/(map)/gongsil/gongsilHelpers";
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Theme } from "../../../theme";
 import { formatAmount } from "@/app/(map)/gongsil/gongsilHelpers";
@@ -17,7 +19,7 @@ import ViewRequestGate from "../../../sections/ViewRequestGate";
 export type WideVacancy = {
   id: string; no: number | null; title: string; price: string; trade: string; deposit: number; rent: number; fee: number | null;
   kind: string; address: string; building: string; supply: number | null; exclusive: number | null;
-  floor: string; totalFloor: string; rooms: number | null; baths: number | null; direction: string; parking: string; moveIn: string;
+  floor: string; totalFloor: string; rooms: number | null; baths: number | null; restroom?: string; commercial?: boolean; approval?: string; illegal?: string; direction: string; parking: string; moveIn: string;
   commission: string; themes: string[]; options: string[]; description: string; photos: string[];
   lat: number | null; lng: number | null; exactSpot: boolean; network: boolean; createdAt: string;
 };
@@ -25,8 +27,6 @@ export type WideOffice = { name: string; ceo: string; regNum: string; address: s
 export type WideRelated = { id: string; photo: string | null; area: string; price: string; kind: string; m2: number | null };
 
 const noop = () => () => {};
-const py = (m2: number | null) => (m2 ? `${Math.round(m2 * 0.3025)}평` : "");
-const area = (m2: number | null) => (m2 ? `${m2.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}㎡ (${py(m2)})` : "");
 const tel = (n: string) => `tel:${n.replace(/[^\d]/g, "")}`;
 
 export default function WideDetail({ subdomain, theme, vacancy: v, office, related, areaName, onClose, onOpen, gated }: {
@@ -35,6 +35,9 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
   /** 팝업에서 띄울 때 — 닫기 · 다른 매물 열기 */
   onClose?: () => void; onOpen?: (id: string) => void;
 }) {
+  const areaUnit = useAreaUnit(); // 면적 ㎡/평 바꿔 보기 — 매물 광고라 "㎡ (평)" 같이 적지 않음 (2026-12-10 사장님)
+  const py = (m2: number | null) => (m2 ? formatAreaWithPy(m2, areaUnit) : "");
+  const area = py;
   const accent = theme.primary;
   const base = useSyncExternalStore(noop, () => (subdomain && window.location.pathname.startsWith(`/sites/${subdomain}`) ? `/sites/${subdomain}` : ""), () => "");
 
@@ -91,13 +94,20 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
     ["공급면적", area(v.supply)],
     ["전용면적", area(v.exclusive)],
     ["해당층/총층", v.floor || v.totalFloor ? `${v.floor || "-"}층 / ${v.totalFloor || "-"}층` : ""],
-    ["방/욕실", v.rooms != null || v.baths != null ? `${v.rooms ?? "-"}개 / ${v.baths ?? "-"}개` : ""],
+    v.commercial ? ["화장실", v.restroom || ""] : ["방/욕실", v.rooms != null || v.baths != null ? `${v.rooms ?? "-"}개 / ${v.baths ?? "-"}개` : ""], // 상가는 화장실 (2026-12-10)
     ["방향", v.direction],
-    ["주차", v.parking],
-    ["입주가능일", v.moveIn],
+    [v.commercial ? "주차대수" : "주차", v.parking],
+    [v.commercial ? "사용가능일" : "입주가능일", v.moveIn],
+    ["사용승인", v.approval || ""],
+    ["위반건축물", v.illegal || ""],
     // 중개보수는 손님용 홈페이지에 보이지 않는다 (2026-12-02 사장님)
   ];
-  const shownRows = rows.filter(([, val]) => val !== "" && val != null);
+  // 표시·광고 필수 항목은 값이 없어도 "-" 로 늘 보인다 (2026-12-10). 건물명은 있을 때만, 토지는 건물 항목을 뺀다
+  const isLand = /토지/.test(v.kind || "");
+  const landSkip = ["해당층/총층", "방/욕실", "화장실", "주차", "주차대수", "사용승인", "위반건축물"];
+  const shownRows = rows
+    .filter(([k, val]) => (k === "건물명" ? val !== "" && val != null : !(isLand && landSkip.includes(k) && (val === "" || val == null))))
+    .map(([k, val]) => [k, val === "" || val == null ? "-" : val] as [string, React.ReactNode]);
 
   const box: React.CSSProperties = { border: "1px solid #e5e7eb", borderTop: `2px solid ${accent}`, background: "#fff" };
   const boxHead = (t: string, sub?: string, right?: React.ReactNode) => (
@@ -230,7 +240,7 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
                     </div>
                     <div style={{ marginTop: 8, fontSize: 12.5, color: "#6b7280", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.area}</div>
                     <div style={{ marginTop: 2, fontSize: 15.5, fontWeight: 800, color: accent, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.price}</div>
-                    <div style={{ marginTop: 2, fontSize: 12.5, color: "#4b5563" }}>{[r.kind, py(r.m2)].filter(Boolean).join(" | ")}</div>
+                    <div style={{ marginTop: 2, fontSize: 12.5, color: "#4b5563" }}>{[r.kind, r.m2 ? formatAreaWithPy(r.m2, "m2") : ""].filter(Boolean).join(" | ")}</div>
                   </a>
                 ))}
               </div>
@@ -246,7 +256,7 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", padding: "12px 6px 18px" }}>
               {[
                 { k: v.exclusive ? "전용" : "공급", val: py(v.exclusive || v.supply) || "-", d: "M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" },
-                { k: "방 / 욕실", val: v.rooms != null || v.baths != null ? `${v.rooms ?? "-"}개 / ${v.baths ?? "-"}개` : "-", d: "M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M14 12h.01" },
+                { k: v.commercial ? "화장실" : "방 / 욕실", val: v.commercial ? v.restroom || "-" : v.rooms != null || v.baths != null ? `${v.rooms ?? "-"}개 / ${v.baths ?? "-"}개` : "-", d: "M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M14 12h.01" },
                 { k: "층", val: v.floor ? `${v.floor}층` : "-", d: "M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5" },
               ].map((x, i) => (
                 <div key={x.k} style={{ textAlign: "center", borderLeft: i ? "1px solid #eef0f3" : 0, padding: "4px 4px" }}>
@@ -257,6 +267,7 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
                 </div>
               ))}
             </div>
+            <div style={{ display: "flex", justifyContent: "center", paddingBottom: 16 }}><AreaUnitToggle /></div>
           </div>
 
           <div style={box}>

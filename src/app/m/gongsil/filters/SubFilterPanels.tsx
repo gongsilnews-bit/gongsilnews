@@ -601,7 +601,6 @@ export function MoveInDateFilterPanel({ filters, onFilterChange }: Props) {
     { label: "1개월 이내", val: "1개월 이내" },
     { label: "2개월 이내", val: "2개월 이내" },
     { label: "3개월 이내", val: "3개월 이내" },
-    { label: "날짜 협의", val: "날짜 협의" },
   ];
   const isAll = !filters.moveInDate || filters.moveInDate === "전체";
 

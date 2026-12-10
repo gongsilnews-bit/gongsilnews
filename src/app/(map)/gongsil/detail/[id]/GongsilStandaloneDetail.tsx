@@ -9,6 +9,7 @@ import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
 import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
 import { loadKakaoShare } from "@/utils/loadKakaoShare";
 import { prepareSiteKakao } from "@/utils/siteKakao";
+import { formatMoveIn } from "@/utils/moveIn";
 
 interface GongsilStandaloneDetailProps {
   initialVacancy: any;
@@ -353,7 +354,7 @@ export default function GongsilStandaloneDetail({
         <div class="info-row"><div class="info-label">소재지</div><div class="info-value">${prop.address || "-"}</div></div>
         <div class="info-row"><div class="info-label">면적</div><div class="info-value">${prop.supply_m2 ? prop.supply_m2 + "㎡" : "-"} / ${prop.exclusive_m2 ? prop.exclusive_m2 + "㎡" : "-"}</div></div>
         <div class="info-row"><div class="info-label">해당층/총층</div><div class="info-value">${prop.current_floor || "-"} / ${prop.total_floor || "-"}</div></div>
-        <div class="info-row"><div class="info-label">입주가능일</div><div class="info-value">${prop.move_in_date || "즉시입주"}</div></div>
+        <div class="info-row"><div class="info-label">입주가능일</div><div class="info-value">${formatMoveIn(prop.move_in_date) || "즉시입주"}</div></div>
         ${prop.description ? `<div class="info-row"><div class="info-label">상세설명</div><div class="info-value" style="white-space:pre-line;">${prop.description}</div></div>` : ""}
         <div class="footer">공실뉴스 | https://gongsilnews.com/gongsil?id=${prop.id} | 인쇄일: ${new Date().toLocaleDateString("ko-KR")}</div>
       </body>

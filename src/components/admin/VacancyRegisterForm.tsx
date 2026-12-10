@@ -13,6 +13,10 @@ import AgencyQuickEditModal, { type AgencyQuickInfo } from "./AgencyQuickEditMod
 import WatermarkPicker, { useWatermarkChoice } from "./WatermarkPicker";
 import { useStudioLight, Ico, ICON, NAVY } from "@/components/admin/studioLight";
 import { applyCenterWatermark, type WatermarkChoice } from "@/utils/centerWatermark";
+import MoveInPicker from "@/components/admin/MoveInPicker";
+import { isValidMoveIn } from "@/utils/moveIn";
+import { RESTROOM_COUNTS, RESTROOM_LOCS } from "@/utils/restroom";
+import RegisterNotice from "@/components/admin/RegisterNotice";
 
 /* ──────────────────────────────────────────────
    공실등록 폼 컴포넌트 (register.html 1:1 복제)
@@ -151,6 +155,7 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
   // 주거형 추가 필드
   const [roomCount, setRoomCount] = useState("");
   const [bathCount, setBathCount] = useState("");
+  const [restroomLoc, setRestroomLoc] = useState(""); // 상가 화장실 위치 — metadata.restroom_location (2026-12-10)
   const [direction, setDirection] = useState("");
 
   // 상업형 추가 필드
@@ -325,10 +330,9 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
         if (ledger.totPkngCnt !== undefined) setParking(ledger.totPkngCnt.toString());
         if (ledger.useAprDay) {
           const rawDate = ledger.useAprDay;
-          if (rawDate.length === 8) {
-            // YYYYMMDD -> YYYY-MM-DD (보통 입주일 대신 메모나 특징에 활용할 수도 있음)
-            setMoveInDate(`${rawDate.substring(0,4)}년 ${rawDate.substring(4,6)}월 승인`);
-          }
+          // 사용승인일은 입주가능일이 아니다 — 예전엔 입주가능일 칸에 "2019년 05월 승인"을 넣었음 (2026-12-10 없앰)
+          // 대신 준공연도(사용승인) 칸에 연도를 넣는다 — 표시·광고 기준 항목
+          if (/^\d{8}$/.test(rawDate)) setApprovalYear(rawDate.substring(0, 4));
         }
         if (ledger.grndFlrCnt) setTotalFloor(ledger.grndFlrCnt.toString());
         
@@ -383,7 +387,7 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
     if (editData.move_in_date) setMoveInDate(editData.move_in_date);
     if (editData.owner_relation) setOwnerRelation(editData.owner_relation);
     if (editData.room_count) setRoomCount(String(editData.room_count));
-    if (editData.bath_count) setBathCount(String(editData.bath_count));
+    if (editData.bath_count != null) setBathCount(String(editData.bath_count)); // 상가 화장실 0개도 불러오게
     if (editData.direction) setDirection(editData.direction);
     if (editData.current_floor) setCurrentFloor(editData.current_floor);
     if (editData.total_floor) setTotalFloor(editData.total_floor);
@@ -403,6 +407,7 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
     if (editData.sigungu) setSigungu(editData.sigungu);
     if (editData.dong) setDong(editData.dong);
     if (editData.metadata?.main_usage) setMainUsage(editData.metadata.main_usage);
+    if (editData.metadata?.restroom_location) setRestroomLoc(editData.metadata.restroom_location);
     if (editData.metadata?.elevator_cnt) setElevatorCnt(editData.metadata.elevator_cnt);
     if (editData.metadata?.is_illegal) setIsIllegal(editData.metadata.is_illegal);
     if (editData.metadata?.zoning) setZoning(editData.metadata.zoning);
@@ -606,7 +611,7 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
     if (editData.move_in_date) setMoveInDate(editData.move_in_date);
     if (editData.owner_relation) setOwnerRelation(editData.owner_relation);
     if (editData.room_count) setRoomCount(String(editData.room_count));
-    if (editData.bath_count) setBathCount(String(editData.bath_count));
+    if (editData.bath_count != null) setBathCount(String(editData.bath_count)); // 상가 화장실 0개도 불러오게
     if (editData.direction) setDirection(editData.direction);
     if (editData.current_floor) setCurrentFloor(editData.current_floor);
     if (editData.total_floor) setTotalFloor(editData.total_floor);
@@ -619,6 +624,7 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
     if (editData.sigungu) setSigungu(editData.sigungu);
     if (editData.dong) setDong(editData.dong);
     if (editData.metadata?.main_usage) setMainUsage(editData.metadata.main_usage);
+    if (editData.metadata?.restroom_location) setRestroomLoc(editData.metadata.restroom_location);
     if (editData.metadata?.elevator_cnt) setElevatorCnt(editData.metadata.elevator_cnt);
     if (editData.metadata?.is_illegal) setIsIllegal(editData.metadata.is_illegal);
     if (editData.metadata?.zoning) setZoning(editData.metadata.zoning);
@@ -922,7 +928,7 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
       }
     } else if (propertyType === "상가·사무실·건물·공장·토지") {
       if (subCategory === "상가") {
-        base = ["천장형에어컨", "전용화장실", "테라스", "수도설비", "도시가스", "덕트설비", "전면통유리"];
+        base = ["천장형에어컨", "테라스", "수도설비", "도시가스", "덕트설비", "전면통유리"];
       } else if (subCategory === "사무실") {
         base = ["시스템에어컨", "탕비실", "인테리어완비", "룸(회의실)", "개별난방", "남녀분리화장실", "승강기"];
       } else if (subCategory === "건물/빌딩") {
@@ -1953,13 +1959,7 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
                   </div>
                   <div style={{ flex: 1 }}>
                     <label style={labelStyle}>사용 가능일</label>
-                    <select value={moveInDate} onChange={(e) => setMoveInDate(e.target.value)} style={{ ...inputStyle, cursor: "pointer" }}>
-                      <option>즉시사용</option>
-                      <option>1개월 이내</option>
-                      <option>2개월 이내</option>
-                      <option>3개월 이내</option>
-                      <option>날짜 협의</option>
-                    </select>
+                    <MoveInPicker value={moveInDate} onChange={setMoveInDate} nowLabel="즉시사용" inputStyle={inputStyle} />
                   </div>
                 </div>
               </>
@@ -2146,6 +2146,26 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
 
 
 
+            {/* 상가·사무실 화장실 — 표시·광고 기준에 화장실 수 예외가 없어 넣음, 필수 아님 (2026-12-10 사장님). 옵션의 "전용화장실"은 위치로 옮김 */}
+            {isCommercial && subCategory !== "토지" && (
+              <div style={{ display: "flex", gap: 24, marginBottom: 16 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={labelStyle}>화장실 수</label>
+                  <select value={bathCount} onChange={(e) => setBathCount(e.target.value)} style={{ ...inputStyle, cursor: "pointer" }}>
+                    <option value="">선택</option>
+                    {RESTROOM_COUNTS.map(n => <option key={n} value={n === "3개 이상" ? "3" : n}>{n === "3개 이상" ? n : `${n}개`}</option>)}
+                  </select>
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={labelStyle}>화장실 위치</label>
+                  <select value={restroomLoc} onChange={(e) => setRestroomLoc(e.target.value)} style={{ ...inputStyle, cursor: "pointer" }}>
+                    <option value="">선택</option>
+                    {RESTROOM_LOCS.map(l => <option key={l} value={l}>{l}</option>)}
+                  </select>
+                </div>
+              </div>
+            )}
+
             {/* 동적 필드: 주거형 = 방/욕실/방향 */}
             {!isCommercial && (
               <>
@@ -2246,9 +2266,8 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
               </div>
               <div style={{ flex: 1 }}>
                 <label style={labelStyle}>{(tradeType === "매매" || isCommercial) ? "사용가능일" : "입주가능일"}</label>
-                <select value={moveInDate} onChange={(e) => setMoveInDate(e.target.value)} style={{ ...inputStyle, cursor: "pointer" }}>
-                  <option>{(tradeType === "매매" || isCommercial) ? "즉시사용" : "즉시입주(공실)"}</option><option>1개월 이내</option><option>2개월 이내</option><option>3개월 이내</option><option>날짜 협의</option>
-                </select>
+                {/* 2026-12-10 사장님: 표시·광고 세부기준 — 즉시 / 날짜 / 시기(초·중·하순)만, "날짜 협의"·"N개월 이내" 없앰 */}
+                <MoveInPicker value={moveInDate} onChange={setMoveInDate} nowLabel={(tradeType === "매매" || isCommercial) ? "즉시사용" : "즉시입주(공실)"} inputStyle={inputStyle} />
               </div>
             </div>
             )}
@@ -2993,6 +3012,10 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
                     return;
                   }
                 }
+                if (!isDraft && !isValidMoveIn(moveInDate)) { // 2026-12-10 표시·광고 기준
+                  alert("입주가능일을 다시 골라 주세요.\n\n즉시입주 · 날짜 지정 · 시기 지정(초순·중순·하순) 중 하나여야 합니다. (부동산 표시·광고 기준)");
+                  return;
+                }
                 if (!isDraft && userRole !== 'realtor' && (!clientName || !clientPhone)) {
                   alert("의뢰인 이름과 연락처는 필수입니다.");
                   return;
@@ -3029,7 +3052,7 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
                     exclusive_m2: exclusiveM2 ? parseFloat(exclusiveM2) : null,
                     exclusive_py: exclusivePy ? parseFloat(exclusivePy) : null,
                     room_count: isCommercial ? null : parseInt(roomCount) || 1,
-                    bath_count: isCommercial ? null : parseInt(bathCount) || 1,
+                    bath_count: isCommercial ? (subCategory !== "토지" && bathCount !== "" ? parseInt(bathCount) : null) : parseInt(bathCount) || 1, // 상가는 화장실 수 (선택, 2026-12-10)
                     direction: isCommercial ? null : direction,
                     current_floor: currentFloor || null,
                     total_floor: totalFloor || null,
@@ -3054,6 +3077,7 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
                       land_share_m2: landShareM2 ? parseFloat(landShareM2) : null,
                       land_share_py: landSharePy ? parseFloat(landSharePy) : null,
                       main_usage: mainUsage,
+                      restroom_location: isCommercial && subCategory !== "토지" ? (restroomLoc || null) : null,
                       elevator_cnt: elevatorCnt,
                       is_illegal: isIllegal,
                       building_structure: buildingStructure,
@@ -3286,6 +3310,8 @@ export default function VacancyRegisterForm({ onBack, darkMode = false, userRole
                 </div>
               );
             })()}
+            {/* 맨 아래 작은 회색 안내 (2026-12-10 사장님) */}
+            <RegisterNotice style={{ margin: "16px 0 0" }} />
           </div>
         </div>
 

@@ -9,6 +9,7 @@ import { getPermissionLevel } from "@/utils/permissionCheck";
 import AuthModal from "@/components/AuthModal";
 import { getAuctionInfo, formatAreaWithPy } from "@/app/(map)/gongsil/gongsilHelpers";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
+import { formatMoveIn } from "@/utils/moveIn";
 
 export const HOMEPAGE_CATEGORIES = [
   {
@@ -1627,7 +1628,7 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
                                 {addrText}
                               </div>
                               <div style={{ fontSize: 13, color: "#475569", fontWeight: 500 }}>
-                                {getAuctionInfo(v).category || v.property_type} {getAuctionInfo(v).area ? `· 면적 ${getAuctionInfo(v).area}` : (v.area_m2 ? `· 면적 ${formatAreaWithPy(v.area_m2)}` : "")}
+                                {getAuctionInfo(v).category || v.property_type} {getAuctionInfo(v).area ? `· 면적 ${getAuctionInfo(v).area}` : (v.area_m2 ? `· 면적 ${formatAreaWithPy(v.area_m2, "m2")}` : "")}
                               </div>
                               <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 4 }}>
                                 📅 입찰일: {bidDate.substring(0, 10)} {meta.bid_count > 0 && `(유찰 ${meta.bid_count}회)`}
@@ -1714,7 +1715,7 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
                               const loc = [v.sido, v.sigungu, v.dong].filter(Boolean).join(" ");
                               const infos: string[] = [];
 
-                              infos.push(v.move_in_date ? `입주: ${v.move_in_date}` : "즉시입주 가능");
+                              infos.push(v.move_in_date ? `입주: ${formatMoveIn(v.move_in_date)}` : "즉시입주 가능");
                               if (year) infos.push(`${year}년 준공`);
                               if (loc) infos.push(`📍 ${loc}`);
 
@@ -1873,7 +1874,7 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
                                 return "-";
                               })(),
                               l2: "입주가능일", 
-                              v2: v.move_in_date || "즉시입주 가능" 
+                              v2: formatMoveIn(v.move_in_date) || "즉시입주 가능" 
                             },
                             { 
                               l1: "해당층 / 총층", 

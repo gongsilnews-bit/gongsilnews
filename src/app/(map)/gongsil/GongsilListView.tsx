@@ -531,7 +531,7 @@ export default function GongsilListView(p: {
                   <div style={{ padding: "12px 14px 14px" }}>
                     <div style={{ fontSize: 12, color: "#9ca3af", fontWeight: 700 }}>{v.vacancy_no}</div>
                     <div style={{ fontSize: 15.5, fontWeight: 800, color: "#111827", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{getCleanAddrText(v)}</div>
-                    <div style={{ fontSize: 12.5, color: "#6b7280", marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[v.sigungu, v.dong].filter(Boolean).join(" ")}{m2Of(v) ? ` · ${formatAreaWithPy(m2Of(v))}` : ""}</div>
+                    <div style={{ fontSize: 12.5, color: "#6b7280", marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[v.sigungu, v.dong].filter(Boolean).join(" ")}{m2Of(v) ? ` · ${formatAreaWithPy(m2Of(v), "m2")}` : ""}</div>
                     <div style={{ fontSize: 17, fontWeight: 900, color: NAVY, marginTop: 8 }}>{getPriceText(v)}</div>
                   </div>
                 </button>
@@ -546,7 +546,7 @@ export default function GongsilListView(p: {
                 <span style={{ width: 64, fontSize: 13, fontWeight: 800, color: "#9ca3af" }}>{v.vacancy_no}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: "block", fontSize: 15.5, fontWeight: 800, color: "#111", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{getCleanAddrText(v)}</span>
-                  <span style={{ display: "block", fontSize: 13, color: "#6b7280", marginTop: 3 }}>{[v.sigungu, v.dong, kindOf(v)].filter(Boolean).join(" · ")}{m2Of(v) ? ` · ${formatAreaWithPy(m2Of(v))}` : ""}</span>
+                  <span style={{ display: "block", fontSize: 13, color: "#6b7280", marginTop: 3 }}>{[v.sigungu, v.dong, kindOf(v)].filter(Boolean).join(" · ")}{m2Of(v) ? ` · ${formatAreaWithPy(m2Of(v), "m2")}` : ""}</span>
                 </span>
                 <span style={{ fontSize: 16.5, fontWeight: 900, color: NAVY, whiteSpace: "nowrap" }}>{getPriceText(v)}</span>
               </button>

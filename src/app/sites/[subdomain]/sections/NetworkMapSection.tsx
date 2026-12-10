@@ -13,9 +13,10 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { formatAreaWithPy } from "@/app/(map)/gongsil/gongsilHelpers";
 import SectionTitle from "./SectionTitle";
 import { openDetailWindow } from "./detailModal";
-import { vacancyPrice, toPyeong, type Theme } from "../theme";
+import { vacancyPrice, type Theme } from "../theme";
 import { GROUP_TABS, groupOfVacancy } from "@/app/(map)/gongsil/gongsilHelpers";
 import { usePreviewPhone, isPhoneNow } from "../previewDevice";
 
@@ -290,7 +291,7 @@ export default function NetworkMapSection({ officeName, theme, address, mine, ne
                       </div>
                       <div style={{ fontSize: 15, fontWeight: 800, color: "#111827", marginTop: 2 }}>{v.trade_type} {vacancyPrice(v)}</div>
                       <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        {[v.building_name, m2 ? toPyeong(m2) : "", v.current_floor ? `${v.current_floor}층` : ""].filter(Boolean).join(" · ")}
+                        {[v.building_name, m2 ? formatAreaWithPy(m2, "m2") : "", v.current_floor ? `${v.current_floor}층` : ""].filter(Boolean).join(" · ")}
                       </div>
                     </div>
                   </button>

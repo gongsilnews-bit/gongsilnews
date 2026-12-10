@@ -1,4 +1,5 @@
 import { complexRows } from "@/utils/complexRows";
+import { useAreaUnit, AreaUnitToggle } from "@/utils/areaUnit";
 import React from "react";
 import VacancyReportSheet from "@/components/common/VacancyReportSheet";
 import Link from "next/link";
@@ -16,6 +17,9 @@ import {
 import GongsilAccessOverlay from "./GongsilAccessOverlay";
 import GongsilComments from "./GongsilComments";
 import { getInfrastructureEntries } from "@/utils/infrastructure";
+import { formatMoveIn } from "@/utils/moveIn";
+import { restroomText } from "@/utils/restroom";
+import { getDongHosuText } from "@/app/(map)/gongsil/gongsilHelpers";
 
 interface GongsilDetailPanelProps {
   showDetail: boolean;
@@ -179,6 +183,7 @@ export default function GongsilDetailPanel({
   siteIntro,
   onPanToMap,
 }: GongsilDetailPanelProps) {
+  const areaUnit = useAreaUnit(); // 면적 ㎡/평 바꿔 보기 (2026-12-10)
   const [reportOpen, setReportOpen] = React.useState(false); // 오류제보 창 (2026-11-17)
   const [siteContactOpen, setSiteContactOpen] = React.useState(false); // 홈페이지: [연락처 보기]를 누르면 주인 번호
   if (!showDetail || !activeProperty) return null;
@@ -702,8 +707,9 @@ export default function GongsilDetailPanel({
             })()
           ) : (
             <>
-              <div style={{ fontSize: 13, color: "#555", marginTop: 4, marginBottom: 12 }}>
-                {prop.property_type} · {prop.direction || "방향없음"} · {prop.trade_type === "매매" && ((prop.property_type === "빌라·주택" && ["단독/다가구", "전원주택", "상가주택", "다세대(통매매)"].includes(prop.sub_category)) || (prop.property_type === "상가·사무실·건물·공장·토지" && ["건물/빌딩", "공장/창고"].includes(prop.sub_category))) ? `연면적: ${prop.supply_m2 ? formatAreaWithPy(prop.supply_m2) : "0㎡"}` : `공급/전용 면적: ${prop.supply_m2 ? formatAreaWithPy(prop.supply_m2) : "0㎡"} / ${prop.exclusive_m2 ? formatAreaWithPy(prop.exclusive_m2) : "0㎡"}`}
+              <div style={{ fontSize: 13, color: "#555", marginTop: 4, marginBottom: 12, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                <span>{prop.property_type} · {prop.direction || "방향없음"} · {prop.trade_type === "매매" && ((prop.property_type === "빌라·주택" && ["단독/다가구", "전원주택", "상가주택", "다세대(통매매)"].includes(prop.sub_category)) || (prop.property_type === "상가·사무실·건물·공장·토지" && ["건물/빌딩", "공장/창고"].includes(prop.sub_category))) ? `연면적: ${prop.supply_m2 ? formatAreaWithPy(prop.supply_m2, areaUnit) : "0㎡"}` : `공급/전용 면적: ${prop.supply_m2 ? formatAreaWithPy(prop.supply_m2, areaUnit) : "0㎡"} / ${prop.exclusive_m2 ? formatAreaWithPy(prop.exclusive_m2, areaUnit) : "0㎡"}`}</span>
+                <AreaUnitToggle />
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 13, color: "#555" }}>
                 <span>룸 {prop.room_count || 0}개</span>
@@ -793,7 +799,7 @@ export default function GongsilDetailPanel({
                 <div style={{ fontSize: 13, color: "#444", background: "#f4f6fa", fontWeight: "bold", display: "flex", alignItems: "center", padding: "16px 12px 16px 20px", borderBottom: "1px solid #eee" }}>감정평가액</div>
                 <div style={{ fontSize: 15, color: isAuctionMode ? "#1a4282" : "#1a73e8", fontWeight: "800", padding: "16px 20px 16px 16px", borderBottom: "1px solid #eee", lineHeight: 1.6, wordBreak: "break-all" }}>{formatAmount(prop.trade_type === "경매" ? prop.deposit * 10000 : prop.deposit)}</div>
                 <div style={{ fontSize: 13, color: "#444", background: "#f4f6fa", fontWeight: "bold", display: "flex", alignItems: "center", padding: "16px 12px 16px 20px", borderBottom: "1px solid #eee" }}>면적</div>
-                <div style={{ fontSize: 14, color: "#222", fontWeight: 500, padding: "16px 20px 16px 16px", borderBottom: "1px solid #eee", lineHeight: 1.6, wordBreak: "break-all" }}>{prop.exclusive_m2 ? `${prop.exclusive_m2}m² (${Math.round(prop.exclusive_m2 / 3.3)}평)` : "-"}</div>
+                <div style={{ fontSize: 14, color: "#222", fontWeight: 500, padding: "16px 20px 16px 16px", borderBottom: "1px solid #eee", lineHeight: 1.6, wordBreak: "break-all" }}>{prop.exclusive_m2 ? <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>{formatAreaWithPy(prop.exclusive_m2, areaUnit)}<AreaUnitToggle /></span> : "-"}</div>
                 <div style={{ fontSize: 13, color: "#444", background: "#f4f6fa", fontWeight: "bold", display: "flex", alignItems: "flex-start", padding: "16px 12px 16px 20px", borderBottom: "1px solid #eee" }}>입찰 및 설명</div>
                 <div style={{ fontSize: 14, color: "#222", fontWeight: 500, padding: "16px 20px 16px 16px", borderBottom: "1px solid #eee", lineHeight: 1.6, wordBreak: "break-all", whiteSpace: "pre-line" }}>{prop.description || "-"}</div>
               </div>
@@ -857,20 +863,10 @@ export default function GongsilDetailPanel({
                       value: displayBuildingName
                     });
 
-                    // 1-2. 동/호수
-                    const showDongHosu = !isPrivateAddr && (exp === "동/호수공개" || exp === "번지공개" || exp === "지번공개" || !exp);
-                    let displayDongHosu = "-";
-                    if (showDongHosu) {
-                      const dongParts = [];
-                      if (v.apt_dong) dongParts.push(v.apt_dong);
-                      if (v.hosu) dongParts.push(v.hosu);
-                      if (dongParts.length > 0) {
-                        displayDongHosu = dongParts.join(" ");
-                      }
-                    }
+                    // 1-2. 동/호수 — 손님에겐 아파트 동만(늘), 부동산 회원에겐 고른 공개 범위대로 (2026-12-10 사장님)
                     fields.push({
                       label: "동/호수",
-                      value: displayDongHosu
+                      value: getDongHosuText(v, userLevel >= 2 || (!!currentUser && v.owner_id === currentUser.id))
                     });
 
                     // 1-3. 거래구분
@@ -904,9 +900,10 @@ export default function GongsilDetailPanel({
 
                     // ── 2그룹: 면적 및 물리적 규모 (대폭 상향 배치) ──
                     // 8. 대지면적
+                    // 2026-12-10 사장님: 매물 광고라 "㎡ (평)" 같이 적기 없앰 — 고른 단위 하나만, 표에 [㎡ | 평] 단추
+                    const ar = (x: unknown) => formatAreaWithPy(x as string, areaUnit) || "-";
                     if (meta.land_share_m2) {
-                      const pyVal = meta.land_share_py || (parseFloat(meta.land_share_m2) / 3.3058).toFixed(1);
-                      fields.push({ label: "대지면적", value: `${meta.land_share_m2}m² (${pyVal}평)` });
+                      fields.push({ label: "대지면적", value: ar(meta.land_share_m2) });
                     }
 
                     // 9. 공급/전용면적 또는 연면적
@@ -915,17 +912,14 @@ export default function GongsilDetailPanel({
                                                    (isCommercial && ["건물/빌딩", "공장/창고"].includes(subCategory));
                       
                       if (tradeType === "매매" && isStandaloneBuilding) {
-                        const pyVal = v.supply_py || (v.supply_m2 ? (parseFloat(v.supply_m2) / 3.3058).toFixed(1) : "0");
                         fields.push({
                           label: "연면적",
-                          value: v.supply_m2 ? `${v.supply_m2}m² (${pyVal}평)` : "-"
+                          value: v.supply_m2 ? ar(v.supply_m2) : "-"
                         });
                       } else {
-                        const supplyPyVal = v.supply_py || (v.supply_m2 ? (parseFloat(v.supply_m2) / 3.3058).toFixed(1) : "-");
-                        const exclusivePyVal = v.exclusive_py || (v.exclusive_m2 ? (parseFloat(v.exclusive_m2) / 3.3058).toFixed(1) : "-");
                         fields.push({
                           label: "공급/전용면적",
-                          value: `${v.supply_m2 ? `${v.supply_m2}m²(${supplyPyVal}평)` : "-"} / ${v.exclusive_m2 ? `${v.exclusive_m2}m²(${exclusivePyVal}평)` : "-"}`
+                          value: `${v.supply_m2 ? ar(v.supply_m2) : "-"} / ${v.exclusive_m2 ? ar(v.exclusive_m2) : "-"}`
                         });
                       }
                     }
@@ -975,8 +969,13 @@ export default function GongsilDetailPanel({
                     if (!isCommercial) {
                       fields.push({
                         label: "방/욕실수",
-                        value: `${v.room_count || 0}개 / ${v.bathroom_count || v.bath_count || 0}개`
+                        value: v.room_count == null && v.bath_count == null && v.bathroom_count == null ? "-" : `${v.room_count ?? "-"}개 / ${v.bathroom_count ?? v.bath_count ?? "-"}개` /* 없으면 0개로 지어내지 않음 (2026-12-10) */
                       });
+                    }
+
+                    // 13-2. 화장실 (상가·사무실 — 표시·광고 기준, 2026-12-10)
+                    if (isCommercial && subCategory !== "토지") {
+                      fields.push({ label: "화장실", value: restroomText(v) || "-" });
                     }
 
                     // 14. 방향 (주거형)
@@ -1037,8 +1036,8 @@ export default function GongsilDetailPanel({
                       fields.push({ label: "엘리베이터 갯수", value: meta.elevator_cnt || "-" });
                     }
 
-                    // 17. 위반건축물 (상업용 - 토지/지산 제외)
-                    if (isCommercial && subCategory !== "토지" && subCategory !== "지식산업센터") {
+                    // 17. 위반건축물 — 건물이면 모두 (2025 표시·광고 기준, 2026-12-10 지산·주택도)
+                    if (subCategory !== "토지" && (isCommercial || meta.is_illegal != null)) {
                       fields.push({
                         label: "위반건축물",
                         value: meta.is_illegal ? "적발(위반)" : "해당없음"
@@ -1073,7 +1072,7 @@ export default function GongsilDetailPanel({
                     // 19. 입주가능일
                     fields.push({
                       label: subCategory === "토지" ? "사용 가능일" : "입주가능일",
-                      value: v.move_in_date || (subCategory === "토지" ? "즉시사용" : "즉시입주(공실)")
+                      value: formatMoveIn(v.move_in_date) || (subCategory === "토지" ? "즉시사용" : "즉시입주(공실)")
                     });
 
                     // 19-2. 권리금 (상가)
@@ -1161,7 +1160,18 @@ const filteredFields = fields.filter(field => {
                         "연면적",
                         "관리비",
                         "입주가능일",
-                        "사용 가능일"
+                        "사용 가능일",
+                        // ↓ 표시·광고 기준 필수 — 값이 없어도 줄을 보인다 (2026-12-10 사장님)
+                        "해당층/총층",
+                        "건물규모",
+                        "방/욕실수",
+                        "화장실",
+                        "방향",
+                        "주차대수",
+                        "주차가능 여부",
+                        "준공연도",
+                        "위반건축물",
+                        "사용가능일"
                       ].includes(field.label);
                       if (isRequired) return true;
 
@@ -1172,12 +1182,19 @@ const filteredFields = fields.filter(field => {
                     return filteredFields;
                   };
 
+                  const shown = getDynamicFields(prop);
+                  const AREA_LABELS = ["대지면적", "연면적", "공급/전용면적"];
+                  const toggleAt = shown.findIndex((f) => AREA_LABELS.includes(f.label)); // 첫 면적 줄에만 [㎡ | 평]
                   return (
                     <>
-                      {getDynamicFields(prop).map((f, idx) => (
+                      {shown.map((f, idx) => (
                         <React.Fragment key={idx}>
                           <div style={{ fontSize: 13, color: "#444", background: "#f4f5f7", fontWeight: "bold", display: "flex", alignItems: "center", padding: "16px 12px 16px 20px", borderBottom: "1px solid #eee" }}>{f.label}</div>
-                          <div style={{ fontSize: 14, color: "#222", fontWeight: 500, padding: "16px 20px 16px 16px", borderBottom: "1px solid #eee", lineHeight: 1.6, wordBreak: "break-all" }}>{f.value}</div>
+                          <div style={{ fontSize: 14, color: "#222", fontWeight: 500, padding: "16px 20px 16px 16px", borderBottom: "1px solid #eee", lineHeight: 1.6, wordBreak: "break-all" }}>
+                            {idx === toggleAt
+                              ? <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>{f.value}<AreaUnitToggle /></span>
+                              : f.value}
+                          </div>
                         </React.Fragment>
                       ))}
                     </>
@@ -1453,14 +1470,14 @@ const filteredFields = fields.filter(field => {
                       {ldSqms && (
                         <tr>
                           <td style={{ padding: "10px 12px", borderBottom: "1px solid #eee", textAlign: "center", color: "#333" }}>토지(대)</td>
-                          <td style={{ padding: "10px 12px", borderBottom: "1px solid #eee", textAlign: "center", color: "#333" }}>{formatAreaWithPy(ldSqms)}</td>
+                          <td style={{ padding: "10px 12px", borderBottom: "1px solid #eee", textAlign: "center", color: "#333" }}>{formatAreaWithPy(ldSqms, areaUnit)}</td>
                           <td style={{ padding: "10px 12px", borderBottom: "1px solid #eee", textAlign: "center", color: "#888" }}>지목: {ldKnd}</td>
                         </tr>
                       )}
                       {bldSqms && (
                         <tr>
                           <td style={{ padding: "10px 12px", borderBottom: "1px solid #eee", textAlign: "center", color: "#333" }}>건물(건물)</td>
-                          <td style={{ padding: "10px 12px", borderBottom: "1px solid #eee", textAlign: "center", color: "#333" }}>{formatAreaWithPy(bldSqms)}</td>
+                          <td style={{ padding: "10px 12px", borderBottom: "1px solid #eee", textAlign: "center", color: "#333" }}>{formatAreaWithPy(bldSqms, areaUnit)}</td>
                           <td style={{ padding: "10px 12px", borderBottom: "1px solid #eee", textAlign: "center", color: "#888" }}>-</td>
                         </tr>
                       )}
@@ -2470,7 +2487,7 @@ const filteredFields = fields.filter(field => {
                           }}
                         >
                           {vp.property_type} <span style={{ color: "#ddd", margin: "0 4px" }}>|</span> {vp.direction || "방향없음"}{" "}
-                          <span style={{ color: "#ddd", margin: "0 4px" }}>|</span> {vp.exclusive_m2 ? formatAreaWithPy(vp.exclusive_m2) : "면적미상"}
+                          <span style={{ color: "#ddd", margin: "0 4px" }}>|</span> {vp.exclusive_m2 ? formatAreaWithPy(vp.exclusive_m2, "m2") : "면적미상"}
                         </div>
                         <div
                           style={{

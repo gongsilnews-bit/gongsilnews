@@ -11,7 +11,8 @@
  */
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { toPyeong, vacancyPrice, type Theme } from "../theme";
+import { formatAreaWithPy } from "@/app/(map)/gongsil/gongsilHelpers";
+import { vacancyPrice, type Theme } from "../theme";
 import type { PortalVariant } from "../portal/PortalHeader";
 import VacancySection from "../sections/VacancySection";
 import { loadKakao } from "../sections/NetworkMapSection";
@@ -651,7 +652,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
                   <span style={{ width: 70, fontSize: 13, fontWeight: 800, color: "#9ca3af" }}>{v.vacancy_no}</span>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: "block", fontSize: 16, fontWeight: 800, color: "#111", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{titleOf(v)}</span>
-                    <span style={{ display: "block", fontSize: 13, color: "#6b7280", marginTop: 3 }}>{[v.sigungu, v.dong].filter(Boolean).join(" ")} · {kindOf(v)} · {v.current_floor ? `${v.current_floor}층 · ` : ""}{m2Of(v) ? toPyeong(m2Of(v)) : ""}</span>
+                    <span style={{ display: "block", fontSize: 13, color: "#6b7280", marginTop: 3 }}>{[v.sigungu, v.dong].filter(Boolean).join(" ")} · {kindOf(v)} · {v.current_floor ? `${v.current_floor}층 · ` : ""}{m2Of(v) ? formatAreaWithPy(m2Of(v), "m2") : ""}</span>
                   </span>
                   <span style={{ fontSize: 17, fontWeight: 900, color: accent, whiteSpace: "nowrap" }}>{v.trade_type} {vacancyPrice(v)}</span>
                 </button>

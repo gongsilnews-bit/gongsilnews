@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { FilterState } from '../search/vacancySearch.types';
 import { getAuctionInfo, matchGroupPill, GROUP_TABS } from '@/app/(map)/gongsil/gongsilHelpers';
+import { isMoveInPassed, moveInWithinMonths } from "@/utils/moveIn";
 
 export type { FilterState } from '../search/vacancySearch.types';
 
@@ -354,17 +355,12 @@ export function filterVacanciesList(vacancies: VacancyLike[], filters: FilterSta
       // 6.7 사용가능일 (입주가능일: 즉시사용/즉시입주, 1개월 이내, 2개월 이내, 3개월 이내, 날짜 협의)
       if (filters.moveInDate && filters.moveInDate !== "전체") {
         const mid = String(v.move_in_date || "").trim();
+        // 2026-12-10: 입주가능일이 즉시 · 날짜 · 시기(초·중·하순)로 바뀜 — 날짜를 읽어 몇 개월 안인지 본다
+        const n = Number((/(\d)개월/.exec(filters.moveInDate) || [])[1] || 0);
         if (filters.moveInDate.includes("즉시")) {
-          // '즉시' 필터: '즉시입주', '즉시사용', 빈값(공실 기본) 매칭
-          if (mid && !mid.includes("즉시") && !mid.includes("공실")) return false;
-        } else if (filters.moveInDate === "1개월 이내") {
-          if (mid && !mid.includes("1개월") && !mid.includes("즉시") && !mid.includes("공실")) return false;
-        } else if (filters.moveInDate === "2개월 이내") {
-          if (mid && !mid.includes("2개월") && !mid.includes("1개월") && !mid.includes("즉시") && !mid.includes("공실")) return false;
-        } else if (filters.moveInDate === "3개월 이내") {
-          if (mid && !mid.includes("3개월") && !mid.includes("2개월") && !mid.includes("1개월") && !mid.includes("즉시") && !mid.includes("공실")) return false;
-        } else if (filters.moveInDate.includes("협의")) {
-          if (!mid.includes("협의")) return false;
+          if (mid && !mid.includes("즉시") && !mid.includes("공실") && !isMoveInPassed(mid)) return false;
+        } else if (n) {
+          if (!moveInWithinMonths(mid, n)) return false;
         } else {
           if (!mid.includes(filters.moveInDate)) return false;
         }

@@ -124,7 +124,7 @@ export default function NetworkPickDialog({ theme, onClose, onPicked }: { theme:
                     <div style={{ fontSize: 14.5, fontWeight: 700, color: textPrimary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getCleanAddrText(v) || "공실 매물"}</div>
                     <div style={{ display: "flex", gap: 8, alignItems: "baseline", marginTop: 2 }}>
                       <span style={{ fontSize: 15, fontWeight: 800, color: "#1a73e8" }}>{getPriceText(v)}</span>
-                      <span style={{ fontSize: 12.5, color: textSecondary }}>{[v.property_type, v.exclusive_m2 ? formatAreaWithPy(v.exclusive_m2) : ""].filter(Boolean).join(" · ")}</span>
+                      <span style={{ fontSize: 12.5, color: textSecondary }}>{[v.property_type, v.exclusive_m2 ? formatAreaWithPy(v.exclusive_m2, "m2") : ""].filter(Boolean).join(" · ")}</span>
                     </div>
                   </div>
                   <button onClick={() => !done && void take(String(v.id))} disabled={done || busy === String(v.id)}

@@ -55,7 +55,7 @@ export default function VacancyBalloon({ kakaoMapRef, vacancies, userLevel, curr
     const price = auction ? `감정가 ${formatAmount(appraisal)}` : getPriceText(p);
     const kind = auction
       ? (() => { const x = getAuctionInfo(p); return [x.category, x.area].filter(Boolean).join(" | "); })()
-      : [p.property_type, p.exclusive_m2 ? formatAreaWithPy(p.exclusive_m2) : ""].filter(Boolean).join(" | ");
+      : [p.property_type, p.exclusive_m2 ? formatAreaWithPy(p.exclusive_m2, "m2") : ""].filter(Boolean).join(" | ");
     const img = p.images?.[0];
     return `<div style="${i ? "padding-top:14px;margin-top:14px;border-top:1px solid #f0f0f0;" : ""}">` +
       `<div style="display:flex;gap:10px;align-items:center">` +

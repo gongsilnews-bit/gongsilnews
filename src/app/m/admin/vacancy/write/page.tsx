@@ -13,6 +13,10 @@ import { useFormDraft, formatDraftAge } from "@/hooks/useFormDraft";
 import AgencyQuickEditModal, { type AgencyQuickInfo } from "@/components/admin/AgencyQuickEditModal";
 import WatermarkPicker, { useWatermarkChoice } from "@/components/admin/WatermarkPicker";
 import { applyCenterWatermark, type WatermarkChoice } from "@/utils/centerWatermark";
+import MoveInPicker from "@/components/admin/MoveInPicker";
+import { isValidMoveIn } from "@/utils/moveIn";
+import { RESTROOM_COUNTS, RESTROOM_LOCS } from "@/utils/restroom";
+import RegisterNotice from "@/components/admin/RegisterNotice";
 
 const SUB_CATEGORIES: Record<string, string[]> = {
   "아파트·오피스텔": ["아파트", "아파트분양권", "오피스텔", "오피스텔분양권"],
@@ -123,6 +127,7 @@ function MobileVacancyWrite() {
   const [totalFloor, setTotalFloor] = useState("");
   const [roomCount, setRoomCount] = useState("");
   const [bathCount, setBathCount] = useState("");
+  const [restroomLoc, setRestroomLoc] = useState(""); // 상가 화장실 위치 — metadata.restroom_location (2026-12-10)
   const [direction, setDirection] = useState("");
   const [approvalYear, setApprovalYear] = useState("");
 
@@ -491,6 +496,7 @@ function MobileVacancyWrite() {
             setLandSharePy((Number(d.metadata.land_share_m2) * 0.3025).toFixed(1));
           }
           if (d.metadata.zoning) setZoning(d.metadata.zoning);
+          if (d.metadata.restroom_location) setRestroomLoc(d.metadata.restroom_location);
           if (d.metadata.land_purpose) setLandPurpose(d.metadata.land_purpose);
           if (d.metadata.terrain) setTerrain(d.metadata.terrain);
           if (d.metadata.development_potential) setDevelopmentPotential(d.metadata.development_potential);
@@ -517,7 +523,7 @@ function MobileVacancyWrite() {
         if (d.current_floor) setCurrentFloor(d.current_floor);
         if (d.total_floor) setTotalFloor(d.total_floor);
         if (d.room_count) setRoomCount(String(d.room_count));
-        if (d.bath_count) setBathCount(String(d.bath_count));
+        if (d.bath_count != null) setBathCount(String(d.bath_count)); // 상가 화장실 0개도 불러오게
         if (d.direction) setDirection(d.direction);
         if (d.metadata?.approval_year) setApprovalYear(String(d.metadata.approval_year));
         if (d.metadata?.total_units) setTotalUnits(String(d.metadata.total_units));
@@ -679,7 +685,7 @@ function MobileVacancyWrite() {
       }
     } else if (propertyType === "상가·사무실·건물·공장·토지") {
       if (subCategory === "상가") {
-        base = ["천장형에어컨", "전용화장실", "테라스", "수도설비", "도시가스", "덕트설비", "전면통유리"];
+        base = ["천장형에어컨", "테라스", "수도설비", "도시가스", "덕트설비", "전면통유리"];
       } else if (subCategory === "사무실") {
         base = ["시스템에어컨", "탕비실", "인테리어완비", "룸(회의실)", "개별난방", "남녀분리화장실", "승강기"];
       } else if (subCategory === "건물/빌딩") {
@@ -941,6 +947,7 @@ function MobileVacancyWrite() {
   const handleSubmit = async (status: string) => {
     if (!propertyType || !tradeType) { alert("공실광고 분류와 거래유형을 선택하세요."); return; }
     if (!sido || !dong) { alert("주소를 입력하세요."); return; }
+    if (status !== "DRAFT" && !isValidMoveIn(moveInDate)) { alert("입주가능일을 다시 골라 주세요.\n\n즉시입주 · 날짜 지정 · 시기 지정(초순·중순·하순) 중 하나여야 합니다. (부동산 표시·광고 기준)"); return; } // 2026-12-10
     if (status !== "DRAFT") {
       const reqMissing = getRequiredMissing();
       if (reqMissing.length) { alert(`${propertyType} 필수 입력 항목을 채워주세요.\n\n- ${reqMissing.map(m => m.label).join("\n- ")}`); return; }
@@ -961,7 +968,7 @@ function MobileVacancyWrite() {
         supply_m2: supplyM2 ? parseFloat(supplyM2) : undefined,
         current_floor: currentFloor||undefined, total_floor: totalFloor||undefined,
         room_count: isCommercial ? undefined : parseInt(roomCount)||1,
-        bath_count: isCommercial ? undefined : parseInt(bathCount)||1,
+        bath_count: isCommercial ? (subCategory !== "토지" && bathCount !== "" ? parseInt(bathCount) : undefined) : parseInt(bathCount)||1, // 상가는 화장실 수 (선택, 2026-12-10)
         direction: isCommercial ? undefined : direction,
 
         sido, sigungu, dong, building_name: buildingName||undefined, detail_addr: detailAddr||undefined,
@@ -984,6 +991,7 @@ function MobileVacancyWrite() {
           land_share_m2: landShareM2 ? parseFloat(landShareM2) : undefined,
           land_share_py: landSharePy ? parseFloat(landSharePy) : undefined,
           main_usage: mainUsage,
+          restroom_location: isCommercial && subCategory !== "토지" ? (restroomLoc || null) : null,
           elevator_cnt: elevatorCnt,
           is_illegal: isIllegal,
           building_structure: buildingStructure,
@@ -1248,10 +1256,9 @@ function MobileVacancyWrite() {
         if (ledger.totPkngCnt !== undefined) setParking(ledger.totPkngCnt.toString());
         if (ledger.useAprDay) {
           const rawDate = ledger.useAprDay;
-          if (rawDate.length === 8) {
-            // YYYYMMDD -> YYYY-MM-DD (보통 입주일 대신 메모나 특징에 활용할 수도 있음)
-            setMoveInDate(`${rawDate.substring(0,4)}년 ${rawDate.substring(4,6)}월 승인`);
-          }
+          // 사용승인일은 입주가능일이 아니다 — 예전엔 입주가능일 칸에 "2019년 05월 승인"을 넣었음 (2026-12-10 없앰)
+          // 대신 준공연도(사용승인) 칸에 연도를 넣는다 — 표시·광고 기준 항목
+          if (/^\d{8}$/.test(rawDate)) setApprovalYear(rawDate.substring(0, 4));
         }
         if (ledger.grndFlrCnt) setTotalFloor(ledger.grndFlrCnt.toString());
         
@@ -1852,13 +1859,7 @@ function MobileVacancyWrite() {
                     </div>
                     <div style={{flex:1}}>
                       <label style={labelStyle}>사용 가능일</label>
-                      <select value={moveInDate} onChange={(e) => setMoveInDate(e.target.value)} style={inputStyle}>
-                        <option>즉시사용</option>
-                        <option>1개월 이내</option>
-                        <option>2개월 이내</option>
-                        <option>3개월 이내</option>
-                        <option>날짜 협의</option>
-                      </select>
+                      <MoveInPicker value={moveInDate} onChange={setMoveInDate} nowLabel="즉시사용" inputStyle={inputStyle} />
                     </div>
                   </div>
                 </>
@@ -1997,6 +1998,25 @@ function MobileVacancyWrite() {
               )}
             </div>
           )}
+          {/* 상가·사무실 화장실 — 필수 아님 (2026-12-10 사장님) */}
+          {isCommercial && subCategory !== "토지" && (
+            <div style={{ display:"flex", gap:10, marginBottom: 12 }}>
+              <div style={{flex:1}}>
+                <label style={labelStyle}>화장실 수</label>
+                <select value={bathCount} onChange={e=>setBathCount(e.target.value)} style={{...inputStyle, cursor:"pointer"}}>
+                  <option value="">선택</option>
+                  {RESTROOM_COUNTS.map(n=><option key={n} value={n === "3개 이상" ? "3" : n}>{n === "3개 이상" ? n : `${n}개`}</option>)}
+                </select>
+              </div>
+              <div style={{flex:1}}>
+                <label style={labelStyle}>화장실 위치</label>
+                <select value={restroomLoc} onChange={e=>setRestroomLoc(e.target.value)} style={{...inputStyle, cursor:"pointer"}}>
+                  <option value="">선택</option>
+                  {RESTROOM_LOCS.map(l=><option key={l} value={l}>{l}</option>)}
+                </select>
+              </div>
+            </div>
+          )}
           {!isCommercial && (
             <div style={{ display:"flex", gap:10 }}>
               <div style={{flex:1}}>
@@ -2072,9 +2092,8 @@ function MobileVacancyWrite() {
             </div>
             <div style={{flex:1}}>
               <label style={labelStyle}>{subCategory === "토지" ? "사용 가능일" : (tradeType === "매매" || isCommercial) ? "사용가능일" : "입주가능일"}</label>
-              <select value={moveInDate} onChange={e=>setMoveInDate(e.target.value)} style={{...inputStyle,cursor:"pointer"}}>
-                <option>{subCategory === "토지" ? "즉시사용" : (tradeType === "매매" || isCommercial) ? "즉시사용" : "즉시입주(공실)"}</option><option>1개월 이내</option><option>2개월 이내</option><option>3개월 이내</option><option>날짜 협의</option>
-              </select>
+              {/* 2026-12-10 사장님: 표시·광고 세부기준 — 즉시 / 날짜 / 시기(초·중·하순)만, "날짜 협의"·"N개월 이내" 없앰 */}
+              <MoveInPicker value={moveInDate} onChange={setMoveInDate} nowLabel={subCategory === "토지" ? "즉시사용" : (tradeType === "매매" || isCommercial) ? "즉시사용" : "즉시입주(공실)"} inputStyle={inputStyle} />
             </div>
           </div>
         </div>
@@ -2677,6 +2696,8 @@ function MobileVacancyWrite() {
           </div>
         )}
 
+        {/* 맨 아래 작은 회색 안내 (2026-12-10 사장님) */}
+        <RegisterNotice mobile style={{ margin:"16px 4px 8px", fontSize:11 }} />
         </>)}
       </div>
 

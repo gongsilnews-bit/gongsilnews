@@ -130,7 +130,7 @@ export default function MyStarsBoard({ vacancies, allVacancies, wishTab, setWish
           <div style={{ fontSize: 15, fontWeight: "bold", color: masked ? "#bbb" : "#111", marginBottom: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", letterSpacing: masked ? 1 : 0 }}>{masked ? addr.replace(/[^\s]/g, "X") : addr}</div>
           <div style={{ fontSize: 16, fontWeight: 800, color: BLUE, marginBottom: 4 }}>{getPriceText(p)}</div>
           <div style={{ fontSize: 13, color: "#555", marginBottom: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {p.property_type}{sep}{p.direction || "방향없음"}{sep}{p.exclusive_m2 ? formatAreaWithPy(p.exclusive_m2) : "면적미상"}
+            {p.property_type}{sep}{p.direction || "방향없음"}{sep}{p.exclusive_m2 ? formatAreaWithPy(p.exclusive_m2, "m2") : "면적미상"}
           </div>
           {!auction && <div style={{ fontSize: 12, color: "#666", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[`룸 ${p.room_count || 0}개`, `욕실 ${p.bathroom_count || 0}개`, ...(p.options || [])].filter(Boolean).join(", ")}</div>}
         </div>

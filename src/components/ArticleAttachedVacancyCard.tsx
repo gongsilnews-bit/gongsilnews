@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { formatAreaWithPy } from "@/app/(map)/gongsil/gongsilHelpers";
 
 interface ArticleAttachedVacancyCardProps {
   vacancy: {
@@ -58,8 +59,8 @@ export default function ArticleAttachedVacancyCard({
     priceText += ` ${formatMoney(vacancy.deposit || 0)} / ${formatMoney(vacancy.monthly_rent || 0)}`;
   }
 
-  const py = vacancy.exclusive_m2 ? (vacancy.exclusive_m2 * 0.3025).toFixed(1) : null;
-  const areaText = vacancy.exclusive_m2 ? `${vacancy.exclusive_m2}㎡ (${py}평)` : "";
+  // 매물 광고라 "㎡ (평)" 같이 적지 않음 — 고른 단위 하나만 (2026-12-10 사장님)
+  const areaText = vacancy.exclusive_m2 ? formatAreaWithPy(vacancy.exclusive_m2, "m2") : "";
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();

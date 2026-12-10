@@ -2,6 +2,7 @@
 // 공실열람 상세필터 — 사이트 모바일 상세필터(MobileFilterBar · SubFilterPanels · useVacancyFilters)와 같은 칸·선택지·규칙
 // 가격은 만원 단위(사이트 막대와 같음). DB 금액은 원이라 비교할 때 만원으로 바꾼다
 import { auctionPrices, CatKey, condOf, CondKey, Vacancy, vacancyMeta } from "./gongsil";
+import { isMoveInPassed, moveInWithinMonths } from "@/utils/moveIn";
 
 export type Filters = {
   trades: string[];
@@ -52,7 +53,7 @@ export const DIRS = ["동향", "서향", "남향", "북향", "남동향", "남�
 export const FLOORS = ["1층", "2층이상", "반지하/지하", "옥탑"];
 export const MAINTS = [{ label: "5만 이하", val: 50000 }, { label: "10만 이하", val: 100000 }, { label: "20만 이하", val: 200000 }, { label: "30만 이하", val: 300000 }];
 export const PARKINGS = ["주차가능", "1대 이상", "2대 이상", "자주식", "기계식", "무료주차"];
-export const MOVE_INS = [{ label: "즉시입주 / 즉시사용", val: "즉시사용" }, { label: "1개월 이내", val: "1개월 이내" }, { label: "2개월 이내", val: "2개월 이내" }, { label: "3개월 이내", val: "3개월 이내" }, { label: "날짜 협의", val: "날짜 협의" }];
+export const MOVE_INS = [{ label: "즉시입주 / 즉시사용", val: "즉시사용" }, { label: "1개월 이내", val: "1개월 이내" }, { label: "2개월 이내", val: "2개월 이내" }, { label: "3개월 이내", val: "3개월 이내" }];
 export const COMMISSIONS = [{ label: "공동중개", val: "공동중개" }, { label: "수수료25%~", val: "25" }, { label: "50%~", val: "50" }, { label: "75%~", val: "75" }, { label: "100% (법정수수료)", val: "100" }];
 export const THEMES = ["급매", "추천공실광고", "신축급", "올수리", "한강뷰", "역세권", "풀옵션", "가성비", "단기임대", "주차편리", "대로변안전", "여성안심", "애완견가능", "복층", "마당있음", "투자용"];
 // 칸 묶음(CondKey)별 — 사무실·상가·빌딩·공장은 biz 목록 (2026-11-17)
@@ -139,12 +140,10 @@ export function applyFilters(cat: CatKey, f: Filters, list: Vacancy[]): Vacancy[
     }
     if (f.moveIn) {
       const mid = String(v.move_in_date || "").trim();
-      const now = (s: string) => s.includes("즉시") || s.includes("공실");
-      if (f.moveIn.includes("즉시")) { if (mid && !now(mid)) return false; }
-      else if (f.moveIn === "1개월 이내") { if (mid && !mid.includes("1개월") && !now(mid)) return false; }
-      else if (f.moveIn === "2개월 이내") { if (mid && !/[12]개월/.test(mid) && !now(mid)) return false; }
-      else if (f.moveIn === "3개월 이내") { if (mid && !/[123]개월/.test(mid) && !now(mid)) return false; }
-      else if (f.moveIn.includes("협의")) { if (!mid.includes("협의")) return false; }
+      // 2026-12-10: 입주가능일이 즉시 · 날짜 · 시기(초·중·하순)로 바뀜 — 날짜를 읽어 몇 개월 안인지 본다
+      const n = f.moveIn.includes("즉시") ? 0 : Number((/(\d)개월/.exec(f.moveIn) || [])[1] || 0);
+      if (f.moveIn.includes("즉시")) { if (mid && !(isMoveInPassed(mid) || mid.includes("즉시") || mid.includes("공실"))) return false; }
+      else if (n) { if (!moveInWithinMonths(mid, n)) return false; }
     }
     if (f.options.length) { const o: string[] = Array.isArray(v.options) ? v.options.map(String) : []; if (!f.options.every((x) => o.some((y) => y.includes(x)))) return false; }
     if (f.ownerRole && v.owner_role !== f.ownerRole) return false;

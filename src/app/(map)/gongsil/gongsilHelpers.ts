@@ -1,4 +1,5 @@
 import React from "react";
+import { getAreaUnit, type AreaUnit } from "@/utils/areaUnitStore";
 
 // 카테고리 설정 데이터
 export const CATEGORY_CONFIG: Record<string, { name: string; pills: string[]; basicFilters: string[]; detailFilters: string[]; showToggle: boolean; pillStyle?: string }> = {
@@ -258,15 +259,16 @@ export const getCleanAddrText = (prop: any) => {
   return [dong, subCategory].filter(Boolean).join(" ") || "공실 매물";
 };
 
-// ㎡ 단위 면적을 평수로 자동 환산하여 '00㎡ (00평)' 형태로 반환하는 헬퍼 함수
-export const formatAreaWithPy = (val: number | string | undefined | null): string => {
+// ㎡ 단위 면적을 고른 단위 하나로만 — 기본 '00㎡', [평]을 고르면 '00평'
+// 2026-12-10 사장님: 중개대상물 표시·광고 규정 때문에 "㎡ (평)" 같이 적기 없앰, 네이버처럼 바꿔 보기(utils/areaUnit)
+// 화면(React)에서는 useAreaUnit() 값을 unit 으로 넘긴다 — 첫 그림이 서버와 같아야 해서
+export const formatAreaWithPy = (val: number | string | undefined | null, unit: AreaUnit = getAreaUnit()): string => {
   if (!val) return "";
-  const cleaned = typeof val === "string" ? val.replace(/,/g, "").replace(/[㎡m²m2평\s]/gi, "").trim() : val;
+  const cleaned = typeof val === "string" ? val.replace(/,/g, "").replace(/㎡|m²|m2|평/gi, "").replace(/\s/g, "") /* 단위 글자만 — 예전 [..m2..] 는 숫자 2 까지 지웠음 */ : val;
   const num = typeof cleaned === "string" ? parseFloat(cleaned) : cleaned;
   if (isNaN(num) || num <= 0) return "";
-  const formattedM2 = num.toLocaleString("ko-KR", { maximumFractionDigits: 4 });
-  const py = Math.max(1, Math.round(num * 0.3025));
-  return `${formattedM2}㎡ (${py}평)`;
+  if (unit === "py") return `${Math.max(1, Math.round(num * 0.3025)).toLocaleString("ko-KR")}평`;
+  return `${num.toLocaleString("ko-KR", { maximumFractionDigits: 4 })}㎡`;
 };
 
 // 온비드 경공매 물건의 세부 카테고리 정보 및 면적을 안전하게 분석하는 헬퍼 함수 (8대 표준 카테고리 체계)
@@ -350,7 +352,7 @@ export const getAuctionInfo = (prop: any) => {
   }
 
   const areaVal = meta.bldSqms || meta.landSqms || meta.ldSqms || meta.cltrAr || prop.exclusive_m2;
-  const areaText = areaVal ? formatAreaWithPy(areaVal) : "";
+  const areaText = areaVal ? formatAreaWithPy(areaVal, "m2") : ""; // 목록·말풍선에 쓰여 늘 ㎡ (2026-12-10)
 
   return {
     category,
@@ -493,6 +495,27 @@ export const getOptionSvg = (name: string) => {
     React.createElement("path", { d: "M22 11.08V12a10 10 0 1 1-5.93-9.14" }),
     React.createElement("polyline", { points: "22 4 12 14.01 9 11.01" })
   );
+};
+
+/**
+ * 상세 표 "동/호수" 칸 (2026-12-10 사장님)
+ *  · 부동산 회원(본인 포함)에게: 지금 규칙 그대로 — 등록 때 고른 공개 범위(동/호수공개 등)를 따른다
+ *  · 일반인(손님)에게: 아파트·오피스텔은 동을 늘 보여 주고(표시·광고 기준 — 공동주택은 동까지) 호수는 감춘다
+ */
+export const getDongHosuText = (v: any, forRealtor: boolean): string => {
+  const propType = v?.property_type || "";
+  const subCategory = v?.sub_category || "";
+  const exp = v?.address_exposure;
+  const isApt = ["아파트", "오피스텔", "도시형생활주택"].some((t) => propType.includes(t) || subCategory.includes(t));
+  const isPrivateAddr = !isApt && exp && exp !== "번지공개" && exp !== "지번공개" && exp !== "동/호수공개";
+  const showDongHosu = !isPrivateAddr && (exp === "동/호수공개" || exp === "번지공개" || exp === "지번공개" || !exp);
+  const dongTxt = v?.apt_dong ? (String(v.apt_dong).includes("동") ? String(v.apt_dong) : `${v.apt_dong}동`) : "";
+  if (forRealtor) {
+    if (!showDongHosu) return "-";
+    return [v?.apt_dong, v?.hosu].filter(Boolean).join(" ") || "-";
+  }
+  if (isApt) return dongTxt || "-";
+  return showDongHosu ? dongTxt || "-" : "-";
 };
 
 export const getMaskedAddress = (prop: any) => {

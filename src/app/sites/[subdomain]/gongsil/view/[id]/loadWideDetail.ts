@@ -7,6 +7,8 @@ import { siteVacancyIntro } from "@/utils/vacancyIntro";
 import { isEndedVacancy } from "../../EndedVacancy";
 import type { Theme } from "../../../theme";
 import type { WideVacancy, WideOffice, WideRelated } from "./WideDetail";
+import { formatMoveIn } from "@/utils/moveIn";
+import { restroomText } from "@/utils/restroom";
 
 /**
  * 넓은 상세에 보낼 값 — 페이지(page.tsx)와 홈·추천물건의 팝업(openWideDetail)이 같이 쓴다 (2026-12-01)
@@ -57,9 +59,14 @@ export async function loadWideDetail(subdomain: string, id: string): Promise<Wid
     totalFloor: v.total_floor || "",
     rooms: v.room_count ?? null,
     baths: v.bath_count ?? null,
+    restroom: restroomText(v), // 상가 화장실 (2026-12-10)
+    // 표시·광고 기준 항목 (2026-12-10 사장님): 사용승인(준공연도) · 위반건축물 · 상가 여부
+    commercial: v.property_type === "상가·사무실·건물·공장·토지" && v.sub_category !== "토지",
+    approval: v.metadata?.use_approval_date ? String(v.metadata.use_approval_date) : v.metadata?.approval_year ? `${v.metadata.approval_year}년` : "",
+    illegal: v.sub_category === "토지" || v.metadata?.is_illegal == null ? "" : v.metadata.is_illegal ? "위반건축물" : "해당없음",
     direction: v.direction || "",
     parking: v.parking || "",
-    moveIn: v.move_in_date || "",
+    moveIn: formatMoveIn(v.move_in_date),
     commission: v.commission_type || "",
     themes: Array.isArray(v.themes) ? v.themes : [],
     options: Array.isArray(v.options) ? v.options : [],

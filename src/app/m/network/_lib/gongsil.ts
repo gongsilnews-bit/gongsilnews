@@ -1,4 +1,5 @@
 import { comma } from "./num";
+import { getAreaUnit, type AreaUnit } from "@/utils/areaUnitStore";
 // 공실열람 종류·2차 분류·가격 글자 — 사이트 src/app/(map)/gongsil/gongsilHelpers.ts · filterVacancies.ts 와 같은 규칙
 // 공실열람 칸 (2026-11-17 사장님 — PC 웹과 같은 칸·같은 규칙. 사이트 gongsilHelpers.ts GROUP_TABS · matchGroupPill)
 //  아파트 · 오피스텔 · 빌라/주택 · 원룸투룸(풀옵션) · 사무실·지식산업센터 · 상가 · 빌딩/건물 매매 · 공장/토지/기타 · 신축/분양/재건축 · 경매/공매
@@ -130,11 +131,13 @@ export function cleanAddr(v: Vacancy): string {
   return [v.dong, sc].filter(Boolean).join(" ") || "공실 매물";
 }
 
-export function areaWithPy(val: any): string {
+// 면적은 고른 단위 하나만 — 기본 '00㎡', [평]을 고르면 '00평' (2026-12-10 사장님, 표시·광고 규정 · utils/areaUnit)
+export function areaWithPy(val: any, unit: AreaUnit = getAreaUnit()): string {
   if (!val) return "";
-  const n = typeof val === "string" ? parseFloat(val.replace(/,/g, "").replace(/[㎡m²m2평\s]/gi, "")) : Number(val);
+  const n = typeof val === "string" ? parseFloat(val.replace(/,/g, "").replace(/㎡|m²|m2|평/gi, "").replace(/\s/g, "")) : Number(val);
   if (!n || isNaN(n) || n <= 0) return "";
-  return `${comma(n, 2)}㎡ (${Math.max(1, Math.round(n * 0.3025))}평)`;
+  if (unit === "py") return `${comma(Math.max(1, Math.round(n * 0.3025)))}평`;
+  return `${comma(n, 2)}㎡`;
 }
 
 export function auctionPrices(v: Vacancy) {

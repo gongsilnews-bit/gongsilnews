@@ -72,6 +72,7 @@ import Header from "@/components/Header";
 import { getBannersByPlacement } from "@/app/actions/banner";
 import { getNavHighlightCounts } from "@/app/actions/navHighlight";
 import { prepareSiteKakao } from "@/utils/siteKakao";
+import { formatMoveIn } from "@/utils/moveIn";
 
 /**
  * 중개사 홈페이지 공실네트워크 페이지에서 쓸 때 (2026-12-01 사장님, 계획서 docs/2026-12-01_realtor_homepage_renewal_plan.md 5)
@@ -1346,7 +1347,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         <div class="info-row"><div class="info-label">방향</div><div class="info-value">${prop.direction || "-"}</div></div>
         <div class="info-row"><div class="info-label">주차</div><div class="info-value">${prop.parking || "없음"}</div></div>
         <div class="info-row"><div class="info-label">입주가능일</div><div class="info-value">${
-          prop.move_in_date || "즉시입주(공실)"
+          formatMoveIn(prop.move_in_date) || "즉시입주(공실)"
         }</div></div>
         <div class="info-row"><div class="info-label">관리비</div><div class="info-value">${
           prop.maintenance_fee ? prop.maintenance_fee / 10000 + "만원" : "없음"
@@ -3038,6 +3039,13 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         )}
 
       </main>
+
+      {/* 하단 고지문 — 지도 화면엔 공용 바닥글이 없어서 맨 아래 한 줄로 (2026-12-10 사장님) */}
+      {!site && (
+        <div style={{ flexShrink: 0, borderTop: "1px solid #e5e7eb", background: "#f9fafb", padding: "6px 16px", fontSize: 11, lineHeight: 1.5, color: "#6b7280", textAlign: "center" }}>
+          홈페이지내 내용에 대한 저작권 및 법적 책임은 자료제공자 또는 글쓴이에게 있습니다. 공실뉴스는 정보제공만을 목적으로 하며, 본 서비스를 이용함으로써 발생할 수 있는 이익이나 손해에 대하여 공실뉴스는 어떠한 책임도 지지 않습니다. 홈페이지내 모든 컨텐츠 및 자료에 대한 무단 복제나 전재, 도용을 금지합니다.
+        </div>
+      )}
 
       {/* 갤러리 풀스크린 모달 */}
       {showGalleryModal && activeProperty !== null && (() => {

@@ -288,7 +288,7 @@ const GongsilMobileDrawerListImpl: React.FC<GongsilMobileDrawerListProps> = ({
                 
                 {/* Specs 1: Type | Direction | Area */}
                 <p style={{ fontSize: "14px", color: "#6b7280", marginBottom: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {[v.property_type || "건물", v.direction, v.exclusive_m2 && formatAreaWithPy(v.exclusive_m2)].filter(Boolean).join(" | ")}
+                  {[v.property_type || "건물", v.direction, v.exclusive_m2 && formatAreaWithPy(v.exclusive_m2, "m2")].filter(Boolean).join(" | ")}
                 </p>
                 
                 {/* Specs 2: Rooms, Options */}
@@ -328,6 +328,10 @@ const GongsilMobileDrawerListImpl: React.FC<GongsilMobileDrawerListProps> = ({
             </div>
           );
         })}
+        {/* 하단 고지문 — 목록 맨 아래 작게 (2026-12-10 사장님) */}
+        <p style={{ margin: 0, padding: "14px 16px 20px", fontSize: 10.5, lineHeight: 1.5, color: "#9ca3af", textAlign: "center", wordBreak: "keep-all" }}>
+          홈페이지내 내용에 대한 저작권 및 법적 책임은 자료제공자 또는 글쓴이에게 있습니다. 공실뉴스는 정보제공만을 목적으로 하며, 본 서비스를 이용함으로써 발생할 수 있는 이익이나 손해에 대하여 공실뉴스는 어떠한 책임도 지지 않습니다. 홈페이지내 모든 컨텐츠 및 자료에 대한 무단 복제나 전재, 도용을 금지합니다.
+        </p>
       </div>
       {agency && <MobileAgencyCallBar agency={agency} />}
     </div>

@@ -8,6 +8,7 @@
 import { createClient as createAdminSupabase } from "@supabase/supabase-js";
 import { createClient as createCookieSupabase } from "@/utils/supabase/server";
 import { LAWD_NAMES, areaLabel, fullPrice, supplyFor, type Rent, type Trade } from "@/utils/aptMapShared";
+import { formatMoveIn } from "@/utils/moveIn";
 
 const admin = () => createAdminSupabase(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } });
 async function me() {
@@ -55,7 +56,7 @@ export async function writingVacancyFacts(id: string): Promise<Out<{ title: stri
     ["관리비", v.maintenance_fee ? won(v.maintenance_fee) : ""], ["위치", [v.sido, v.sigungu, v.dong].filter(Boolean).join(" ")], ["건물", v.building_name],
     ["전용면적", v.exclusive_m2 ? `${v.exclusive_m2}㎡${v.exclusive_py ? ` (${v.exclusive_py}평)` : ""}` : ""], ["공급면적", v.supply_m2 ? `${v.supply_m2}㎡${v.supply_py ? ` (${v.supply_py}평)` : ""}` : ""],
     ["방·욕실", v.room_count || v.bath_count ? `방 ${v.room_count ?? "-"} · 욕실 ${v.bath_count ?? "-"}` : ""], ["방향", v.direction], ["층", v.current_floor ? `${v.current_floor}층${v.total_floor ? ` / ${v.total_floor}층` : ""}` : ""],
-    ["주차", v.parking], ["입주", v.move_in_date], ["옵션", Array.isArray(v.options) ? v.options.join(", ") : v.options], ["특징", Array.isArray(v.themes) ? v.themes.join(", ") : v.themes],
+    ["주차", v.parking], ["입주", formatMoveIn(v.move_in_date)], ["옵션", Array.isArray(v.options) ? v.options.join(", ") : v.options], ["특징", Array.isArray(v.themes) ? v.themes.join(", ") : v.themes],
     ["주변", typeof v.infrastructure === "string" ? v.infrastructure : v.infrastructure ? JSON.stringify(v.infrastructure).slice(0, 400) : ""], ["설명", String(v.description || "").slice(0, 800)],
   ];
   const text = rows.filter(([, x]) => x !== null && x !== undefined && String(x).trim()).map(([k, x]) => `- ${k}: ${String(x).trim()}`).join("\n");

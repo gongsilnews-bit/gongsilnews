@@ -8,7 +8,8 @@
  */
 
 import React, { useMemo, useState, useSyncExternalStore } from "react";
-import { heroSlides, toPyeong, vacancyPrice, type Theme } from "../theme";
+import { formatAreaWithPy } from "@/app/(map)/gongsil/gongsilHelpers";
+import { heroSlides, vacancyPrice, type Theme } from "../theme";
 import NetworkMapSection from "../sections/NetworkMapSection";
 import ArticleSection from "../sections/ArticleSection";
 import IntakeFormSection from "../sections/IntakeFormSection";
@@ -244,7 +245,7 @@ export default function PortalHome(p: {
                   {priceTag(v)}
                   {!isPhone && (
                     <div style={{ display: "flex", marginTop: 10, background: "#f8fafc", borderRadius: 6, fontSize: 12, color: "#6b7280", textAlign: "center" }}>
-                      <span style={{ flex: 1, padding: "7px 0" }}>{m2Of(v) ? toPyeong(m2Of(v)) : "-"}</span>
+                      <span style={{ flex: 1, padding: "7px 0" }}>{m2Of(v) ? formatAreaWithPy(m2Of(v), "m2") : "-"}</span>
                       <span style={{ flex: 1, padding: "7px 0", borderLeft: "1px solid #eef1f4" }}>{v.current_floor ? `${v.current_floor}층` : "-"}</span>
                       <span style={{ flex: 1, padding: "7px 0", borderLeft: "1px solid #eef1f4" }}>{kindOf(v)}</span>
                     </div>

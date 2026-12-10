@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { formatAreaWithPy } from "@/app/(map)/gongsil/gongsilHelpers";
 import Carousel from "./Carousel";
 import SectionTitle from "./SectionTitle";
 import ViewRequestGate from "./ViewRequestGate";
-import { vacancyPrice, toPyeong, type Theme } from "../theme";
+import { vacancyPrice, type Theme } from "../theme";
 import OpenVeil from "./OpenVeil";
 import { openDetailWindow } from "./detailModal";
 import { usePreviewPhone, isPhoneNow } from "../previewDevice";
@@ -242,7 +243,7 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
           const title = v.building_name || `${where} ${v.property_type || "매물"}`.trim();
 
           const specs = [
-            { k: "area" as const, label: m2 ? toPyeong(m2) : null },
+            { k: "area" as const, label: m2 ? formatAreaWithPy(m2, "m2") : null },
             { k: "room" as const, label: v.room_count ? `방 ${v.room_count}` : null },
             { k: "bath" as const, label: v.bath_count ? `욕실 ${v.bath_count}` : null },
             { k: "floor" as const, label: v.current_floor ? `${v.current_floor}층` : null },

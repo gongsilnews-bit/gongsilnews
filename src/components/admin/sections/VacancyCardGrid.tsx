@@ -211,7 +211,7 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
           // 내 홈페이지 전용 공실은 공동중개 대신 이 표시 (2026-11-04) · 네트워크공실은 임대인직접 / 공동중개 (2026-12-03)
           commission: network ? (String(v.owner_role).toUpperCase() === "USER" ? "임대인직접" : "공동중개") : isHomepageOnly(v) ? "내 홈페이지 전용" : v.realtor_commission || "",
           date: v.created_at ? new Date(v.created_at).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" }).replace(/\s/g, "") : "",
-          spec: [v.property_type, v.direction || "방향없음", v.exclusive_m2 ? formatAreaWithPy(v.exclusive_m2) : "면적미상"].filter(Boolean),
+          spec: [v.property_type, v.direction || "방향없음", v.exclusive_m2 ? formatAreaWithPy(v.exclusive_m2, "m2") : "면적미상"].filter(Boolean),
           rooms: [`룸 ${v.room_count || 0}개`, `욕실 ${v.bath_count || 0}개`, ...(v.options || [])].filter(Boolean).join(", "),
           thumb: photo || w?.thumb || null,
           done: w?.done || {},

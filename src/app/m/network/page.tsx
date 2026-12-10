@@ -131,6 +131,11 @@ export default function MobileNetworkHome() {
         <Chevron color="#fff" />
       </Link>
 
+      {/* 하단 고지문 — 작은 회색 글씨 (2026-12-10 사장님) */}
+      <p style={{ margin: "28px 4px 8px", fontSize: 10.5, lineHeight: 1.6, color: "#9ca3af", textAlign: "center", wordBreak: "keep-all" }}>
+        홈페이지내 내용에 대한 저작권 및 법적 책임은 자료제공자 또는 글쓴이에게 있습니다. 공실뉴스는 정보제공만을 목적으로 하며, 본 서비스를 이용함으로써 발생할 수 있는 이익이나 손해에 대하여 공실뉴스는 어떠한 책임도 지지 않습니다. 홈페이지내 모든 컨텐츠 및 자료에 대한 무단 복제나 전재, 도용을 금지합니다.
+      </p>
+
       {searchOpen && <SearchOverlay isOpen={searchOpen} onClose={() => setSearchOpen(false)} />}
     </div>
   );

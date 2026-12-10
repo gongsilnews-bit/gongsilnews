@@ -7,6 +7,10 @@ import { getMyArticles, getArticles } from "@/app/actions/article";
 import { getMaskedAddress } from "@/app/(map)/gongsil/gongsilHelpers";
 import { getInfrastructureEntries } from "@/utils/infrastructure";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
+import { formatMoveIn } from "@/utils/moveIn";
+import { restroomText } from "@/utils/restroom";
+import { getDongHosuText } from "@/app/(map)/gongsil/gongsilHelpers";
+import { formatAreaWithPy } from "@/app/(map)/gongsil/gongsilHelpers";
 
 const BRAND = "#2845B3";
 const LABEL: React.CSSProperties = { width: 120, fontSize: 13, fontWeight: 700, color: "#555", padding: "10px 14px", background: "#f8f9fa", borderRight: "1px solid #e5e7eb", whiteSpace: "nowrap" };
@@ -115,20 +119,10 @@ export default function HomepageViewPage() {
       value: displayBuildingName
     });
 
-    // 1-2. 동/호수
-    const showDongHosu = !isPrivateAddr && (exp === "동/호수공개" || exp === "번지공개" || exp === "지번공개" || !exp);
-    let displayDongHosu = "-";
-    if (showDongHosu) {
-      const dongParts = [];
-      if (v.apt_dong) dongParts.push(v.apt_dong);
-      if (v.hosu) dongParts.push(v.hosu);
-      if (dongParts.length > 0) {
-        displayDongHosu = dongParts.join(" ");
-      }
-    }
+    // 1-2. 동/호수 — 손님에겐 아파트 동만(늘), 부동산 회원에겐 고른 공개 범위대로 (2026-12-10 사장님)
     fields.push({
       label: "동/호수",
-      value: displayDongHosu
+      value: getDongHosuText(v, false)
     });
 
     // 1-3. 거래구분
@@ -163,8 +157,7 @@ export default function HomepageViewPage() {
     // ── 2그룹: 면적 및 물리적 규모 (대폭 상향 배치) ──
     // 8. 대지면적
     if (meta.land_share_m2) {
-      const pyVal = meta.land_share_py || (parseFloat(meta.land_share_m2) / 3.3058).toFixed(1);
-      fields.push({ label: "대지면적", value: `${meta.land_share_m2}m² (${pyVal}평)` });
+      fields.push({ label: "대지면적", value: formatAreaWithPy(meta.land_share_m2, "m2") || "-" }); // 매물 광고는 ㎡만 (2026-12-10)
     }
 
     // 9. 공급/전용면적 또는 연면적
@@ -173,17 +166,14 @@ export default function HomepageViewPage() {
                                    (isCommercial && ["건물/빌딩", "공장/창고"].includes(subCategory));
       
       if (tradeType === "매매" && isStandaloneBuilding) {
-        const pyVal = v.supply_py || (v.supply_m2 ? (parseFloat(v.supply_m2) / 3.3058).toFixed(1) : "0");
         fields.push({
           label: "연면적",
-          value: v.supply_m2 ? `${v.supply_m2}m² (${pyVal}평)` : "-"
+          value: v.supply_m2 ? formatAreaWithPy(v.supply_m2, "m2") : "-"
         });
       } else {
-        const supplyPyVal = v.supply_py || (v.supply_m2 ? (parseFloat(v.supply_m2) / 3.3058).toFixed(1) : "-");
-        const exclusivePyVal = v.exclusive_py || (v.exclusive_m2 ? (parseFloat(v.exclusive_m2) / 3.3058).toFixed(1) : "-");
         fields.push({
           label: "공급/전용면적",
-          value: `${v.supply_m2 ? `${v.supply_m2}m²(${supplyPyVal}평)` : "-"} / ${v.exclusive_m2 ? `${v.exclusive_m2}m²(${exclusivePyVal}평)` : "-"}`
+          value: `${v.supply_m2 ? formatAreaWithPy(v.supply_m2, "m2") : "-"} / ${v.exclusive_m2 ? formatAreaWithPy(v.exclusive_m2, "m2") : "-"}`
         });
       }
     }
@@ -233,8 +223,13 @@ export default function HomepageViewPage() {
     if (!isCommercial) {
       fields.push({
         label: "방/욕실수",
-        value: `${v.room_count || 0}개 / ${v.bathroom_count || v.bath_count || 0}개`
+        value: v.room_count == null && v.bath_count == null && v.bathroom_count == null ? "-" : `${v.room_count ?? "-"}개 / ${v.bathroom_count ?? v.bath_count ?? "-"}개` /* 없으면 0개로 지어내지 않음 (2026-12-10) */
       });
+    }
+
+    // 13-2. 화장실 (상가·사무실 — 표시·광고 기준, 2026-12-10)
+    if (isCommercial && subCategory !== "토지") {
+      fields.push({ label: "화장실", value: restroomText(v) || "-" });
     }
 
     // 14. 방향 (주거형)
@@ -293,8 +288,8 @@ export default function HomepageViewPage() {
       fields.push({ label: "엘리베이터 갯수", value: meta.elevator_cnt || "-" });
     }
 
-    // 17. 위반건축물 (상업용 - 토지/지산 제외)
-    if (isCommercial && subCategory !== "토지" && subCategory !== "지식산업센터") {
+    // 17. 위반건축물 — 건물이면 모두 (2025 표시·광고 기준, 2026-12-10 지산·주택도)
+    if (subCategory !== "토지" && (isCommercial || meta.is_illegal != null)) {
       fields.push({
         label: "위반건축물",
         value: meta.is_illegal ? "적발(위반)" : "해당없음"
@@ -329,7 +324,7 @@ export default function HomepageViewPage() {
     // 19. 입주가능일
     fields.push({
       label: subCategory === "토지" ? "사용 가능일" : "입주가능일",
-      value: v.move_in_date || (subCategory === "토지" ? "즉시사용" : "즉시입주(공실)")
+      value: formatMoveIn(v.move_in_date) || (subCategory === "토지" ? "즉시사용" : "즉시입주(공실)")
     });
 
     // 19-2. 권리금 (상가)
@@ -417,7 +412,18 @@ export default function HomepageViewPage() {
         "연면적",
         "관리비",
         "입주가능일",
-        "사용 가능일"
+        "사용 가능일",
+        // ↓ 표시·광고 기준 필수 — 값이 없어도 줄을 보인다 (2026-12-10 사장님)
+        "해당층/총층",
+        "건물규모",
+        "방/욕실수",
+        "화장실",
+        "방향",
+        "주차대수",
+        "주차가능 여부",
+        "준공연도",
+        "위반건축물",
+        "사용가능일"
       ].includes(field.label);
       if (isRequired) return true;
 

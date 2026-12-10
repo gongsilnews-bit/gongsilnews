@@ -8,6 +8,7 @@ import { generateReportHtml, COLORS as REPORT_COLORS, LAYOUTS as REPORT_LAYOUTS 
 import { generateFlyerHtml, COLORS as FLYER_COLORS, LAYOUTS as FLYER_LAYOUTS } from "@/components/mobile/flyer-generator";
 import MobileAdminLoading from "@/components/mobile/MobileAdminLoading";
 import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
+import { formatMoveIn } from "@/utils/moveIn";
 
 function MobileVacancyAdmin() {
   const router = useRouter();
@@ -314,7 +315,7 @@ function MobileVacancyAdmin() {
             floor: `${v.current_floor || "-"}층 / 총 ${v.total_floor || "-"}층`,
             direction: v.direction || "남향",
             parking: v.parking || "없음",
-            moveInDate: v.move_in_date || "즉시 입주가능",
+            moveInDate: formatMoveIn(v.move_in_date) || "즉시 입주가능",
             options: Array.isArray(v.options) ? v.options.join(", ") : (v.options || ""),
             overviewTitle: "PROPERTY OVERVIEW",
             overviewSubtitle: "물건개요",
@@ -426,7 +427,7 @@ function MobileVacancyAdmin() {
             direction: v.direction || "남향",
             roomCount: v.room_count && v.bathroom_count ? `${v.room_count}개 / ${v.bathroom_count}개` : `${v.room_count || "-"}개`,
             parking: v.parking || "협의",
-            moveInDate: v.move_in_date || "즉시 입주가능",
+            moveInDate: formatMoveIn(v.move_in_date) || "즉시 입주가능",
             options: Array.isArray(v.options) ? v.options.join(", ") : (v.options || ""),
             sections: [],
             agentName: agency?.name || owner.company_name || owner.name || "공실뉴스 중개소",
