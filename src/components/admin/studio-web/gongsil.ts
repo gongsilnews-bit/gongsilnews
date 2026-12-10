@@ -255,11 +255,13 @@ async function analyze(vacancyId: string, o: { shots?: boolean } = {}) {
       if (!shots.length) failures.push("화면 사진을 찍지 못했어요 (건너뛰었거나 공유를 취소)");
     } catch { failures.push("화면 사진을 찍지 못했어요"); }
 
-    // 다시 분석해도 회원이 넣은 사진(내 사진)은 남기고, 뺀 사진은 계속 뺀 채로 (앱과 같다)
+    // 다시 분석해도 회원이 넣은 사진(내 사진)은 남기고, 뺀 등록 사진은 계속 뺀 채로 (앱과 같다)
+    //  화면 캡처는 새로 찍은 것을 전부 넣는다 — 예전에 뺀 캡처도 다시 (2026-12-10 사장님: "캡쳐를 다 다시 해서 넣어줘야")
+    //  이미 쓴 글 속 캡처는 같은 이름(shot:street 등)이라 새 사진으로 저절로 바뀐다
     const hidden: Src[] = [];
     if (prev) {
       const mine = (m: Src) => m.kind === "ai" || m.kind === "upload";
-      const gone = new Set((prev.analysis.hidden || []).filter((m) => !mine(m)).map((m) => m.key));
+      const gone = new Set((prev.analysis.hidden || []).filter((m) => !mine(m) && !(o.shots !== false && m.key.startsWith("shot:"))).map((m) => m.key));
       for (let i = media.length - 1; i >= 0; i--) if (gone.has(media[i].key)) hidden.unshift(...media.splice(i, 1));
       media.push(...(prev.analysis.media || []).filter(mine));
       hidden.push(...(prev.analysis.hidden || []).filter(mine));
@@ -916,7 +918,7 @@ async function colRecapture(id: string) {
   const shots = cx ? await captureComplexScreens(cx, "price", (t) => say("vacancy", t), site)
     : await captureArticleScreen(news!.articleNo, String(news!.source.news?.title || ""), (t) => say("vacancy", t), site);
   if (!shots.length) throw new Error("화면을 찍지 못했어요 (건너뛰었거나 공유를 취소)");
-  const KIND: Record<string, string> = { screen: "proof", panel: "detail", street: "roadview", sky: "sky", wide: "map", article: "proof" };
+  const KIND: Record<string, string> = { screen: "proof", panel: "detail", street: "roadview", sky: "sky", wide: "map", article: "proof", body: "proof", list: "proof" };
   const t0 = Date.now();
   const media: Src[] = [];
   for (const [i, s] of shots.entries()) {
@@ -924,11 +926,13 @@ async function colRecapture(id: string) {
     URL.revokeObjectURL(s.url);
     if (src) media.push({ key: `shot:${s.key}`, kind: KIND[s.key] || "proof", src, caption: s.caption, real: true, addedAt: t0 + i });
   }
+  // 캡처는 새로 찍은 것을 전부 앞에 — 예전 캡처는 지우고, 예전에 뺀 캡처도 다시 넣는다 (2026-12-10 사장님: "캡쳐를 다 다시 해서 넣어줘야")
+  //  기사 사진·회원이 넣은 사진은 그대로 · 이미 쓴 글 속 캡처는 같은 이름이라 새 사진으로 바뀐다
   const shot = (m: Src) => m.key.startsWith("shot:");
-  const gone = new Set((w.analysis.hidden || []).filter(shot).map((m) => m.key));
-  const hidden = [...media.filter((m) => gone.has(m.key)), ...(w.analysis.hidden || []).filter((m) => !shot(m))];
-  w.analysis = { ...w.analysis, media: [...media.filter((m) => !gone.has(m.key)), ...(w.analysis.media || []).filter((m) => !shot(m))], hidden, analyzedAt: now() };
+  w.analysis = { ...w.analysis, media: [...media, ...(w.analysis.media || []).filter((m) => !shot(m))], hidden: (w.analysis.hidden || []).filter((m) => !shot(m)), analyzedAt: now() };
   w.updatedAt = now();
+  syncAnalysisMedia(w);
+  if (w.sns) await syncNewMedia(w);
   await putWork(w);
   return colForWeb(w);
 }

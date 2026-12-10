@@ -284,7 +284,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
   };
   chooseRef.current = choose;
   // 지도에서 고른 경매·공매 — 바로 작업으로 만들어 카드가 생기게 (2026-12-10 사장님: "가져왔는데 안 보이네")
-  //  처음엔 물건 정보·사진만 읽고, 화면 캡처는 [다시 분석]에서 (2026-11-10 규칙과 같다)
+  //  처음부터 화면 캡처까지 다 한다 (2026-12-10 사장님: "처음할때 그렇게 해줘" — 11-10 "캡처는 [다시 분석]에서" 규칙을 바꿈)
   const auctionPickRef = useRef<(v: VacancyRow) => void>(() => {});
   /* 목록 카드에서 열기 (2026-10-29) — 써 둔 작업이 있으면 그 채널 탭으로, 처음이면 분석·캡처부터 */
   const openFromCard = async (p: VacancyRow, t: string) => {
@@ -297,10 +297,10 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
       setError("");
       setResult(null);
       // 카드에서 눌렀으면 공실 고르기 없이 그 공실 작업 화면을 바로 연다 → 누른 탭 (2026-11-21 사장님: "공실고르기를 하면 안되고 그 공실이 나와야지")
-      // 화면 캡처·분석은 하지 않는다 — 공실 정보·등록 사진만 (사장님: "캡쳐하고 분석부터 하는데 그러지마"), 캡처는 작업 화면 [다시 분석]으로
+      // 처음부터 화면 캡처·분석까지 (2026-12-10 사장님: "처음할때 그렇게 해줘" — 예전엔 공실 정보·등록 사진만)
       setFromCard(true);
       setMode("");
-      void analyze(p, false);
+      void analyze(p);
     }
   };
   /* 작업해 둔 공실 열기 — 분석·캡처는 다시 하지 않는다 */
@@ -308,7 +308,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
     const b = bridge();
     if (!b) return;
     const r = await b.vacancy.load(id).catch(() => null);
-    if (!r) return v ? analyze(v, false) : setError("이 공실 작업을 열지 못했어요.");
+    if (!r) return v ? analyze(v) : setError("이 공실 작업을 열지 못했어요.");
     const no = Number((r.vacancy.fields || []).find((f) => f.label === "공실광고번호")?.value) || 0;
     const row: VacancyRow = v || { id, vacancy_no: no, building_name: r.vacancy.title || "" };
     setPicked(row);
@@ -354,7 +354,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
         setPicked(saved!.picked);
         if (saved!.tab) setTab(saved!.tab);
         setFromCard(true); setMode(""); // 불러오는 동안 ① 공실 고르기 칸은 숨긴다 (2026-11-21)
-        await analyze(saved!.picked, false); // 화면 캡처 없이 — 캡처는 [↻ 다시 분석]을 누를 때 (2026-11-10)
+        await analyze(saved!.picked); // 처음부터 화면 캡처까지 (2026-12-10 사장님)
         return;
       }
       // .gsn 에서 연 작업은 고른 공실 정보가 없다 — 불러온 공실 정보로 채운다 (2026-10-23)
@@ -398,7 +398,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
     setFromCard(false);
     setMode("new");
     choose(v);
-    if (!works?.some((w) => w.vacancyId === v.id)) void analyze(v, false);
+    if (!works?.some((w) => w.vacancyId === v.id)) void analyze(v);
   };
   /* 공실열람 새 창 — 앱에서는 평소 크롬 새 창, 웹에서는 새 탭 */
   // 경매·공매도 지도에서 고르기 (2026-12-10 사장님) — 새 창 공실열람(?auctionPick=sns)에서 물건 상세 아래 [이 물건으로 SNS 글 쓰기]
@@ -479,6 +479,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
   const captured = Boolean(result?.media.some((m) => ["proof", "map", "roadview", "capture"].includes(String(m.kind))));
   const mediaNote = result ? (captured ? `사진·화면 ${result.media.length}장 · 화면 캡처 완료` : `공실 정보 불러옴 · 등록 사진 ${result.media.length}장`) : "";
   const desk = (category === "gongsil" || category === "auction") && Boolean(result) && mode === "";
+  const netNoArticle = category === "gongsil" && owned === "network"; // 네트워크공실 — 공실뉴스 기사 칸 없음 (2026-12-10 사장님)
   // 뉴스칼럼·내 영상 홍보도 작업대 모양일 때는 여백 없이 꽉 채운다 (2026-11-03 사장님: 공실뉴스 디자인으로)
   const [subDesk, setSubDesk] = useState(false);
   // 자유 글쓰기로 만든 글을 연 작업 화면 — 뉴스칼럼 작업 화면을 같이 쓰지만 메뉴는 자유 글쓰기에 그대로 (2026-11-06 사장님: "자유글쓰기 클릭하면 뉴스칼럼으로 들어가네")
@@ -718,8 +719,9 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
       </div>
 
       {desk && result ? (<>
-        <StepLine theme={theme} tab={tab} onTab={chooseTab} onFirst={() => chooseTab("source")} first={category === "auction" ? "물건 고르기" : "공실 고르기"} />
-        <StudioChannelTabs key={result.vacancyId} layout="desk" head={head} analysis={analysisView} theme={theme} workId={result.vacancyId} kind="gongsil" tab={tab} onTab={chooseTab} onUsed={loadUsage} />
+        {/* 네트워크공실은 공실뉴스 기사를 쓰지 않는다 — 남의 부동산 물건을 내 이름 기사로 내지 않게 (2026-12-10 사장님: "기사 작성은 빼줘"), 블로그·SNS·쇼츠만 */}
+        <StepLine theme={theme} tab={netNoArticle && tab === "article" ? "blog" : tab} onTab={chooseTab} onFirst={() => chooseTab("source")} first={category === "auction" ? "물건 고르기" : "공실 고르기"} />
+        <StudioChannelTabs key={result.vacancyId} layout="desk" head={head} analysis={analysisView} theme={theme} workId={result.vacancyId} kind="gongsil" tab={netNoArticle && tab === "article" ? "blog" : tab} onTab={chooseTab} onUsed={loadUsage} noArticle={netNoArticle} />
       </>) : (
       <div style={fullDesk ? { flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 } : { flex: 1, overflowY: "auto", padding: 24 }}>
       {/* 목록(공실 카드)일 때는 폭 제한 없이 왼쪽부터 — 공실관리와 같이 (2026-10-29 사장님) */}
@@ -777,7 +779,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
         {category === "news" && !srcOpen && <StudioNewsSource theme={theme} memberId={memberId} onOpenWork={openSrcWork} />}
         {category === "complex" && !srcOpen && <StudioComplexSource theme={theme} memberId={memberId} onOpenWork={openSrcWork} />}
         {srcCat && srcOpen && (
-          <StudioColumnSource key={srcOpen} theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork} noArticle
+          <StudioColumnSource key={srcOpen} theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork} noArticle={category === "news" /* 공실뉴스 기사는 기사로 다시 쓰지 않는다 · 단지시세정보는 기사 씀 (2026-12-10 사장님) */}
             onListView={(on) => { if (on) { setSrcOpen(null); setSubDesk(false); } }} onDesk={setSubDesk} memberId={memberId} />
         )}
 

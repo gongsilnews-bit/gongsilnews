@@ -23,7 +23,7 @@ type Theme = { cardBg: string; textPrimary: string; textSecondary: string; borde
 /* 카드 아래 아이콘 줄 — 네트워크공실과 같이: 첫 칸(집 모양) = 원문(기사·단지) 링크, 나머지 = SNS */
 const CHANNELS: [string, string][] = [["listing", "원문"], ["blog", "네이버 블로그"], ["instagram", "인스타그램"], ["threads", "스레드"], ["facebook", "페이스북"], ["youtube", "유튜브"]];
 /* 카드를 누르면 글쓰기 작업 화면 (뉴스칼럼·자유 글쓰기와 같은 작업대, 공실뉴스 기사 칸은 뺀다 — 2026-12-10 사장님) */
-type ColBridge = { column: { create: (source: unknown) => Promise<{ id: string }>; get: (id: string) => Promise<{ id: string; source?: { news?: { url?: string } } } | null>; setUrl?: (id: string, url: string) => Promise<unknown> } };
+type ColBridge = { column: { create: (source: unknown) => Promise<{ id: string }>; get: (id: string) => Promise<{ id: string; source?: { news?: { url?: string } } } | null>; setUrl?: (id: string, url: string) => Promise<unknown>; recapture?: (id: string) => Promise<unknown> } };
 const colBridge = () => studioBridge<ColBridge>();
 /* 글쓰기 AI 에게 주는 추가 요청 — 표시광고·저작권 원칙 */
 const NEWS_ANGLE = "공실뉴스 기사를 소개하는 글이다. 기사 내용을 짧게 요약하고 원문 기사 링크로 안내한다. 기사 문장을 그대로 옮기지 않는다. 특정 매물을 광고하지 않는다. 면적은 ㎡로만 쓴다. 급매·최저가·수익 보장 같은 과장 표현은 쓰지 않는다.";
@@ -133,6 +133,8 @@ export function StudioNewsSource({ theme, memberId, onOpenWork }: { theme: Theme
     if (!r.success) throw new Error(r.error);
     const c = await colBridge()!.column.create({ mode: "news", angle: NEWS_ANGLE, media: r.data.photos,
       news: { title: r.data.title, publisher: "공실뉴스", publishedAt: r.data.publishedAt, url: await linkOf(r.data.no), body: r.data.body } });
+    // 처음부터 화면 캡처까지 — 내 홈페이지 기사 화면 (2026-12-10 사장님: "처음할때 그렇게 해줘")
+    await colBridge()!.column.recapture?.(c.id).catch(() => null);
     return c.id;
   };
   const [open, setOpen] = useState(false);
@@ -274,6 +276,8 @@ export function StudioComplexSource({ theme, memberId, onOpenWork }: { theme: Th
     if (!r.success) throw new Error(r.error);
     const made = await colBridge()!.column.create({ mode: "topic", angle: COMPLEX_ANGLE,
       topic: { subject: `${c.dong} ${r.data.title} 실거래 시세`, complexName: r.data.title, memo: `${r.data.text}\n- 단지 위치·시세 보기: ${window.location.origin}/gongsil?apt=${encodeURIComponent(c.id)}` } });
+    // 처음부터 화면 캡처까지 — 내 홈페이지 단지 화면 5장 (2026-12-10 사장님: "처음할때 그렇게 해줘")
+    await colBridge()!.column.recapture?.(made.id).catch(() => null);
     return made.id;
   };
   const [live, setLive] = useState<Record<string, Live>>({});

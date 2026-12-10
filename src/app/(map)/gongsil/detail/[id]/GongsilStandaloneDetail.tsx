@@ -290,7 +290,8 @@ export default function GongsilStandaloneDetail({
   // Close handler: Close standalone tab/window without redirecting to map
   const handleClose = () => {
     // 중개사 홈페이지가 가운데 팝업(iframe)으로 띄웠으면 그 팝업을 닫는다 (2026-12-01)
-    if (window.parent && window.parent !== window) { window.parent.postMessage({ type: "gs-detail-close" }, window.location.origin); return; }
+    // 홈페이지(suppliant.gongsilnews.com)가 공실뉴스 상세(www)를 띄운 경우도 닫히게 — 받는 쪽 주소를 정하지 않는다 (닫기 신호뿐, 2026-12-10 사장님: "닫히지가 않아")
+    if (window.parent && window.parent !== window) { window.parent.postMessage({ type: "gs-detail-close" }, "*"); return; }
     try {
       window.close();
     } catch (e) {

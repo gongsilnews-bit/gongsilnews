@@ -61,7 +61,8 @@ export function openDetailModal(url: string, nav?: { urls: string[]; index: numb
     else if (e.key === "ArrowLeft") go(-1);
     else if (e.key === "ArrowRight") go(1);
   };
-  const onMsg = (e: MessageEvent) => { if (e.data && e.data.type === "gs-detail-close") close(); };
+  // 상세는 같은 주소이거나(방문자) 공실뉴스 주소(홈페이지 주인) — 우리 주소에서 온 신호만
+  const onMsg = (e: MessageEvent) => { if (e.data && e.data.type === "gs-detail-close" && (e.origin === window.location.origin || /^https?:\/\/([a-z0-9-]+\.)?gongsilnews\.com$|^http:\/\/localhost(:\d+)?$/i.test(e.origin))) close(); };
   wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
   prev?.addEventListener("click", (e) => { e.stopPropagation(); go(-1); });
   next?.addEventListener("click", (e) => { e.stopPropagation(); go(1); });

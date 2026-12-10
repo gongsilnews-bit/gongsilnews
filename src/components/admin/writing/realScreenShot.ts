@@ -243,14 +243,37 @@ export async function captureComplexScreens(complex: { id: string; name: string 
   return ORDER[focus].map((k) => by[k]).filter(Boolean);
 }
 
-/** 공실뉴스 기사 — 내 홈페이지에 실린 그 기사 화면 한 장 (뉴스·SNS자동화 공실뉴스 기사 [다시 분석], 2026-12-10 사장님)
- *  홈페이지가 없으면 공실뉴스 기사 화면 */
+/** 공실뉴스 기사 — 내 홈페이지에 실린 그 기사 화면 3장: 첫 화면(제목·대표 사진) · 본문 · 내 홈페이지 기사 목록 (2026-12-10 사장님)
+ *  홈페이지가 없으면 공실뉴스 기사 화면 2장(목록은 뺀다) */
 export async function captureArticleScreen(articleNo: string, title: string, onStatus?: (t: string) => void, site?: { sub: string }): Promise<RealShotK[]> {
-  const no = encodeURIComponent(articleNo), key = title.trim().slice(0, 12);
+  const no = encodeURIComponent(articleNo), nm = title.trim(), key = nm.slice(0, 12);
   const home = site && /^[a-z0-9-]+$/i.test(site.sub) ? site.sub : "";
+  const page = home ? `/sites/${home}/news/${no}` : `/news/${no}`;
+  const has = (d: Document) => Boolean(key && d.body?.innerText.includes(key));
+  // 본문 — 제목 아래로 한 화면쯤 내려 본문이 보이게
+  const toBody = (d: Document) => {
+    if (!has(d)) return false;
+    const w = d.defaultView;
+    const p = [...d.querySelectorAll("article p, .article-body p, [class*=body] p, p")].find((x) => (x.textContent || "").trim().length > 40) as HTMLElement | undefined;
+    const y = p ? p.getBoundingClientRect().top + (w?.scrollY || 0) - 120 : 700;
+    w?.scrollTo(0, Math.max(0, y));
+    return true;
+  };
+  // 목록 — 그 기사 줄이 화면 가운데 오게
+  const toRow = (d: Document) => {
+    if (!has(d)) return false;
+    const el = [...d.querySelectorAll("a")].find((a) => (a.textContent || "").includes(key)) as HTMLElement | undefined;
+    el?.scrollIntoView({ block: "center" });
+    return true;
+  };
   return runCapture(
-    { key: "article", status: home ? "내 홈페이지 기사 화면을 여는 중…" : "공실뉴스 기사 화면을 여는 중…", src: home ? `/sites/${home}/news/${no}` : `/news/${no}`, ready: (d) => Boolean(key && d.body?.innerText.includes(key)), ms: 15000, settle: 2000, caption: `[기사 화면] ${title.trim()}` },
-    null, "", [], onStatus,
+    { key: "article", status: home ? "① 내 홈페이지 기사 화면을 여는 중…" : "① 공실뉴스 기사 화면을 여는 중…", src: page, ready: has, ms: 15000, settle: 2000, caption: `[기사 화면] ${nm}` },
+    null, "",
+    [
+      { key: "body", status: "② 기사 본문을 찍는 중…", src: `${page}?part=body`, ready: toBody, ms: 15000, settle: 1500, caption: `[기사 본문] ${nm}` },
+      ...(home ? [{ key: "list", status: "③ 내 홈페이지 기사 목록을 찍는 중…", src: `/sites/${home}/news`, ready: toRow, ms: 15000, settle: 1500, caption: `[기사·칼럼] ${nm}` }] : []),
+    ],
+    onStatus,
   );
 }
 
