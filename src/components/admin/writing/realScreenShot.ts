@@ -175,14 +175,25 @@ async function runCapture(first: Step, panelOf: ((d: Document) => Rect | null) |
   const frame = document.createElement("iframe");
   frame.style.cssText = "width:100%;height:100%;border:0;display:block";
   cover.appendChild(frame);
+  // 찍는 동안 화면이 덮여 헷갈리지 않게 — 위에 "화면을 찍는 중 2/5 · … 끝나면 저절로 닫혀요" 안내 (2026-12-10 사장님: "덮혀있으니까 헛갈려")
+  //  안내 막대는 찍는 순간에만 숨긴다 (사진에 들어가지 않게)
+  const total = 1 + rest.length;
+  const bar = document.createElement("div");
+  bar.style.cssText = "position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483647;padding:11px 20px;border-radius:10px;background:#1a3a6b;color:#fff;font:600 14px/1.4 Pretendard,-apple-system,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap";
+  let aborted = false;
+  let n = 0;
+  // 안전장치 — 어디서 멈춰도 한 장에 40초 꼴을 넘기면 찍은 것까지만 넣고 덮인 화면을 닫는다 (2026-12-10 사장님: "자동으로 닫게")
+  const guard = setTimeout(() => { aborted = true; bar.remove(); cover.remove(); }, total * 40000 + 20000);
+  const show = (t: string) => { n += 1; bar.textContent = `화면을 찍는 중 ${Math.min(n, total)}/${total} · ${t.replace(/^[①②③④⑤]\s*/, "")} 끝나면 이 화면은 저절로 닫혀요`; onStatus?.(t); };
   document.body.appendChild(cover);
+  document.body.appendChild(bar);
   const out: RealShotK[] = [];
   const keep = (key: string, blob: Blob | null, caption: string) => { if (blob) { const url = URL.createObjectURL(blob); out.push({ key, url, thumb: url, caption }); } };
   let snapper: Snapper | null = null;
   const open = async (st: Step) => {
     frame.src = st.src;
     await new Promise<void>((ok) => { frame.onload = () => ok(); setTimeout(ok, 20000); });
-    for (let t = 0; t < st.ms; t += 250) {
+    for (let t = 0; t < st.ms && !aborted; t += 250) {
       const d = frame.contentDocument;
       if (d && (st.ready(d) || st.skip?.(d))) break;
       await sleep(250);
@@ -190,11 +201,14 @@ async function runCapture(first: Step, panelOf: ((d: Document) => Rect | null) |
     const d = frame.contentDocument;
     const css = d?.createElement("style");
     if (css && d) { css.textContent = "[data-gs-cap-launcher]{display:none!important}"; d.head.appendChild(css); } // 우리동네부동산 [화면캡처] 단추는 찍히지 않게
-    if (!(d && st.skip?.(d))) await sleep(st.settle);
+    if (!aborted && !(d && st.skip?.(d))) await sleep(st.settle);
   };
+  // 한 장 찍기가 15초 안에 안 끝나면 그 장은 건너뛴다 (도우미 응답이 없을 때 계속 덮여 있지 않게)
+  const snapNow = async () => { bar.style.visibility = "hidden"; await sleep(80); try { return await Promise.race([snapper!.snap(), sleep(15000).then(() => null)]); } finally { bar.style.visibility = ""; } };
   try {
-    onStatus?.(first.status);
+    show(first.status);
     await open(first);
+    if (aborted) return out;
     const h = await helperSnapper();
     snapper = h.s;
     if (!snapper) {
@@ -202,20 +216,23 @@ async function runCapture(first: Step, panelOf: ((d: Document) => Rect | null) |
       console.info("[화면 찍기] 도우미 없음 → 그려서 찍기:", h.why);
       snapper = drawSnapper(frame);
     }
-    const screen = await snapper.snap();
+    const screen = await snapNow();
     keep(first.key, screen, first.caption);
     const r = panelOf && frame.contentDocument ? panelOf(frame.contentDocument) : null;
     if (screen && r) keep("panel", await crop(screen, r).catch(() => null), panelCaption);
     for (const st of rest) {
-      onStatus?.(st.status);
+      if (aborted) break;
+      show(st.status);
       await open(st);
       const d = frame.contentDocument;
-      if (!d || st.skip?.(d) || !st.ready(d)) continue; // 찍지 않을 곳이거나 다 뜨지 않았으면 빈 화면을 넣지 않는다
-      keep(st.key, await snapper.snap(), st.caption);
+      if (aborted || !d || st.skip?.(d) || !st.ready(d)) continue; // 찍지 않을 곳이거나 다 뜨지 않았으면 빈 화면을 넣지 않는다
+      keep(st.key, await snapNow(), st.caption);
     }
     return out;
   } finally {
+    clearTimeout(guard);
     snapper?.close();
+    bar.remove();
     cover.remove();
   }
 }

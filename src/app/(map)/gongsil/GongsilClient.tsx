@@ -812,7 +812,8 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         if (!target) {
           const res = await getVacancyDetail(idParam);
           // 내 홈페이지 전용 공실 — 올린 사람이 아니면 공실뉴스에서 보이지 않고 그 부동산 홈페이지로 (2026-11-05)
-          if (res.success && res.data && String(res.data.exposure_type || "").replace(/\s/g, "") === "홈페이지전용" && String(res.data.owner_id) !== String(currentUser?.id || "")) {
+          // 홈페이지 공실네트워크에서 그 홈페이지 주인 물건이면 넘기지 않는다 — 뉴스·SNS자동화 캡처 창이 공실뉴스 상세로 넘어가 덮이던 것 (2026-12-10)
+          if (res.success && res.data && String(res.data.exposure_type || "").replace(/\s/g, "") === "홈페이지전용" && String(res.data.owner_id) !== String(currentUser?.id || "") && !(site && String(res.data.owner_id) === String(site.ownerId))) {
             idParamHandledRef.current = idParam;
             const { homepageOnlyRedirect } = await import("@/app/actions/homepage");
             const r = await homepageOnlyRedirect(String(idParam));
