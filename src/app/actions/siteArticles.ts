@@ -30,5 +30,6 @@ export async function getSiteArticles(ownerId: string): Promise<{ success: boole
   const ownIds = new Set(own.map((a) => String(a.id)));
   const picked = (data || []).filter((a: any) => !ownIds.has(String(a.id))).map((a: any) => ({ ...a, section1: formatSection1(a.section1), section2: formatSection2(a.section2), picked: true }));
   const at = (a: any) => String(a.published_at || a.created_at || "");
+  // 내 기사·가져온 기사 섞어서 날짜 최신순 (2026-12-10 사장님)
   return { success: true, data: [...own, ...picked].sort((p, q) => at(q).localeCompare(at(p))) };
 }

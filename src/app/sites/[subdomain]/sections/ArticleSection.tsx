@@ -200,12 +200,10 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor, m
               )}
 
               <p style={{ margin: 0, fontSize: 12.5, color: "#a3adb8", fontWeight: 600 }}>
-                {/* 가져온 공실뉴스 기사 — 내가 쓴 것처럼 보이지 않게 딱지·기자 이름 (2026-12-10 사장님 회의) */}
+                {/* 가져온 공실뉴스 기사만 공실뉴스 딱지, 기자 이름은 모든 기사에 — 내 기사는 내 이름 (2026-12-10 사장님) */}
                 {a.picked && <span style={{ display: "inline-block", marginRight: 6, padding: "1px 6px", borderRadius: 4, background: "#1a3a6b", color: "#fff", fontSize: 11, fontWeight: 800, verticalAlign: 1 }}>공실뉴스</span>}
-                {a.picked && a.author_name && <span style={{ marginRight: 6, color: "#6b7684" }}>{a.author_name} 기자</span>}
-                <span style={{ color: theme.primary, fontWeight: 800 }}>
-                  [공실뉴스{a.section1 ? ` > ${a.section1}` : ""}]
-                </span>{" "}
+                {a.author_name && <span style={{ marginRight: 6, color: "#6b7684" }}>{a.author_name} 기자</span>}
+                {(() => { const sec = [a.section1, a.section2].find((x) => x && x !== "공실뉴스"); return sec ? <span style={{ color: theme.primary, fontWeight: 800 }}>[{sec}]</span> : null; })()}{" "}
                 {pressDate(a.published_at || a.created_at)}
               </p>
             </div>
