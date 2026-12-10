@@ -112,6 +112,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
     if (siteStartAuction) return "auction";
     if (siteStartGroup) return getGroupTab(siteStartGroup)?.base || "apart";
     if (openWishlist) return "wish";
+    if (searchParams.get("netPick") === "sns") return "apart"; // 네트워크공실 가져오기 창은 일반 물건부터 (2026-12-10)
     const first = initialVacancies[0];
     if (first) {
       if (first.trade_type === "경매") return "auction";
@@ -172,6 +173,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
   const [isAuctionMode, setIsAuctionMode] = useState(() => {
     if (site) return siteStartAuction;
     if (openWishlist) return false;
+    if (searchParams.get("netPick") === "sns") return false;
     const first = initialVacancies[0];
     if (first) {
       return first.trade_type === "경매";

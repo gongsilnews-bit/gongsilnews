@@ -977,6 +977,8 @@ export async function getVacanciesForMap(options?: {
     // 홈/지도 초기 로딩은 전체 10,000건 풀 로드 대신 제한된 범위만 가져와 초기 응답을 줄인다.
     const pages = Math.max(1, Math.min(2, Math.ceil(maxLimit / batchSize)));
     const promises = [];
+    // 홈페이지 공실네트워크는 주인이 가져온 물건만 (2026-12-10 사장님 회의: 직접 보고 고른 것만 내 광고)
+    const sitePicks = options?.siteOwnerId ? await sitePickedIds(supabase, options.siteOwnerId) : [];
     const mapSelectFields = `id, vacancy_no, owner_id, lat, lng, trade_type, property_type, sub_category, deposit, monthly_rent, maintenance_fee, sido, sigungu, dong, detail_addr, building_name, hosu, exclusive_m2, supply_m2, room_count, bath_count, direction, parking, owner_role, realtor_commission, commission_type, status, themes, options, address_exposure, exposure_type, created_at, metadata${options?.includePhotos === false ? "" : ", vacancy_photos(url, sort_order)"}`;
     
     for (let i = 0; i < pages; i++) {
@@ -985,8 +987,8 @@ export async function getVacanciesForMap(options?: {
         .select(mapSelectFields)
         .eq('status', 'ACTIVE')
         .or(options?.siteOwnerId
-          // 홈페이지 공실네트워크: 주인 매물 전부 + (관리자 아닌) 모두에게 노출 매물·일반인 매물 — getNetworkVacancies 와 같은 기준
-          ? `owner_id.eq.${options.siteOwnerId},and(owner_role.neq.ADMIN,or(exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER))`
+          // 홈페이지 공실네트워크: 주인 매물 전부 + 주인이 가져온 네트워크 물건 — getNetworkVacancies 와 같은 기준 (2026-12-10)
+          ? (sitePicks.length ? `owner_id.eq.${options.siteOwnerId},and(id.in.(${sitePicks.join(",")}),owner_role.neq.ADMIN,or(exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER))` : `owner_id.eq.${options.siteOwnerId}`)
           : `exposure_type.is.null,exposure_type.neq.${HOMEPAGE_ONLY}`) // 내 홈페이지만 공실은 공실뉴스 지도·목록에 안 나온다 (2026-11-09 사장님)
         .not('lat', 'is', null)
         .not('lng', 'is', null);
@@ -1166,11 +1168,31 @@ async function siteAuctionOn(supabase: any, ownerId: string): Promise<boolean> {
   } catch { return true; }
 }
 
+/** 홈페이지 주인이 [가져오기]로 고른 네트워크 물건 (network_picks) — 표가 없거나 못 읽으면 [] */
+async function sitePickedIds(supabase: any, ownerId: string): Promise<string[]> {
+  try {
+    const { data, error } = await supabase.from('network_picks').select('vacancy_id').eq('member_id', ownerId).limit(1000);
+    if (error) return [];
+    return (data || []).map((r: any) => String(r.vacancy_id)).filter((id: string) => /^[0-9a-f-]{36}$/i.test(id));
+  } catch { return []; }
+}
+/** 모바일 공실네트워크(브라우저에서 바로 읽음)에 넘길 가져온 물건 번호 */
+export async function getSitePickedIds(ownerId: string): Promise<string[]> {
+  if (!ownerId) return [];
+  return sitePickedIds(getAdminClient(), ownerId);
+}
+
 const NETWORK_OR = 'exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER';
-export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: { allKinds?: boolean; /** 좌표 없는 물건도 — 지도에 안 찍는 곳(네트워크공실 가져오기, 2026-12-03) */ withoutCoords?: boolean }) {
+/**
+ * 홈페이지 공실네트워크 물건 — 주인이 [가져오기]로 고른 것만 (2026-12-10 사장님 회의: 남의 물건이 자동으로 전부 내 광고가 되지 않게)
+ *  candidates: 가져오기 창 — 가져올 수 있는 물건 전부
+ */
+export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: { allKinds?: boolean; /** 좌표 없는 물건도 — 지도에 안 찍는 곳(네트워크공실 가져오기, 2026-12-03) */ withoutCoords?: boolean; candidates?: boolean }) {
   if (!ownerId) return { success: false, data: [] as any[] };
   const supabase = getAdminClient();
   try {
+    const picks = opts?.candidates ? null : await sitePickedIds(supabase, ownerId);
+    if (picks && !picks.length) return { success: true, data: [] as any[] };
     // 편집기 미리보기는 저장 전 고른 것으로 거르므로 다 받는다 (allKinds)
     const kindsOff = opts?.allKinds ? [] : await siteKindsOff(supabase, ownerId);
     // 숨긴 종류가 있으면 넉넉히 받아 거른 뒤 자른다 — 1건만 받아 거르면 0건이 되어 메뉴에서 공실네트워크가 빠졌다 (2026-12-02)
@@ -1183,6 +1205,7 @@ export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: {
       .neq('owner_id', ownerId)
       .neq('owner_role', 'ADMIN')
       .or(NETWORK_OR);
+    if (picks) nq = nq.in('id', picks);
     if (!opts?.withoutCoords) nq = nq.not('lat', 'is', null).not('lng', 'is', null);
     const { data, error } = await nq
       .order('created_at', { ascending: false })
@@ -1200,14 +1223,16 @@ export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: {
   }
 }
 
-/** 이 매물을 이 홈페이지에서 공실네트워크 매물로 열어도 되나 — getNetworkVacancies 와 같은 기준 */
-export async function isNetworkVacancy(v: any, siteOwnerId: string) {
+/** 이 매물을 이 홈페이지에서 공실네트워크 매물로 열어도 되나 — getNetworkVacancies 와 같은 기준
+ *  candidate: 가져올 수 있나만 본다 (가져오기 단추) · 아니면 주인이 가져온 물건이어야 연다 (2026-12-10 사장님 회의) */
+export async function isNetworkVacancy(v: any, siteOwnerId: string, opts?: { candidate?: boolean }) {
   if (!v || !siteOwnerId || v.owner_id === siteOwnerId || v.status !== 'ACTIVE') return false;
-  // 경매·공매 — 공개 정보라 주인이 켜 두었으면 연다 (기본 켜짐)
-  if (v.trade_type === '경매' || v.trade_type === '공매') return siteAuctionOn(getAdminClient(), siteOwnerId);
+  // 경매·공매 — 공실뉴스가 모은 공개 정보라 주인이 켜 두었으면 연다 (기본 켜짐, 가져오기 없음)
+  if (v.trade_type === '경매' || v.trade_type === '공매') return !opts?.candidate && siteAuctionOn(getAdminClient(), siteOwnerId);
   const role = String(v.owner_role || '').toUpperCase();
   if (role === 'ADMIN') return false;
   if (!(role === 'USER' || v.exposure_type === '부동산노출 + 일반인노출')) return false;
+  if (!opts?.candidate && !(await sitePickedIds(getAdminClient(), siteOwnerId)).includes(String(v.id))) return false;
   return networkKindShown(v, await siteKindsOff(getAdminClient(), siteOwnerId));
 }
 

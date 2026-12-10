@@ -133,6 +133,83 @@ function CopyNoButton({ value, label }: { value: unknown; label: string }) {
   );
 }
 
+/** 뉴스·SNS자동화 [네트워크공실]에서 연 지도 창(?netPick=sns)이면 상세 아래 [＋ 내 네트워크공실로 가져오기] (2026-12-10 사장님 회의)
+ *  가져오면 뒤 화면 카드에 바로 더해지고(gs-net-pick), 창은 닫지 않아 연달아 고를 수 있다 */
+function NetPickBar({ vacancyId }: { vacancyId: string }) {
+  const [on, setOn] = React.useState(false);
+  const [st, setSt] = React.useState<{ ok: boolean; picked: boolean; reason?: string } | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  React.useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get("netPick") === "sns") sessionStorage.setItem("gs-net-pick", "sns");
+      setOn(sessionStorage.getItem("gs-net-pick") === "sns" && Boolean(window.opener));
+    } catch {}
+  }, []);
+  React.useEffect(() => {
+    if (!on || !vacancyId) return;
+    let alive = true;
+    setSt(null);
+    import("@/app/actions/networkPicks").then(({ networkPickState }) => networkPickState(String(vacancyId))).then((r) => { if (alive) setSt(r); }).catch(() => { if (alive) setSt({ ok: false, picked: false, reason: "확인하지 못했어요. 잠시 뒤 다시 열어 주세요." }); });
+    return () => { alive = false; };
+  }, [on, vacancyId]);
+  if (!on) return null;
+  const toggle = async () => {
+    if (!st?.ok || busy) return;
+    setBusy(true);
+    try {
+      const m = await import("@/app/actions/networkPicks");
+      const r = st.picked ? await m.removeNetworkPick(String(vacancyId)) : await m.addNetworkPick(String(vacancyId));
+      if (!r.success) { setSt({ ...st, reason: r.error || "다시 시도해 주세요." }); return; }
+      setSt({ ok: true, picked: !st.picked });
+      try { window.opener?.postMessage({ type: "gs-net-pick", id: String(vacancyId), picked: !st.picked }, window.location.origin); } catch {}
+    } finally { setBusy(false); }
+  };
+  return (
+    <div style={{ order: 99, flexShrink: 0, padding: "12px 16px", background: "#fff", borderTop: "1px solid #e5e7eb", boxShadow: "0 -4px 12px rgba(0,0,0,0.06)" }}>
+      {st === null ? (
+        <div style={{ height: 50, display: "flex", alignItems: "center", justifyContent: "center", color: "#6b7280", fontSize: 14 }}>확인하는 중…</div>
+      ) : st.ok ? (
+        <>
+          <button onClick={toggle} disabled={busy} style={{ width: "100%", height: 50, border: "1px solid #1a3a6b", borderRadius: 6, background: st.picked ? "#fff" : "#1a3a6b", color: st.picked ? "#1a3a6b" : "#fff", fontSize: 16, fontWeight: 700, cursor: busy ? "default" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+            {busy ? "잠시만요…" : st.picked ? <><svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>가져옴 · 누르면 빼기</> : <><svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>내 네트워크공실로 가져오기</>}
+          </button>
+          <div style={{ marginTop: 6, fontSize: 12, color: "#6b7280", textAlign: "center" }}>{st.reason || (st.picked ? "내 홈페이지 [공실네트워크]에 내 사무소 광고로 보입니다." : "가져오면 내 홈페이지 [공실네트워크]에 내 사무소 광고로 보입니다. 내용을 확인하고 가져와 주세요.")}</div>
+        </>
+      ) : (
+        <div style={{ minHeight: 50, display: "flex", alignItems: "center", justifyContent: "center", color: "#6b7280", fontSize: 14, textAlign: "center" }}>{st.reason}</div>
+      )}
+    </div>
+  );
+}
+
+/** 뉴스·SNS자동화 [경매·공매]에서 연 지도 창(?auctionPick=sns)이면 경매·공매 상세 아래 [이 물건으로 SNS 글 쓰기] (2026-12-10 사장님)
+ *  누르면 뒤 화면이 이 물건으로 글쓰기를 시작하고 창은 닫힌다 */
+function AuctionPickBar({ prop }: { prop: any }) {
+  const [on, setOn] = React.useState(false);
+  React.useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get("auctionPick") === "sns") sessionStorage.setItem("gs-auction-pick", "sns");
+      setOn(sessionStorage.getItem("gs-auction-pick") === "sns" && Boolean(window.opener));
+    } catch {}
+  }, []);
+  const auction = prop?.trade_type === "경매" || prop?.trade_type === "공매";
+  if (!on) return null;
+  const send = () => {
+    const row = { id: String(prop.id), vacancy_no: prop.vacancy_no, building_name: prop.building_name || prop.metadata?.onbidCltrNm || null, trade_type: prop.trade_type, property_type: prop.property_type, sido: prop.sido, sigungu: prop.sigungu, dong: prop.dong };
+    try { window.opener?.postMessage({ type: "gs-auction-pick", row }, window.location.origin); } catch {}
+    window.close();
+  };
+  return (
+    <div style={{ order: 99, flexShrink: 0, padding: "12px 16px", background: "#fff", borderTop: "1px solid #e5e7eb", boxShadow: "0 -4px 12px rgba(0,0,0,0.06)" }}>
+      {auction ? (
+        <button onClick={send} style={{ width: "100%", height: 50, border: 0, borderRadius: 6, background: "#1a3a6b", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>이 물건으로 SNS 글 쓰기</button>
+      ) : (
+        <div style={{ minHeight: 50, display: "flex", alignItems: "center", justifyContent: "center", color: "#6b7280", fontSize: 14 }}>경매·공매 물건을 골라 주세요. 위쪽 [경매/공매] 칸에서 볼 수 있어요.</div>
+      )}
+    </div>
+  );
+}
+
 export default function GongsilDetailPanel({
   showDetail,
   activeProperty,
@@ -232,6 +309,8 @@ export default function GongsilDetailPanel({
             }
       }
     >
+      <NetPickBar vacancyId={String(prop.id)} />
+      <AuctionPickBar prop={prop} />
       {/* 닫기 버튼 — 기사 창(NewsArticlePanel)과 같은 크고 가는 ✕ (2026-11-04 사장님: 작아서) · 사진 위라 흰색 + 옅은 그림자 (11-04 사장님: "X표시 흰색으로") */}
       <button
         onClick={onBack}

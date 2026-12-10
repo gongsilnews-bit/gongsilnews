@@ -22,6 +22,8 @@ export type NetworkSite = {
   start?: { lat: number; lng: number } | null;
   /** 주인이 숨긴 종류 (편집기 [공실네트워크]) — 다른 사람 매물에만 */
   kindsOff?: string[];
+  /** 주인이 [가져오기]로 고른 네트워크 물건 번호 — 이것만 보인다 (2026-12-10 사장님 회의) */
+  pickedIds?: string[];
   /** 경매·공매 보이기 (기본 켜짐) */
   auctionOn?: boolean;
   /** [공실네트워크]를 누르면 바로 열 종류 — 이 홈페이지에서 매물이 가장 많은 종류 (모바일 칸 이름) */
@@ -62,6 +64,10 @@ export function useSiteBase() {
   );
 }
 
-/** 홈페이지 공실네트워크 매물 조건 (서버 getNetworkVacancies 와 같은 기준) — 주인 매물 전부 + 관리자 아닌 모두에게 노출·일반인 매물 */
-export const siteNetworkOr = (ownerId: string) =>
-  `owner_id.eq.${ownerId},and(owner_role.neq.ADMIN,or(exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER))`;
+/** 홈페이지 공실네트워크 매물 조건 (서버 getNetworkVacancies 와 같은 기준) — 주인 매물 전부 + 주인이 가져온 네트워크 물건만 (2026-12-10) */
+export const siteNetworkOr = (ownerId: string, pickedIds: string[] = []) => {
+  const ids = pickedIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  return ids.length
+    ? `owner_id.eq.${ownerId},and(id.in.(${ids.join(",")}),owner_role.neq.ADMIN,or(exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER))`
+    : `owner_id.eq.${ownerId}`;
+};

@@ -55,7 +55,7 @@ export default async function SubdomainNetworkPage({ params }: PageProps) {
   const center = start || (mineXY.length ? { lat: mineXY.reduce((s: number, v: any) => s + Number(v.lat), 0) / mineXY.length, lng: mineXY.reduce((s: number, v: any) => s + Number(v.lng), 0) / mineXY.length } : null);
   const items = siteNavItems(cfg, {
     vacancy: !!(vacRes.success && (vacRes.data as any[])?.length),
-    network: !!(netRes.success && (netRes.data as any[])?.length),
+    network: !!(netRes.success && (netRes.data as any[])?.length) || cfg.network_auction !== false, // 가져온 물건 또는 경매·공매 (2026-12-10)
     article: !!(artRes.success && (artRes.data as any[])?.some((a: any) => a.status === "APPROVED")),
   });
 

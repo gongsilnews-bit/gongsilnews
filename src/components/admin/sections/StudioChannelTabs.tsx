@@ -405,7 +405,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
                 <span style={{ fontSize: narrow ? 12 : 13, fontWeight: 700, color: theme.textSecondary, marginRight: 4 }}>글자 수</span>
                 {(blogOpts?.lengths || []).map((l) => (
                   <button key={l.id} onClick={() => setLength(l.id)}
-                    style={{ padding: narrow ? "4px 11px" : "7px 12px", borderRadius: 999, cursor: "pointer", fontSize: narrow ? 12 : 13, fontWeight: 700,
+                    style={{ padding: narrow ? "4px 11px" : "7px 12px", borderRadius: 6, cursor: "pointer", fontSize: narrow ? 12 : 13, fontWeight: 600,
                       border: `1px solid ${length === l.id ? "#1a3a6b" : theme.border}`, background: length === l.id ? "#1a3a6b" : "transparent", color: length === l.id ? "#fff" : theme.textPrimary }}>
                     {narrow ? l.label : `${l.label} · ${l.chars}`}
                   </button>
@@ -541,8 +541,9 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
     const count = (all.article.on ? 1 : 0) + (all.blog.on ? 1 : 0) + channels.filter((c) => chOn(c.id)).length + (all.youtube.on ? 1 : 0);
     const toggle = (on: boolean, flip: () => void) => (
       <span role="switch" aria-checked={on} onClick={(e) => { e.stopPropagation(); if (!allBusy) flip(); }} title={on ? "함께 쓰기 — 끄기" : "함께 쓰기 — 켜기"}
-        style={{ marginLeft: 8, width: 36, height: 20, borderRadius: 10, background: on ? "#2563eb" : theme.darkMode ? "#4b5563" : "#d1d5db", position: "relative", flexShrink: 0, cursor: allBusy ? "default" : "pointer", transition: "background .15s" }}>
-        <span style={{ position: "absolute", top: 2, left: on ? 18 : 2, width: 16, height: 16, borderRadius: "50%", background: "#fff", transition: "left .15s" }} />
+        style={{ marginLeft: 8, width: 18, height: 18, borderRadius: 4, border: `1.5px solid ${on ? navy : theme.darkMode ? "#6b7280" : "#c4cad3"}`, background: on ? navy : "transparent", color: theme.darkMode ? "#111827" : "#fff",
+          display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, lineHeight: 1, flexShrink: 0, cursor: allBusy ? "default" : "pointer" }}>
+        {on ? "✓" : ""}{/* 스위치 대신 체크칸 — 공실등록처럼 (2026-12-10 사장님) */}
       </span>
     );
     const ICON: Record<string, [string, string]> = { article: ["공", "#2563eb"], blog: ["N", "#03c75a"], instagram: ["◎", "linear-gradient(45deg,#f58529,#dd2a7b,#8134af)"], threads: ["@", "#111"], facebook: ["f", "#1877f2"], youtube: ["▶", "#ff0000"], sns: ["#", "linear-gradient(45deg,#f58529,#dd2a7b,#8134af)"] };
@@ -585,7 +586,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
                     const on = snsTones.igEnd === o.id;
                     return (
                       <button key={o.id} type="button" title={o.brief} onClick={() => keepAll({ ...all, sns: { ...all.sns, tones: { ...snsTones, igEnd: o.id } } })}
-                        style={{ padding: "6px 12px", borderRadius: 999, cursor: "pointer", fontSize: 12.5, fontWeight: 700, color: on ? (theme.darkMode ? "#93c5fd" : "#1d4ed8") : theme.textPrimary, border: `1px solid ${on ? "#2563eb" : theme.border}`, background: on ? (theme.darkMode ? "rgba(37,99,235,0.18)" : "#eff5ff") : "transparent" }}>
+                        style={{ padding: "6px 12px", borderRadius: 6, cursor: "pointer", fontSize: 12.5, fontWeight: 600, color: on ? "#fff" : theme.textPrimary, border: `1px solid ${on ? "#1a3a6b" : theme.border}`, background: on ? "#1a3a6b" : "transparent" }}>
                         {o.label}
                       </button>
                     );
@@ -601,7 +602,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
         body: <StudioYoutubePanel view="settings" theme={theme} vacancyId={workId} onUsed={onUsed} oneShot remembered={all.youtube} onPick={(p) => keepAll({ ...all, youtube: { ...all.youtube, ...p } })} /> },
     ];
     const tabs = [
-      ...(analysis ? [{ id: "source", label: "📋 분석 내용 · 글의 재료", done: true }] : []),
+      ...(analysis ? [{ id: "source", label: "분석 내용 · 글의 재료", done: true }] : []),
       { id: "article", label: "공실뉴스 기사", done: Boolean(article) }, { id: "blog", label: "네이버 블로그", done: Boolean(blog) },
       ...channels.map((c) => ({ id: c.id, label: c.label, done: Boolean(snsData?.channels[c.id]?.post) })),
       { id: "youtube", label: "쇼츠릴스 대본", done: hasYoutube },
@@ -630,7 +631,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
                       const on = cur === x.id;
                       return (
                         <button key={x.id || "flow"} type="button" onClick={() => keepAll({ ...all, story: x.id })} title={x.desc}
-                          style={{ height: 32, padding: "0 12px", borderRadius: 16, border: `1px solid ${on ? (theme.darkMode ? "#93c5fd" : "#1a3a6b") : theme.border}`, background: on ? (theme.darkMode ? "#93c5fd" : "#1a3a6b") : theme.cardBg, color: on ? (theme.darkMode ? "#111827" : "#fff") : theme.textPrimary, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+                          style={{ height: 32, padding: "0 12px", borderRadius: 6, border: `1px solid ${on ? (theme.darkMode ? "#93c5fd" : "#1a3a6b") : theme.border}`, background: on ? (theme.darkMode ? "#93c5fd" : "#1a3a6b") : theme.cardBg, color: on ? (theme.darkMode ? "#111827" : "#fff") : theme.textPrimary, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
                           {x.name}
                         </button>
                       );
@@ -643,7 +644,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
               {rows.filter((r) => !(noArticle && r.id === "article")).map((row) => {
                 const open = openRow === row.id;
                 return (
-                  <div key={row.id} style={{ borderRadius: 10, background: open ? theme.cardBg : soft, border: `1px solid ${open ? (theme.darkMode ? "#5b8def" : "#c7d7fe") : "transparent"}`, boxShadow: open ? "0 2px 10px rgba(37,99,235,0.08)" : "none" }}>
+                  <div key={row.id} style={{ borderRadius: 6, background: theme.cardBg, border: `1px solid ${open ? (theme.darkMode ? "#93c5fd" : "#1a3a6b") : theme.border}` }}>
                     <div role="button" tabIndex={0} onClick={() => { setOpenRow(open ? "" : row.id); if (!open) onTab(row.id); }} onKeyDown={(e) => { if (e.key === "Enter") { setOpenRow(open ? "" : row.id); if (!open) onTab(row.id); } }}
                       style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 50, padding: "6px 12px", cursor: "pointer", userSelect: "none" }}>
                       {icon(row.id)}
@@ -663,8 +664,8 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
           <div style={{ padding: "12px 18px 18px", borderTop: `1px solid ${theme.border}` }}>
             <StepTitle theme={theme} n={3} label="AI로 작성" state={allBusy ? "now" : (article || blog || hasYoutube || Object.values(snsData?.channels || {}).some((c) => c?.post)) ? "done" : "todo"} />
             <button type="button" onClick={() => void runAll()} disabled={Boolean(allBusy)} title="켜 둔 글을 글마다 고른 설정으로 한 번에 씁니다"
-              style={{ width: "100%", height: 50, borderRadius: 12, border: 0, background: allBusy ? "#94a3b8" : "#2563eb", color: "#fff", fontSize: 16, fontWeight: 800, cursor: allBusy ? "default" : "pointer" }}>
-              {allBusy ? "쓰는 중…" : `✨ ${count}개 한 번에 쓰기`}
+              style={{ width: "100%", height: 50, borderRadius: 6, border: 0, background: allBusy ? "#94a3b8" : "#1a3a6b", color: "#fff", fontSize: 16, fontWeight: 700, cursor: allBusy ? "default" : "pointer" }}>
+              {allBusy ? "쓰는 중…" : `${count}개 한 번에 쓰기`}
             </button>
             <div style={{ marginTop: 8, fontSize: 12.5, lineHeight: 1.5, textAlign: "center", fontWeight: allBusy || allMsg ? 700 : 500,
               color: allBusy ? (theme.darkMode ? "#93c5fd" : "#1a3a6b") : allMsg ? (/못했|모자|다시 켜|오류|없|골라/.test(allMsg) ? "#dc2626" : "#16a34a") : theme.textSecondary }}>
@@ -675,18 +676,17 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
 
         {/* 가운데 — [분석 내용] | 글마다 결과 */}
         <main data-ai-dock="" style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "16px 28px 28px", background: theme.darkMode ? undefined : "#f4f6f9" }}>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14, position: "sticky", top: -16, zIndex: 5, padding: "8px 0", background: theme.darkMode ? theme.bg : "#f4f6f9" }}>
+          <div style={{ display: "flex", gap: 2, flexWrap: "wrap", marginBottom: 14, position: "sticky", top: -16, zIndex: 5, paddingTop: 8, background: theme.darkMode ? theme.bg : "#f4f6f9", borderBottom: `1px solid ${theme.border}` }}>
             {tabs.filter((t) => !(noArticle && t.id === "article")).map((t) => {
               const on = cur === t.id;
               const src = t.id === "source";
               return (
                 <button key={t.id} type="button" onClick={() => { onTab(t.id); if (rows.some((r) => r.id === t.id)) setOpenRow(t.id); }}
-                  style={{ display: "flex", alignItems: "center", gap: 6, height: 36, padding: "0 14px", borderRadius: 18, cursor: "pointer", fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap",
-                    border: `1px solid ${on ? (src ? "#9a3412" : theme.darkMode ? "#fff" : "#111827") : src ? "#fdba74" : theme.border}`,
-                    background: on ? (src ? "#9a3412" : theme.darkMode ? "#fff" : "#111827") : src ? (theme.darkMode ? "rgba(253,186,116,0.12)" : "#fff7ed") : theme.cardBg,
-                    color: on ? (theme.darkMode && !src ? "#111827" : "#fff") : src ? "#c2410c" : theme.textSecondary }}>
-                  {!src && <span style={{ width: 7, height: 7, borderRadius: "50%", background: t.done ? "#10b981" : theme.darkMode ? "#4b5563" : "#d1d5db" }} />}
+                  style={{ display: "flex", alignItems: "center", gap: 5, height: 40, padding: "0 14px", border: 0, borderBottom: `3px solid ${on ? (theme.darkMode ? "#ffffff" : "#1a3a6b") : "transparent"}`, marginBottom: -1, background: "transparent", cursor: "pointer", fontSize: 14, whiteSpace: "nowrap",
+                    fontWeight: on ? 700 : 500, color: on ? (theme.darkMode ? "#ffffff" : "#1a3a6b") : theme.textSecondary }}>
+                  {src && <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4" /></svg>}{/* 이모지 대신 SVG (2026-12-10 사장님) */}
                   {t.label}
+                  {!src && t.done && <span style={{ fontSize: 12, fontWeight: 700, color: "#16a34a" }}>✓</span>}
                 </button>
               );
             })}
@@ -965,17 +965,19 @@ export function StepTitle({ theme, n, label, state, style, title }: { theme: The
   return (
     <div title={title} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, ...style }}>
       <StepPill theme={theme} n={n} state={state} />
-      <span style={{ fontSize: 14, fontWeight: 800, color: state === "now" ? theme.textPrimary : theme.textSecondary }}>{label}{title ? " ⓘ" : ""}</span>
+      <span style={{ fontSize: 15, fontWeight: 700, color: theme.textPrimary }}>{label}{title ? " ⓘ" : ""}</span>
     </div>
   );
 }
 
-/** "Step 1" 알약 (2026-11-04 사장님: 단계는 영어로 Step 1~4) — done 초록 ✓ · now 파랑 · todo 회색 */
+/** 단계 번호 — 공실등록 화면의 ② 처럼 남색 동그라미 숫자 (2026-12-10 사장님: "Step" 알약이 AI스럽고 촌스러움)
+ *  done·now 남색 · todo 회색 테두리 */
 function StepPill({ theme, n, state }: { theme: Theme; n: number; state: "done" | "now" | "todo" }) {
-  const navy = theme.darkMode ? "#5b8def" : "#2563eb";
+  const navy = theme.darkMode ? "#93c5fd" : "#1a3a6b";
+  const on = state !== "todo";
   return (
-    <span style={{ height: 22, padding: "0 9px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, fontWeight: 800, letterSpacing: 0.2, flexShrink: 0, whiteSpace: "nowrap",
-      background: state === "done" ? "#10b981" : state === "now" ? navy : theme.darkMode ? "#374151" : "#e5e7eb", color: state === "todo" ? theme.textSecondary : "#fff" }}>{state === "done" ? "✓ " : ""}Step {n}</span>
+    <span style={{ width: 22, height: 22, borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, flexShrink: 0,
+      background: on ? navy : "transparent", border: `1px solid ${on ? navy : theme.border}`, color: on ? (theme.darkMode ? "#111827" : "#fff") : theme.textSecondary }}>{n}</span>
   );
 }
 
@@ -1001,8 +1003,8 @@ export function StepLine({ theme, tab, onTab, onFirst, first = "공실 고르기
     <div style={{ display: "flex", alignItems: "center", height: 48, padding: "0 28px", background: theme.cardBg, borderBottom: `1px solid ${theme.border}`, flexShrink: 0 }}>
       {steps.map((s, i) => (
         <React.Fragment key={s.n}>
-          {i > 0 && <span style={{ width: 56, height: 2, margin: "0 12px", background: steps[i - 1].ok ? "#10b981" : theme.border }} />}
-          <button type="button" onClick={s.go} style={{ display: "flex", alignItems: "center", gap: 8, border: 0, background: "transparent", cursor: "pointer", padding: 0, fontSize: 14, fontWeight: cur === s.n ? 800 : 600, color: cur === s.n ? theme.textPrimary : s.ok ? theme.textPrimary : theme.textSecondary }}>
+          {i > 0 && <span style={{ width: 40, height: 1, margin: "0 14px", background: theme.border }} />}
+          <button type="button" onClick={s.go} style={{ display: "flex", alignItems: "center", gap: 8, border: 0, background: "transparent", cursor: "pointer", padding: 0, fontSize: 14, fontWeight: cur === s.n ? 700 : 500, color: cur === s.n ? theme.textPrimary : s.ok ? theme.textPrimary : theme.textSecondary }}>
             <StepPill theme={theme} n={s.n} state={s.ok && cur !== s.n ? "done" : cur === s.n ? "now" : "todo"} />
             {s.t}
           </button>

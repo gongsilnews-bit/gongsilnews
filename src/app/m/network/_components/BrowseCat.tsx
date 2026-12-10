@@ -33,7 +33,7 @@ import { siteNetworkOr, useNetworkSite, useSiteBase } from "../_lib/site";
 import { networkKindShown } from "@/utils/networkKinds";
 
 // 일반 공실: 그 종류 전체를 한 번에 / 경공매: 수가 많아 지금 지도 범위만
-async function fetchRows(cat: CatKey, r: Region, siteOwnerId?: string): Promise<{ data: Vacancy[]; error: boolean }> {
+async function fetchRows(cat: CatKey, r: Region, siteOwnerId?: string, pickedIds?: string[]): Promise<{ data: Vacancy[]; error: boolean }> {
   if (cat === "auction") {
     const { data, error } = await supabase.from("vacancies").select(VACANCY_LIST_FIELDS).eq("status", "ACTIVE").eq("trade_type", "경매")
       .gte("lat", r.latitude - r.latitudeDelta / 2).lte("lat", r.latitude + r.latitudeDelta / 2)
@@ -47,7 +47,7 @@ async function fetchRows(cat: CatKey, r: Region, siteOwnerId?: string): Promise<
     if (qq.trade) x = x.eq("trade_type", qq.trade);
     if (qq.subs) x = x.in("sub_category", qq.subs);
     // 중개사 홈페이지: 그 부동산 매물(홈페이지만 포함) + 공실네트워크 매물만 (2026-12-01)
-    return x.or(siteOwnerId ? siteNetworkOr(siteOwnerId) : "exposure_type.is.null,exposure_type.neq.홈페이지전용").order("created_at", { ascending: false }).limit(1000);
+    return x.or(siteOwnerId ? siteNetworkOr(siteOwnerId, pickedIds) : "exposure_type.is.null,exposure_type.neq.홈페이지전용").order("created_at", { ascending: false }).limit(1000);
   }));
   const seen = new Set<string>();
   const rows: Vacancy[] = [];
@@ -272,7 +272,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
 
   useEffect(() => {
     let alive = true;
-    fetchRows(cat, SEOUL, site?.ownerId).then((res) => { if (alive) apply(res); });
+    fetchRows(cat, SEOUL, site?.ownerId, site?.pickedIds).then((res) => { if (alive) apply(res); });
     return () => { alive = false; };
   }, [cat, apply, site?.ownerId]);
 
@@ -418,7 +418,7 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
         if (z === "grid") {
           fetchAucAgg(z).then((list) => { if (my !== aucSeq.current) return; setLoading(false); setErr(""); setRows([]); setAucRaw({ z, list }); })
             .catch(() => { if (my === aucSeq.current) { setLoading(false); setErr("경공매를 불러오지 못했어요."); } });
-        } else fetchRows(cat, r, site?.ownerId).then((res) => { if (my !== aucSeq.current) return; setAucRaw(null); apply(res); });
+        } else fetchRows(cat, r, site?.ownerId, site?.pickedIds).then((res) => { if (my !== aucSeq.current) return; setAucRaw(null); apply(res); });
       }, 500);
     }
     if (layerTimer.current) clearTimeout(layerTimer.current);

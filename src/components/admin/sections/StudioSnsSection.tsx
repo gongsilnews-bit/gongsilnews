@@ -7,10 +7,10 @@ import StudioMyVideoPanel from "./StudioMyVideoPanel";
 import VacancyCardGrid from "./VacancyCardGrid";
 import WorkCardGrid, { LinkNotice } from "./WorkCardGrid";
 import { useRouter } from "next/navigation";
-import React, { useCallback, useEffect, useState } from "react";
+import StudioStatusPills from "./StudioStatusPills";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { findStudioVacancyByNo, listMyStudioVacancies } from "@/app/actions/studio";
 import OnbidPicker from "./OnbidPicker";
-import NetworkPickDialog from "./NetworkPickDialog";
 import StudioFreeWrite from "./StudioFreeWrite";
 import StudioChannelTabs, { StepLine, StepTitle } from "./StudioChannelTabs";
 import StudioColumnSource from "./StudioColumnSource";
@@ -122,8 +122,15 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
     return () => window.removeEventListener("gs-sns-home", home);
   }, []);
   const setOwned = (v: "mine" | "network") => setOwnedState(v);
-  const [pickOpen, setPickOpen] = useState(false);
   const [netReload, setNetReload] = useState(0);
+  // [＋ 물건 가져오기] → 새 창 공실네트워크 지도(?netPick=sns)에서 보고 가져온다 (2026-12-10 사장님 회의: 목록 창 대신 지도)
+  //  지도 창이 가져오거나 뺄 때마다 알려 와 카드를 다시 읽는다
+  useEffect(() => {
+    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.data?.type === "gs-net-pick") setNetReload((n) => n + 1); };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, []);
+  const openNetMap = () => { window.open(`${window.location.origin}/gongsil?netPick=sns`, "gs-net-pick", "width=1400,height=900"); };
   useEffect(() => {
     if (!isWebStudio()) return;
     setWeb(true);
@@ -268,12 +275,14 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
     choose(res.data as VacancyRow);
   };
   /* 공실을 고르면 — 이 PC에 작업이 있으면 바로 열고, 처음이면 분석·캡처를 저절로 시작 */
+  const chooseRef = useRef<(v: VacancyRow) => void>(() => {});
   const choose = (v: VacancyRow) => {
     setPicked(v);
     setError("");
     if (works?.some((w) => w.vacancyId === v.id)) void openWork(v.id, v);
     else setResult(null); // 처음 고른 공실은 [분석·캡처 시작]을 눌러야 시작 (2026-11-09 사장님: "선택하자마자 그러면 안 되지, 분석하기 했을 때 해야지")
   };
+  chooseRef.current = choose;
   /* 목록 카드에서 열기 (2026-10-29) — 써 둔 작업이 있으면 그 채널 탭으로, 처음이면 분석·캡처부터 */
   const openFromCard = async (p: VacancyRow, t: string) => {
     if (works?.some((w) => w.vacancyId === p.id)) {
@@ -383,12 +392,13 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
   };
 
   /* 공실열람 새 창 — 앱에서는 평소 크롬 새 창, 웹에서는 새 탭 */
-  const openGongsil = () => {
-    const url = `${window.location.origin}/gongsil`;
-    const studio = (window as unknown as { gongsilStudio?: { openInBrowser?: (u: string) => Promise<void> } }).gongsilStudio;
-    if (studio?.openInBrowser) studio.openInBrowser(url);
-    else window.open(url, "_blank", "noopener");
-  };
+  // 경매·공매도 지도에서 고르기 (2026-12-10 사장님) — 새 창 공실열람(?auctionPick=sns)에서 물건 상세 아래 [이 물건으로 SNS 글 쓰기]
+  const openAuctionMap = () => { window.open(`${window.location.origin}/gongsil?auctionPick=sns`, "gs-auction-pick", "width=1400,height=900"); };
+  useEffect(() => {
+    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.data?.type === "gs-auction-pick" && e.data.row?.id) chooseRef.current(e.data.row as VacancyRow); };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, []);
 
   const card: React.CSSProperties = { background: theme.cardBg, border: `1px solid ${theme.border}`, borderRadius: 14, padding: "22px 24px", marginBottom: 16 };
   const stepTitle = (n: number, t: string) => (
@@ -517,7 +527,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
           </div>
         </div>
         <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-          <button onClick={() => chooseTab("source")} style={{ flex: 1, padding: "7px 0", borderRadius: 8, border: `1px solid ${theme.border}`, background: soft, color: theme.textPrimary, fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>📋 분석 내용</button>
+          <button onClick={() => chooseTab("source")} style={{ flex: 1, padding: "7px 0", borderRadius: 8, border: `1px solid ${theme.border}`, background: soft, color: theme.textPrimary, fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}><span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4" /></svg>분석 내용</span></button>
           <button onClick={() => void analyze(picked)} disabled={busy} title="같은 공실의 사진·화면을 새로 받습니다"
             style={{ flex: 1, padding: "7px 0", borderRadius: 8, border: 0, background: navy, color: "#fff", fontSize: 12.5, fontWeight: 800, cursor: busy ? "default" : "pointer" }}>
             {busy ? <>분석 중<BusyDots /></> : captured ? "↻ 다시 분석" : "화면 캡처·분석"}
@@ -611,6 +621,8 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
       {/* 왼쪽: 작업 메뉴 — 제목·내 AI 연결·카테고리 (메인 메뉴처럼 글자 위주로 얌전하게) · 웹은 공실뉴스 하나뿐이라 숨김 (2026-11-21) */}
       {/* 웹은 [내 물건] [네트워크공실] 두 칸 — 보고서·홍보지처럼 (2026-12-03 사장님: "카테고리탭으로 나누게") */}
       {<aside style={{ width: 210, flexShrink: 0, background: theme.cardBg, borderRight: `1px solid ${theme.border}`, padding: "22px 14px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
+        {/* 웹 — 홈 위쪽과 같은 [AI 설정] · [자동화 도우미] 두 칸을 메뉴 맨 위에 (2026-12-10 사장님) */}
+        {web && <StudioStatusPills theme={theme} />}
         <h2 style={{ margin: "0 4px", fontSize: 19, fontWeight: 800, color: theme.textPrimary }}>뉴스·SNS자동화</h2>
           {/* 연결되면 초록, 아니면 회색 — 누르면 [내 AI 연결] 창 (앱만 — 웹은 왼쪽 큰 메뉴의 [AI 설정]) */}
           {!web && <button onClick={() => bridge()?.openAiConnect()} title="내 AI 연결"
@@ -704,7 +716,8 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
       {/* 목록(공실 카드)일 때는 폭 제한 없이 왼쪽부터 — 공실관리와 같이 (2026-10-29 사장님) */}
       <div style={fullDesk ? { flex: 1, display: "flex", flexDirection: "column", minHeight: 0 } : ((category === "gongsil" || category === "auction") && mode === "list") || ((category === "column" || category === "myvideo") && wideList) || category === "free" || category === "news" || category === "complex" ? { maxWidth: "none", margin: 0 } : { maxWidth: 980, margin: "0 auto" }}>
         <div style={{ display: fullDesk ? "none" : "flex", alignItems: "center", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
-            {((category === "gongsil" && mode === "list") || (category === "column" && wideList)) && (
+            {/* [SNS홍보형] 알약은 하나뿐이라 뺐다 (2026-12-10 사장님: 알약이 AI스러움) */}
+            {false && ((category === "gongsil" && mode === "list") || (category === "column" && wideList)) && (
               <div style={{ display: "flex", padding: 3, gap: 2, borderRadius: 10, background: theme.darkMode ? "#2c2d31" : "#f1f3f5", marginLeft: 6 }}>
                 {/* 뉴스·SNS발행에서는 SNS홍보형만 (2026-10-29 사장님) — 등록형은 공실관리·기사관리에서 */}
                 {([["card", "SNS홍보형", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"]] as const).map(([k, label, d]) => {
@@ -790,11 +803,10 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
               </div>
             )}
             <LinkNotice darkMode={Boolean((theme as { darkMode?: boolean }).darkMode)} />
-            {pickOpen && <NetworkPickDialog theme={theme as unknown as React.ComponentProps<typeof NetworkPickDialog>["theme"]} onClose={() => setPickOpen(false)} onPicked={() => setNetReload((n) => n + 1)} />}
             {category === "gongsil" && owned === "network" ? (
               // 네트워크공실 — 탭 없이 종류 칩 + 카드, 첫 칸 [＋ 물건 가져오기] (2026-12-03 회의)
               <VacancyCardGrid theme={theme as unknown as React.ComponentProps<typeof VacancyCardGrid>["theme"]} memberId={memberId} showTypes network reloadKey={netReload}
-                addLabel="물건 가져오기" onAdd={() => setPickOpen(true)}
+                addLabel="물건 가져오기" onAdd={openNetMap}
                 onMenuChange={(m) => router.push(`?menu=${m}`, { scroll: false })}
                 onOpen={(p, t) => void openFromCard(p, t)} />
             ) : category === "gongsil" ? (
@@ -853,11 +865,11 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
             <input value={noInput} onChange={(e) => setNoInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !busy && pickByNo()} placeholder="사건번호 또는 관리번호 (예: 2024타경12345)"
               style={{ width: 240, padding: "9px 12px", border: `1px solid ${theme.border}`, borderRadius: 8, fontSize: 13.5, background: theme.cardBg, color: theme.textPrimary }} />
             <button onClick={pickByNo} disabled={busy} style={{ padding: "9px 14px", background: theme.cardBg, color: theme.textPrimary, border: `1px solid ${theme.border}`, borderRadius: 8, fontSize: 13.5, fontWeight: 700, cursor: busy ? "default" : "pointer" }}>불러오기</button>
-            {/* 공실열람을 새 창으로 열어 물건(경매·공매 포함)을 둘러보고 번호를 확인한다 */}
-            <button onClick={openGongsil} title="공실열람을 새 창으로 열기"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "9px 14px", background: theme.cardBg, color: theme.textPrimary, border: `1px solid ${theme.border}`, borderRadius: 8, fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>
+            {/* 지도에서 고르기 (2026-12-10 사장님: 경공매 찾는 것도 지도에서) — 물건을 누르면 이 화면으로 바로 */}
+            <button onClick={openAuctionMap} title="공실열람 지도를 새 창으로 열어 경매·공매 물건을 고릅니다"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "9px 16px", background: "#1a3a6b", color: "#fff", border: "1px solid #1a3a6b", borderRadius: 6, fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4l-6 3v13l6-3 6 3 6-3V4l-6 3z" /><path d="M9 4v13M15 7v13" /></svg>
-              공실열람
+              지도에서 고르기
             </button>
           </div>
           )}

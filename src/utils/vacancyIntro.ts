@@ -51,7 +51,10 @@ export function defaultVacancyIntro(v: any, officeName: string): string {
 export function siteVacancyIntro(common: string | undefined | null, v: any, mine: boolean, officeName: string): string {
   if (mine) return String(v?.description || "");
   const body = (String(common || "").trim() || COMMON_INTRO_DEFAULT).replace(/\{상호\}/g, officeName);
-  return [vacancyFacts(v), body].filter(Boolean).join(String.fromCharCode(10, 10));
+  // 경매·공매는 공실뉴스가 모은 공개 정보 — 출처를 맨 앞에 밝힌다 (2026-12-10 사장님 회의)
+  const auction = v?.trade_type === "경매" || v?.trade_type === "공매";
+  const src = auction ? "※ 공실뉴스가 제공하는 경매·공매 정보입니다. 입찰 조건은 공고 기준이며 바뀔 수 있습니다." : "";
+  return [src, vacancyFacts(v), body].filter(Boolean).join(String.fromCharCode(10, 10));
 }
 
 /** 원래 상세설명에서 전화번호를 지운다 — [원래 설명 가져오기] */

@@ -251,7 +251,7 @@ export default function StudioColumnSource({ theme, tab, onTab, onUsed, onListVi
                 </div>
               </div>
               <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-                <button onClick={() => onTab("source")} style={small}>📋 원문·재료</button>
+                <button onClick={() => onTab("source")} style={small}><span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4" /></svg>원문·재료</span></button>
                 {isNews && bridge()?.column.refetch && <button onClick={() => void refetch()} disabled={refetching} title="같은 기사 주소로 본문·기사 화면을 새로 받습니다" style={{ ...small, border: 0, background: NAVY, color: "#fff", fontWeight: 800 }}>{refetching ? "받는 중…" : "↻ 다시 가져오기"}</button>}
                 <button onClick={openList} title="다른 소재 고르기" style={{ ...small, flex: 1.5, whiteSpace: "nowrap" }}>다른 소재 고르기</button>
               </div>

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import { canUseHomepage } from "@/utils/planCheck";
 import { NetworkSiteProvider } from "@/app/m/network/_lib/site";
+import { getSitePickedIds } from "@/app/actions/vacancy";
 import type { Metadata } from "next";
 import { pickTheme, siteCallNumber, siteKakaoKey } from "../../theme";
 import { officeStart } from "../../officeStart";
@@ -41,6 +42,7 @@ export default async function SiteNetworkLayout({ children, params }: { children
         kindsOff: Array.isArray(cfg.network_kinds_off) ? cfg.network_kinds_off : [],
         kakaoKey: siteKakaoKey(cfg),
         auctionOn: cfg.network_auction !== false,
+        pickedIds: await getSitePickedIds(String(d.member.id)), // 가져온 네트워크 물건만 (2026-12-10)
         header: info ? { logoUrl: info.logoUrl, brandMode: info.brandMode, logoSize: info.logoSize, theme: info.theme, items: info.navItems, smsNumber: info.agentMobile || info.callNumber, kakaoUrl: info.kakaoChat } : undefined,
       }}
     >

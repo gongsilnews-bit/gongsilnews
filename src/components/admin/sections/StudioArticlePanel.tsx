@@ -88,7 +88,7 @@ export default function StudioArticlePanel({ theme, vacancyId, article, onArticl
 
   const card: React.CSSProperties = { background: theme.cardBg, border: `1px solid ${theme.border}`, borderRadius: 14, padding: "22px 24px", marginBottom: 16 };
   const chip = (on: boolean): React.CSSProperties => ({
-    textAlign: "left", padding: "10px 12px", borderRadius: 8, cursor: "pointer", color: theme.textPrimary,
+    textAlign: "left", padding: "10px 12px", borderRadius: 6, cursor: "pointer", color: theme.textPrimary,
     border: `1px solid ${on ? "#1a3a6b" : theme.border}`, background: on ? "rgba(26,58,107,0.08)" : "transparent",
   });
 
@@ -107,7 +107,7 @@ export default function StudioArticlePanel({ theme, vacancyId, article, onArticl
           <span style={{ fontSize: narrow ? 12 : 13, fontWeight: 700, color: theme.textSecondary, marginRight: 4 }}>분량</span>
           {(opts?.lengths || []).map((l) => (
             <button key={l.id} onClick={() => setLength(l.id)} title={narrow ? l.chars : undefined}
-              style={{ padding: narrow ? "4px 11px" : "7px 12px", borderRadius: 999, cursor: "pointer", fontSize: narrow ? 12 : 13, fontWeight: 700,
+              style={{ padding: narrow ? "4px 11px" : "7px 12px", borderRadius: 6, cursor: "pointer", fontSize: narrow ? 12 : 13, fontWeight: 700,
                 border: `1px solid ${length === l.id ? "#1a3a6b" : theme.border}`, background: length === l.id ? "#1a3a6b" : "transparent", color: length === l.id ? "#fff" : theme.textPrimary }}>
               {narrow ? l.label : `${l.label} · ${l.chars}`}
             </button>

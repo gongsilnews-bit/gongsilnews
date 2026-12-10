@@ -678,7 +678,8 @@ function ScriptPickBar({ detail }: { detail: AptDetail }) {
   };
   return (
     <div style={{ flexShrink: 0, padding: "12px 16px", background: "#fff", borderTop: "1px solid #e5e7eb", boxShadow: "0 -4px 12px rgba(0,0,0,0.06)" }}>
-      <button onClick={send} style={{ width: "100%", height: 50, border: 0, borderRadius: 10, background: "var(--apt-accent, #2563eb)", color: "#fff", fontSize: 16, fontWeight: 800, cursor: "pointer" }}>✍ 이 단지로 {what} 쓰기</button>
+      {/* 이모지 대신 SVG 펜 · 남색 네모 (2026-12-10 사장님: 촌스러움) */}
+      <button onClick={send} style={{ width: "100%", height: 50, border: 0, borderRadius: 6, background: "#1a3a6b", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>이 단지로 {what} 쓰기</button>
     </div>
   );
 }

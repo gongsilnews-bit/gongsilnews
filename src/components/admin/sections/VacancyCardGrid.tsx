@@ -440,9 +440,10 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
             const n = t.st ? vacancies.filter((v) => inTab(v, t.st)).length : vacancies.length;
             return (
               <button key={t.label} onClick={() => setPickStatus(t.st)} aria-pressed={on}
-                style={{ border: "none", background: "none", padding: "12px 18px", fontSize: 14, fontWeight: on ? 800 : 600, color: on ? "#3b82f6" : textSecondary, borderBottom: `3px solid ${on ? "#3b82f6" : "transparent"}`, marginBottom: -1, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                style={{ border: "none", background: "none", padding: "12px 18px", fontSize: 14, fontWeight: on ? 700 : 500, color: on ? (darkMode ? "#ffffff" : "#1a3a6b") : textSecondary, borderBottom: `3px solid ${on ? (darkMode ? "#ffffff" : "#1a3a6b") : "transparent"}`, marginBottom: -1, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
                 {t.label}
-                <span style={{ background: t.color, color: t.st ? "#fff" : "#4b5563", padding: "2px 8px", borderRadius: 10, fontSize: 11, fontWeight: 700 }}>{n}</span>
+                {/* 색 알약 대신 숫자만 (2026-12-10 사장님: 깔끔하게) */}
+                <span style={{ fontSize: 13, fontWeight: 600, color: on ? (darkMode ? "#ffffff" : "#1a3a6b") : textSecondary }}>{n}</span>
               </button>
             );
           })}
@@ -454,8 +455,8 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
             const on = pickType === t.type;
             return (
               <button key={t.label} onClick={() => setPickType(t.type)} aria-pressed={on}
-                style={{ height: 34, padding: "0 14px", borderRadius: 999, cursor: "pointer", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap",
-                  border: `1px solid ${on ? textPrimary : border}`, background: on ? textPrimary : cardBg, color: on ? (darkMode ? "#111" : "#fff") : textPrimary }}>
+                style={{ height: 34, padding: "0 14px", borderRadius: 6, cursor: "pointer", fontSize: 13, fontWeight: on ? 700 : 500, whiteSpace: "nowrap",
+                  border: `1px solid ${on ? "#1a3a6b" : border}`, background: on ? "#1a3a6b" : cardBg, color: on ? "#fff" : textPrimary }}>
                 {t.label} <span style={{ fontWeight: 600, opacity: 0.7 }}>{t.n}</span>
               </button>
             );

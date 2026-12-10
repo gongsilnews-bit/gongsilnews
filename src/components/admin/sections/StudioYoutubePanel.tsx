@@ -174,7 +174,7 @@ export default function StudioYoutubePanel({ theme, vacancyId, onUsed, onScript,
 
   const card: React.CSSProperties = { background: theme.cardBg, border: `1px solid ${theme.border}`, borderRadius: 14, padding: "22px 24px", marginBottom: 16 };
   const chip = (on: boolean): React.CSSProperties => ({
-    padding: "7px 13px", borderRadius: 999, cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit",
+    padding: "7px 13px", borderRadius: 6, cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit",
     border: `1px solid ${on ? "#1a3a6b" : theme.border}`, background: on ? "#1a3a6b" : "transparent", color: on ? "#fff" : theme.textPrimary,
   });
   const row = (label: string, key: string, list: Option[] | undefined, extra?: (o: Option) => string) => (

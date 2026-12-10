@@ -136,7 +136,7 @@ export default function SiteClient({
   const showContact = cfg.show_contact !== false;
 
   const navItems = useMemo<NavItem[]>(() => {
-    return siteNavItems(cfg, { vacancy: showVacancy, network: showNetwork, article: showArticle }) as NavItem[];
+    return siteNavItems(cfg, { vacancy: showVacancy, network: showNetwork || (cfg.show_network !== false && cfg.network_auction !== false), article: showArticle }) as NavItem[]; // 가져온 물건 또는 경매·공매 (2026-12-10)
   }, [showVacancy, showNetwork, showArticle, showIntake, showContact]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [activeId, setActiveId] = useState("top");

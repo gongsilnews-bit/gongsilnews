@@ -39,7 +39,7 @@ export async function listNetworkCandidates(): Promise<{
   if (!user) return { success: false, data: [], myGu: "", picked: [], error: "로그인이 필요합니다." };
   const db = admin();
   const [net, mine, picks] = await Promise.all([
-    getNetworkVacancies(user.id, 500, { withoutCoords: true }), // 좌표 없어도 상세 링크는 열린다 (2026-12-03 사장님)
+    getNetworkVacancies(user.id, 500, { withoutCoords: true, candidates: true }), // 좌표 없어도 상세 링크는 열린다 (2026-12-03 사장님)
     db.from("vacancies").select("sigungu").eq("owner_id", user.id).eq("status", "ACTIVE").limit(500),
     db.from("network_picks").select("vacancy_id").eq("member_id", user.id),
   ]);
@@ -86,7 +86,7 @@ export async function addNetworkPick(vacancyId: string): Promise<{ success: bool
   const { data: v } = await db.from("vacancies").select("id, owner_id, owner_role, status, trade_type, property_type, sub_category, exposure_type").eq("id", vacancyId).maybeSingle();
   if (!v) return { success: false, error: "물건을 찾지 못했어요." };
   if (v.owner_id === user.id) return { success: false, error: "내 물건은 [내 물건]에 있어요." };
-  if (!(await isNetworkVacancy(v, user.id))) return { success: false, error: "지금은 가져올 수 없는 물건이에요 (광고가 끝났거나 내 홈페이지에서 숨긴 종류)." };
+  if (!(await isNetworkVacancy(v, user.id, { candidate: true }))) return { success: false, error: "지금은 가져올 수 없는 물건이에요 (광고가 끝났거나 내 홈페이지에서 숨긴 종류)." };
   const { error } = await db.from("network_picks").upsert({ member_id: user.id, vacancy_id: vacancyId }, { onConflict: "member_id,vacancy_id", ignoreDuplicates: true });
   if (error) return { success: false, error: tableMissing(error.message) ? MISSING : error.message };
   return { success: true };
@@ -101,4 +101,23 @@ export async function removeNetworkPick(vacancyId: string): Promise<{ success: b
   if (error) return { success: false, error: tableMissing(error.message) ? MISSING : error.message };
   await db.from("vacancy_promos").delete().eq("owner_id", user.id).eq("vacancy_id", vacancyId);
   return { success: true };
+}
+
+/** 공실네트워크 지도에서 고르기 (2026-12-10 사장님 회의: 보고 고른 것만 내 홈페이지 광고)
+ *  상세 창 아래 [＋ 내 네트워크공실로 가져오기] 단추가 이 물건을 가져올 수 있는지·이미 가져왔는지 묻는다 */
+export async function networkPickState(vacancyId: string): Promise<{ ok: boolean; picked: boolean; reason?: string }> {
+  const user = await me();
+  if (!user) return { ok: false, picked: false, reason: "로그인이 필요합니다." };
+  if (!/^[0-9a-f-]{36}$/i.test(vacancyId || "")) return { ok: false, picked: false, reason: "물건 번호가 이상해요." };
+  const db = admin();
+  const [{ data: v }, { data: p }] = await Promise.all([
+    db.from("vacancies").select("id, owner_id, owner_role, status, trade_type, property_type, sub_category, exposure_type").eq("id", vacancyId).maybeSingle(),
+    db.from("network_picks").select("vacancy_id").eq("member_id", user.id).eq("vacancy_id", vacancyId).maybeSingle(),
+  ]);
+  if (!v) return { ok: false, picked: false, reason: "물건을 찾지 못했어요." };
+  if (v.owner_id === user.id) return { ok: false, picked: false, reason: "내 물건이에요. [내 물건]에 있어요." };
+  if (v.trade_type === "경매" || v.trade_type === "공매") return { ok: false, picked: false, reason: "경매·공매는 [경매·공매] 메뉴에서 써 주세요." };
+  if (p) return { ok: true, picked: true };
+  if (!(await isNetworkVacancy(v, user.id, { candidate: true }))) return { ok: false, picked: false, reason: "네트워크광고 중인 물건이 아니라 가져올 수 없어요." };
+  return { ok: true, picked: false };
 }
