@@ -11,6 +11,7 @@ import { formatMoveIn } from "@/utils/moveIn";
 import { restroomText } from "@/utils/restroom";
 import { getDongHosuText } from "@/app/(map)/gongsil/gongsilHelpers";
 import { formatAreaWithPy } from "@/app/(map)/gongsil/gongsilHelpers";
+import { roomBathParts } from "@/utils/restroom";
 
 const BRAND = "#2845B3";
 const LABEL: React.CSSProperties = { width: 120, fontSize: 13, fontWeight: 700, color: "#555", padding: "10px 14px", background: "#f8f9fa", borderRight: "1px solid #e5e7eb", whiteSpace: "nowrap" };
@@ -676,9 +677,7 @@ export default function HomepageViewPage() {
                 <div style={{ fontSize: 14, color: "#666", marginBottom: 8 }}>
                   {[
                     vacancy.property_type || vacancy.sub_category,
-                    (vacancy.room_count !== undefined || vacancy.bathroom_count !== undefined || vacancy.bath_count !== undefined)
-                      ? `방/욕실수 ${vacancy.room_count || 0}/${vacancy.bathroom_count || vacancy.bath_count || 0}`
-                      : null,
+                    roomBathParts(vacancy).join(" · ") || null, // 상가·사무실·건물은 화장실, 없는 값은 0으로 안 씀 (2026-12-10)
                     (vacancy.supply_m2 || vacancy.exclusive_m2)
                       ? `공급/전용 ${vacancy.supply_m2 ? `${vacancy.supply_m2}㎡` : "-"}/${vacancy.exclusive_m2 ? `${vacancy.exclusive_m2}㎡` : "-"}`
                       : null

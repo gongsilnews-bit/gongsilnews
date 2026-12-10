@@ -98,7 +98,7 @@ function match(v: any, c: Cond) {
   return true;
 }
 
-export default function ListingsPage(p: { subdomain: string; variant?: PortalVariant; officeName: string; theme: Theme; listings: any[]; phone?: string; phoneFirst?: boolean }) {
+export default function ListingsPage(p: { subdomain: string; variant?: PortalVariant; officeName: string; logoUrl?: string | null; theme: Theme; listings: any[]; phone?: string; phoneFirst?: boolean }) {
   const { theme, listings } = p;
   const accent = theme.primary;
   const base = useSyncExternalStore(noop, () => (window.location.pathname.startsWith("/sites/") ? `/sites/${p.subdomain}` : ""), () => "");
@@ -641,7 +641,7 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
             </div>
           ) : view === "card" || isPhone ? (
             // 카드는 홈 추천물건 칸과 같은 모양 (2026-12-01 사장님: "우리 홈에 있는 그 박스 디자인으로")
-            <VacancySection listGrid subdomain={p.subdomain} officeName={p.officeName} theme={theme} vacancies={shown.slice(0, limit)} phone={p.phone} onPhoneOpen={saveForBack}
+            <VacancySection listGrid subdomain={p.subdomain} officeName={p.officeName} logoUrl={p.logoUrl} theme={theme} vacancies={shown.slice(0, limit)} phone={p.phone} onPhoneOpen={saveForBack}
               hrefFor={(path) => `${base}${path}`} anchor={(id) => ({ href: `${base}${id === "intake" ? "/intake" : "/"}`, onClick: () => {} })} />
           ) : (
             <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden" }}>

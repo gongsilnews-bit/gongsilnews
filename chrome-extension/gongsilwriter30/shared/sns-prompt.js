@@ -83,7 +83,9 @@ ${gwBlogFactLines(input.vacancy)}
 ${lead}
 - 권유·호객·광고 표현 금지: "보세요", "추천합니다", "문의하세요", "연락 주세요", "DM 주세요", "놓치지 마세요", "급매", "지금이 기회", "역대급" 등
 - 금액·면적·층·주소·관리비·입주일·주차·옵션 등 고유 조건은 위 두 자료에 실제로 있는 것만 쓸 것. 두 자료가 다르면 [확인된 ${noun} 정보]를 우선
-- 면적은 평을 먼저 쓰고 ㎡는 바로 뒤 괄호에 쓰십시오. 예: 32평(105.6㎡). 자료에 평이 함께 적혀 있으면 그 숫자를 그대로 쓰고, ㎡만 있으면 ㎡ ÷ 3.3058을 소수 첫째 자리까지 반올림해 평으로 쓰십시오. ㎡만 따로 쓰지 마십시오.
+- 면적은 ㎡로만 쓰십시오. 예: 105.6㎡. 평은 쓰지도 환산하지도 마십시오 (부동산 표시·광고 규정, 2026-12-10). 단가는 "평당" 대신 "3.3㎡당"으로 쓰십시오.
+- 입주(사용)가능일은 자료에 적힌 그대로(즉시입주 · 날짜 · ○월 초순/중순/하순)만 쓰십시오. "협의", "협의 가능", "N개월 이내"라고 쓰지 마십시오.
+- 근거 없는 비교·보장 표현을 쓰지 마십시오: "급매", "시세보다 싸다", "주변 최저", "수익률 보장", "확정 수익", "투자 가치 확실" 등.
 - 없는 수치·시세·수익률·개발 호재·현장 방문·고객 반응을 만들지 말 것. 자료에 없는 거리·도보 시간도 만들지 말 것
 - 소재지가 동까지만 공개됐다면 더 자세한 주소를 추측하지 말 것
 - 연락처·링크·홈페이지·"프로필 링크" 안내는 쓰지 말 것 (글 끝에 자동으로 붙습니다)
@@ -96,7 +98,7 @@ ${lead}
 
 [인스타그램 — instagram]
 - 사진이 주인공이고 글은 짧은 설명입니다. 한 줄에 정보 하나
-- lines 첫 줄: 25자 안팎의 훅 (지역 + ${noun} 핵심, 이모지 1개). 예: "양재역 인근 36평 사무실 📍"
+- lines 첫 줄: 25자 안팎의 훅 (지역 + ${noun} 핵심, 이모지 1개). 예: "양재역 인근 사무실 전용 119㎡ 📍"
 - 이어서 핵심 정보 3~5줄, 줄마다 알맞은 이모지 하나로 시작 (📍 위치 · 📐 면적 · 💰 금액 · 🚇 교통 · ✅ 특징 · 🏢 건물 등)
 - 마지막 1~2줄: 조건을 객관적으로 정리하는 한 문장
 - 전체 lines 6~10줄, 500자 이내
@@ -218,6 +220,10 @@ function gwSnsCompose(channel, post, ctx) {
   // 추천 매물 보기(/listings) · 이 동네 매물 더 보기(/network) · 내 집 내놓기(/intake) — 홈페이지에 있는 메뉴만 (2026-12-03 사장님 회의)
   const homeLine = home && L ? GWNaverBlog.homeLinksOf(L).map((x) => `▶ ${x.label}\n${x.url}`).join("\n\n") : "";
   const source = gwSnsSourceText(c.listing, noun);
+  /* 매물 필수 정보 — 소재지·종류·거래형태·금액·관리비·면적·층·방/욕실(화장실)·방향·준공·주차·입주가능일·위반건축물
+     AI 글이 아니라 공실등록 값 그대로 (2026-12-10 사장님: SNS 글도 표시·광고 규정에 맞게). 경매·공매는 예전대로 */
+  const factRows = L && !L.saleKind && c.vacancy ? GWNaverBlog.factRows(c.vacancy, L) : [];
+  const facts = factRows.length ? factRows.map(([k, v]) => `· ${k}: ${v}`).join("\n") : "";
   const tagLine = (tags) => GWNaverBlog.infoTags(tags || [], c.listing).map((tag) => `#${tag}`).join(" ");
   const clean = (t) => GWNaverBlog.infoText(t, c.listing); // 정보 글 — 부동산 티 지우기 (2026-10-29)
 
@@ -225,7 +231,7 @@ function gwSnsCompose(channel, post, ctx) {
     const posts = (post?.posts || []).map((text) => clean(String(text || "").trim())).filter(Boolean);
     if (!posts.length) return { posts: [], text: "" };
     if (post.topic) posts[0] = `${posts[0]}\n\n#${post.topic}`;
-    const tail = [url ? `▶ ${where ? `${where}에서 ` : ""}물건 상세 확인하기\n${url}` : "", homeLine, source].filter(Boolean).join("\n\n");
+    const tail = [facts, url ? `▶ ${where ? `${where}에서 ` : ""}물건 상세 확인하기\n${url}` : "", homeLine, source].filter(Boolean).join("\n\n");
     if (tail) {
       const last = posts.length - 1;
       if (posts[last].length + tail.length + 2 <= GW_SNS_CHANNELS.threads.maxChars) posts[last] = `${posts[last]}\n\n${tail}`;
@@ -237,6 +243,7 @@ function gwSnsCompose(channel, post, ctx) {
   const body = clean(String(post?.body || "").trim());
   if (!body) return { posts: [], text: "" };
   const parts = [body];
+  if (facts) parts.push(facts);
   if (channel === "instagram") {
     /* 인스타 캡션의 링크는 눌리지 않는다 — 프로필 링크 안내를 먼저, 주소는 복사해 갈 수 있게 글자로 함께 */
     parts.push(url

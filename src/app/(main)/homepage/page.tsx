@@ -10,6 +10,7 @@ import AuthModal from "@/components/AuthModal";
 import { getAuctionInfo, formatAreaWithPy } from "@/app/(map)/gongsil/gongsilHelpers";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
 import { formatMoveIn } from "@/utils/moveIn";
+import { roomBathParts } from "@/utils/restroom";
 
 export const HOMEPAGE_CATEGORIES = [
   {
@@ -1688,7 +1689,8 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
                               if (v.current_floor || v.floor) {
                                 specs.push(v.current_floor ? (v.total_floor ? `${v.current_floor}/${v.total_floor}층` : `${v.current_floor}층`) : `${v.floor}층`);
                               }
-                              if (v.room_count || v.rooms) {
+                              if (v.property_type === "상가·사무실·건물·공장·토지") { const t = roomBathParts(v)[0]; if (t) specs.push(t); } // 상가·사무실·건물은 화장실 (2026-12-10)
+                              else if (v.room_count || v.rooms) {
                                 const r = v.room_count || v.rooms;
                                 const b = v.bath_count || v.bathroom_count || v.bathrooms;
                                 specs.push(b ? `방 ${r} / 욕실 ${b}` : `방 ${r}개`);
@@ -1842,8 +1844,9 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
                             { 
                               l1: "공실관리번호", 
                               v1: v.vacancy_no ? `V-${v.vacancy_no}` : String(v.id).split('-')[0].toUpperCase(), 
-                              l2: "방 / 욕실수", 
+                              l2: v.property_type === "상가·사무실·건물·공장·토지" ? "화장실" : "방 / 욕실수", 
                               v2: (() => {
+                                if (v.property_type === "상가·사무실·건물·공장·토지") return roomBathParts(v)[0]?.replace(/^화장실 /, "") || "-";
                                 const r = v.room_count || v.rooms || 0;
                                 const b = v.bath_count || v.bathroom_count || v.bathrooms || 0;
                                 if (r > 0 || b > 0) return `방 ${r}개 / 욕실 ${b}개`;

@@ -9,6 +9,7 @@ import { firstPhoto } from "../_lib/data";
 import { C } from "../_lib/theme";
 import { hiddenFor, mayBeHidden, useViewer } from "../_lib/useViewer";
 import { useNetworkSite, useSiteBase } from "../_lib/site";
+import { listArea, roomBathParts } from "@/utils/restroom";
 
 const isNew = (v: Vacancy) => v.created_at && Date.now() - new Date(v.created_at).getTime() < 3 * 86400000;
 // 입찰 시작일 — 2026.11.16 · 미정·보류는 "일정 미정"
@@ -66,8 +67,8 @@ export default function VacancyCard({ v }: { v: Vacancy }) {
       </Link>
     );
   }
-  const spec1 = [v.sub_category || v.property_type, v.direction, v.exclusive_m2 ? areaWithPy(v.exclusive_m2, "m2") : ""].filter(Boolean).join(" | ");
-  const spec2 = [v.room_count != null ? `룸 ${v.room_count}개` : null, v.bath_count != null ? `욕실 ${v.bath_count}개` : null, ...(Array.isArray(v.options) ? v.options : [])].filter(Boolean).join(", ");
+  const spec1 = [v.sub_category || v.property_type, (() => { const a = listArea(v); return a.m2 ? `${a.label}${areaWithPy(a.m2, "m2")}` : ""; })(), v.direction] /* 면적 앞으로·통매매는 연면적 (2026-12-10) */.filter(Boolean).join(" | ");
+  const spec2 = [...roomBathParts(v), ...(Array.isArray(v.options) ? v.options : [])].filter(Boolean).join(", ");
   return (
     <Link href={href} className="nw-card" style={s.card}>
       <div style={{ flex: 1, minWidth: 0 }}>

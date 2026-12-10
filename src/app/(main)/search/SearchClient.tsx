@@ -5,6 +5,7 @@ import Link from "next/link";
 import { formatSection1 } from "@/utils/formatCategory";
 import LoadingDots from "@/components/common/LoadingDots";
 import { getVacancyListByKeyword } from "@/app/actions/vacancy";
+import { roomBathParts } from "@/utils/restroom";
 
 const formatPrice = (val: any) => {
   const deposit = val.deposit || 0;
@@ -229,7 +230,7 @@ export default function SearchClient({ query, articles, vacancies: initialVacanc
                         </p>
                         
                         <p style={{ fontSize: "15px", color: "#6b7280", marginBottom: "12px" }}>
-                          {[v.room_count !== undefined ? `룸 ${v.room_count}개` : null, v.bath_count !== undefined ? `욕실 ${v.bath_count}개` : null, ...(v.options || [])].filter(Boolean).join(", ")}
+                          {[...roomBathParts(v), ...(v.options || [])].filter(Boolean).join(", ")}
                         </p>
 
                         {v.themes && v.themes.length > 0 && (

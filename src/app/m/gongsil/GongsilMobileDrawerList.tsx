@@ -5,6 +5,7 @@ import { formatAmount } from "./page";
 import { getAuctionInfo, getCleanAddrText, formatAreaWithPy } from "@/app/(map)/gongsil/gongsilHelpers";
 import type { MapAgency } from "@/app/actions/mapAgencies";
 import { MobileAgencyCard, MobileAgencyArticles, MobileAgencyCallBar, useAgencyArticles } from "./MobileAgencyCard";
+import { listArea, roomBathParts } from "@/utils/restroom";
 
 type AuctionSortKey = "latest" | "appraisal" | "bid" | "bidDate";
 
@@ -288,12 +289,12 @@ const GongsilMobileDrawerListImpl: React.FC<GongsilMobileDrawerListProps> = ({
                 
                 {/* Specs 1: Type | Direction | Area */}
                 <p style={{ fontSize: "14px", color: "#6b7280", marginBottom: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {[v.property_type || "건물", v.direction, v.exclusive_m2 && formatAreaWithPy(v.exclusive_m2, "m2")].filter(Boolean).join(" | ")}
+                  {[v.property_type || "건물", (() => { const a = listArea(v); return a.m2 ? `${a.label}${formatAreaWithPy(a.m2, "m2")}` : ""; })(), v.direction] /* 면적 앞으로·통매매는 연면적 (2026-12-10) */.filter(Boolean).join(" | ")}
                 </p>
                 
                 {/* Specs 2: Rooms, Options */}
                 <p style={{ fontSize: "14px", color: "#6b7280", marginBottom: "4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {[v.room_count != null && v.room_count !== "" ? `룸 ${v.room_count}개` : null, v.bath_count != null && v.bath_count !== "" ? `욕실 ${v.bath_count}개` : null, ...(v.options || [])].filter(Boolean).join(", ")}
+                  {[...roomBathParts(v), ...(v.options || [])].filter(Boolean).join(", ")}
                 </p>
               </div>
               {v.images?.[0] && (

@@ -9,9 +9,12 @@ import { vacancyPrice, type Theme } from "../theme";
 import OpenVeil from "./OpenVeil";
 import { openDetailWindow } from "./detailModal";
 import { usePreviewPhone, isPhoneNow } from "../previewDevice";
+import { roomBathParts } from "@/utils/restroom";
 
 interface Props {
   officeName: string;
+  /** 사진 없는 매물 자리에 흰 바탕으로 보일 로고 — 없으면 상호 글자 (2026-12-10) */
+  logoUrl?: string | null;
   theme: Theme;
   /** 잠긴 매물을 눌렀을 때 바로 걸 수 있게 */
   phone?: string;
@@ -79,7 +82,7 @@ function SpecIcon({ kind }: { kind: "area" | "room" | "bath" | "floor" }) {
  * 주소는 카드에서 동까지만 쓴다. 상세주소 공개 여부는 매물마다 다르고,
  * 카드처럼 목록으로 깔리는 자리에서 정책을 어기기 가장 쉽다.
  */
-export default function VacancySection({ officeName, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid, subdomain , total, onPhoneOpen }: Props) {
+export default function VacancySection({ officeName, logoUrl, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid, subdomain , total, onPhoneOpen }: Props) {
   const forcedPhone = usePreviewPhone();
   const [filter, setFilter] = useState("전체");
   const lastCode = officeName.charCodeAt(officeName.length - 1);
@@ -244,8 +247,8 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
 
           const specs = [
             { k: "area" as const, label: m2 ? formatAreaWithPy(m2, "m2") : null },
-            { k: "room" as const, label: v.room_count ? `방 ${v.room_count}` : null },
-            { k: "bath" as const, label: v.bath_count ? `욕실 ${v.bath_count}` : null },
+            { k: "room" as const, label: v.room_count && v.property_type !== "상가·사무실·건물·공장·토지" ? `방 ${v.room_count}` : null },
+            { k: "bath" as const, label: v.property_type === "상가·사무실·건물·공장·토지" ? (v.bath_count ? `화장실 ${v.bath_count}` : null) : v.bath_count ? `욕실 ${v.bath_count}` : null }, // 상가·사무실·건물은 화장실 (2026-12-10)
             { k: "floor" as const, label: v.current_floor ? `${v.current_floor}층` : null },
           ].filter((s) => s.label);
 
@@ -281,8 +284,14 @@ export default function VacancySection({ officeName, theme, vacancies, hrefFor, 
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={photo} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                 ) : (
-                  <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#b6c0ca", fontSize: 13, fontWeight: 800 }}>
-                    사진 준비중
+                  // 사진 없으면 흰 바탕에 로고, 로고도 없으면 상호 (2026-12-10 사장님)
+                  <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#fff", borderBottom: "1px solid #eef0f3", padding: "0 24px", boxSizing: "border-box" }}>
+                    {logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={logoUrl} alt={officeName} loading="lazy" decoding="async" style={{ maxWidth: "70%", maxHeight: "40%", objectFit: "contain", display: "block" }} />
+                    ) : (
+                      <span style={{ color: theme.primary, fontSize: 18, fontWeight: 900, textAlign: "center", lineHeight: 1.35, wordBreak: "keep-all" }}>{officeName}</span>
+                    )}
                   </div>
                 )}
 

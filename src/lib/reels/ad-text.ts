@@ -18,7 +18,7 @@ export function disclosureLines(f: ReelFacts, a: ReelAgency | null): string[] {
     f.type,
     priceText(f),
     f.maintenanceFee > 0 ? `관리비 ${displayManwon(f.maintenanceFee)}` : null,
-    f.exclusiveM2 ? `전용 ${f.exclusiveM2}㎡${f.exclusivePy ? `(${f.exclusivePy}평)` : ""}` : null,
+    f.exclusiveM2 ? `전용 ${f.exclusiveM2}㎡` : null, // ㎡로만 (2026-12-10)
     f.floor,
   ]
     .filter(Boolean)
@@ -34,7 +34,7 @@ export function instagramCaption(f: ReelFacts, a: ReelAgency | null): string {
   const lines = [
     `📍 ${f.area} ${f.type} ${f.trade}`,
     `💰 ${priceText(f)}${f.maintenanceFee > 0 ? ` (관리비 ${displayManwon(f.maintenanceFee)})` : ""}`,
-    f.exclusiveM2 ? `📐 전용 ${f.exclusiveM2}㎡${f.exclusivePy ? ` (${f.exclusivePy}평)` : ""}${f.floor ? ` · ${f.floor}` : ""}` : f.floor ? `🏢 ${f.floor}` : null,
+    f.exclusiveM2 ? `📐 전용 ${f.exclusiveM2}㎡${f.floor ? ` · ${f.floor}` : ""}` : f.floor ? `🏢 ${f.floor}` : null,
     f.rooms ? `🚪 ${f.rooms}${f.direction ? ` · ${f.direction}` : ""}` : null,
     f.moveIn ? `📅 입주 ${f.moveIn}` : null,
     f.transit.length ? `🚇 ${f.transit.join(", ")}` : null,

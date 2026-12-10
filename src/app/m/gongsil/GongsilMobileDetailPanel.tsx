@@ -11,7 +11,7 @@ import { getOnbidCount } from "@/app/actions/agentChat";
 import { getInfrastructureEntries } from "@/utils/infrastructure";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
 import { formatMoveIn } from "@/utils/moveIn";
-import { restroomText } from "@/utils/restroom";
+import { restroomText, roomBathParts } from "@/utils/restroom";
 import { getDongHosuText } from "@/app/(map)/gongsil/gongsilHelpers";
 
 interface GongsilMobileDetailPanelProps {
@@ -492,7 +492,7 @@ const GongsilMobileDetailPanelImpl: React.FC<GongsilMobileDetailPanelProps> = ({
               {/* Row 5: Specs Line 2 */}
               <div style={{ fontSize: "13px", color: "#666", marginBottom: "8px" }}>
                 {[
-                  selectedVacancy.room_count !== undefined && `방 ${selectedVacancy.room_count}개`,
+                  roomBathParts(selectedVacancy).join(", "), // 상가·사무실·건물은 화장실 (2026-12-10)
                   selectedVacancy.parking && (selectedVacancy.parking.includes("주차") ? selectedVacancy.parking : `주차 ${selectedVacancy.parking}포함`),
                   selectedVacancy.options && selectedVacancy.options.length > 0 && selectedVacancy.options.slice(0, 3).join(", ")
                 ].filter(Boolean).join(" | ")}

@@ -73,8 +73,8 @@ export async function getVideoVacancy(vacancyId: string): Promise<{ success: tru
   const place = [row.sigungu, row.dong].filter(Boolean).join(" ");
 
   const caps: string[] = [];
-  if (row.exclusive_m2) caps.push(`전용 ${Math.round(Number(row.exclusive_m2) / 3.3058)}평`); // 화면 글은 평만 (2026-11-05 사장님: "(69.4㎡) 읽기가 좋지 않아") — 표시광고 칸은 ㎡ 그대로
-  if (typeof row.room_count === "number" && row.room_count > 0) caps.push(`방 ${row.room_count} · 욕실 ${row.bath_count ?? 1}`);
+  if (row.exclusive_m2) caps.push(`전용 ${Number(row.exclusive_m2)}㎡`); // 매물 면적은 ㎡로만 (2026-12-10 사장님: 부동산 표시·광고 규정 — 예전 평만 쓰던 것 뒤집음)
+  if (typeof row.room_count === "number" && row.room_count > 0) caps.push(row.bath_count != null ? `방 ${row.room_count} · 욕실 ${row.bath_count}` : `방 ${row.room_count}`); // 욕실 수를 지어내지 않는다
   // 층 — 0·빈 값은 빼고 ("중층 / 0층" 이 나오던 것)
   const okFloor = (v: unknown) => v != null && String(v).trim() !== "" && String(v).trim() !== "0";
   if (okFloor(row.current_floor)) caps.push(`${floorOf(row.current_floor)}${okFloor(row.total_floor) ? ` / ${floorOf(row.total_floor)}` : ""}${row.direction ? ` · ${row.direction}` : ""}`);
@@ -121,7 +121,7 @@ export async function getVideoVacancy(vacancyId: string): Promise<{ success: tru
       dong: String(row.dong || ""),
       building: String(row.building_name || ""),
       facts: [
-        { label: "면적", value: row.exclusive_m2 ? `전용 ${Math.round((Number(row.exclusive_m2) / 3.3058) * 10) / 10}평` : "" },
+        { label: "면적", value: row.exclusive_m2 ? `전용 ${Number(row.exclusive_m2)}㎡` : "" }, // ㎡로만 (2026-12-10)
         { label: "층", value: fl },
         { label: "방향", value: String(row.direction || "") },
         { label: "입주", value: row.move_in_date ? String(row.move_in_date) : "" },

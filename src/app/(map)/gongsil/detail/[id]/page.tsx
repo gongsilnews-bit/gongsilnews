@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { getVacancyDetail, getAgencyInfo } from '@/app/actions/vacancy';
 import GongsilStandaloneDetail from './GongsilStandaloneDetail';
 import NotFoundVacancy from './NotFoundVacancy';
+import EndedVacancyNews from "@/components/EndedVacancyNews";
+import { isEndedVacancy } from "@/app/sites/[subdomain]/gongsil/EndedVacancy";
 import { getCleanAddrText, getPriceText } from '../../gongsilHelpers';
 
 export const revalidate = 60;
@@ -15,6 +17,10 @@ export async function generateMetadata({
   const { id } = await params;
   try {
     const res = await getVacancyDetail(id);
+    if (res.success && res.data && isEndedVacancy(res.data) && String((res.data as any).owner_role || "").toUpperCase() !== "ADMIN") {
+      // 거래가 끝난 매물 — 검색에 남기지 않는다 (2026-12-10 표시·광고)
+      return { title: "거래가 끝난 매물 | 공실뉴스", robots: { index: false, follow: true } };
+    }
     if (res.success && res.data) {
       const v = res.data;
       const addr = getCleanAddrText(v);
@@ -75,6 +81,10 @@ export default async function GongsilDetailPage({
 
   if (!vacancy) {
     return <NotFoundVacancy />;
+  }
+  // 거래가 끝난 매물 — 내용 대신 안내 + 같은 부동산의 다른 매물 (2026-12-10 사장님: SNS·블로그 옛 링크)
+  if (isEndedVacancy(vacancy) && String(vacancy.owner_role || "").toUpperCase() !== "ADMIN") {
+    return <EndedVacancyNews vacancy={vacancy} />;
   }
 
   return (

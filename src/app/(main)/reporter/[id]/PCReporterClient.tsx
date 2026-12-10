@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import AuthModal from "@/components/AuthModal";
 import { toggleSubscription, getSubscriptionStatus, cheerReporter, getCheerStatus, getSubscriptionCount, getCheerCount } from "@/app/actions/subscription";
 import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
+import { roomBathParts } from "@/utils/restroom";
 
 // 분류 탭은 그 기자 기사의 실제 분류로 만든다 — utils/reporterTabs (2026-11-26)
 
@@ -514,7 +515,7 @@ export default function PCReporterClient({
 
                     const price = `${prop.trade_type} ${formatPrice(prop)}`;
                     
-                    const detailStr = `룸 ${prop.room_count||0}개, 욕실 ${prop.bath_count||0}개`;
+                    const detailStr = roomBathParts(prop).join(", ");
                     const thumb = prop.vacancy_photos && prop.vacancy_photos.length > 0 ? prop.vacancy_photos[0].url : "";
 
                     return (

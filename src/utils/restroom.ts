@@ -17,3 +17,31 @@ export function restroomText(v: { property_type?: string | null; sub_category?: 
   if (cnt && loc) return `${cnt} (${loc})`;
   return cnt || loc;
 }
+
+/**
+ * 목록 카드의 방·욕실 글 (2026-12-10 사장님: 건물·사무실·상가는 "화장실"로 표기)
+ * 상가·사무실·건물·공장 → ["화장실 N개"] (룸은 안 씀) · 토지 → [] · 주거 → ["룸 N개", "욕실 N개"]
+ * 넣은 값이 없으면 0개로 지어내지 않고 뺀다
+ */
+export function roomBathParts(v: { property_type?: string | null; sub_category?: string | null; room_count?: any; bath_count?: any; bathroom_count?: any }): string[] {
+  const has = (x: any) => x != null && x !== "" && !isNaN(Number(x));
+  const bath = has(v.bath_count) ? Number(v.bath_count) : has(v.bathroom_count) ? Number(v.bathroom_count) : null;
+  if (v.sub_category === "토지") return [];
+  if (v.property_type === COMMERCIAL_TYPE) return bath == null ? [] : [bath === 0 ? "화장실 없음" : `화장실 ${bath >= 3 ? "3개 이상" : `${bath}개`}`];
+  return [has(v.room_count) ? `룸 ${Number(v.room_count)}개` : "", bath != null ? `욕실 ${bath}개` : ""].filter(Boolean);
+}
+
+/**
+ * 목록 카드에 쓸 면적 (2026-12-10 사장님: 건물 통매매는 연면적이 목록에 안 나오던 것)
+ * 건물·공장·단독/다가구 등 통매매 → 연면적(supply_m2) · 그 밖 → 전용, 전용이 없으면 공급 — 글 앞에 붙일 이름과 ㎡ 값
+ */
+const WHOLE_VILLA = ["단독/다가구", "전원주택", "상가주택", "다세대(통매매)"];
+const WHOLE_COMM = ["건물/빌딩", "공장/창고"];
+export function listArea(v: { property_type?: string | null; sub_category?: string | null; trade_type?: string | null; supply_m2?: any; exclusive_m2?: any }): { label: string; m2: any } {
+  const sub = v.sub_category || "";
+  const whole = v.trade_type === "매매" && ((v.property_type === "빌라·주택" && WHOLE_VILLA.includes(sub)) || (v.property_type === COMMERCIAL_TYPE && WHOLE_COMM.includes(sub)));
+  if (whole) return { label: "연면적 ", m2: v.supply_m2 || v.exclusive_m2 || null };
+  if (v.exclusive_m2) return { label: "", m2: v.exclusive_m2 };
+  if (v.supply_m2) return { label: "공급 ", m2: v.supply_m2 };
+  return { label: "", m2: null };
+}

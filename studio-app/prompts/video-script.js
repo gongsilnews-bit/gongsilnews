@@ -4,27 +4,18 @@
    gwShortsPrompt      : 롱폼 → 숏폼 구간 고르기
    gwVideoParse        : 답 해석 */
 
-/* 면적은 평을 먼저 — "84㎡ (25.4평)" → "25.4평(84㎡)" (2026-10-21 사장님: 한국인에게는 평이 익숙하다)
-   평이 함께 적혀 있으면 그 숫자를 쓰고, 없으면 ㎡ ÷ 3.3058 을 소수 첫째 자리까지. "3.3㎡당" 같은 단가는 그대로 둔다. */
-function gwPyeongFirst(value) {
+/* 면적은 ㎡로만 (2026-12-10 사장님: 부동산 표시·광고 규정) — 예전 "평 먼저(2026-10-21)"를 뒤집음
+   "84㎡ (25.4평)" · "25.4평(84㎡)" · "84㎡/25평" → "84㎡", 홀로 쓴 "25평" → "82.65㎡", "평당" → "3.3㎡당" */
+function gwAreaSqm(value) {
   let s = String(value == null ? "" : value);
   const NUM = /\d[\d,]*(?:\.\d+)?/.source;
-  const UNIT = /(?:㎡|m²|m2|제곱미터)(?!\s*당)/.source;
-  const count = (s.match(new RegExp(`${NUM}\\s*${UNIT}`, "g")) || []).length;
-  if (!count) return s;
-  let shared = [];
-  const group = s.match(new RegExp(`\\s*\\(\\s*(?:약\\s*)?${NUM}\\s*평(?:\\s*\\/\\s*(?:약\\s*)?${NUM}\\s*평)+\\s*\\)`));
-  if (group) {
-    const nums = group[0].match(new RegExp(NUM, "g"));
-    if (nums.length === count) { shared = nums; s = s.replace(group[0], ""); }
-  }
-  const one = new RegExp(`(${NUM})\\s*${UNIT}(?:\\s*\\(\\s*(?:약\\s*)?(${NUM})\\s*평\\s*\\)|\\s*\\/\\s*(?:약\\s*)?(${NUM})\\s*평(?!\\s*\\())?`, "g");
-  let i = 0;
-  return s.replace(one, (all, m2, py1, py2) => {
-    const py = py1 || py2 || shared[i] || String(Math.round((parseFloat(m2.replace(/,/g, "")) / 3.3058) * 10) / 10);
-    i++;
-    return `${py}평(${m2}㎡)`;
-  });
+  const UNIT = /(?:㎡|m²|m2|제곱미터)/.source;
+  s = s.replace(new RegExp(`(?:약\\s*)?${NUM}\\s*평형?\\s*\\(\\s*(${NUM})\\s*${UNIT}\\s*\\)`, "g"), (_, m2) => `${m2}㎡`);
+  s = s.replace(new RegExp(`(${NUM})\\s*${UNIT}\\s*(?:\\(\\s*(?:약\\s*)?${NUM}\\s*평형?\\s*\\)|\\/\\s*(?:약\\s*)?${NUM}\\s*평형?)`, "g"), (_, m2) => `${m2}㎡`);
+  s = s.replace(new RegExp(`\\s*\\(\\s*(?:약\\s*)?${NUM}\\s*평형?(?:\\s*\\/\\s*(?:약\\s*)?${NUM}\\s*평형?)*\\s*\\)`, "g"), "");
+  s = s.replace(/평당/g, "3.3㎡당");
+  s = s.replace(new RegExp(`(약\\s*)?(${NUM})\\s*평형?`, "g"), (_, about, py) => `${about || ""}${Math.round(parseFloat(py.replace(/,/g, "")) * 3.3058 * 100) / 100}㎡`);
+  return s;
 }
 
 function gwVideoFacts(v) {
@@ -36,7 +27,7 @@ function gwVideoFacts(v) {
     if (!f || !f.label || !f.value) continue;
     if (/연락처|전화|휴대폰|임대인|의뢰인|비밀|메모|호수|상세주소/.test(f.label)) continue; // 개인정보는 AI 에 보내지 않는다
     if (f.label === "중개보수" || f.label === "공실광고번호") continue; // 공동중개·물건번호는 본문에 쓰지 않는다 (물건번호는 글 끝에 자동)
-    lines.push(`- ${f.label}: ${gwPyeongFirst(String(f.value).slice(0, 200))}`);
+    lines.push(`- ${f.label}: ${gwAreaSqm(String(f.value).slice(0, 200))}`);
   }
   return lines.join("\n");
 }
@@ -69,7 +60,7 @@ function gwVideoScriptPrompt({ topic = "", style = "", request = "", chars = 0, 
     "- text 하나에는 한 문장만 쓴다. 한 text 안에서 문장이 둘로 이어지면 두 줄(lines)로 나눈다.",
     "- 내용이 바뀌는 곳에서 장면을 나눈다 (장면 3~6개).",
     "- 투자 권유·과장 광고·단정 표현을 쓰지 않는다. 연락처·호수·개인 이름은 쓰지 않는다.",
-    "- 면적은 평을 먼저 쓰고 ㎡는 바로 뒤 괄호에 쓰십시오. 예: 32평(105.6㎡). 자료에 평이 함께 적혀 있으면 그 숫자를 그대로 쓰고, ㎡만 있으면 ㎡ ÷ 3.3058을 소수 첫째 자리까지 반올림해 평으로 쓰십시오. ㎡만 따로 쓰지 마십시오.",
+    "- 면적은 ㎡로만 쓰고 대본에서는 '84제곱미터'처럼 읽는 말로 쓰십시오. 평은 쓰지도 환산하지도 마십시오 (부동산 표시·광고 규정, 2026-12-10). 입주가능일은 자료 그대로만 쓰고 '협의'라고 쓰지 마십시오.",
     "- 대본 글만 쓴다. 화면 설명·검색어는 쓰지 않는다.",
     "",
     "[출력] 설명 없이 아래 JSON 하나만 ```json 상자로:",
@@ -138,7 +129,7 @@ function gwVideoPostPrompt({ title = "", lines = [], vacancy = null, ratio = "16
     "- 권유·호객·광고 표현을 쓰지 않습니다: \"문의하세요\", \"연락 주세요\", \"DM 주세요\", \"놓치지 마세요\", \"급매\", \"지금이 기회\", \"역대급\" 등.",
     "- 사무소 이름·전화번호·주소·링크·홈페이지·\"프로필 링크\" 안내는 쓰지 않습니다 (글 끝에 자동으로 붙습니다).",
     me ? "- 물건번호·공실광고번호는 쓰지 않습니다 (글 끝에 자동). 중개보수·공동중개도 쓰지 않습니다. 해시태그에 사무소 이름·\"공실뉴스\"를 넣지 않습니다." : "",
-    "- 면적은 평을 먼저 쓰고 ㎡는 바로 뒤 괄호에 쓰십시오. 예: 32평(105.6㎡). 자료에 평이 함께 적혀 있으면 그 숫자를 그대로 쓰고, ㎡만 있으면 ㎡ ÷ 3.3058을 소수 첫째 자리까지 반올림해 평으로 쓰십시오. ㎡만 따로 쓰지 마십시오.",
+    "- 면적은 ㎡로만 쓰고 대본에서는 '84제곱미터'처럼 읽는 말로 쓰십시오. 평은 쓰지도 환산하지도 마십시오 (부동산 표시·광고 규정, 2026-12-10). 입주가능일은 자료 그대로만 쓰고 '협의'라고 쓰지 마십시오.",
     "",
     "[유튜브 — youtube]",
     "- title: 40자 안팎 (최대 90자). 지역 + 매물 종류 + 핵심 조건이 앞에 오게. 낚시성 과장·물음표 남발 금지",

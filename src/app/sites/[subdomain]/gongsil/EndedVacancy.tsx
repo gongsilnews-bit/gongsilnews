@@ -64,7 +64,7 @@ export default async function EndedVacancy({ subdomain, vacancy }: { subdomain: 
                     <div style={{ padding: "12px 14px 14px" }}>
                       <div style={{ fontSize: 12.5, color: "#6b7684", marginBottom: 4 }}>{[x.sigungu, x.dong].filter(Boolean).join(" ")} · {kindOf(x)}</div>
                       <div style={{ fontSize: 16, fontWeight: 800, color: accent }}>{getPriceText(x)}</div>
-                      {m2 > 0 && <div style={{ fontSize: 12.5, color: "#6b7684", marginTop: 3 }}>{formatAreaWithPy(m2)}</div>}
+                      {m2 > 0 && <div style={{ fontSize: 12.5, color: "#6b7684", marginTop: 3 }}>{formatAreaWithPy(m2, "m2")}</div>}
                     </div>
                   </Link>
                 );

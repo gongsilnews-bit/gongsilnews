@@ -6,6 +6,7 @@ import { useMapFields } from "@/utils/useMapFields";
 import { CommentCount } from "./useCommentCounts";
 import { getCleanAddrText, getPriceText, getAuctionInfo, formatAmount, formatAreaWithPy } from "./gongsilHelpers";
 import { ProTag } from "@/components/admin/ProBadge";
+import { listArea, roomBathParts } from "@/utils/restroom";
 
 type AuctionSortKey = "latest" | "appraisal" | "bid" | "bidDate";
 
@@ -783,8 +784,9 @@ export default function GongsilSidebar({
                       })()
                     ) : (
                       <>
-                        {prop.property_type} <span style={{ color: "#ddd", margin: "0 4px" }}>|</span> {prop.direction || "방향없음"}{" "}
-                        <span style={{ color: "#ddd", margin: "0 4px" }}>|</span> {prop.exclusive_m2 ? formatAreaWithPy(prop.exclusive_m2, "m2") : "면적미상"}
+                        {/* 면적을 종류 바로 뒤로 — 줄 끝에서 잘려 안 보이던 것, 통매매는 연면적 (2026-12-10) */}
+                        {prop.property_type} <span style={{ color: "#ddd", margin: "0 4px" }}>|</span> {(() => { const a = listArea(prop); return a.m2 ? `${a.label}${formatAreaWithPy(a.m2, "m2")}` : "면적미상"; })()}{" "}
+                        <span style={{ color: "#ddd", margin: "0 4px" }}>|</span> {prop.direction || "방향없음"}
                       </>
                     )}
                   </div>
@@ -811,7 +813,7 @@ export default function GongsilSidebar({
                         ]
                           .filter(Boolean)
                           .join(" · ") || "상세정보 확인"
-                      : [`룸 ${prop.room_count || 0}개`, `욕실 ${prop.bathroom_count || 0}개`, ...(prop.options || [])]
+                      : [...roomBathParts(prop), ...(prop.options || [])]
                           .filter(Boolean)
                           .join(", ")}
                   </div>

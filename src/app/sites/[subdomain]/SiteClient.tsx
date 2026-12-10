@@ -362,7 +362,7 @@ export default function SiteClient({
 
       {showHero &&<HeroSection officeName={officeName} address={address} listings={vacancies} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} allowStyle={pro} onStyleEdit={preview ? onHeroStyle : undefined} onTextEdit={preview ? onHeroText : undefined} mobileView={preview ? preview === "mobile" : undefined} />}
 
-      {showVacancy && <VacancySection subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} total={vacancyTotal} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
+      {showVacancy && <VacancySection logoUrl={allowLogo ? settings?.logo_url : null} subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} total={vacancyTotal} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
 
       {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={netShown} tiles={{ off: cfg.network_kinds_off, photos: cfg.network_tile_photos, mineCounts: mineKindCounts }} kakaoKey={preview ? undefined : siteKakaoKey(cfg)} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
 

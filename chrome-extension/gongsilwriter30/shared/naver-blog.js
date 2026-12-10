@@ -113,10 +113,12 @@
     /면적/,
     /해당층|총층|건물규모/,
     /방\/욕실|방수|욕실/,
+    /화장실/,
     /방향/,
     /준공|사용승인/,
+    /위반건축물/,
     /주차/,
-    /입주가능|사용 가능일/,
+    /입주가능|사용\s*가능일/,
   ];
 
   /* 경매·공매 물건표 항목: 경매·공매 물건을 볼 때 먼저 찾는 순서.
@@ -147,13 +149,28 @@
     return String(paragraph).replace(/^■\s*/, "");
   }
 
-  /* 매물표: 표시·광고 필수 항목을 정해진 순서로 (개수 제한 없음) */
+  /* 면적은 ㎡로만 (2026-12-10 사장님: 부동산 표시·광고 규정) — AI 가 평을 써도 글에 나가기 전에 ㎡로 바꾼다.
+     prompt.js gwAreaSqm 과 같은 규칙 (이 파일은 혼자 불려도 되게 따로 둔다) */
+  function areaSqm(value) {
+    let s = String(value == null ? "" : value);
+    const NUM = /\d[\d,]*(?:\.\d+)?/.source;
+    const UNIT = /(?:㎡|m²|m2|제곱미터)/.source;
+    s = s.replace(new RegExp(`(?:약\\s*)?${NUM}\\s*평형?\\s*\\(\\s*(${NUM})\\s*${UNIT}\\s*\\)`, "g"), (_, m2) => `${m2}㎡`);
+    s = s.replace(new RegExp(`(${NUM})\\s*${UNIT}\\s*(?:\\(\\s*(?:약\\s*)?${NUM}\\s*평형?\\s*\\)|\\/\\s*(?:약\\s*)?${NUM}\\s*평형?)`, "g"), (_, m2) => `${m2}㎡`);
+    s = s.replace(new RegExp(`\\s*\\(\\s*(?:약\\s*)?${NUM}\\s*평형?(?:\\s*\\/\\s*(?:약\\s*)?${NUM}\\s*평형?)*\\s*\\)`, "g"), "");
+    s = s.replace(/평당/g, "3.3㎡당");
+    s = s.replace(new RegExp(`(약\\s*)?(${NUM})\\s*평형?`, "g"), (_, about, py) => `${about || ""}${Math.round(parseFloat(py.replace(/,/g, "")) * 3.3058 * 100) / 100}㎡`);
+    return s;
+  }
+
+  /* 매물표: 표시·광고 필수 항목을 정해진 순서로 (개수 제한 없음)
+     2026-12-10: 필수 항목은 값이 "-" 여도 줄을 남긴다 (빠진 항목이 보이게), 면적은 ㎡로만 */
   function factRows(vacancy, listing) {
     const rows = [];
     const seen = new Set();
-    const push = (label, value) => {
-      const text = value == null ? "" : String(value).trim();
-      if (!label || !text || text === "-" || seen.has(label)) return;
+    const push = (label, value, keepDash) => {
+      const text = areaSqm(value == null ? "" : String(value).trim());
+      if (!label || !text || (text === "-" && !keepDash) || seen.has(label)) return;
       seen.add(label);
       rows.push([label, text]);
     };
@@ -173,7 +190,7 @@
     push("매물종류", listing?.propertyType);
     push("거래형태", listing?.tradeType || fields.find((field) => /거래구분/.test(field.label))?.value);
     FACT_ORDER.forEach((pattern) => {
-      fields.filter((field) => pattern.test(field.label)).forEach((field) => push(field.label, field.value));
+      fields.filter((field) => pattern.test(field.label)).forEach((field) => push(field.label, field.value, true));
     });
     if (!seen.has("금액")) push("금액", vacancy?.priceText);
     return rows;
@@ -203,7 +220,7 @@
      AI 가 지시를 어겨도 — "○○가 소개하는/보여주는/에서 소개합니다" · 본문 속 "물건번호 N" · "공실뉴스" 를 지운다.
      법에 필요한 표시는 글 끝 정보 칸(sourceBlockLines)이 따로 붙인다. 경매·공매는 손대지 않는다 */
   function infoText(text, listing) {
-    let t = String(text || "");
+    let t = areaSqm(String(text || "")); // 평 → ㎡ (2026-12-10)
     if (!listing || listing.saleKind) return t;
     const owner = listing.owner || {};
     const names = [owner.type === "agency" ? owner.name : "", "공실뉴스"].map((n) => String(n || "").trim()).filter((n) => n.length >= 2);
@@ -221,7 +238,9 @@
   function infoTags(tags, listing) {
     const owner = (listing && listing.owner) || {};
     const bad = [owner.type === "agency" ? owner.name : "", "공실뉴스", "공실열람"].map((n) => String(n || "").replace(/\s+/g, "")).filter(Boolean);
-    return (Array.isArray(tags) ? tags : []).filter((t) => !bad.some((b) => String(t).replace(/^#/, "").replace(/\s+/g, "").includes(b)));
+    return (Array.isArray(tags) ? tags : [])
+      .filter((t) => !/\d\s*평/.test(String(t))) // 평이 든 해시태그는 뺀다 (2026-12-10 표시·광고)
+      .filter((t) => !bad.some((b) => String(t).replace(/^#/, "").replace(/\s+/g, "").includes(b)));
   }
 
   /* 매물 링크 — 홈페이지가 있으면 같은 매물의 내 홈페이지 화면으로 */
@@ -481,7 +500,7 @@
   const api = {
     HOME_URL, WRITE_URL, isNaverBlogUrl, isLikelyWriteUrl, selectLikelyWriteTab,
     splitParagraphs, layoutMediaSlots, buildNaverBlocks, normalizeTags,
-    DESIGNS, designHint, factRows, listingProblems, SITE_URL,
+    DESIGNS, designHint, factRows, listingProblems, SITE_URL, areaSqm,
     sourceBlockLines, listingUrl, homepageOf, homeLinksOf, infoText, infoTags, // SNS 글 끝 출처·링크도 블로그와 같은 문구를 쓴다 (sns.js)
   };
   global.GWNaverBlog = api;

@@ -92,12 +92,11 @@ function extract(v: Vacancy) {
   }
 
   const exM2 = num(v.exclusive_m2);
-  const exPy = num(v.exclusive_py) ?? (exM2 ? Math.round(exM2 * 0.3025 * 10) / 10 : null);
   const supM2 = num(v.supply_m2);
-  const supPy = num(v.supply_py) ?? (supM2 ? Math.round(supM2 * 0.3025 * 10) / 10 : null);
+  // 매물 면적은 ㎡로만 (2026-12-10 사장님: 부동산 표시·광고 규정)
   const areaText = exM2
-    ? `전용 ${exM2}㎡(약 ${exPy}평)${supM2 ? `, 공급 ${supM2}㎡(약 ${supPy}평)` : ""}`
-    : supM2 ? `공급 ${supM2}㎡(약 ${supPy}평)` : "";
+    ? `전용 ${exM2}㎡${supM2 ? `, 공급 ${supM2}㎡` : ""}`
+    : supM2 ? `공급 ${supM2}㎡` : "";
 
   const floorText = v.current_floor
     ? `${v.total_floor ? `총 ${v.total_floor}층 중 ` : ""}${v.current_floor}층`

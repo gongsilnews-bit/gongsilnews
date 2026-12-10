@@ -22,7 +22,7 @@ export default async function SiteListingsPage({ params }: { params: Promise<{ s
       footer={{ logoUrl: s.logoUrl, intro: s.intro, ceo: s.ceo, phone: s.phone, mobile: s.agentMobile, address: s.address, regNum: s.regNum, bizNum: s.bizNum, snsLinks: s.snsLinks, allowSns: s.allowSns, kinds: s.kinds, kakaoChat: s.kakaoChat }}
       intake={{ cfg: s.cfg, allowPhoto: s.allowIntakePhoto }}
       noTitle title="추천물건" desc={`${s.officeName}이 직접 받은 물건입니다. 궁금한 물건은 바로 문의해 주세요.`}>
-      <ListingsPage subdomain={subdomain} officeName={s.officeName} theme={s.theme} listings={s.listings} phone={s.callNumber} phoneFirst={phoneFirst} />
+      <ListingsPage subdomain={subdomain} officeName={s.officeName} logoUrl={s.logoUrl} theme={s.theme} listings={s.listings} phone={s.callNumber} phoneFirst={phoneFirst} />
     </SitePageShell>
   );
 }

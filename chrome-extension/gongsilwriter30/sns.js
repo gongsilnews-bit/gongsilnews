@@ -515,6 +515,7 @@
       noun: gwSnsNoun(N.vacancy),
       url: GWNaverBlog.listingUrl(N.vacancy, N.listing),
       listing: N.listing,
+      vacancy: N.vacancy, // 글 끝 매물 필수 정보 (2026-12-10)
     };
   }
 

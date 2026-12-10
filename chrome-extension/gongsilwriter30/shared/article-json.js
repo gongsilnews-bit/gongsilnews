@@ -218,6 +218,19 @@
     return typeof value === "string" ? value.trim() : "";
   }
 
+  /* 면적은 ㎡로만 (2026-12-10 사장님: 기사에도 평 금지 — 부동산 표시·광고 규정) */
+  function areaSqm(value) {
+    let s = String(value == null ? "" : value);
+    const NUM = /\d[\d,]*(?:\.\d+)?/.source;
+    const UNIT = /(?:㎡|m²|m2|제곱미터)/.source;
+    s = s.replace(new RegExp(`(?:약\\s*)?${NUM}\\s*평형?\\s*\\(\\s*(${NUM})\\s*${UNIT}\\s*\\)`, "g"), (_, m2) => `${m2}㎡`);
+    s = s.replace(new RegExp(`(${NUM})\\s*${UNIT}\\s*(?:\\(\\s*(?:약\\s*)?${NUM}\\s*평형?\\s*\\)|\\/\\s*(?:약\\s*)?${NUM}\\s*평형?)`, "g"), (_, m2) => `${m2}㎡`);
+    s = s.replace(new RegExp(`\\s*\\(\\s*(?:약\\s*)?${NUM}\\s*평형?(?:\\s*\\/\\s*(?:약\\s*)?${NUM}\\s*평형?)*\\s*\\)`, "g"), "");
+    s = s.replace(/평당/g, "3.3㎡당");
+    s = s.replace(new RegExp(`(약\\s*)?(${NUM})\\s*평형?`, "g"), (_, about, py) => `${about || ""}${Math.round(parseFloat(py.replace(/,/g, "")) * 3.3058 * 100) / 100}㎡`);
+    return s;
+  }
+
   function normalizeArticle(data) {
     if (!data || typeof data !== "object") return null;
 
@@ -238,7 +251,7 @@
       .filter(Boolean);
 
     if (!title || !body) return null;
-    return { title, subtitles, body, keywords };
+    return { title: areaSqm(title), subtitles: subtitles.map(areaSqm), body: areaSqm(body), keywords };
   }
 
   function parseLooseArticle(candidate) {

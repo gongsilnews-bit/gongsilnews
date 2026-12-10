@@ -104,7 +104,7 @@ export async function buildDraft(listing: ReelListing): Promise<{ script: ReelSc
   const photoScenes = kept.slice(0, MAX_PHOTO_SCENES);
 
   const facts = {
-    지역: f.area, 종류: f.type, 거래: f.trade, 전용면적_평: f.exclusivePy, 층: f.floor, 구조: f.rooms, 향: f.direction,
+    지역: f.area, 종류: f.type, 거래: f.trade, 전용면적_제곱미터: f.exclusiveM2, /* 평 대신 ㎡ (2026-12-10 표시·광고 규정) */ 층: f.floor, 구조: f.rooms, 향: f.direction,
     옵션: f.options, 주차: f.parking, 입주: f.moveIn, 등록설명_참고: f.description,
   };
   const ai = await geminiJson<{ scenes: AiLine[] }>(

@@ -20,6 +20,7 @@ import { getInfrastructureEntries } from "@/utils/infrastructure";
 import { formatMoveIn } from "@/utils/moveIn";
 import { restroomText } from "@/utils/restroom";
 import { getDongHosuText } from "@/app/(map)/gongsil/gongsilHelpers";
+import { roomBathParts } from "@/utils/restroom";
 
 interface GongsilDetailPanelProps {
   showDetail: boolean;
@@ -708,12 +709,15 @@ export default function GongsilDetailPanel({
           ) : (
             <>
               <div style={{ fontSize: 13, color: "#555", marginTop: 4, marginBottom: 12, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                <span>{prop.property_type} · {prop.direction || "방향없음"} · {prop.trade_type === "매매" && ((prop.property_type === "빌라·주택" && ["단독/다가구", "전원주택", "상가주택", "다세대(통매매)"].includes(prop.sub_category)) || (prop.property_type === "상가·사무실·건물·공장·토지" && ["건물/빌딩", "공장/창고"].includes(prop.sub_category))) ? `연면적: ${prop.supply_m2 ? formatAreaWithPy(prop.supply_m2, areaUnit) : "0㎡"}` : `공급/전용 면적: ${prop.supply_m2 ? formatAreaWithPy(prop.supply_m2, areaUnit) : "0㎡"} / ${prop.exclusive_m2 ? formatAreaWithPy(prop.exclusive_m2, areaUnit) : "0㎡"}`}</span>
+                <span>{prop.property_type} · {prop.direction || "방향없음"} · {prop.trade_type === "매매" && ((prop.property_type === "빌라·주택" && ["단독/다가구", "전원주택", "상가주택", "다세대(통매매)"].includes(prop.sub_category)) || (prop.property_type === "상가·사무실·건물·공장·토지" && ["건물/빌딩", "공장/창고"].includes(prop.sub_category))) ? `연면적: ${prop.supply_m2 ? formatAreaWithPy(prop.supply_m2, areaUnit) : "-"}` : `공급/전용 면적: ${prop.supply_m2 ? formatAreaWithPy(prop.supply_m2, areaUnit) : "-"} / ${prop.exclusive_m2 ? formatAreaWithPy(prop.exclusive_m2, areaUnit) : "-"}`}</span>
                 <AreaUnitToggle />
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 13, color: "#555" }}>
-                <span>룸 {prop.room_count || 0}개</span>
-                <span style={{ width: 1, height: 10, background: "#ddd", display: "inline-block" }}></span>
+                {/* 상가·사무실·건물은 화장실, 값 없으면 빼기 (2026-12-10) */}
+                {roomBathParts(prop).length > 0 && (<>
+                  <span>{roomBathParts(prop).join(", ")}</span>
+                  <span style={{ width: 1, height: 10, background: "#ddd", display: "inline-block" }}></span>
+                </>)}
                 <span>주차 {prop.parking_count ? `${prop.parking_count}대` : "정보없음"}</span>
                 <span style={{ width: 1, height: 10, background: "#ddd", display: "inline-block" }}></span>
                 <span>{prop.options?.join(", ") || "옵션없음"}</span>
@@ -2500,7 +2504,7 @@ const filteredFields = fields.filter(field => {
                             overflow: "hidden",
                           }}
                         >
-                          {[`룸 ${vp.room_count || 0}개`, `욕실 ${vp.bathroom_count || 0}개`, ...(vp.options || [])]
+                          {[...roomBathParts(vp), ...(vp.options || [])]
                             .filter(Boolean)
                             .join(", ")}
                         </div>
