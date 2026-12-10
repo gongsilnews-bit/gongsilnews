@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import { getVacanciesByOwnerId, getNetworkVacancies } from "@/app/actions/vacancy";
-import { getMyArticles } from "@/app/actions/article";
+import { getSiteArticles } from "@/app/actions/siteArticles"; // 내 기사 + 가져온 공실뉴스 기사 (2026-12-10)
 import { canUseHomepage } from "@/utils/planCheck";
 import { pickTheme, siteCallNumber } from "../theme";
 import PortalHome from "./PortalHome";
@@ -29,7 +29,7 @@ export default async function PortalPreviewPage({ params, searchParams }: { para
 
   const [vacRes, artRes, netRes] = await Promise.all([
     getVacanciesByOwnerId(ownerId, { includeHomepageOnly: true }),
-    getMyArticles(ownerId),
+    getSiteArticles(ownerId),
     getNetworkVacancies(ownerId),
   ]);
   const mine = vacRes.success && vacRes.data ? (vacRes.data as any[]).slice(0, 80) : [];

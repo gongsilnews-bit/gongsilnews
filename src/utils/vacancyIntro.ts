@@ -19,7 +19,7 @@ export function vacancyFacts(v: any): string {
   const price = getPriceText(v);
   const m2 = Number(v?.exclusive_m2 || v?.supply_m2 || 0);
   const facts = [
-    m2 ? `전용 ${Math.round(m2 / 3.3058)}평(${Math.round(m2 * 10) / 10}㎡)` : "",
+    m2 ? `전용 ${Math.round(m2 * 10) / 10}㎡` : "", // ㎡로만 (2026-12-10 표시·광고)
     v?.current_floor ? `${v.current_floor}층` : "",
     Number(v?.room_count) ? `방 ${v.room_count}개` : "",
   ].filter(Boolean).join(" · ");
@@ -32,7 +32,7 @@ export function defaultVacancyIntro(v: any, officeName: string): string {
   const price = getPriceText(v);
   const m2 = Number(v?.exclusive_m2 || v?.supply_m2 || 0);
   const facts = [
-    m2 ? `전용 ${Math.round(m2 / 3.3058)}평(${Math.round(m2 * 10) / 10}㎡)` : "",
+    m2 ? `전용 ${Math.round(m2 * 10) / 10}㎡` : "", // ㎡로만 (2026-12-10 표시·광고)
     v?.current_floor ? `${v.current_floor}층` : "",
     Number(v?.room_count) ? `방 ${v.room_count}개` : "",
   ].filter(Boolean).join(" · ");

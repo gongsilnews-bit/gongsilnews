@@ -11,6 +11,7 @@ import { checkMyPromoLinks } from "@/app/actions/vacancyPromos";
 import { BG, G, SITE, kakaoShare, verifyByHelper, RefreshGlyph, useHomepageBase, LinkPopover, LinksPanel, CardTools, CardHoverStyle, CardMenu, LoadingDots, IconOut, IconPen, IconStar, IconLink, IconTrash, type MenuItem } from "./VacancyCardGrid";
 import { deleteMyArticle, getMyArticleBody, getMyArticleCards, saveMyArticlePromo, type MyArticleCard } from "@/app/actions/myArticles";
 import { isWebStudio, studioBridge } from "../studio-web";
+import { getHomepageBase } from "@/app/actions/homepage";
 
 type ColumnNews = { title: string; publisher: string; publishedAt: string; url: string; body: string };
 type Bridge = {
@@ -40,7 +41,9 @@ const ago = (t: number) => {
 const ART_CHANNELS = [["blog", "네이버 블로그"], ["instagram", "인스타그램"], ["threads", "스레드"], ["facebook", "페이스북"], ["youtube", "쇼츠릴스 대본"]] as const;
 type ArtCh = (typeof ART_CHANNELS)[number][0];
 
-export default function ArticleCardGrid({ theme, memberId, onMenuChange, keyword = "", layout = "row", onOpenColumn, onAdd, addLabel = "기사 작성", hideDrafts = false }: {
+export default function ArticleCardGrid({ theme, memberId, onMenuChange, keyword = "", layout = "row", onOpenColumn, onAdd, addLabel = "기사 작성", hideDrafts = false, noListing = false }: {
+  /** 매물 기사(공실을 붙인 기사)는 빼고 — 뉴스·SNS자동화 [내 기사] (2026-12-10 사장님: 매물 기사는 [내 물건]에서) */
+  noListing?: boolean;
   /** 임시저장(작성중) 기사는 빼고 — 뉴스·SNS자동화 뉴스칼럼 (2026-11-10 사장님: "임시저장은 나타나지 않게") */
   hideDrafts?: boolean;
   theme: AdminSectionProps["theme"];
@@ -131,7 +134,9 @@ export default function ArticleCardGrid({ theme, memberId, onMenuChange, keyword
   const openArticle = async (a: MyArticleCard, tab = "blog") => {
     const url = `${window.location.origin}/news/${a.no}`;
     // 블로그·SNS 글에 넣는 기사 링크 — 내 홈페이지가 열려 있으면 홈페이지의 그 기사 (2026-10-31 사장님: 공실뉴스 기사로 가던 것)
-    const postUrl = homepage ? `${homepage}/news/${a.no}` : url;
+    //  홈페이지 주소를 아직 못 읽었으면 여기서 한 번 더 읽는다 — 공실뉴스 주소로 만들어지던 것 (2026-12-10 사장님: "기사보기 링크는 내 홈페이지로")
+    const base = homepage || (memberId ? await getHomepageBase(memberId).catch(() => "") : "");
+    const postUrl = base ? `${base}/news/${a.no}` : url;
     const g = bridge();
     // 웹에서도 앱과 같이 뉴스·SNS발행으로 — 웹의 뉴스·SNS발행은 공실마케팅 앱 안내 (2026-10-29 사장님). 기사 보기는 집 모양 칸
     // 웹에서 뉴스·SNS자동화가 없는 화면(일반회원 등)은 예전처럼 기사 보기
@@ -220,9 +225,9 @@ export default function ArticleCardGrid({ theme, memberId, onMenuChange, keyword
 
   const kw = keyword.trim().toLowerCase();
   const shown = useMemo(() => {
-    const list = (articles || []).filter((a) => !(hideDrafts && a.status === "DRAFT")).filter((a) => !kw || a.title.toLowerCase().includes(kw) || a.no.includes(kw));
+    const list = (articles || []).filter((a) => !(hideDrafts && a.status === "DRAFT")).filter((a) => !(noListing && a.listing)).filter((a) => !kw || a.title.toLowerCase().includes(kw) || a.no.includes(kw));
     return list.sort((a, z) => Number(favs.includes(z.id)) - Number(favs.includes(a.id)));
-  }, [articles, kw, favs, hideDrafts]);
+  }, [articles, kw, favs, hideDrafts, noListing]);
   const grid = layout === "grid";
   const empty: React.CSSProperties = { padding: "28px 20px", border: `1px dashed ${border}`, borderRadius: 12, color: textSecondary, fontSize: 14, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" };
   const cardBox: React.CSSProperties = grid ? { position: "relative", minWidth: 0 } : { position: "relative", flex: "0 0 210px", width: 210, minWidth: 0 };

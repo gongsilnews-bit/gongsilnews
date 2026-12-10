@@ -868,7 +868,10 @@ async function colCreate(source: any) {
   // 칼럼 사진 = 내 기사에 넣은 사진 (기사에 적힌 설명 그대로)
   const got = articleNo ? await getMyArticlePhotos(articleNo).catch(() => null) : null;
   const t0 = Date.now();
-  const media: Src[] = (got?.photos || []).map((p, i) => ({ key: `photo:${p.url}`, kind: "photo", src: p.url, caption: p.caption, real: true, addedAt: t0 + i }));
+  // 남의 공실뉴스 기사(뉴스·SNS자동화 [기사], 2026-12-10)는 고르는 쪽이 사진을 같이 준다
+  const given = Array.isArray(source.media) ? source.media.filter((m: any) => m && /^https:\/\//.test(String(m.url || ""))) : [];
+  const photos = got?.photos?.length ? got.photos : given.map((m: any) => ({ url: String(m.url), caption: String(m.caption || "") }));
+  const media: Src[] = photos.map((p: { url: string; caption: string }, i: number) => ({ key: `photo:${p.url}`, kind: "photo", src: p.url, caption: p.caption, real: true, addedAt: t0 + i }));
   const source2 = { mode: "news", angle: String(source.angle || ""), news: { title: String(n.title).trim(), publisher: "공실뉴스", publishedAt: String(n.publishedAt || ""), url: String(n.url || ""), body: String(n.body).trim() } };
   const w: Work = { key: keyOf(id), memberId: getMember(), vacancyId: id, analysis: { vacancyId: id, vacancy: null, media, hidden: [], failures: [], analyzedAt: now() }, column: { source: source2, createdAt: now(), articleNo }, updatedAt: now() };
   await putWork(w);

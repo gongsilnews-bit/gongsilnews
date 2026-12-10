@@ -10,7 +10,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { getVacanciesByOwnerId, findSiteVacancyByNo } from "./vacancy";
-import { getMyArticles } from "./article";
+import { getSiteArticles } from "./siteArticles"; // 내 기사 + 가져온 공실뉴스 기사 (2026-12-10)
 import { vacancyPrice } from "@/app/sites/[subdomain]/theme";
 
 export type SiteSearchVacancy = { id: string; no: number | null; title: string; place: string; kind: string; price: string; photo: string; network?: boolean };
@@ -32,7 +32,7 @@ export async function searchSite(subdomain: string, query: string): Promise<Site
   const ownerId = site?.owner_id ? String(site.owner_id) : "";
   if (!ownerId) return empty;
 
-  const [vacRes, artRes] = await Promise.all([getVacanciesByOwnerId(ownerId, { includeHomepageOnly: true }), getMyArticles(ownerId)]);
+  const [vacRes, artRes] = await Promise.all([getVacanciesByOwnerId(ownerId, { includeHomepageOnly: true }), getSiteArticles(ownerId)]);
   const listings = (vacRes.success && vacRes.data ? (vacRes.data as any[]) : []).filter((v) => v.status === "ACTIVE" || !v.status);
   const articles = artRes.success && artRes.data ? (artRes.data as any[]).filter((a: any) => a.status === "APPROVED" && !a.is_deleted) : [];
 

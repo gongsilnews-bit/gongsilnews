@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import { getVacanciesByOwnerId, getNetworkVacancies } from "@/app/actions/vacancy";
-import { getMyArticles } from "@/app/actions/article";
+import { getSiteArticles } from "@/app/actions/siteArticles"; // 내 기사 + 가져온 공실뉴스 기사 (2026-12-10)
 import { isPermissionAlive, canUseHomepage } from "@/utils/planCheck";
 import GongsilClient from "@/app/(map)/gongsil/GongsilClient";
 import NetworkSiteHeader from "./NetworkSiteHeader";
@@ -48,7 +48,7 @@ export default async function SubdomainNetworkPage({ params }: PageProps) {
   // 메뉴는 홈과 같은 기준 — 내용이 없는 칸은 빼기
   const [vacRes, artRes, netRes] = await Promise.all([
     getVacanciesByOwnerId(ownerId, { includeHomepageOnly: true }),
-    getMyArticles(ownerId),
+    getSiteArticles(ownerId),
     getNetworkVacancies(ownerId, 1),
   ]);
   const mineXY = ((vacRes.success ? (vacRes.data as any[]) : []) || []).filter((v: any) => Number(v.lat) && Number(v.lng));

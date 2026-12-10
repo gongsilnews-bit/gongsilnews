@@ -73,7 +73,9 @@ type NaverDone = { ok: boolean; imagesInserted: number; imagesTotal: number; des
 
 type Theme = { cardBg: string; textPrimary: string; textSecondary: string; border: string; bg?: string; darkMode?: boolean };
 
-export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onUsed, layout, head, analysis }: {
+export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onUsed, layout, head, analysis, noArticle = false }: {
+  /** 공실뉴스 기사 칸 빼기 — 뉴스·SNS자동화 [기사]·[단지시세정보] (2026-12-10 사장님: "기사쓰기는 필요 없지") */
+  noArticle?: boolean;
   theme: Theme;
   /** "desk" = 작업대 화면 (2026-11-03 사장님 시안 A3) — 왼쪽 [공실 + 쓸 글·글마다 설정 + 한 번에 쓰기] · 가운데 [분석 내용 | 글마다 결과]. 없으면 예전 탭 화면 */
   layout?: "desk";
@@ -194,9 +196,9 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
     if (snsOnly) only = "sns";
     const b = bridge();
     if (!b?.sns.writeAll) return setAllMsg("앱을 새 버전으로 다시 켜 주세요.");
-    const pick: AllOpts = only
+    const pick: AllOpts = ((p: AllOpts) => (noArticle ? { ...p, article: { ...p.article, on: false } } : p))(only
       ? { ...all, article: { ...all.article, on: only === "article" }, blog: { ...all.blog, on: only === "blog" }, sns: { ...all.sns, on: only === "sns" }, youtube: { ...all.youtube, on: only === "youtube" } }
-      : all;
+      : all);
     // 인스타·스레드·페북을 따로 켜고 끈다 (2026-11-03 사장님) — 몇 채널만 켰으면 그 채널 글만 바꾼다
     const snsOn = snsOnly ? [snsOnly] : pick.sns.on ? ["instagram", "threads", "facebook"].filter((c) => all.sns.chs?.[c] !== false) : [];
     if (!pick.article.on && !pick.blog.on && !snsOn.length && !pick.youtube.on) return setAllMsg("쓸 글을 하나 이상 켜 주세요.");
@@ -604,7 +606,8 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
       ...channels.map((c) => ({ id: c.id, label: c.label, done: Boolean(snsData?.channels[c.id]?.post) })),
       { id: "youtube", label: "쇼츠릴스 대본", done: hasYoutube },
     ];
-    const cur = tab === "source" && !analysis ? "article" : tab;
+    const cur0 = tab === "source" && !analysis ? "article" : tab;
+    const cur = noArticle && cur0 === "article" ? "blog" : cur0;
     return (
       <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
         {/* 작업 파일 — 위 줄 오른쪽 자리(#gs-workfile-slot)에 그린다 */}
@@ -637,7 +640,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
               );
             })()}
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {rows.map((row) => {
+              {rows.filter((r) => !(noArticle && r.id === "article")).map((row) => {
                 const open = openRow === row.id;
                 return (
                   <div key={row.id} style={{ borderRadius: 10, background: open ? theme.cardBg : soft, border: `1px solid ${open ? (theme.darkMode ? "#5b8def" : "#c7d7fe") : "transparent"}`, boxShadow: open ? "0 2px 10px rgba(37,99,235,0.08)" : "none" }}>
@@ -673,7 +676,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
         {/* 가운데 — [분석 내용] | 글마다 결과 */}
         <main data-ai-dock="" style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "16px 28px 28px", background: theme.darkMode ? undefined : "#f4f6f9" }}>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14, position: "sticky", top: -16, zIndex: 5, padding: "8px 0", background: theme.darkMode ? theme.bg : "#f4f6f9" }}>
-            {tabs.map((t) => {
+            {tabs.filter((t) => !(noArticle && t.id === "article")).map((t) => {
               const on = cur === t.id;
               const src = t.id === "source";
               return (

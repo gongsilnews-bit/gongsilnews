@@ -13,7 +13,7 @@ import type { PromoChannel } from "@/utils/vacancyPromos";
  */
 
 // links — 이 기사로 쓴 채널별 글 주소 (기사 홍보현황 article_promos, 2026-10-28)
-export type MyArticleCard = { id: string; no: string; title: string; status: string; at: string; thumb: string | null; links: Partial<Record<PromoChannel, string>> };
+export type MyArticleCard = { id: string; no: string; title: string; status: string; at: string; thumb: string | null; links: Partial<Record<PromoChannel, string>>; /** 매물 기사 (공실을 붙인 기사) — 뉴스·SNS자동화 [내 기사]에서는 뺀다 (2026-12-10) */ listing?: boolean };
 
 function admin() {
   return createAdminSupabase(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -40,9 +40,14 @@ export async function getMyArticleCards(): Promise<{ success: boolean; data: MyA
   if (error) return { success: false, data: [], error: error.message };
   // 기사 홍보현황 — 표가 아직 없으면 링크 없음으로
   const links: Record<string, Partial<Record<PromoChannel, string>>> = {};
+  const listing = new Set<string>();
   if (data?.length) {
-    const { data: rows } = await admin().from("article_promos").select("article_id, channel, url").in("article_id", data.map((a) => a.id));
+    const [{ data: rows }, { data: att }] = await Promise.all([
+      admin().from("article_promos").select("article_id, channel, url").in("article_id", data.map((a) => a.id)),
+      admin().from("article_media").select("article_id").in("article_id", data.map((a) => a.id)).or("media_type.eq.ATTACHED_VACANCY,and(media_type.eq.FILE,filename.eq.ATTACHED_VACANCY)"),
+    ]);
     for (const r of rows || []) (links[String(r.article_id)] ||= {})[r.channel as PromoChannel] = r.url;
+    for (const r of att || []) listing.add(String(r.article_id));
   }
   return {
     success: true,
@@ -54,6 +59,7 @@ export async function getMyArticleCards(): Promise<{ success: boolean; data: MyA
       at: a.published_at || a.created_at || "",
       thumb: a.thumbnail_url || null,
       links: links[String(a.id)] || {},
+      listing: listing.has(String(a.id)),
     })),
   };
 }

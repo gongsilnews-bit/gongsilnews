@@ -2,6 +2,7 @@ import { getArticleDetail } from "@/app/actions/article";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import { createClient } from "@supabase/supabase-js";
 import { isPermissionAlive } from "@/utils/planCheck";
+import { sitePickedArticleIds } from "@/app/actions/siteArticles";
 
 /**
  * 중개사 서브도메인에서 기사 한 건을 띄우는 데 필요한 것들을 모은다.
@@ -24,9 +25,12 @@ export async function loadSubdomainArticle(subdomain: string, articleId: string)
   const ownerId = siteRes.data.member?.id;
   const article = articleRes.success && articleRes.data ? articleRes.data : null;
 
-  // 남의 기사를 자기 주소로 띄우지 못하게 막는다
-  if (!article || article.author_id !== ownerId) {
-    return { site: siteRes.data, article: null, authorRole: null, authorEmail: null, attachedVacancy: null };
+  // 남의 기사를 자기 주소로 띄우지 못하게 막는다 — 단, 뉴스·SNS자동화 [공실뉴스 기사]로 가져온 기사는 연다 (2026-12-10 사장님 회의)
+  //  가져온 기사는 발행 중인 것만, 붙은 공실은 보이지 않는다 (매물 기사는 애초에 가져올 수 없다)
+  if (!article) return { site: siteRes.data, article: null, authorRole: null, authorEmail: null, attachedVacancy: null, picked: false };
+  const picked = article.author_id !== ownerId;
+  if (picked && (!ownerId || article.status !== "APPROVED" || !(await sitePickedArticleIds(String(ownerId))).includes(String(article.id)))) {
+    return { site: siteRes.data, article: null, authorRole: null, authorEmail: null, attachedVacancy: null, picked: false };
   }
 
   // 기사에 붙여둔 공실 매물(스냅샷). 포털 기사 화면과 같은 방식으로 꺼낸다.
@@ -69,5 +73,6 @@ export async function loadSubdomainArticle(subdomain: string, articleId: string)
     }
   }
 
-  return { site: siteRes.data, article, authorRole, authorEmail, attachedVacancy };
+  if (picked) attachedVacancy = null; // 가져온 기사에는 남의 공실을 붙이지 않는다
+  return { site: siteRes.data, article, authorRole, authorEmail, attachedVacancy, picked };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { BG, G, CardHoverStyle, RefreshGlyph } from "./VacancyCardGrid";
+import { BG, G, CardHoverStyle, CardTools, RefreshGlyph } from "./VacancyCardGrid";
 
 /**
  * 뉴스·SNS발행 목록 카드 (2026-10-29 사장님: "디자인 다르게 하지 말고 복사해서 똑같이")
@@ -44,7 +44,10 @@ export function LinkNotice({ darkMode }: { darkMode?: boolean }) {
 
 const CH_ALL: [string, string][] = [["article", "공실뉴스 기사"], ["blog", "네이버 블로그"], ["instagram", "인스타그램"], ["threads", "스레드"], ["facebook", "페이스북"], ["youtube", "유튜브"]];
 
-export default function WorkCardGrid({ theme, cards, addLabel = "새로 만들기", onAdd, onOpen, empty, placeholder, variant = "vacancy", channels, onLinks, onMenu }: {
+export default function WorkCardGrid({ theme, cards, addLabel = "새로 만들기", onAdd, onOpen, empty, placeholder, variant = "vacancy", channels, onLinks, onMenu, favIds, onFav }: {
+  /** 카드 위 [☆ ···] — 있으면 마우스를 올렸을 때 (공실·기사 카드와 같이, 2026-12-10 사장님: "공실뉴스 기사에도 이 표시가 있어야지") · ··· 는 onMenu */
+  favIds?: string[];
+  onFav?: (id: string) => void;
   theme: Theme;
   cards: WorkCard[] | null;
   /** 카드 오른쪽 클릭 메뉴 (2026-11-10 사장님: "자유 글쓰기 우측 클릭 메뉴가 안나와") */
@@ -137,8 +140,12 @@ export default function WorkCardGrid({ theme, cards, addLabel = "새로 만들�
         {(cards || []).map((c) => {
           const n = c.done ? CH.filter(([k]) => c.done![k]).length : 0;
           return (
-            <div key={c.id} className="gs-vac-card"
+            <div key={c.id} className="gs-vac-card" onContextMenu={onMenu ? (e) => { e.preventDefault(); onMenu(c.id, e.clientX, e.clientY); } : undefined}
               style={{ position: "relative", background: cardBg, border: `${c.current ? 2 : 1}px solid ${c.current ? (darkMode ? "#5b8def" : "#1a3a6b") : border}`, borderRadius: 14, overflow: "hidden", padding: "16px 16px 14px" }}>
+              {(onFav || onMenu) && (
+                <CardTools style={{ top: 22, right: 22 }} fav={Boolean(favIds?.includes(c.id))} onFav={() => onFav?.(c.id)}
+                  onMore={onMenu ? (e) => { const r = e.currentTarget.getBoundingClientRect(); onMenu(c.id, r.left, r.bottom + 6); } : undefined} />
+              )}
               <div role="button" onClick={() => onOpen(c.id, "article")} style={{ display: "flex", gap: 10, cursor: "pointer" }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>

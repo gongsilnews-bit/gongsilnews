@@ -14,8 +14,9 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps) {
   const { subdomain, article_id } = await params;
-  const { article } = await loadSubdomainArticle(subdomain, article_id);
-  if (article) return { title: article.title, description: article.subtitle || undefined };
+  const { article, picked } = await loadSubdomainArticle(subdomain, article_id);
+  // 가져온 공실뉴스 기사는 원본이 공실뉴스 — 같은 글이 여러 홈페이지에 있어도 검색에서 중복으로 안 보이게 (2026-12-10 사장님 회의)
+  if (article) return { title: article.title, description: article.subtitle || undefined, ...(picked ? { alternates: { canonical: `https://gongsilnews.com/news/${article.article_no || article.id}` } } : {}) };
   return { title: "기사" };
 }
 
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: PageProps) {
  */
 export default async function SubdomainArticlePage({ params }: PageProps) {
   const { subdomain, article_id } = await params;
-  const { site, article, authorRole, authorEmail, attachedVacancy } =
+  const { site, article, authorRole, authorEmail, attachedVacancy, picked } =
     await loadSubdomainArticle(subdomain, article_id);
 
   if (!site) {
@@ -81,6 +82,14 @@ export default async function SubdomainArticlePage({ params }: PageProps) {
         퍼온 화면처럼 보인다. 전역 CSS 는 건드리지 않고 이 화면 안에서만 덮는다.
       */}
       <style>{`.subdomain-article-view .detail-breadcrumb { color: ${theme.primary}; }`}</style>
+      {/* 가져온 공실뉴스 기사 — 부동산이 쓴 글처럼 보이지 않게 출처를 먼저 (2026-12-10 사장님 회의) */}
+      {picked && (
+        <div style={{ maxWidth: 940, margin: "12px auto 0", padding: "10px 14px", borderRadius: 8, background: "#f8fafc", border: "1px solid #e5e7eb", fontSize: 13, color: "#475569", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 11.5, fontWeight: 800, color: "#fff", background: "#1a3a6b", borderRadius: 4, padding: "2px 7px" }}>공실뉴스</span>
+          <span>이 기사는 공실뉴스{article.author_name ? ` ${article.author_name} 기자` : ""}가 쓴 기사입니다.</span>
+          <a href={`https://gongsilnews.com/news/${article.article_no || article.id}`} target="_blank" rel="noopener" style={{ color: "#1a3a6b", fontWeight: 700 }}>원문 보기 ↗</a>
+        </div>
+      )}
       <NewsReadContent
         article={article}
         popularArticles={[]}
@@ -91,7 +100,7 @@ export default async function SubdomainArticlePage({ params }: PageProps) {
         hideSidebar
         showBookmark={false}
         showAuthorLinks={false}
-        copyrightName={officeName}
+        copyrightName={picked ? "공실뉴스" : officeName}
         showBackToList={false}
         showEngagement={false}
         showAuthorAd={false}

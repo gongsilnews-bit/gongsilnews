@@ -665,10 +665,10 @@ function ScriptPickBar({ detail }: { detail: AptDetail }) {
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search).get("aptPick");
-      if (q === "1" || q === "article") sessionStorage.setItem("gs-apt-pick", q);
+      if (q === "1" || q === "article" || q === "sns") sessionStorage.setItem("gs-apt-pick", q);
       const v = sessionStorage.getItem("gs-apt-pick");
-      setOn((v === "1" || v === "article") && Boolean(window.opener));
-      setWhat(v === "article" ? "기사" : "대본");
+      setOn((v === "1" || v === "article" || v === "sns") && Boolean(window.opener));
+      setWhat(v === "article" ? "기사" : v === "sns" ? "SNS 글" : "대본"); // sns — 뉴스·SNS자동화 [단지시세정보] (2026-12-10)
     } catch {}
   }, []);
   if (!on) return null;

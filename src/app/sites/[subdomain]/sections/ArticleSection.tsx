@@ -123,7 +123,7 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor, m
   return (
     <section id="article" style={{ background: "#fff", padding: noTitle ? "28px 0 60px" : "56px 0 60px", scrollMarginTop: 54 }}>
       <OpenVeil show={opening} variant="article" theme={theme} />
-      {!noTitle && <SectionTitle theme={theme} label="COLUMN" title="기사 · 칼럼" desc={`${officeName}가 직접 쓴 글입니다`} />}
+      {!noTitle && <SectionTitle theme={theme} label="COLUMN" title="기사 · 칼럼" desc={`${officeName}가 전하는 부동산 소식입니다`} />}
 
       <div style={{ maxWidth: 940, margin: "0 auto", padding: "0 16px" }}>
         {articles.slice(0, limit).map((a, i) => (
@@ -200,6 +200,9 @@ export default function ArticleSection({ officeName, theme, articles, hrefFor, m
               )}
 
               <p style={{ margin: 0, fontSize: 12.5, color: "#a3adb8", fontWeight: 600 }}>
+                {/* 가져온 공실뉴스 기사 — 내가 쓴 것처럼 보이지 않게 딱지·기자 이름 (2026-12-10 사장님 회의) */}
+                {a.picked && <span style={{ display: "inline-block", marginRight: 6, padding: "1px 6px", borderRadius: 4, background: "#1a3a6b", color: "#fff", fontSize: 11, fontWeight: 800, verticalAlign: 1 }}>공실뉴스</span>}
+                {a.picked && a.author_name && <span style={{ marginRight: 6, color: "#6b7684" }}>{a.author_name} 기자</span>}
                 <span style={{ color: theme.primary, fontWeight: 800 }}>
                   [공실뉴스{a.section1 ? ` > ${a.section1}` : ""}]
                 </span>{" "}

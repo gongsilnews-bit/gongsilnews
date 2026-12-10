@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import { getVacanciesByOwnerId, getNetworkVacancies } from "@/app/actions/vacancy";
 import { groupOfVacancy } from "@/app/(map)/gongsil/gongsilHelpers";
-import { getMyArticles } from "@/app/actions/article";
+import { getSiteArticles } from "@/app/actions/siteArticles"; // 내 기사 + 가져온 공실뉴스 기사 (2026-12-10)
 import SiteClient from "./SiteClient";
 import { siteMeta } from "./siteMeta";
 
@@ -83,7 +83,7 @@ export default async function SubdomainPage({ params }: PageProps) {
   // 한쪽이 실패해도 페이지는 떠야 하므로 각각 받아서 비워 둔다.
   const [vacRes, artRes, netRes] = await Promise.all([
     getVacanciesByOwnerId(ownerId, { includeHomepageOnly: true }), // 내 홈페이지 전용 공실도 (2026-11-04)
-    getMyArticles(ownerId),
+    getSiteArticles(ownerId),
     getNetworkVacancies(ownerId), // 공실네트워크 — 다른 부동산·일반인 매물 (2026-12-01)
   ]);
 
