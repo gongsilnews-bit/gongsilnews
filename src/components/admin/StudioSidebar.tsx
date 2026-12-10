@@ -53,6 +53,8 @@ type Props = {
   /** 영상 편집처럼 화면을 넓게 쓸 때 — 메뉴 줄을 통째로 숨긴다 (다시 보이기는 그 화면의 [»]) */
   hidden?: boolean;
   onHide?: () => void;
+  /** 일반회원 관리자 — 글쓰기 도구 칸([AI 설정]·[저장 폴더])을 뺀다 (2026-12-10 사장님: 일반회원도 같은 모양) */
+  lite?: boolean;
 };
 
 const COLLAPSE_KEY = "realty_menu_collapsed";
@@ -78,7 +80,7 @@ function FileBadge({ kind }: { kind: string }) {
   );
 }
 
-export default function StudioSidebar({ main, more, settings, activeMenu, onSelect, onHover, onEditMenu, background, isApp, appVersion, badges = {}, pro = false, autoCollapse = false, hidden = false, onHide }: Props) {
+export default function StudioSidebar({ main, more, settings, activeMenu, onSelect, onHover, onEditMenu, background, isApp, appVersion, badges = {}, pro = false, autoCollapse = false, hidden = false, onHide, lite = false }: Props) {
   const [savedCollapsed, setCollapsed] = useState(false);
   // 화면 모드(밝은/어두운) — 포토앱·동영상앱은 각자 (기본 어둡게), 그 밖 메뉴(홈~뉴스·SNS자동화)는 모두 하나로 (기본 밝게) (2026-10-30 사장님)
   const [studioTheme, setStudioTheme] = useStudioTheme(false, activeMenu === "photo" ? "photo" : "video");
@@ -313,7 +315,7 @@ export default function StudioSidebar({ main, more, settings, activeMenu, onSele
           style={{ ...plainBtn, flex: 1, height: 34, borderRadius: 8, fontSize: 12.5, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: 5, border: "1px solid rgba(255,255,255,0.2)", whiteSpace: "nowrap" }}>
           <span style={{ fontSize: 14 }}>{theme === "light" ? "🌙" : "☀"}</span>{!collapsed && (theme === "light" ? "어두운 화면" : "밝은 화면")}
         </button>
-        {hasAi && (
+        {hasAi && !lite && (
           <button onClick={openAi} className="studio-nav-btn" title="AI 설정 (내 AI 연결)"
             style={{ ...plainBtn, flex: 1, height: 34, borderRadius: 8, fontSize: 12.5, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: 5, border: "1px solid rgba(255,255,255,0.2)", whiteSpace: "nowrap" }}>
             {collapsed ? <span style={{ fontSize: 11, fontWeight: 900 }}>AI</span> : "AI 설정"}
@@ -323,7 +325,7 @@ export default function StudioSidebar({ main, more, settings, activeMenu, onSele
       <div style={{ padding: collapsed ? "10px 8px 14px" : "10px 10px 14px", borderTop: "1px solid rgba(255,255,255,0.15)", flexShrink: 0 }}>
         <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{item(settings)}</ul>
         {/* 웹 — 앱 "저장 위치" 자리에 [저장 폴더] (문서\공실뉴스, 2026-11-04). 앱 안내 글은 넣지 않는다 */}
-        {!isApp && <FolderBox collapsed={collapsed} />}
+        {!isApp && !lite && <FolderBox collapsed={collapsed} />}
         {!collapsed && isApp && (
           <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 10, background: "rgba(0,0,0,0.18)", border: "1px solid rgba(255,255,255,0.10)" }}>
             {isApp ? (

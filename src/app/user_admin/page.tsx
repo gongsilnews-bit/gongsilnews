@@ -9,6 +9,9 @@ import MemberRegisterForm from "@/components/admin/MemberRegisterForm";
 import { getVacancies } from "@/app/actions/vacancy";
 import { adminGetMemberDetail } from "@/app/admin/actions";
 import AdminLoadingFallback from "@/components/admin/sections/AdminSkeletons";
+import StudioSidebar from "@/components/admin/StudioSidebar";
+import StudioHistoryNav from "@/components/admin/StudioHistoryNav";
+import { getPointBalance } from "@/app/actions/point";
 
 /* ── Lazy-loaded 섹션 ── */
 const DashboardSection = lazy(() => import("@/components/admin/sections/DashboardSection"));
@@ -18,19 +21,23 @@ const MyPointSection = lazy(() => import("@/components/admin/sections/MyPointSec
 const InquiryBoardSection = lazy(() => import("@/components/admin/sections/InquiryBoardSection"));
 const StudySection = lazy(() => import("@/components/admin/sections/StudySection"));
 
-/* ── 일반회원 관리자 메뉴 ── */
-const USER_MENU: MenuItem[] = [
-  { key: "dashboard", label: "대시보드", icon: <IconDashboard /> },
+/* ── 일반회원 관리자 메뉴 ──
+   2026-12-10 사장님: 일반회원도 부동산회원과 같은 모양 — 왼쪽 글자 메뉴(StudioSidebar) · 남색 머리줄
+   업무(홈·공실관리·기사관리) / 더보기(1:1문의·포인트) / 정보설정. 준비 중이던 고객관리·매뉴얼 칸은 뺐다 */
+const USER_MAIN: MenuItem[] = [
+  { key: "dashboard", label: "홈", icon: <IconDashboard /> },
   { key: "gongsil", label: "공실관리", icon: <IconBuilding /> },
   { key: "article", label: "기사관리", icon: <IconArticle /> },
+];
+const USER_MORE: MenuItem[] = [
   // 부동산특강은 아직 안 쓴다 (2026-10-26 사장님) — siteFlags SHOW_STUDY 를 켜면 다시 보인다
   ...(SHOW_STUDY ? [{ key: "study", label: "특강관리", icon: <IconStudy /> }] : []),
-  { key: "customer", label: "고객관리", icon: <IconCustomer /> },
   { key: "inquiry_board", label: "1:1문의", icon: <IconCustomer /> },
   { key: "point", label: "포인트", icon: <IconPoint /> },
-  { key: "manual", label: "매뉴얼", icon: <IconManual /> },
-  { key: "settings", label: "정보설정", icon: <IconSettings />, separated: true },
 ];
+const USER_SETTINGS: MenuItem = { key: "settings", label: "정보설정", icon: <IconSettings />, separated: true };
+const USER_MENU: MenuItem[] = [...USER_MAIN, ...USER_MORE, USER_SETTINGS];
+void IconManual; void IconComment;
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { SHOW_STUDY } from "@/utils/siteFlags";
@@ -63,6 +70,13 @@ function UserAdminContent() {
   }, [menuParam]);
   const [hoveredMenu, setHoveredMenu] = useState<string | null>(null);
   const [darkMode, setDarkMode] = useState(false);
+  // 왼쪽 메뉴의 [어두운 화면] 단추가 고른 값을 따른다 (부동산회원과 같은 gs-admin-theme)
+  useEffect(() => {
+    const load = () => { try { setDarkMode(localStorage.getItem("gs-admin-theme") === "dark"); } catch {} };
+    load();
+    window.addEventListener("gs-admin-theme-change", load);
+    return () => window.removeEventListener("gs-admin-theme-change", load);
+  }, []);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userName, setUserName] = useState<string>("로딩중...");
@@ -140,6 +154,18 @@ function UserAdminContent() {
     }
   }, [prefetchSection, memberId]);
 
+  const selectMenu = (key: string) => { setActiveMenu(key); router.push(`?menu=${key}`, { scroll: false }); };
+  // 머리줄 내 포인트 — 부동산회원과 같은 주황 단추, 누르면 포인트 화면
+  const [myPoints, setMyPoints] = useState<number | null>(null);
+  useEffect(() => {
+    if (!memberId) return;
+    let live = true;
+    const load = () => { void getPointBalance(memberId).then((r) => { if (live && r.success) setMyPoints(Number(r.balance) || 0); }); };
+    load();
+    window.addEventListener("focus", load);
+    return () => { live = false; window.removeEventListener("focus", load); };
+  }, [memberId, activeMenu]);
+
   const theme = computeTheme(darkMode);
   const sidebarBg = darkMode ? "#1e2a42" : "#1a3a6b";
 
@@ -157,59 +183,51 @@ function UserAdminContent() {
 
   return (
     <div style={{ display: "flex", height: "100vh", width: "100vw", fontFamily: "'Pretendard Variable', -apple-system, sans-serif", background: theme.bg, overflow: "hidden" }}>
-      {/* ===== 좌측 사이드바 (80px, 블루 테마) ===== */}
-      <aside style={{ width: 80, background: sidebarBg, display: "flex", flexDirection: "column", zIndex: 10, boxShadow: "2px 0 8px rgba(0,0,0,0.12)" }}>
-        <div style={{ height: 64, display: "flex", alignItems: "center", justifyContent: "center", borderBottom: "1px solid rgba(255,255,255,0.15)", cursor: "pointer", flexShrink: 0 }}>
-          <img src="/new_logo.png" alt="공실뉴스 로고" style={{ width: 38, height: 38, borderRadius: "50%", objectFit: "cover", cursor: "pointer" }} onClick={() => window.location.href = "/"} />
-        </div>
-        <ul style={{ listStyle: "none", margin: 0, padding: "16px 0", flex: 1, overflowY: "auto", scrollbarWidth: "none" as const }}>
-          {USER_MENU.map((item) => (
-            <li key={item.key} style={{ margin: 0, position: "relative", ...(item.separated ? { marginTop: 20, borderTop: "1px solid rgba(255,255,255,0.15)" } : {}) }}
-              onMouseEnter={() => handleMenuHover(item.key)} onMouseLeave={() => setHoveredMenu(null)}>
-              <button onClick={() => { setActiveMenu(item.key); router.push(`?menu=${item.key}`, { scroll: false }); }}
-                style={{
-                  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-                  padding: "18px 0", textDecoration: "none", width: "100%", border: "none", cursor: "pointer",
-                  color: activeMenu === item.key ? "#ffffff" : "rgba(255,255,255,0.65)",
-                  background: activeMenu === item.key ? "rgba(255,255,255,0.18)" : hoveredMenu === item.key ? "rgba(255,255,255,0.12)" : "none",
-                  borderLeft: activeMenu === item.key ? "3px solid #ffffff" : "3px solid transparent",
-                  fontSize: 11, fontWeight: activeMenu === item.key ? 700 : 600, gap: 6, fontFamily: "inherit", transition: "all 0.2s ease",
-                }}>
-                <span style={{ width: 22, height: 22, display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s", transform: hoveredMenu === item.key ? "translateY(-2px)" : "none" }}>
-                  <span style={{ width: 22, height: 22, display: "block" }}>
-                    {React.cloneElement(item.icon as React.ReactElement<any>, { style: { width: 22, height: 22, stroke: activeMenu === item.key || hoveredMenu === item.key ? "#ffffff" : "rgba(255,255,255,0.65)" } })}
-                  </span>
-                </span>
-                {item.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </aside>
+      {/* ===== 왼쪽 메뉴 — 부동산회원과 같은 글자 메뉴 (2026-12-10 사장님) ===== */}
+      <StudioSidebar
+        main={USER_MAIN}
+        more={USER_MORE}
+        settings={USER_SETTINGS}
+        activeMenu={activeMenu}
+        onSelect={selectMenu}
+        onHover={handleMenuHover}
+        background={sidebarBg}
+        isApp={false}
+        appVersion={null}
+        lite
+      />
 
-      {/* ===== 우측 메인 영역 ===== */}
+      {/* ===== 오른쪽 — 남색 머리줄 (부동산회원과 같은 모양) ===== */}
       <main style={{ flex: 1, display: "flex", flexDirection: "column", background: theme.bg, overflow: "hidden" }}>
-        <header style={{ height: 64, background: theme.headerBg, borderBottom: `1px solid ${theme.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 32px", boxShadow: "0 1px 3px rgba(0,0,0,0.02)", flexShrink: 0, zIndex: 5 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "6px 12px", borderRadius: 6, transition: "background 0.2s" }}
-            onClick={() => { setActiveMenu("settings"); router.push('?menu=settings'); }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = darkMode ? "#2c2d31" : "#f3f4f6"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
-            <span style={{ fontWeight: 800, fontSize: 17, color: theme.textPrimary }}>{userName}</span>
-            <span style={{ fontSize: 14, color: darkMode ? "#aaa" : "#666" }}>{userEmail || "로딩중..."}</span>
-            <span style={{ fontSize: 12, fontWeight: 700, padding: "2px 8px", borderRadius: 4, marginLeft: 4, background: "#f3f4f6", color: "#6b7280" }}>일반회원</span>
-            {agencyStatus === "REJECTED" && <span style={{ fontSize: 12, fontWeight: 700, padding: "2px 8px", borderRadius: 4, marginLeft: 4, color: "#be123c", background: "#fee2e2", border: "1px solid #ef4444", display: "inline-flex", alignItems: "center", gap: 4 }}>🚨 심사 반려 (서류보완)</span>}
-            {agencyStatus === "PENDING" && <span style={{ fontSize: 12, fontWeight: 700, padding: "2px 8px", borderRadius: 4, marginLeft: 4, color: "#92400e", background: "#fef3c7", border: "1px solid #fde68a" }}>⏳ 서류 검토중</span>}
-            {agencyStatus === "APPROVED" && <span style={{ fontSize: 12, fontWeight: 700, padding: "2px 8px", borderRadius: 4, marginLeft: 4, color: "#166534", background: "#dcfce7", border: "1px solid #bbf7d0" }}>✅ 정상승인</span>}
+        <header data-admin-head style={{ height: 64, background: sidebarBg, borderBottom: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 32px", boxShadow: "0 1px 3px rgba(0,0,0,0.02)", flexShrink: 0, zIndex: 5 }}>
+          <div style={{ display: "flex", alignItems: "center", minWidth: 0, flexShrink: 1 }}>
+            <StudioHistoryNav onHome={() => selectMenu("dashboard")} atHome={activeMenu === "dashboard" && !searchParams.get("action")} />
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <NotificationBell color={darkMode ? "#e1e4e8" : "#333"} />
-            <button onClick={() => setDarkMode(!darkMode)} style={{ background: darkMode ? "#2c2d31" : "none", border: `1px solid ${darkMode ? "#444" : "#e5e7eb"}`, borderRadius: 8, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: 18, color: darkMode ? "#e1e4e8" : "#555" }} title="다크모드 전환">{darkMode ? "☀️" : "🌙"}</button>
-            <button onClick={async () => { const supabase = createClient(); await supabase.auth.signOut({ scope: "local" }); window.location.href = "/"; }} style={{ padding: "8px 16px", fontSize: 13, fontWeight: 600, color: "#fff", border: "none", borderRadius: 6, background: darkMode ? "#374151" : "#4b5563", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>로그아웃</button>
+          <div style={{ display: "flex", alignItems: "center", gap: 16, flexShrink: 0, whiteSpace: "nowrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "6px 12px", borderRadius: 6, transition: "background 0.2s", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap" }}
+              onClick={() => selectMenu("settings")}
+              onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.10)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+              <span style={{ fontWeight: 800, fontSize: 17, color: "#fff", flexShrink: 0 }}>{userName}</span>
+              <span style={{ fontSize: 14, color: "rgba(255,255,255,0.7)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{userEmail || "로딩중..."}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", fontSize: 12, fontWeight: 800, padding: "3px 10px", borderRadius: 999, marginLeft: 4, background: "rgba(255,255,255,0.16)", color: "#fff" }}>일반회원</span>
+              {agencyStatus === "REJECTED" && <span style={{ fontSize: 12, fontWeight: 700, padding: "2px 8px", borderRadius: 4, marginLeft: 4, color: "#be123c", background: "#fee2e2", border: "1px solid #ef4444" }}>심사 반려 (서류보완)</span>}
+              {agencyStatus === "PENDING" && <span style={{ fontSize: 12, fontWeight: 700, padding: "2px 8px", borderRadius: 4, marginLeft: 4, color: "#92400e", background: "#fef3c7", border: "1px solid #fde68a" }}>서류 검토중</span>}
+            </div>
+            {myPoints !== null && (
+              <button type="button" onClick={() => selectMenu("point")} title="포인트 내역 보기"
+                style={{ display: "flex", alignItems: "center", gap: 5, height: 30, padding: "0 12px", borderRadius: 999, border: 0, background: "#e8890c", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3" /></svg>
+                {myPoints.toLocaleString("ko-KR")} P
+              </button>
+            )}
+            <NotificationBell color="#ffffff" />
+            <button onClick={async () => { const supabase = createClient(); await supabase.auth.signOut({ scope: "local" }); window.location.href = "/"; }} style={{ padding: "8px 16px", fontSize: 13, fontWeight: 600, color: "#fff", border: "1px solid rgba(255,255,255,0.25)", borderRadius: 6, background: "rgba(255,255,255,0.12)", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>로그아웃</button>
           </div>
         </header>
 
         <Suspense fallback={<AdminLoadingFallback />}>
-          {activeMenu === "dashboard" && <DashboardSection theme={theme} role="user" memberId={memberId || undefined} onMenuChange={(menu) => { setActiveMenu(menu); router.push(`?menu=${menu}`, { scroll: false }); }} />}
+          {activeMenu === "dashboard" && <DashboardSection theme={theme} role="user" memberId={memberId || undefined} onMenuChange={selectMenu} />}
           {activeMenu === "gongsil" && memberId && <VacancySection theme={theme} role="user" ownerId={memberId} ownerName={userName !== "로딩중..." ? userName : ""} ownerPhone={userPhone} initialData={prefetchedData["gongsil"]} />}
           {activeMenu === "article" && memberId && <MemberArticleSection theme={theme} memberId={memberId} memberName={userName} memberEmail={userEmail || undefined} role="user" />}
           {activeMenu === "point" && memberId && <MyPointSection theme={theme} memberId={memberId} role="user" />}
@@ -220,15 +238,6 @@ function UserAdminContent() {
             </div>
           )}
           {activeMenu === "study" && memberId && <StudySection theme={theme} mode="member" />}
-          {["customer", "manual"].includes(activeMenu) && (
-            <div style={{ flex: 1, margin: 16, marginBottom: 0, background: theme.cardBg, borderTopLeftRadius: 12, borderTopRightRadius: 12, boxShadow: "0 4px 6px rgba(0,0,0,0.05)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <div style={{ textAlign: "center", color: "#9ca3af" }}>
-                <div style={{ fontSize: 48, marginBottom: 16 }}>🚧</div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: theme.textPrimary }}>{USER_MENU.find(m => m.key === activeMenu)?.label || activeMenu}</div>
-                <div style={{ marginTop: 8, fontSize: 14 }}>준비 중인 기능입니다.</div>
-              </div>
-            </div>
-          )}
         </Suspense>
       </main>
     </div>
