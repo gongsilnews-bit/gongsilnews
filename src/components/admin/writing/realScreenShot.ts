@@ -225,11 +225,13 @@ const roadviewEnd = (d: Document) => Boolean(d.querySelector('[data-roadview-sta
 const mapReady = (d: Document) => Boolean(d.querySelector('[data-map-ready="1"]'));
 
 /** 단지 — 다섯 장 (순서는 [무엇을 중심으로]) */
-export async function captureComplexScreens(complex: { id: string; name: string }, focus: ShotFocus, onStatus?: (t: string) => void): Promise<RealShot[]> {
+/** site — 뉴스·SNS자동화 단지시세정보: 첫 두 장(단지 화면·시세 창)을 내 홈페이지 공실네트워크 지도에서 찍는다 (2026-12-10 사장님) */
+export async function captureComplexScreens(complex: { id: string; name: string }, focus: ShotFocus, onStatus?: (t: string) => void, site?: { sub: string }): Promise<RealShotK[]> {
   const id = encodeURIComponent(complex.id), nm = complex.name;
+  const home = site && /^[a-z0-9-]+$/i.test(site.sub) ? site.sub : "";
   const got = await runCapture(
-    { key: "screen", status: "① 우리동네부동산 단지 화면을 여는 중…", src: `/gongsil?apt=${id}`, ready: (d) => Boolean(d.body?.innerText.includes(nm)), ms: 20000, settle: 3500, caption: `[우리동네부동산] ${nm} 단지 시세와 주변 지도 (자료: 공실뉴스 · 국토교통부 실거래가 · 카카오맵)` },
-    (d) => panelRect(d, nm, 520), `[시세] ${nm} 최근 실거래 시세 흐름과 거래 내역 (자료: 국토교통부 실거래가 · 공실뉴스)`,
+    { key: "screen", status: home ? "① 내 홈페이지 단지 화면을 여는 중…" : "① 우리동네부동산 단지 화면을 여는 중…", src: home ? `/sites/${home}/network?apt=${id}` : `/gongsil?apt=${id}`, ready: (d) => Boolean(d.body?.innerText.includes(nm)), ms: 20000, settle: 3500, caption: home ? `[단지 화면] ${nm} 시세와 주변 지도 (자료: 국토교통부 실거래가 · 카카오맵)` : `[우리동네부동산] ${nm} 단지 시세와 주변 지도 (자료: 공실뉴스 · 국토교통부 실거래가 · 카카오맵)` },
+    (d) => panelRect(d, nm, 520), home ? `[시세] ${nm} 최근 실거래 시세 흐름과 거래 내역 (자료: 국토교통부 실거래가)` : `[시세] ${nm} 최근 실거래 시세 흐름과 거래 내역 (자료: 국토교통부 실거래가 · 공실뉴스)`,
     [
       { key: "street", status: "② 단지 쪽 로드뷰를 찍는 중…", src: `/apt-capture/${id}?part=street`, ready: roadviewReady, skip: roadviewEnd, ms: 15000, settle: 800, caption: `[현장 로드뷰] ${nm} 진입로 주변 (사진: 카카오맵 로드뷰)` },
       { key: "sky", status: "③ 스카이뷰(위성) 단지 전경을 찍는 중…", src: `/apt-capture/${id}?part=sky`, ready: mapReady, ms: 12000, settle: 1500, caption: `[스카이뷰] ${nm} 단지 전경 (사진: 카카오맵 스카이뷰)` },
@@ -238,17 +240,31 @@ export async function captureComplexScreens(complex: { id: string; name: string 
     onStatus,
   );
   const by = Object.fromEntries(got.map((x) => [x.key, x]));
-  return ORDER[focus].map((k) => by[k]).filter(Boolean).map(({ url, thumb, caption }) => ({ url, thumb, caption }));
+  return ORDER[focus].map((k) => by[k]).filter(Boolean);
+}
+
+/** 공실뉴스 기사 — 내 홈페이지에 실린 그 기사 화면 한 장 (뉴스·SNS자동화 공실뉴스 기사 [다시 분석], 2026-12-10 사장님)
+ *  홈페이지가 없으면 공실뉴스 기사 화면 */
+export async function captureArticleScreen(articleNo: string, title: string, onStatus?: (t: string) => void, site?: { sub: string }): Promise<RealShotK[]> {
+  const no = encodeURIComponent(articleNo), key = title.trim().slice(0, 12);
+  const home = site && /^[a-z0-9-]+$/i.test(site.sub) ? site.sub : "";
+  return runCapture(
+    { key: "article", status: home ? "내 홈페이지 기사 화면을 여는 중…" : "공실뉴스 기사 화면을 여는 중…", src: home ? `/sites/${home}/news/${no}` : `/news/${no}`, ready: (d) => Boolean(key && d.body?.innerText.includes(key)), ms: 15000, settle: 2000, caption: `[기사 화면] ${title.trim()}` },
+    null, "", [], onStatus,
+  );
 }
 
 /** 매물 — 공실열람에 나와 있는 모습 · 상세 창 · 로드뷰 · 스카이뷰 · 주변 지도 (2026-11-09 사장님: 매물 분석도 단지처럼 5장)
  *  주소 비공개 매물은 로드뷰·스카이뷰를 찍지 않는다 (spot-capture 가 data-spot="private"), 위치가 없으면 지도도 뺀다 */
-export async function captureVacancyScreens(vacancyId: string, name: string, onStatus?: (t: string) => void): Promise<RealShotK[]> {
+/** site — 내 물건·네트워크공실: 첫 두 장(매물 화면·상세)을 공실뉴스가 아니라 내 홈페이지 공실네트워크에서 찍는다 (2026-12-10 사장님)
+ *  공실뉴스 화면에는 원래 등록한 부동산이 나와서 — 내 홈페이지 화면은 내 사무소로 보인다 */
+export async function captureVacancyScreens(vacancyId: string, name: string, onStatus?: (t: string) => void, site?: { sub: string }): Promise<RealShotK[]> {
   const id = encodeURIComponent(vacancyId), nm = name.trim(), key = nm.slice(0, 12);
+  const home = site && /^[a-z0-9-]+$/i.test(site.sub) ? site.sub : "";
   const noSpot = (d: Document) => Boolean(d.querySelector('[data-spot="private"],[data-spot="none"]'));
   return runCapture(
-    { key: "screen", status: "① 공실열람 매물 화면을 여는 중…", src: `/gongsil?id=${id}`, ready: (d) => /공실광고정보|물건정보|감정가/.test(d.body?.innerText || "") || Boolean(key && d.body?.innerText.includes(key)), ms: 15000, settle: 3500, caption: `[공실열람] ${nm} 공실뉴스 매물 화면 (자료: 공실뉴스)` },
-    (d) => panelRect(d, "공실광고정보", 760, true) || panelRect(d, "물건정보", 760, true) || panelRect(d, "감정가", 760, true), `[매물 정보] ${nm} 공실열람 상세 (자료: 공실뉴스)`,
+    { key: "screen", status: home ? "① 내 홈페이지 매물 화면을 여는 중…" : "① 공실열람 매물 화면을 여는 중…", src: home ? `/sites/${home}/network?id=${id}` : `/gongsil?id=${id}`, ready: (d) => /공실광고정보|물건정보|감정가/.test(d.body?.innerText || "") || Boolean(key && d.body?.innerText.includes(key)), ms: 15000, settle: 3500, caption: home ? `[매물 화면] ${nm}` : `[공실열람] ${nm} 공실뉴스 매물 화면 (자료: 공실뉴스)` },
+    (d) => panelRect(d, "공실광고정보", 760, true) || panelRect(d, "물건정보", 760, true) || panelRect(d, "감정가", 760, true), home ? `[매물 정보] ${nm} 상세` : `[매물 정보] ${nm} 공실열람 상세 (자료: 공실뉴스)`,
     [
       { key: "street", status: "② 매물 쪽 로드뷰를 찍는 중…", src: `/spot-capture/${id}?part=street`, ready: roadviewReady, skip: (d) => noSpot(d) || roadviewEnd(d), ms: 15000, settle: 800, caption: `[현장 로드뷰] ${nm} 주변 (사진: 카카오맵 로드뷰)` },
       { key: "sky", status: "③ 스카이뷰(위성)를 찍는 중…", src: `/spot-capture/${id}?part=sky`, ready: mapReady, skip: noSpot, ms: 12000, settle: 1500, caption: `[스카이뷰] ${nm} 주변 전경 (사진: 카카오맵 스카이뷰)` },

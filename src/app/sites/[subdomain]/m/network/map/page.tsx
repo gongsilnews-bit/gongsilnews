@@ -13,5 +13,5 @@ export default async function SiteNetworkMapPage({ params, searchParams }: { par
   const cat = k && (k !== "auction" || auctionOn) ? k : "apart";
   const lat = Number(sp.lat), lng = Number(sp.lng);
   const goto = sp.lat && sp.lng && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng, at: sp.at || "", sel: sp.sel || "", spot: sp.spot || "" } : null;
-  return <BrowseCat key={`${cat}:${sp.at || ""}`} cat={cat} goto={goto} />;
+  return <BrowseCat key={`${cat}:${sp.at || ""}`} cat={cat} goto={goto} aptId={sp.apt || undefined} />;
 }

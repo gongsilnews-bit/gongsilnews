@@ -105,7 +105,7 @@ export async function removeNetworkPick(vacancyId: string): Promise<{ success: b
 
 /** 공실네트워크 지도에서 고르기 (2026-12-10 사장님 회의: 보고 고른 것만 내 홈페이지 광고)
  *  상세 창 아래 [＋ 내 네트워크공실로 가져오기] 단추가 이 물건을 가져올 수 있는지·이미 가져왔는지 묻는다 */
-export async function networkPickState(vacancyId: string): Promise<{ ok: boolean; picked: boolean; reason?: string }> {
+export async function networkPickState(vacancyId: string): Promise<{ ok: boolean; picked: boolean; reason?: string; mine?: boolean; /** 경매·공매 — 내 홈페이지에서 열리나 (경매·공매 켜 둠) */ siteOk?: boolean }> {
   const user = await me();
   if (!user) return { ok: false, picked: false, reason: "로그인이 필요합니다." };
   if (!/^[0-9a-f-]{36}$/i.test(vacancyId || "")) return { ok: false, picked: false, reason: "물건 번호가 이상해요." };
@@ -115,8 +115,8 @@ export async function networkPickState(vacancyId: string): Promise<{ ok: boolean
     db.from("network_picks").select("vacancy_id").eq("member_id", user.id).eq("vacancy_id", vacancyId).maybeSingle(),
   ]);
   if (!v) return { ok: false, picked: false, reason: "물건을 찾지 못했어요." };
-  if (v.owner_id === user.id) return { ok: false, picked: false, reason: "내 물건이에요. [내 물건]에 있어요." };
-  if (v.trade_type === "경매" || v.trade_type === "공매") return { ok: false, picked: false, reason: "경매·공매는 [경매·공매] 메뉴에서 써 주세요." };
+  if (v.owner_id === user.id) return { ok: false, picked: false, mine: true, reason: "내 물건이에요. [내 물건]에 있어요." };
+  if (v.trade_type === "경매" || v.trade_type === "공매") return { ok: false, picked: false, siteOk: await isNetworkVacancy(v, user.id), reason: "경매·공매는 [경매·공매] 메뉴에서 써 주세요." };
   if (p) return { ok: true, picked: true };
   if (!(await isNetworkVacancy(v, user.id, { candidate: true }))) return { ok: false, picked: false, reason: "네트워크광고 중인 물건이 아니라 가져올 수 없어요." };
   return { ok: true, picked: false };

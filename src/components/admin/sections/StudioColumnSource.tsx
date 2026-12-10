@@ -26,7 +26,7 @@ import { useInnerHistory } from "@/utils/useInnerHistory";
 type News = { title: string; publisher: string; publishedAt: string; url: string; body: string; truncated?: boolean; shots?: string[] };
 type Topic = { subject: string; intro: string; points: string[]; outro: string; memo: string };
 type Source = { mode: "news" | "topic"; angle?: string; news?: News; topic?: Topic };
-type Column = { id: string; source: Source; label: string; createdAt: string; articleTitle?: string; captures?: { thumb: string | null; caption: string; kind?: string }[]; hiddenCount?: number };
+type Column = { id: string; source: Source; label: string; createdAt: string; articleTitle?: string; captures?: { thumb: string | null; caption: string; kind?: string }[]; hiddenCount?: number; canRecapture?: boolean };
 type Bridge = {
   column: {
     media?: (id: string, op: MediaOp) => Promise<Column>; // 기사 화면 정리 (2026-10-28)
@@ -37,6 +37,7 @@ type Bridge = {
     create: (source: Source) => Promise<Column>;
     get: (id: string) => Promise<Column | null>;
     refetch?: (id: string) => Promise<Column>;
+    recapture?: (id: string) => Promise<Column>; // 단지시세정보·공실뉴스 기사 [다시 분석] — 내 홈페이지 화면 캡처 (웹, 2026-12-10)
     list: (limit?: number) => Promise<Column[]>;
   };
 };
@@ -184,6 +185,21 @@ export default function StudioColumnSource({ theme, tab, onTab, onUsed, onListVi
   const label: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: theme.textSecondary, margin: "12px 0 6px", display: "block" };
   const plainBtn: React.CSSProperties = { padding: "9px 14px", background: theme.cardBg, color: theme.textPrimary, border: `1px solid ${theme.border}`, borderRadius: 8, fontSize: 13.5, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" };
   /* [다시 가져오기] — 같은 기사 주소로 본문·기사 화면을 새로 받고, 끝나면 원문을 펼쳐 보여 준다 */
+  /* [다시 분석] — 단지시세정보·공실뉴스 기사: 내 홈페이지 화면을 새로 찍고 [원문·재료]로 보여 준다 (2026-12-10 사장님) */
+  const recapture = async () => {
+    const b = bridge();
+    if (!b?.column.recapture || !column) return;
+    setRefetching(true);
+    setError("");
+    try {
+      setColumn(await b.column.recapture(column.id));
+      onTab("source");
+    } catch (e) {
+      setError(cleanErr(e));
+    } finally {
+      setRefetching(false);
+    }
+  };
   const refetch = async () => {
     const b = bridge();
     if (!b?.column.refetch || !column) return;
@@ -237,7 +253,9 @@ export default function StudioColumnSource({ theme, tab, onTab, onUsed, onListVi
           <div>
             <StepTitle theme={theme} n={1} label="소재" state="done" />
             <div style={{ position: "relative", border: `1px solid ${theme.border}`, borderRadius: 12, padding: 12, minHeight: refetching ? 150 : undefined }}>
-              {refetching && <LoadingCover theme={theme} title="다시 가져오는 중" detail="같은 기사 주소로 본문·기사 화면을 새로 받아요" />}
+              {refetching && (column.canRecapture
+                ? <LoadingCover theme={theme} title="다시 분석하는 중" detail={column.source.mode === "news" ? "내 홈페이지에 실린 기사 화면을 찍어요" : "내 홈페이지에서 단지 화면·시세·로드뷰·스카이뷰·주변 지도를 찍어요"} />
+                : <LoadingCover theme={theme} title="다시 가져오는 중" detail="같은 기사 주소로 본문·기사 화면을 새로 받아요" />)}
               <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                 <div style={{ width: 64, height: 64, borderRadius: 8, overflow: "hidden", background: theme.darkMode ? "#374151" : "#e5e7eb", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {caps[0]?.thumb ? <img src={caps[0].thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top", display: "block" }} />
@@ -252,7 +270,8 @@ export default function StudioColumnSource({ theme, tab, onTab, onUsed, onListVi
               </div>
               <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
                 <button onClick={() => onTab("source")} style={small}><span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4" /></svg>원문·재료</span></button>
-                {isNews && bridge()?.column.refetch && <button onClick={() => void refetch()} disabled={refetching} title="같은 기사 주소로 본문·기사 화면을 새로 받습니다" style={{ ...small, border: 0, background: NAVY, color: "#fff", fontWeight: 800 }}>{refetching ? "받는 중…" : "↻ 다시 가져오기"}</button>}
+                {column.canRecapture && bridge()?.column.recapture && <button onClick={() => void recapture()} disabled={refetching} title="내 홈페이지 화면을 새로 찍습니다" style={{ ...small, border: 0, background: NAVY, color: "#fff", fontWeight: 800 }}>{refetching ? "분석 중…" : "↻ 다시 분석"}</button>}
+                {isNews && !column.canRecapture && bridge()?.column.refetch && <button onClick={() => void refetch()} disabled={refetching} title="같은 기사 주소로 본문·기사 화면을 새로 받습니다" style={{ ...small, border: 0, background: NAVY, color: "#fff", fontWeight: 800 }}>{refetching ? "받는 중…" : "↻ 다시 가져오기"}</button>}
                 <button onClick={openList} title="다른 소재 고르기" style={{ ...small, flex: 1.5, whiteSpace: "nowrap" }}>다른 소재 고르기</button>
               </div>
               {error && !refetching && <div style={{ marginTop: 8, fontSize: 12.5, color: "#c53030" }}>{error}</div>}

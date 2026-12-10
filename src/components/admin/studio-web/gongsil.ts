@@ -235,7 +235,17 @@ async function analyze(vacancyId: string, o: { shots?: boolean } = {}) {
     frame.remove();
     if (o.shots !== false) try {
       const { captureVacancyScreens } = await import("../writing/realScreenShot");
-      const shots = await captureVacancyScreens(vacancy.vacancyId || vacancyId, String(vacancy.title || ""), (t) => say("vacancy", t));
+      // 내 물건·네트워크공실·경매·공매는 내 홈페이지 화면에서 찍는다 (2026-12-10 사장님) — 홈페이지 없거나 경매·공매를 꺼 두면 공실열람 그대로
+      let site: { sub: string } | undefined;
+      {
+        const { networkPickState } = await import("@/app/actions/networkPicks");
+        const st = await networkPickState(String(vacancy.vacancyId || vacancyId)).catch(() => null);
+        if (st?.picked || st?.mine || st?.siteOk) {
+          const sub = (await getHomepageBase(getMember()).catch(() => "")).match(/^https:\/\/([a-z0-9-]+)\.gongsilnews\.com$/i)?.[1];
+          if (sub) site = { sub };
+        }
+      }
+      const shots = await captureVacancyScreens(vacancy.vacancyId || vacancyId, String(vacancy.title || ""), (t) => say("vacancy", t), site);
       const KIND: Record<string, string> = { screen: "proof", panel: "detail", street: "roadview", sky: "sky", wide: "map" };
       for (const [i, s] of shots.entries()) {
         const src = await toJpeg(s.url, 1600).catch(() => "");
@@ -811,6 +821,8 @@ function colForWeb(w: Work) {
   const media = w.analysis.media || [];
   return {
     id: w.vacancyId, source: c.source, label: n.title || c.source?.topic?.subject || "뉴스칼럼", createdAt: c.createdAt,
+    complex: complexOf(w),
+    canRecapture: Boolean(complexOf(w) || (c.source?.mode === "news" && n.publisher === "공실뉴스" && c.articleNo)),
     articleTitle: w.article?.title || "",
     captures: media.map((m) => ({ thumb: m.src, caption: m.caption, kind: m.kind })), hiddenCount: (w.analysis.hidden || []).length,
     thumb: media[0]?.src || null,
@@ -858,9 +870,10 @@ async function colCreate(source: any) {
     const id = `col-${Date.now().toString(16)}${hex(3)}`;
     const t0 = Date.now();
     const media: Src[] = (Array.isArray(source.media) ? source.media : []).filter((m: any) => m && m.url).map((m: any, i: number) => ({ key: `photo:${m.url}`, kind: "photo", src: String(m.url), caption: String(m.caption || ""), real: true, addedAt: t0 + i }));
-    const source2 = { mode: "topic", angle: String(source.angle || ""), topic: { subject, intro: "", points: [], outro: "", memo } };
+    const source2 = { mode: "topic", angle: String(source.angle || ""), topic: { subject, intro: "", points: [], outro: "", memo, ...(t.complexName ? { complexName: String(t.complexName) } : {}) } };
     const w: Work = { key: keyOf(id), memberId: getMember(), vacancyId: id, analysis: { vacancyId: id, vacancy: null, media, hidden: [], failures: [], analyzedAt: now() }, column: { source: source2 as any, createdAt: now(), articleNo: "" }, updatedAt: now() };
     await putWork(w);
+    await fixComplexLink(w).catch(() => {});
     return colForWeb(w);
   }
   // 웹은 내 공실뉴스 기사로만 (2026-11-04 사장님: 본인이 작성한 기사만) — 기사관리 카드에서 연다
@@ -880,8 +893,63 @@ async function colCreate(source: any) {
   await putWork(w);
   return colForWeb(w);
 }
+/* 단지시세정보 소재 — 메모 끝 "단지 위치·시세 보기: …?apt=<id>" 줄로 단지를 안다 (뉴스·SNS자동화 단지시세정보, 2026-12-10) */
+function complexOf(w: Work): { id: string; name: string } | null {
+  const t: any = w.column?.source?.topic;
+  if (w.column?.source?.mode !== "topic" || !t) return null;
+  const id = String(t.memo || "").match(/[?&]apt=([^\s&]+)/)?.[1];
+  if (!id) return null;
+  const name = String(t.complexName || String(t.subject || "").replace(/\s*실거래 시세$/, "").split(" ").slice(1).join(" ") || t.subject || "");
+  return { id: decodeURIComponent(id), name };
+}
+/* [다시 분석] — 내 홈페이지 화면을 새로 찍는다 (2026-12-10 사장님)
+ *  단지시세정보: 단지 화면 5장(단지 화면·시세 창·로드뷰·스카이뷰·주변 지도) · 공실뉴스 기사: 내 홈페이지에 실린 기사 화면
+ *  홈페이지가 없으면 공실뉴스 화면에서 · 기사 사진·회원이 넣은 사진은 남기고, 뺀 사진은 계속 뺀 채로 */
+async function colRecapture(id: string) {
+  const w = isCol(id) ? await getWork(id) : null;
+  const cx = w ? complexOf(w) : null;
+  const news = w?.column?.source?.mode === "news" && w.column.source.news?.publisher === "공실뉴스" && w.column.articleNo ? w.column : null;
+  if (!w || (!cx && !news)) throw new Error("다시 분석할 수 없는 소재예요.");
+  const sub = (await getHomepageBase(getMember()).catch(() => "")).match(/^https:\/\/([a-z0-9-]+)\.gongsilnews\.com$/i)?.[1];
+  const site = sub ? { sub } : undefined;
+  const { captureComplexScreens, captureArticleScreen } = await import("../writing/realScreenShot");
+  const shots = cx ? await captureComplexScreens(cx, "price", (t) => say("vacancy", t), site)
+    : await captureArticleScreen(news!.articleNo, String(news!.source.news?.title || ""), (t) => say("vacancy", t), site);
+  if (!shots.length) throw new Error("화면을 찍지 못했어요 (건너뛰었거나 공유를 취소)");
+  const KIND: Record<string, string> = { screen: "proof", panel: "detail", street: "roadview", sky: "sky", wide: "map", article: "proof" };
+  const t0 = Date.now();
+  const media: Src[] = [];
+  for (const [i, s] of shots.entries()) {
+    const src = await toJpeg(s.url, 1600).catch(() => "");
+    URL.revokeObjectURL(s.url);
+    if (src) media.push({ key: `shot:${s.key}`, kind: KIND[s.key] || "proof", src, caption: s.caption, real: true, addedAt: t0 + i });
+  }
+  const shot = (m: Src) => m.key.startsWith("shot:");
+  const gone = new Set((w.analysis.hidden || []).filter(shot).map((m) => m.key));
+  const hidden = [...media.filter((m) => gone.has(m.key)), ...(w.analysis.hidden || []).filter((m) => !shot(m))];
+  w.analysis = { ...w.analysis, media: [...media.filter((m) => !gone.has(m.key)), ...(w.analysis.media || []).filter((m) => !shot(m))], hidden, analyzedAt: now() };
+  w.updatedAt = now();
+  await putWork(w);
+  return colForWeb(w);
+}
+/* 단지시세정보 글 끝 링크 = 내 홈페이지 공실네트워크 지도의 그 단지 (홈페이지 없으면 공실뉴스 지도) (2026-12-10 사장님)
+ *  예전 작업도 열 때 채운다 — 메모의 "단지 위치·시세 보기" 줄도 같은 주소로 */
+async function fixComplexLink(w: Work) {
+  const cx = complexOf(w);
+  const t: any = w.column?.source?.topic;
+  if (!cx || !t) return;
+  const base = await getHomepageBase(getMember()).catch(() => "");
+  const link = base ? `${base}/network?apt=${encodeURIComponent(cx.id)}` : `https://www.gongsilnews.com/gongsil?apt=${encodeURIComponent(cx.id)}`;
+  const memo = String(t.memo || "").replace(/(단지 위치·시세 보기: )\S+/, `$1${link}`);
+  if (t.link === link && t.memo === memo) return;
+  t.link = link;
+  t.memo = memo;
+  w.updatedAt = now();
+  await putWork(w);
+}
 async function colGet(id: string) {
   const w = isCol(id) ? await getWork(id) : null;
+  if (w?.column) await fixComplexLink(w).catch(() => {});
   return w?.column ? colForWeb(w) : null;
 }
 /* 자유 글쓰기·뉴스칼럼 소재 지우기 — 이 브라우저의 작업만 (PC 작업 파일은 그대로) (2026-11-10) */
@@ -959,7 +1027,7 @@ const web = {
     onProgress: onProgress("sns"),
   },
   column: {
-    create: colCreate, get: colGet, list: colList, remove: colRemove, setUrl: colSetUrl, media: colMedia, save: colSave, setLink: colSetLink,
+    create: colCreate, get: colGet, list: colList, remove: colRemove, setUrl: colSetUrl, media: colMedia, save: colSave, setLink: colSetLink, recapture: colRecapture,
     // 다른 뉴스 가져오기는 앱에서 (웹은 내 기사만, 2026-11-04 사장님)
     fetchNews: notInWeb("다른 뉴스 가져오기"), openNews: notInWeb("다른 뉴스 가져오기"), grabNews: notInWeb("다른 뉴스 가져오기"),
   },

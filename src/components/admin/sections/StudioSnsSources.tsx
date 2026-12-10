@@ -273,7 +273,7 @@ export function StudioComplexSource({ theme, memberId, onOpenWork }: { theme: Th
     const r = await writingComplexFacts(c.id);
     if (!r.success) throw new Error(r.error);
     const made = await colBridge()!.column.create({ mode: "topic", angle: COMPLEX_ANGLE,
-      topic: { subject: `${c.dong} ${r.data.title} 실거래 시세`, memo: `${r.data.text}\n- 단지 위치·시세 보기: ${window.location.origin}/gongsil?apt=${encodeURIComponent(c.id)}` } });
+      topic: { subject: `${c.dong} ${r.data.title} 실거래 시세`, complexName: r.data.title, memo: `${r.data.text}\n- 단지 위치·시세 보기: ${window.location.origin}/gongsil?apt=${encodeURIComponent(c.id)}` } });
     return made.id;
   };
   const [live, setLive] = useState<Record<string, Live>>({});
@@ -308,15 +308,25 @@ export function StudioComplexSource({ theme, memberId, onOpenWork }: { theme: Th
   const fav = useFavs(`gs-complexpick-fav:${memberId || "me"}`);
   const [menu, setMenu] = useState<MenuAt>(null);
   const { flash, setFlash } = useFlash();
-  const mapUrl = (id: string) => `${SITE}/gongsil?apt=${encodeURIComponent(id)}`;
+  // 공유 링크 = 내 홈페이지 공실네트워크 지도의 그 단지 창 (홈페이지 없으면 공실뉴스 지도) (2026-12-10 사장님: 단지 시세정보 카톡 공유)
+  const homepage = useHomepageBase(memberId);
+  const mapUrl = (id: string) => (homepage ? `${homepage}/network?apt=${encodeURIComponent(id)}` : `${SITE}/gongsil?apt=${encodeURIComponent(id)}`);
   const openWork = (c: PickComplex, t: string) => void work.open(c.colId, () => makeComplex(c), t, (colId) => patch(c.id, { colId }));
   const groups = (c: PickComplex): MenuItem[][] => [
     [
       { label: "공실네트워크에서 보기", icon: <IconOut />, go: () => { window.open(`/gongsil?apt=${encodeURIComponent(c.id)}`, "_blank", "noopener"); } },
+      ...(homepage ? [{ label: "내 홈페이지에서 보기", icon: <IconOut />, go: () => { window.open(mapUrl(c.id), "_blank", "noopener"); } }] : []),
       { label: fav.favs.includes(c.id) ? "즐겨찾기 해제" : "즐겨찾기", icon: <IconStar />, go: () => fav.toggle(c.id) },
     ],
     [{ label: "블로그·SNS 글 쓰기", icon: <IconSend />, note: "이 단지로", go: () => openWork(c, "blog") }],
-    [{ label: "링크 복사", icon: <IconLink />, note: "단지 시세 지도", go: () => { void navigator.clipboard.writeText(mapUrl(c.id)).then(() => setFlash("단지 시세 링크를 복사했어요.")).catch(() => setFlash("복사하지 못했어요.")); } }],
+    [
+      { label: "카카오톡으로 보내기", icon: <IconSend />, note: homepage ? "내 홈페이지 링크" : "친구·단톡방", go: () => {
+          const l = live[c.id];
+          void kakaoShare({ title: `${c.dong} ${c.name} 실거래 시세`.trim(), description: [l?.headline, l?.line2].filter(Boolean).join(" · ") || "국토교통부 실거래가 기준", url: mapUrl(c.id), button: "단지 시세 보기", homepage })
+            .catch((e) => setFlash(e instanceof Error ? e.message : "카카오톡을 열지 못했어요."));
+        } },
+      { label: "링크 복사", icon: <IconLink />, note: homepage ? "내 홈페이지" : "단지 시세 지도", go: () => { void navigator.clipboard.writeText(mapUrl(c.id)).then(() => setFlash(homepage ? "내 홈페이지 단지 시세 링크를 복사했어요." : "단지 시세 링크를 복사했어요.")).catch(() => setFlash("복사하지 못했어요.")); } },
+    ],
     [{ label: "삭제", icon: <IconTrash />, danger: true, note: "내 목록에서만", go: () => { if (confirm(`"${c.name}" 단지를 목록에서 뺄까요?`)) { remove(c.id); setFlash("목록에서 뺐어요."); } } }],
   ];
   const menuFor = menu && (list || []).find((x) => x.id === menu.id);

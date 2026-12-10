@@ -36,7 +36,10 @@ export default function NetworkSiteHeader({ subdomain, officeName, logoUrl, bran
     () => ""
   );
   useEffect(() => {
-    if (window.innerWidth < 821) window.location.replace(`${base}/m/network`); // 휴대폰은 모바일 공실네트워크로
+    if (window.innerWidth >= 821) return;
+    // 휴대폰은 모바일 공실네트워크로 — 단지 링크(?apt=)는 그 단지 창이 열린 지도로 (SNS 단지시세정보, 2026-12-10 사장님)
+    const apt = new URLSearchParams(window.location.search).get("apt");
+    window.location.replace(apt ? `${base}/m/network/map?cat=apart&apt=${encodeURIComponent(apt)}` : `${base}/m/network`);
   }, [base]);
 
   // 메뉴마다 각각의 페이지 (2026-12-01 사장님)

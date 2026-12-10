@@ -212,7 +212,7 @@ function Hint({ onPress }: { onPress: () => void }) {
 
 export type Goto = { lat: number; lng: number; at: string; sel?: string; spot?: string } | null;
 
-export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
+export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Goto; /** 주소 ?apt= — 그 단지 창을 바로 연다 (SNS 단지시세정보 링크, 2026-12-10) */ aptId?: string }) {
   const router = useRouter();
   const site = useNetworkSite(); // 중개사 홈페이지에서 열었을 때만 (2026-12-01)
   // 단지 창 로드뷰·지도는 바깥 화면의 카카오 도구를 쓴다 — 지도는 틀(iframe) 안이라 바깥엔 없으니 화면이 열릴 때 미리 받아 둔다 (2026-12-02)
@@ -467,6 +467,23 @@ export default function BrowseCat({ cat, goto }: { cat: CatKey; goto: Goto }) {
   const [aptLoading, setAptLoading] = useState(false);
   const aptSeq = useRef(0);
   const onComplex = (c: Complex) => openApt(c.id);
+  // SNS 단지시세정보 글의 링크(홈페이지 /network?apt=)로 왔으면 — 그 단지 창을 열고 지도도 그 단지로 (2026-12-10 사장님)
+  const aptOnce = useRef(false);
+  useEffect(() => {
+    if (!aptId || aptOnce.current) return;
+    aptOnce.current = true;
+    setAptLoading(true);
+    fetch(`/api/apt-prices?id=${encodeURIComponent(aptId)}`).then((r) => r.json()).catch(() => null).then((res) => {
+      setAptLoading(false);
+      const c = res?.success ? (res.complex as AptDetail) : null;
+      if (!c) return;
+      setApt(c);
+      if (Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
+        gotoRef.current = { lat: c.lat, lng: c.lng, at: "apt" };
+        mapRef.current?.moveTo({ latitude: c.lat, longitude: c.lng, latitudeDelta: 0.007, longitudeDelta: 0.007 });
+      }
+    });
+  }, [aptId]); // eslint-disable-line react-hooks/exhaustive-deps
   const openApt = (id: string) => {
     const my = ++aptSeq.current;
     setAptLoading(true);

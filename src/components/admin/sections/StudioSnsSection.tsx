@@ -283,6 +283,9 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
     else setResult(null); // 처음 고른 공실은 [분석·캡처 시작]을 눌러야 시작 (2026-11-09 사장님: "선택하자마자 그러면 안 되지, 분석하기 했을 때 해야지")
   };
   chooseRef.current = choose;
+  // 지도에서 고른 경매·공매 — 바로 작업으로 만들어 카드가 생기게 (2026-12-10 사장님: "가져왔는데 안 보이네")
+  //  처음엔 물건 정보·사진만 읽고, 화면 캡처는 [다시 분석]에서 (2026-11-10 규칙과 같다)
+  const auctionPickRef = useRef<(v: VacancyRow) => void>(() => {});
   /* 목록 카드에서 열기 (2026-10-29) — 써 둔 작업이 있으면 그 채널 탭으로, 처음이면 분석·캡처부터 */
   const openFromCard = async (p: VacancyRow, t: string) => {
     if (works?.some((w) => w.vacancyId === p.id)) {
@@ -391,11 +394,17 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
     }
   };
 
+  auctionPickRef.current = (v: VacancyRow) => {
+    setFromCard(false);
+    setMode("new");
+    choose(v);
+    if (!works?.some((w) => w.vacancyId === v.id)) void analyze(v, false);
+  };
   /* 공실열람 새 창 — 앱에서는 평소 크롬 새 창, 웹에서는 새 탭 */
   // 경매·공매도 지도에서 고르기 (2026-12-10 사장님) — 새 창 공실열람(?auctionPick=sns)에서 물건 상세 아래 [이 물건으로 SNS 글 쓰기]
   const openAuctionMap = () => { window.open(`${window.location.origin}/gongsil?auctionPick=sns`, "gs-auction-pick", "width=1400,height=900"); };
   useEffect(() => {
-    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.data?.type === "gs-auction-pick" && e.data.row?.id) chooseRef.current(e.data.row as VacancyRow); };
+    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.data?.type === "gs-auction-pick" && e.data.row?.id) auctionPickRef.current(e.data.row as VacancyRow); };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
   }, []);

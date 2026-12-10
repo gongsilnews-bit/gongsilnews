@@ -507,7 +507,10 @@ function colYtSettings(pick: Record<string, string> = {}) {
    뉴스메이커 프롬프트(앱과 같이 씀)는 링크를 안 붙이므로 웹에서만 붙인다 */
 const colLink = (source: any) => {
   const u = String(source?.news?.url || "");
-  return source?.news?.publisher === "공실뉴스" && /^https:\/\//.test(u) ? `▶ 기사 전문 보기\n${u}` : "";
+  if (source?.news?.publisher === "공실뉴스" && /^https:\/\//.test(u)) return `▶ 기사 전문 보기\n${u}`;
+  // 단지시세정보 — 내 홈페이지 공실네트워크 지도의 그 단지 (2026-12-10 사장님: 홈페이지 연결되는 링크)
+  const t = String(source?.topic?.link || "");
+  return source?.mode === "topic" && /^https:\/\//.test(t) ? `▶ 단지 시세 보기\n${t}` : "";
 };
 function withColLink(ch: string, post: any, source: any) {
   const link = colLink(source);
