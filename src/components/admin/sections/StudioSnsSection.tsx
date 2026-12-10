@@ -100,7 +100,7 @@ const NEWS_CATEGORIES = [
 // 웹은 등록한 공실만 (2026-11-21 사장님: 블로그·SNS 글쓰기·뉴스칼럼 없앰, 기사는 공실 카드의 [뉴스기사]로) — 코드는 그대로, 다시 보이려면 "column"·"free" 넣기
 // 하나만 남으면 왼쪽 작은 목록 칸은 통째로 숨긴다
 const WEB_CATEGORIES = ["gongsil"]; // 경매공매 숨김 · 자유 글쓰기는 "SNS 글만" 메뉴로 따로 (2026-11-10 사장님: "sns 글만 따로 빼자") // 경매·공매도 웹에 (2026-11-09 사장님: 온비드 물건을 따로 불러오게)
-const WEB_LEAD: Record<string, string> = { auction: "온비드 공매 물건 하나로 기사·네이버 블로그·SNS 글을 소장님 AI가 씁니다. 지역·종류·반값 이하·마감 임박으로 골라 찾습니다.", news: "다른 기자가 쓴 공실뉴스 기사를 가져와 블로그·SNS 글을 씁니다. 가져온 기사는 내 홈페이지 [기사·칼럼]에도 올라가고, 글 속 링크는 내 홈페이지의 그 기사로 갑니다. 매물 기사는 가져올 수 없어요.", complex: "단지 하나의 국토부 실거래·단지 정보로 블로그·SNS 글을 씁니다. 출처·기준일을 붙이고 동·호수는 쓰지 않습니다.", column: "내가 쓴 공실뉴스 기사 하나로 네이버 블로그·SNS 글·쇼츠 대본을 소장님 AI가 씁니다. 글 속 링크는 내 홈페이지의 그 기사로 갑니다. 매물 기사는 [내 물건]에서 써 주세요." };
+const WEB_LEAD: Record<string, string> = { auction: "경매·공매 물건 하나로 네이버 블로그·SNS 글·쇼츠 대본을 소장님 AI가 씁니다. 글 속 링크는 내 홈페이지의 그 물건 화면으로 갑니다. 지역·종류·반값 이하·마감 임박으로 골라 찾습니다.", news: "다른 기자가 쓴 공실뉴스 기사를 가져와 블로그·SNS 글을 씁니다. 가져온 기사는 내 홈페이지 [기사·칼럼]에도 올라가고, 글 속 링크는 내 홈페이지의 그 기사로 갑니다. 매물 기사는 가져올 수 없어요.", complex: "단지 하나의 국토부 실거래·단지 정보로 블로그·SNS 글을 씁니다. 출처·기준일을 붙이고 동·호수는 쓰지 않습니다.", column: "내가 쓴 공실뉴스 기사 하나로 네이버 블로그·SNS 글·쇼츠 대본을 소장님 AI가 씁니다. 글 속 링크는 내 홈페이지의 그 기사로 갑니다. 매물 기사는 [내 물건]에서 써 주세요." };
 const LAST_KEY = "studio_last_vacancy"; // 마지막으로 작업한 공실·탭 (이 기기)
 const CATEGORY_KEY = "studio_news_category"; // 마지막으로 연 카테고리
 const KIND_LABEL: Record<string, string> = { photo: "등록 사진", proof: "공실열람 화면", detail: "매물 정보", map: "지도", roadview: "로드뷰", sky: "스카이뷰", ai: "AI 생성", upload: "내 사진" }; // detail·sky — 웹 실제 화면 찍기 (2026-11-09)
@@ -117,7 +117,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
   // 왼쪽 [뉴스·SNS자동화]를 누르면 늘 [내 물건]부터 (2026-12-06 사장님) — 지난번 칸을 기억해 두지 않는다
   //  이미 이 메뉴에 있을 때 다시 눌러도 [내 물건]으로 (realty_admin 이 "gs-sns-home" 을 보낸다)
   useEffect(() => {
-    const home = () => { setOwnedState("mine"); setCategoryState((c) => (c === "news" || c === "complex" || c === "column" ? "gongsil" : c)); };
+    const home = () => { setOwnedState("mine"); setCategoryState((c) => (c === "news" || c === "complex" || c === "column" || c === "auction" ? "gongsil" : c)); };
     window.addEventListener("gs-sns-home", home);
     return () => window.removeEventListener("gs-sns-home", home);
   }, []);
@@ -622,11 +622,12 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
         <nav style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 6 }}>
           {/* 웹 — 내 물건(내가 등록한 공실) · 네트워크공실(건별로 가져온 남의 물건, 2026-12-03 회의) */}
           {/* 2026-12-10 사장님 회의: 네 칸 — 기사(공실뉴스 기사만, 매물 기사 빼고) · 단지시세정보(국토부 실거래) */}
+          {/* 2026-12-10 사장님: 경매·공매도 웹 메뉴에 — 링크는 내 홈페이지 */}
           {/* 2026-12-10 사장님 회의: 물건과 짝 — 내 물건·네트워크공실 / 내 기사(내가 쓴 기사, 매물 기사 빼고)·공실뉴스 기사(가져온 남의 기사) */}
-          {web && ([["mine", "내 물건"], ["network", "네트워크공실"], ["column", "내 기사"], ["news", "공실뉴스 기사"], ["complex", "단지시세정보"]] as const).map(([k, label]) => {
-            const on = k === "news" || k === "complex" || k === "column" ? category === k : category === "gongsil" && owned === k;
+          {web && ([["mine", "내 물건"], ["network", "네트워크공실"], ["auction", "경매·공매"], ["column", "내 기사"], ["news", "공실뉴스 기사"], ["complex", "단지시세정보"]] as const).map(([k, label]) => {
+            const on = k === "news" || k === "complex" || k === "column" || k === "auction" ? category === k : category === "gongsil" && owned === k;
             return (
-              <button key={k} onClick={() => { if (k === "news" || k === "complex" || k === "column") { setCategory(k); return; } setOwned(k); setCategory("gongsil"); }}
+              <button key={k} onClick={() => { if (k === "news" || k === "complex" || k === "column" || k === "auction") { setCategory(k); return; } setOwned(k); setCategory("gongsil"); }}
                 style={{ display: "flex", alignItems: "center", textAlign: "left", padding: "9px 12px", border: 0, borderRadius: 8, cursor: "pointer", fontFamily: "inherit", fontSize: 14,
                   fontWeight: on ? 700 : 500, color: on ? (theme.darkMode ? "#ffffff" : "#1a3a6b") : theme.textSecondary, background: on ? (theme.darkMode ? "rgba(255,255,255,0.10)" : "rgba(26,58,107,0.08)") : "transparent",
                   boxShadow: on ? `inset 3px 0 0 ${(theme.darkMode ? "#ffffff" : "#1a3a6b")}` : "none" }}>
@@ -657,7 +658,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
       {/* 오른쪽 — 위 줄(제목 · 이용 횟수 · [파일 ▾]) + 작업 공간 (2026-11-03 사장님: 메뉴는 원래대로 왼쪽에) */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
       <div style={{ height: 56, flexShrink: 0, display: "flex", alignItems: "center", gap: 12, padding: "0 24px", background: theme.cardBg, borderBottom: `1px solid ${theme.border}` }}>
-        <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: theme.textPrimary, whiteSpace: "nowrap" }}>{web && category === "column" ? "내 기사" : web && category === "news" ? "공실뉴스 기사" : web && category === "complex" ? "단지시세정보" : web && category === "gongsil" ? (owned === "network" ? "네트워크공실" : "내 물건") : web && WEB_CATEGORIES.length === 1 ? "뉴스·SNS자동화" : NEWS_CATEGORIES.find((c) => c.id === category)?.label}</h3>
+        <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: theme.textPrimary, whiteSpace: "nowrap" }}>{web && category === "column" ? "내 기사" : web && category === "news" ? "공실뉴스 기사" : web && category === "complex" ? "단지시세정보" : web && category === "auction" ? "경매·공매" : web && category === "gongsil" ? (owned === "network" ? "네트워크공실" : "내 물건") : web && WEB_CATEGORIES.length === 1 ? "뉴스·SNS자동화" : NEWS_CATEGORIES.find((c) => c.id === category)?.label}</h3>
         <div style={{ flex: 1 }} />
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "nowrap" }}>
           {(() => {

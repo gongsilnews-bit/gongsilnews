@@ -4,6 +4,7 @@
 import { chooseWebAi, openDocked, webAi, webAsk, webAskImage } from "./ai-ask";
 import { NO_HELPER, api, download, getMember, helper, helperJob, helperOn, helperWait, newId, now, onProgress, options, pickFiles, readFile, safeName, say, sleep, toJpeg, tx, useQuota, ymd, zipDownload } from "./core";
 import { getMyArticlePhotos } from "@/app/actions/studioWebColumn";
+import { getHomepageBase } from "@/app/actions/homepage";
 import { listFolder, markRestored, restored, saveToFolder } from "./folder";
 
 /**
@@ -175,7 +176,9 @@ async function fetchListing(vacancyId: string, saleKind = "") {
     const d = await r.json().catch(() => ({}));
     if (!d || !d.success) throw new Error((d && d.error) || "경매·공매 물건 정보를 가져오지 못했습니다.");
     const fact = (...labels: string[]) => ((d.facts || []).find((f: any) => labels.includes(f.label)) || {}).value || "";
-    return { detailUrl: `${site}${d.detailPath}`, location: d.location || "", propertyType: d.propertyType || "", saleKind: d.saleKind || "", caseLabel: fact("관리번호") ? "관리번호" : "사건번호", caseNo: fact("관리번호", "사건번호"), agency: fact("집행기관", "관할법원"), capturedAt: now() };
+    // 링크는 내 홈페이지의 그 물건 화면으로 (2026-12-10 사장님: 경매도 내 홈페이지에서 보여 줘야) — 홈페이지 없는 회원은 공실뉴스 그대로
+    const homepage = await getHomepageBase(getMember()).catch(() => "");
+    return { detailUrl: `${site}${d.detailPath}`, owner: homepage ? { type: "auction", homepage } : null, location: d.location || "", propertyType: d.propertyType || "", saleKind: d.saleKind || "", caseLabel: fact("관리번호") ? "관리번호" : "사건번호", caseNo: fact("관리번호", "사건번호"), agency: fact("집행기관", "관할법원"), capturedAt: now() };
   }
   const r = await fetch(`/api/extension/vacancy-source?id=${encodeURIComponent(vacancyId)}`);
   const d = await r.json().catch(() => ({}));
