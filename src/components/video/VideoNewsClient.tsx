@@ -71,7 +71,7 @@ export default function VideoNewsClient({ items, mobile = false }: { items: Vide
           )}
           {/* 동영상뉴스 앞 유튜브 표시 — 모바일도 로고 다음에 (2026-11-13 사장님) */}
           <span style={{ display: "inline-flex", alignItems: "center", gap: mobile ? 6 : 10 }}>
-            <GsPlay size={mobile ? 22 : 30} style={{ filter: "none" }} />
+            <svg width={mobile ? 24 : 32} height={mobile ? 17 : 22} viewBox="0 0 28 20" fill="none"><rect width="28" height="20" rx="4" fill="#FF0000" /><path d="M11 5.5L19.5 10L11 14.5V5.5Z" fill="white" /></svg>
             동영상뉴스
           </span>
         </h1>
