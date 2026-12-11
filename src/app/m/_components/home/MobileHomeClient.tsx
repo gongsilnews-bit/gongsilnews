@@ -12,6 +12,7 @@ import BannerSlot from "@/components/BannerSlot";
 import { createClient } from "@/utils/supabase/client";
 
 import { SHOW_STUDY, SHOW_STUDY_MOBILE_TAB, SHOW_STUDY_HOME } from "@/utils/siteFlags";
+import GsPlay from "@/components/GsPlay";
 function formatDate(d: string) {
   if (!d) return "";
   const dt = new Date(d);
@@ -314,9 +315,7 @@ export default function MobileHomeClient(props: Props) {
                   <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg,#1a2e50,#2d4a7a)" }} />
                 )}
                 {!!extractYoutubeId(hero.youtube_url, hero.content) && (
-                  <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 48, height: 48, background: "rgba(0,0,0,0.5)", borderRadius: "50%", border: "2px solid white", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 3 }}>
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="white" style={{ marginLeft: "1.5px" }}><path d="M8 5v14l11-7z"/></svg>
-                  </div>
+                  <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 3, pointerEvents: "none" }}><GsPlay size={48} /></div>
                 )}
                 <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.2) 55%,transparent 100%)", pointerEvents: "none" }} />
                 <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "16px", zIndex: 2, pointerEvents: "none" }}>
@@ -368,7 +367,7 @@ export default function MobileHomeClient(props: Props) {
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px 16px 14px" }}>
             <Link href="/m/news_video" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
-              <svg width="24" height="17" viewBox="0 0 28 20" fill="none"><rect width="28" height="20" rx="4" fill="#FF0000"/><path d="M11 5.5L19.5 10L11 14.5V5.5Z" fill="white"/></svg>
+              <GsPlay size={22} style={{ filter: "none" }} />
               <span style={{ fontSize: 18, fontWeight: 800, color: "#fff", letterSpacing: "-0.5px" }}>동영상뉴스</span>
             </Link>
             <Link href="/m/news_video" style={{ fontSize: 15, color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>더보기 ›</Link>
@@ -397,9 +396,7 @@ export default function MobileHomeClient(props: Props) {
                     {thumbSrc
                       ? <Image src={thumbSrc} alt="" fill style={{ objectFit: "cover", opacity: 0.85 }} sizes="65vw" />
                       : <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg,#1a2e50,#2d4a7a)" }} />}
-                    <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: 44, height: 44, background: "rgba(0,0,0,0.5)", borderRadius: "50%", border: "2px solid rgba(255,255,255,0.8)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <svg viewBox="0 0 24 24" width="20" height="20" fill="white" style={{ marginLeft: 2 }}><path d="M8 5v14l11-7z"/></svg>
-                    </div>
+                    <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none" }}><GsPlay size={44} /></div>
                   </div>
                   <p style={{ fontSize: 15, fontWeight: 700, color: "#fff", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "keep-all", margin: "10px 0 0", letterSpacing: "-0.3px" }}>{a.title}</p>
                 </Link>
@@ -556,9 +553,7 @@ function NewsSection({ title, href, articles, onArticleClick }: { title: string;
             <div style={{ width: 104, height: 80, borderRadius: 8, overflow: "hidden", flexShrink: 0, background: "#e5e7eb", position: "relative" }}>
               <Image src={main.thumbnail_url} alt="" fill style={{ objectFit: "cover" }} sizes="104px" />
               {!!extractYoutubeId(main.youtube_url, main.content) && (
-                <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 32, height: 32, background: "rgba(0,0,0,0.4)", borderRadius: "50%", border: "2px solid white", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 5 }}>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="white" style={{ marginLeft: "1.5px" }}><path d="M8 5v14l11-7z"/></svg>
-                </div>
+                <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, pointerEvents: "none" }}><GsPlay size={32} /></div>
               )}
             </div>
           )}
@@ -575,9 +570,7 @@ function NewsSection({ title, href, articles, onArticleClick }: { title: string;
             <div style={{ width: 104, height: 80, borderRadius: 8, overflow: "hidden", flexShrink: 0, background: "#e5e7eb", position: "relative" }}>
               <Image src={a.thumbnail_url} alt="" fill style={{ objectFit: "cover" }} sizes="104px" />
               {!!extractYoutubeId(a.youtube_url, a.content) && (
-                <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 32, height: 32, background: "rgba(0,0,0,0.4)", borderRadius: "50%", border: "2px solid white", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 5 }}>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="white" style={{ marginLeft: "1.5px" }}><path d="M8 5v14l11-7z"/></svg>
-                </div>
+                <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, pointerEvents: "none" }}><GsPlay size={32} /></div>
               )}
             </div>
           )}

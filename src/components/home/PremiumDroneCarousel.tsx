@@ -3,6 +3,7 @@
 
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
+import GsPlay from "@/components/GsPlay";
 
 export default function PremiumDroneCarousel({ posts }: { posts: any[] }) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -174,10 +175,7 @@ export default function PremiumDroneCarousel({ posts }: { posts: any[] }) {
                       zIndex: 2
                     }}
                   >
-                    <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <circle cx="24" cy="24" r="24" fill="rgba(0, 0, 0, 0.6)" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
-                      <path d="M20 15L33 24L20 33V15Z" fill="#FFFFFF" />
-                    </svg>
+                    <GsPlay size={52} />
                   </div>
                 )}
                 {/* 하단 그라디언트 */}

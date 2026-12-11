@@ -3,6 +3,7 @@
 import { useState, useLayoutEffect, useRef, useEffect } from "react";
 import Link from "next/link";
 import BannerSlot from "@/components/BannerSlot";
+import GsPlay from "@/components/GsPlay";
 
 interface CategoryNewsGridProps {
   allNewsArticles?: any[];
@@ -164,9 +165,7 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
               <div className="hi-img" style={{ position: "relative", width: "160px", height: "100px", flexShrink: 0 }}>
                 <img src={thumbSrc} alt={item.title} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 4 }} />
                 {ytInfo.hasVideo && (
-                  <div role="img" aria-label="유튜브 영상 기사" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 44, height: 30, background: "#ff0033", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", boxShadow: "0 2px 8px #0002" }}>
-                    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="white" style={{ marginLeft: 2 }}><path d="M8 5v14l11-7z"/></svg>
-                  </div>
+                  <div role="img" aria-label="유튜브 영상 기사" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none" }}><GsPlay size={36} /></div>
                 )}
               </div>
             )}
@@ -226,7 +225,7 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
         <div style={{ maxWidth: 1200, margin: "0 auto" }}>
           <div className="sec-title-wrap">
             <Link href="/news_video" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 8 }}>
-              <svg width="28" height="20" viewBox="0 0 28 20" fill="none"><rect width="28" height="20" rx="4" fill="#FF0000"/><path d="M11 5.5L19.5 10L11 14.5V5.5Z" fill="white"/></svg>
+              <GsPlay size={26} style={{ filter: "none" }} />
               <h2 className="sec-title" style={{ color: "#fff", margin: 0 }}>동영상뉴스</h2>
             </Link>
             {/* 다른 칸과 같은 more 버튼 (2026-11-13 사장님) */}

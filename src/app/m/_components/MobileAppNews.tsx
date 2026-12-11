@@ -13,6 +13,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { getSection2Aliases, section2Label } from "@/utils/formatCategory";
+import GsPlay from "@/components/GsPlay";
 
 const SearchOverlay = dynamic(() => import("./header/SearchOverlay"), { ssr: false });
 
@@ -93,7 +94,7 @@ function NewsRow({ a, last }: { a: Row; last?: boolean }) {
         <div style={{ position: "relative", flexShrink: 0 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={t} alt="" loading="lazy" style={{ width: 104, height: 80, borderRadius: 8, objectFit: "cover", background: LINE, display: "block" }} />
-          {youtubeId(a.youtube_url) && <span style={{ position: "absolute", left: 40, top: 28, width: 24, height: 24, borderRadius: 12, background: "rgba(0,0,0,.6)", color: "#fff", fontSize: 10, textAlign: "center", lineHeight: "24px" }}>▶</span>}
+          {youtubeId(a.youtube_url) && <span style={{ position: "absolute", left: 36, top: 24, pointerEvents: "none" }}><GsPlay size={32} /></span>}
         </div>
       )}
     </Link>
@@ -217,7 +218,7 @@ function VideoRow() {
             <div style={{ position: "relative" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`https://i.ytimg.com/vi/${youtubeId(a.youtube_url)}/hqdefault.jpg`} alt="" loading="lazy" style={{ width: 220, height: 124, borderRadius: 8, objectFit: "cover", background: "#374151", display: "block" }} />
-              <span style={{ position: "absolute", left: 8, bottom: 8, width: 28, height: 28, borderRadius: 14, background: "rgba(220,38,38,.9)", color: "#fff", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>▶</span>
+              <span style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none" }}><GsPlay size={42} /></span>
             </div>
             <div className="an-clamp2" style={{ color: "#e5e7eb", fontSize: 14, fontWeight: 700, lineHeight: "20px", marginTop: 8 }}>{a.title}</div>
           </Link>

@@ -9,6 +9,7 @@ import StudySubMenuBar from "../_components/StudySubMenuBar";
 import { createClient } from "@/utils/supabase/client";
 import AuthModal from "@/components/AuthModal";
 import { getPermissionLevel } from "@/utils/permissionCheck";
+import GsPlay from "@/components/GsPlay";
 
 const RESOURCE_BOARDS = [
   {
@@ -565,9 +566,7 @@ export default function MobileBoardClient({ board, initialPosts, serverUser, ser
                   <div style={{ width: '100%', aspectRatio: '4/3', position: 'relative', backgroundColor: '#e5e7eb' }}>
                     <Image src={getPrimaryThumbnail(p)} alt="thumbnail" fill sizes="(max-width: 448px) 50vw, 200px" style={{ objectFit: 'cover' }} />
                     {hasVideoLink(p, board.skin_type) && (
-                      <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '36px', height: '36px', backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(255,255,255,0.8)' }}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>
-                      </div>
+                      <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}><GsPlay size={36} /></div>
                     )}
                   </div>
                   <div style={{ padding: '12px', flex: 1, display: 'flex', flexDirection: 'column' }}>

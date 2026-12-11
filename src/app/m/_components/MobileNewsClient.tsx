@@ -22,6 +22,7 @@ import { MobilePopularNewsWidget } from "./MobilePopularNewsWidget";
 
 
 import { SHOW_STUDY, SHOW_STUDY_MOBILE_TAB } from "@/utils/siteFlags";
+import GsPlay from "@/components/GsPlay";
 function formatPrice(v: any): string {
   const formatValue = (val: number) => {
     if (!val) return "";
@@ -535,9 +536,7 @@ const RecommendedNewsCarousel = React.memo(({
               </div>
 
               {!!extractYoutubeId(art.youtube_url, art.content) && (
-                <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 44, height: 44, background: "rgba(0,0,0,0.5)", borderRadius: "50%", border: "2.5px solid white", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 4 }}>
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="white" style={{ marginLeft: "1.5px" }}><path d="M8 5v14l11-7z"/></svg>
-                </div>
+                <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 4, pointerEvents: "none" }}><GsPlay size={44} /></div>
               )}
             </div>
           </Link>
@@ -581,9 +580,7 @@ const ArticleRow = React.memo(({ a, activeTab, formatDate, stripHtml, extractYou
             sizes="130px"
           />
           {!!extractYoutubeId(a.youtube_url, a.content) && (
-            <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 32, height: 32, background: "rgba(0,0,0,0.4)", borderRadius: "50%", border: "2px solid white", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 5 }}>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="white" style={{ marginLeft: "1.5px" }}><path d="M8 5v14l11-7z"/></svg>
-            </div>
+            <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, pointerEvents: "none" }}><GsPlay size={32} /></div>
           )}
         </div>
       )}

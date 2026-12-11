@@ -1224,8 +1224,8 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
       <div className="sv-band top blue">
         <section className="sv-sec">
           <div className="tags"><span>공실뉴스부동산</span><span>공실홈페이지</span></div>
-          {/* 2026-12-08 사장님 (전: AI 마케팅 자동화! 최적화된 공실홈페이지) */}
-          <h2 className="sv-h2">매물이 업데이트되는<br />공실홈페이지!</h2>
+          {/* 2026-12-11 사장님 (전: 매물이 업데이트되는 공실홈페이지! · 12-08 전: AI 마케팅 자동화! 최적화된 공실홈페이지) */}
+          <h2 className="sv-h2">SNS와 연동되는<br />공실홈페이지!</h2>
           {/* 2026-12-08 사장님 (전: 블로그·인스타그램·쇼츠 글의 링크가 모두 내 홈페이지로 모입니다. / 홈페이지가 있어야, …) */}
           <p className="sv-p">홈페이지가 있어야, SNS 마케팅 자동화가 완성됩니다.<br />내가 등록한 매물/뉴스뿐만 아니라 네트워크 매물까지 업데이트됩니다.</p>
           <div className="sv-res">

@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { VideoNewsItem } from "@/utils/videoNews";
+import GsPlay from "@/components/GsPlay";
 
 type Filter = "all" | "shorts" | "long";
 
@@ -70,7 +71,7 @@ export default function VideoNewsClient({ items, mobile = false }: { items: Vide
           )}
           {/* 동영상뉴스 앞 유튜브 표시 — 모바일도 로고 다음에 (2026-11-13 사장님) */}
           <span style={{ display: "inline-flex", alignItems: "center", gap: mobile ? 6 : 10 }}>
-            <svg width={mobile ? 24 : 32} height={mobile ? 17 : 22} viewBox="0 0 28 20" fill="none"><rect width="28" height="20" rx="4" fill="#FF0000" /><path d="M11 5.5L19.5 10L11 14.5V5.5Z" fill="white" /></svg>
+            <GsPlay size={mobile ? 22 : 30} style={{ filter: "none" }} />
             동영상뉴스
           </span>
         </h1>
@@ -91,9 +92,7 @@ export default function VideoNewsClient({ items, mobile = false }: { items: Vide
               <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", borderRadius: 10, overflow: "hidden", background: "#111" }}>
                 <img src={v.thumb} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                 <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <span style={{ width: mobile ? 38 : 48, height: mobile ? 38 : 48, borderRadius: "50%", background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg>
-                  </span>
+                  <GsPlay size={mobile ? 40 : 52} />
                 </span>
                 <span style={{ position: "absolute", left: 8, top: 8, padding: "3px 8px", borderRadius: 6, fontSize: 11, fontWeight: 800, color: "#fff", background: v.isShorts ? "#FF0000" : "rgba(0,0,0,0.7)" }}>{v.isShorts ? "쇼츠" : "영상"}</span>
               </div>

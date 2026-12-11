@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import GsPlay from "@/components/GsPlay";
 
 interface Article {
   id: string;
@@ -87,11 +88,7 @@ export default function ImportantNewsRotate({ articles }: ImportantNewsRotatePro
                 
                 {/* 동영상 플레이 아이콘 */}
                 {isVideo && (
-                  <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 36, height: 36, borderRadius: "50%", background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid rgba(255,255,255,0.8)" }}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="white" style={{ marginLeft: 3 }}>
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
-                  </div>
+                  <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none" }}><GsPlay size={36} /></div>
                 )}
               </div>
               <div style={{ padding: "12px 4px" }}>

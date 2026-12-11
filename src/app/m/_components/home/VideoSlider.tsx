@@ -1,5 +1,6 @@
 import React from "react";
 import Image from "next/image";
+import GsPlay from "@/components/GsPlay";
 
 interface VideoItem {
   id: string;
@@ -35,10 +36,8 @@ export default function VideoSlider({ title, items, theme = "light", cardType = 
             <div key={item.id} className={`flex-shrink-0 cursor-pointer ${isDark ? "w-[180px]" : "w-[200px]"}`}>
               <div className={`w-full ${isDark ? "h-[100px]" : "h-[112px]"} ${isDark ? "bg-gray-800 border border-gray-700" : "bg-gray-200"} rounded-lg overflow-hidden relative mb-2`}>
                 <Image src={item.imageUrl} fill sizes="200px" style={{ objectFit: "cover" }} className={isDark ? "opacity-80" : ""} alt={item.title} />
-                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                  <div className={`rounded-full border-2 border-white flex items-center justify-center bg-black/50 ${isDark ? "w-8 h-8" : "w-10 h-10"}`}>
-                    <svg width={isDark ? "14" : "20"} height={isDark ? "14" : "20"} viewBox="0 0 24 24" fill="white" stroke="white" strokeWidth="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                  </div>
+                <div className="absolute inset-0 flex items-center justify-center bg-black/10">
+                  <GsPlay size={isDark ? 34 : 42} />
                 </div>
               </div>
               <h4 className={`text-[12px] md:text-[13px] font-bold ${isDark ? "text-white" : "text-gray-900"} leading-snug line-clamp-2`}>{item.title}</h4>

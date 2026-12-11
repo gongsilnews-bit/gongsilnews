@@ -445,9 +445,10 @@ button { border: none; background: none; cursor: pointer; font-family: inherit; 
     margin-bottom: 15px; 
     overflow: hidden;
 }
-.vid-play { position: absolute; top:50%; left:50%; transform: translate(-50%, -50%); width: 44px; height: 44px; background: rgba(0,0,0,0.6); border-radius: 50%; border: 2px solid #fff; display: flex; justify-content: center; align-items: center; }
+/* 2026-12-11 공실뉴스 재생 표시 (GsPlay 와 같은 그림) */
+.vid-play { position: absolute; top:50%; left:50%; transform: translate(-50%, -50%); width: 52px; height: 52px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='24' fill='%23231a10'/%3E%3Ccircle cx='24' cy='24' r='15.5' fill='%23fff'/%3E%3Cpath d='M19.5 15.5L33 24L19.5 32.5Z' fill='%23F5A214' stroke='%23231a10' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 2px 6px rgba(0,0,0,.35)); pointer-events: none; }
 
-.vid-play::after { content:''; display:block; border-left:12px solid #fff; border-top:8px solid transparent; border-bottom:8px solid transparent; margin-left:3px; }
+.vid-play::after { content: none; }
 .vid-title { font-size: 16px; font-weight: 700; line-height: 1.4; color:#111; }
 
 /* ── 기사 상세 페이지 진입 시 부드러운 줌인 페이지 전환 ── */

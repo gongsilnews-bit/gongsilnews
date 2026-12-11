@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import HomeVacancyList from "./HomeVacancyList";
 import styles from "./HomeNewsHero.module.css";
+import GsPlay from "@/components/GsPlay";
 
 interface Article {
   id: string;
@@ -37,7 +38,7 @@ function ArticleImage({ article, lead = false }: { article: Article; lead?: bool
     {/* Article photos retain their original source, as in the existing news grid. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {source && !failed ? <img src={useVideoFallback && videoSource ? videoSource : source} alt="" loading={lead ? "eager" : "lazy"} fetchPriority={lead ? "high" : "auto"} onError={() => { if (videoSource && source !== videoSource && !useVideoFallback) setUseVideoFallback(true); else setFailed(true); }} /> : <span className={styles.noImage}>공실뉴스</span>}
-    {videoId && <span className={styles.play} role="img" aria-label="유튜브 영상 기사"><svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M5 3L22 13L5 23Z" fill="currentColor" /></svg></span>}
+    {videoId && <span className={styles.play} role="img" aria-label="유튜브 영상 기사"><GsPlay size={60} /></span>}
   </div>;
 }
 
