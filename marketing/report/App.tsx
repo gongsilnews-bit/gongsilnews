@@ -2,6 +2,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { WEB_LIMITED, IS_WEB, webAllowed, askInstallApp, InstallAppModal } from './webLimit';
 import { jsPDF } from 'jspdf';
+import { buildPptx, cleanForExport } from './pptExport';
+/** PPT 내보내기 단추 — 디자인 어긋남 고친 뒤 true 로 (2026-12-12 숨김) */
+const SHOW_PPT_EXPORT = false;
 import FlyerForm from './components/FlyerForm';
 import FlyerCanvas from './components/FlyerCanvas';
 import TableEditorModal from './components/TableEditorModal';
@@ -2365,6 +2368,50 @@ ${clone.outerHTML}
     }
   };
 
+  /** 파워포인트로 내보내기 — 디자인은 그대로, 글자·사진은 파워포인트에서 고칠 수 있게 (2026-12-12 사장님) */
+  const [isGeneratingPpt, setIsGeneratingPpt] = useState(false);
+  const downloadPpt = async () => {
+    if (!hiddenFlyerRef.current) return;
+    let clone: HTMLElement | null = null;
+    try {
+      setIsGeneratingPpt(true);
+      clone = hiddenFlyerRef.current.cloneNode(true) as HTMLElement;
+      cleanForExport(clone); // 글자 자리를 재야 하므로 PDF 처럼 글을 올리지(liftText) 않는다
+      clone.style.position = 'absolute';
+      clone.style.left = '0px';
+      clone.style.top = '-99999px';
+      clone.style.minHeight = '0px';
+      clone.style.height = 'auto';
+      document.body.appendChild(clone);
+      clone.querySelectorAll('[data-export-id]').forEach((n) => { if (!webAllowed(n.getAttribute('data-export-id'))) n.remove(); });
+      clone.querySelectorAll('[data-web-lock]').forEach((n) => n.remove());
+      const sections = Array.from(clone.querySelectorAll('[data-export-id]')) as HTMLElement[];
+      sections.forEach(p => { p.style.display = 'flex'; });
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const render = (sec: HTMLElement, scale: number) => (window as any).html2canvas(sec, {
+        scale, proxy: '/api/proxy-image', backgroundColor: '#ffffff', width: 1122, height: 794, windowWidth: 1400, scrollX: 0, scrollY: 0, logging: false,
+      }) as Promise<HTMLCanvasElement>;
+      const blob = await buildPptx(sections, render, { title: `매물보고서 ${state.info.address || ''}`.trim() });
+
+      const name = `매물보고서_${(state.info.address || '보고서').replace(/[\\/:*?"<>|\s]+/g, '_')}.pptx`;
+      const dataUrl: string = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(blob); });
+      if (!(await saveToStudio(name, dataUrl))) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("PPT 만들기 중 오류가 발생했습니다.");
+    } finally {
+      if (clone?.parentNode) clone.parentNode.removeChild(clone);
+      setIsGeneratingPpt(false);
+    }
+  };
+
   const handleDirectPrint = async () => {
     if (!hiddenFlyerRef.current) return;
     try {
@@ -2894,6 +2941,27 @@ ${clone.outerHTML}
             )}
             <span>{isGeneratingPdf ? "생성 중..." : "PDF 내보내기"}</span>
           </button>
+
+          {/* PPT 내보내기 — 파워포인트에서 글자·사진까지 고쳐 자기 자료로 (2026-12-12)
+              디자인 어긋남을 고칠 때까지 숨김 (2026-12-12 사장님: "일단 안 보이게") */}
+          {SHOW_PPT_EXPORT && <button
+            onClick={downloadPpt}
+            disabled={isGeneratingPpt}
+            title="파워포인트 파일로 저장 — 디자인은 그대로, 글자와 사진은 파워포인트에서 고칠 수 있어요"
+            className="py-3 px-5 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 active:scale-95 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-150 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap"
+          >
+            {isGeneratingPpt ? (
+              <svg className="animate-spin h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              </svg>
+            ) : (
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor" className="w-4 h-4 text-gray-500">
+                <rect x="3" y="4" width="18" height="13" rx="2" /><path strokeLinecap="round" d="M8 21h8M12 17v4M7 9h6M7 12h4" />
+              </svg>
+            )}
+            <span>{isGeneratingPpt ? "생성 중..." : "PPT 내보내기"}</span>
+          </button>}
 
           {/* [📁] 내보낸 파일 보기 — 저장 폴더(02 매물보고서)에서 파일 고르기 창 → 새 탭 (2026-11-06 사장님) */}
           <FolderOpenButton />
