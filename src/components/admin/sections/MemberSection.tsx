@@ -349,6 +349,20 @@ export default function MemberSection({ theme, activeSubmenu, onSubmenuChange, i
                         onMouseOver={(e) => (e.currentTarget.style.textDecoration = "underline")}
                         onMouseOut={(e) => (e.currentTarget.style.textDecoration = "none")}
                         onClick={(e) => { e.preventDefault(); router.push(`?menu=members&editId=${member.id}`); }}>{member.email}</a>
+                      {/* 로그인 방식 딱지 — 구글·카카오·이메일 (2026-12-12 사장님) */}
+                      {Array.isArray(member.login_methods) && member.login_methods.length > 0 && (
+                        <span style={{ display: "inline-flex", gap: 4, marginLeft: 8, verticalAlign: "middle" }}>
+                          {(["google", "kakao", "email"] as const).filter(p => member.login_methods.includes(p)).map(p => (
+                            <span key={p} title={p === "google" ? "구글로 로그인" : p === "kakao" ? "카카오로 로그인" : "이메일·비밀번호로 로그인"}
+                              style={{ fontSize: 11, fontWeight: 700, padding: "2px 7px", borderRadius: 10, whiteSpace: "nowrap",
+                                ...(p === "google" ? { background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe" }
+                                  : p === "kakao" ? { background: "#FEE500", color: "#3C1E1E", border: "1px solid #f5dc00" }
+                                  : { background: "#f1f5f9", color: "#334155", border: "1px solid #cbd5e1" }) }}>
+                              {p === "google" ? "구글" : p === "kakao" ? "카카오" : "이메일"}
+                            </span>
+                          ))}
+                        </span>
+                      )}
                     </td>
                     <td style={{ padding: "16px 10px", textAlign: "center", verticalAlign: "middle", fontSize: 15, fontWeight: 600, color: textPrimary }}>
                       <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap" }}>

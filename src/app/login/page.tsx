@@ -4,6 +4,7 @@ import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import SignupCompleteModal from '@/components/SignupCompleteModal';
+import EmailLoginBox from '@/components/auth/EmailLoginBox';
 
 function LoginClient() {
   const router = useRouter();
@@ -95,6 +96,7 @@ function LoginClient() {
   const providerLabel = (p?: string) => {
     if (p === 'kakao') return '카카오';
     if (p === 'naver') return '네이버';
+    if (p === 'email') return '이메일 로그인';
     return 'Google';
   };
 
@@ -271,7 +273,7 @@ function LoginClient() {
                         </span>
                       </div>
                       <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>{findResult.email}</div>
-                      <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 8 }}>위 소셜 계정으로 로그인해 주세요.</div>
+                      <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 8 }}>{findResult.provider === 'email' ? '이 이메일과 비밀번호로 로그인해 주세요. 비밀번호를 잊으셨다면 [비밀번호 찾기]를 누르세요.' : '위 소셜 계정으로 로그인해 주세요.'}</div>
                     </div>
                   ) : (
                     <div style={{ textAlign: 'center', fontSize: 14, color: '#991b1b', fontWeight: 600 }}>
@@ -291,96 +293,16 @@ function LoginClient() {
           ) : (
             /* Main Login Mode */
             <div>
-              <div style={{ textAlign: 'center', marginBottom: 40 }}>
-                <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0f172a', margin: '0 0 10px', letterSpacing: '-0.5px' }}>공실뉴스 무료 시작하기</h2>
-                <p style={{ fontSize: 14, color: '#64748b', margin: 0, lineHeight: 1.5 }}>
-                  3초 만에 소셜 연동으로 간편하게 시작하세요.<br />
-                  첫 로그인 시 자동으로 가입이 완료됩니다.
-                </p>
+              <div style={{ textAlign: 'center', marginBottom: 24 }}>
+                <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0f172a', margin: 0, letterSpacing: '-0.5px' }}>공실뉴스 로그인</h2>
               </div>
-
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {/* 구글 */}
-                <button 
-                  onClick={() => handleOAuthLogin('google')}
-                  style={{
-                    width: '100%',
-                    background: '#ffffff',
-                    border: '2px solid #e2e8f0',
-                    borderRadius: 8,
-                    padding: '14px 0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 12,
-                    fontWeight: 800,
-                    fontSize: 15,
-                    color: '#0f172a',
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                    transition: 'all 0.15s',
-                    position: 'relative'
-                  }}
-                  onMouseOver={e => { e.currentTarget.style.borderColor = '#94a3b8'; e.currentTarget.style.background = '#f8fafc'; }}
-                  onMouseOut={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.background = '#ffffff'; }}
-                >
-                  <span style={{ position: 'absolute', top: -9, right: 14, background: '#2563eb', color: '#fff', fontSize: 10, fontWeight: 900, padding: '2px 8px', borderRadius: 10, letterSpacing: 0.5 }}>추천</span>
-                  <svg width="20" height="20" viewBox="0 0 48 48">
-                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-                  </svg>
-                  Google 계정으로 시작하기
-                </button>
-
-                {/* 카카오 */}
-                <button 
-                  onClick={() => handleOAuthLogin('kakao')}
-                  style={{
-                    width: '100%',
-                    background: '#FEE500',
-                    border: 'none',
-                    borderRadius: 8,
-                    padding: '15px 0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 12,
-                    fontWeight: 800,
-                    fontSize: 15,
-                    color: '#1e1e1e',
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                    transition: 'all 0.15s'
-                  }}
-                  onMouseOver={e => (e.currentTarget.style.background = '#f5dc00')}
-                  onMouseOut={e => (e.currentTarget.style.background = '#FEE500')}
-                >
-                  <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#3C1E1E" d="M12 3C6.48 3 2 6.36 2 10.44c0 2.62 1.75 4.93 4.38 6.24l-1.12 4.16c-.1.36.3.65.6.44l4.94-3.26c.39.04.79.06 1.2.06 5.52 0 10-3.36 10-7.64C22 6.36 17.52 3 12 3z"/></svg>
-                  카카오 계정으로 시작하기
-                </button>
-              </div>
-
-              <div style={{ textAlign: 'center', marginTop: 32 }}>
-                <button 
-                  onClick={() => { setShowFindAccount(true); setFindResult(null); }}
-                  style={{ background: 'none', border: 'none', fontSize: 13, color: '#94a3b8', cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}
-                  onMouseOver={e => (e.currentTarget.style.color = '#2563eb')}
-                  onMouseOut={e => (e.currentTarget.style.color = '#94a3b8')}
-                >
-                  어떤 계정으로 가입했는지 모르시나요?
-                </button>
-              </div>
-              {/* 간단 로그인(?simple=1)에서만 — 왼쪽 설명 칸을 줄여 한 상자로 (2026-10-26 사장님) */}
-              {simple && (
-                <div style={{ marginTop: 20, padding: '14px 16px', borderRadius: 10, background: '#fff7ed', border: '1px solid #fed7aa', fontSize: 13, lineHeight: 1.7, color: '#7c2d12', textAlign: 'left' }}>
-                  <div style={{ fontWeight: 800, color: '#c2410c', marginBottom: 4 }}>부동산이세요? 공동중개 등록/열람 평생 무료!</div>
-                  <div>· <b>일반회원</b> 공실 3건 등록 · 경공매 열람</div>
-                  <div style={{ whiteSpace: 'nowrap' }}>· <b>부동산회원</b> 공동중개 3건 등록 · 경공매 열람 · <b>기사 4편 작성</b></div>
-                </div>
-              )}
+              {/* 이메일·비밀번호 먼저, 간편 로그인(카카오·구글)은 아래 — 네이버식 (2026-12-12 사장님) */}
+              <EmailLoginBox
+                returnTo={returnToParam}
+                onOAuth={(p) => handleOAuthLogin(p)}
+                onFindId={() => { setShowFindAccount(true); setFindResult(null); }}
+                inquiryHref="/newsrealty/guide/inquiry"
+              />
             </div>
           )}
 

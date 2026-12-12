@@ -505,7 +505,12 @@ function MobileSettings() {
 
             {/* 서류 사진 */}
             <div style={{ background: "#fff", borderRadius: 14, padding: 16, border: "1px solid #e5e7eb", marginBottom: 16 }}>
-              <div style={{ fontSize: 14, fontWeight: 800, color: "#111", marginBottom: 12 }}>📄 서류 첨부</div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "#111", marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h4" /></svg>
+                서류 첨부
+              </div>
+              {/* 서류는 없어도 신청은 된다 — 승인만 서류 뒤에 (2026-12-12 사장님) */}
+              <div style={{ fontSize: 12, color: "#d97706", fontWeight: 700, marginBottom: 12 }}>승인에 필요해요. 나중에 올려도 가입 신청은 돼요.</div>
               <div style={{ fontSize: 12, color: "#6b7280", marginBottom: 12, lineHeight: 1.5 }}>
                 카메라로 촬영하거나 갤러리에서 선택해주세요.
               </div>

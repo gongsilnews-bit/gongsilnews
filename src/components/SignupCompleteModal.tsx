@@ -29,9 +29,10 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
     terms: false,
     privacy: false,
   });
-  const agreeAll = agreements.terms && agreements.privacy;
   // 선택 — 광고성 정보 수신 동의 (기본 꺼짐, 2026-11-09)
   const [mkt, setMkt] = useState({ sms: false, kakao: false });
+  // [모두 동의합니다] = 필수 2개 + 선택 2개(문자·카카오톡)까지 (2026-12-12 사장님)
+  const agreeAll = agreements.terms && agreements.privacy && mkt.sms && mkt.kakao;
 
   const [expandedTerms, setExpandedTerms] = useState<string | null>(null);
 
@@ -59,6 +60,7 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
   const handleAgreeAll = () => {
     const next = !agreeAll;
     setAgreements({ terms: next, privacy: next });
+    setMkt({ sms: next, kakao: next });
   };
 
   const handleAgreement = (key: 'terms' | 'privacy') => {
@@ -121,7 +123,8 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
   if (!isOpen || !mounted) return null;
 
   if (step === 2) {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+    // 모바일 화면(/m…)에서 가입했으면 PC 창 너비여도 모바일 정보설정으로 (2026-12-12 사장님: /m 에서 가입 → PC 화면이 나오던 것)
+    const isMobile = typeof window !== 'undefined' && (window.location.pathname.startsWith('/m') || window.innerWidth <= 768);
     
     return createPortal(
       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 99999999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, boxSizing: 'border-box' }}>
@@ -166,7 +169,12 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <button 
-                onClick={() => { onClose(); router.push(isMobile ? '/m/admin/settings' : '/user_admin?menu=settings'); }} 
+                onClick={() => {
+                  // 부동산회원 전환 → 정보설정의 [부동산정보] 입력 탭으로 바로 (PC·모바일 같게, 2026-12-12 사장님)
+                  //  PC 정보설정은 이 표시(broker) + tab=agency 일 때 전환 신청 단추 없이 바로 부동산정보 탭을 연다
+                  try { localStorage.setItem('signup_member_type', 'broker'); } catch {}
+                  onClose(); router.push(isMobile ? '/m/admin/settings?tab=agency' : '/user_admin?menu=settings&tab=agency');
+                }} 
                 style={{ width: '100%', padding: '16px 0', background: '#f59e0b', color: '#fff', border: 'none', borderRadius: 8, fontSize: 16, fontWeight: 800, cursor: 'pointer', transition: 'background 0.2s', boxShadow: '0 4px 6px rgba(245,158,11,0.2)' }} 
                 onMouseEnter={(e) => e.currentTarget.style.background = "#d97706"} 
                 onMouseLeave={(e) => e.currentTarget.style.background = "#f59e0b"}
@@ -246,10 +254,10 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
           <label style={labelStyle}>이메일 <span style={{ color: '#888', fontWeight: 400 }}>(확인완료)</span></label>
           <input type="email" value={formData.email} readOnly style={{ ...inputStyle, background: '#f5f5f5', color: '#999', marginBottom: 16 }} />
 
-          <label style={labelStyle}>이름 <span style={{ color: '#e53e3e' }}>*</span></label>
+          <label style={labelStyle}>이름 <span style={{ color: '#e53e3e' }}>*</span><span style={{ color: '#9ca3af', fontSize: 12, fontWeight: 400, marginLeft: 6 }}>(ID/PW 찾을 때 꼭 필요해요. 실명으로 해 주세요)</span></label>
           <input type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} placeholder="이름을 입력해 주세요" style={{ ...inputStyle, marginBottom: 16 }} />
 
-          <label style={labelStyle}>연락처 <span style={{ color: '#e53e3e' }}>*</span></label>
+          <label style={labelStyle}>연락처 <span style={{ color: '#e53e3e' }}>*</span><span style={{ color: '#9ca3af', fontSize: 12, fontWeight: 400, marginLeft: 6 }}>(ID/PW 찾을 때 꼭 필요해요. 실제 휴대폰 번호로 등록하세요)</span></label>
           <input type="tel" value={formData.phone} onChange={e => handlePhoneInput(e.target.value)} placeholder="010-0000-0000" style={{ ...inputStyle, marginBottom: 20 }} />
 
           {/* ━━━ 약관 동의 ━━━ */}
@@ -259,7 +267,7 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
               <div>
                 <div style={{ fontSize: 14, fontWeight: 800, color: '#111' }}>모두 동의합니다.</div>
                 <div style={{ fontSize: 11, color: '#999', marginTop: 4, lineHeight: 1.5 }}>
-                  가입, 개인정보 등 필수 정보에 동의
+                  필수 약관과 선택(문자·카카오톡 받기)까지 모두 동의
                 </div>
               </div>
             </div>
@@ -335,6 +343,11 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
 
         {/* 하단 버튼 */}
         <div style={{ padding: '16px 36px 24px', borderTop: '1px solid #f0f0f0', background: '#fff' }}>
+          {/* 부동산회원 서류 안내 — 버튼 바로 위 (2026-12-12 사장님) */}
+          <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 8, padding: '10px 12px', marginBottom: 12, fontSize: 12.5, lineHeight: 1.65, color: '#7c2d12' }}>
+            <b style={{ color: '#c2410c' }}>부동산회원은</b> 가입 뒤 <b>사업자등록증</b>과 <b>중개사무소 등록증</b>을 올려 주셔야 승인돼요.
+            <div style={{ fontSize: 11.5, color: '#9a3412', marginTop: 2 }}>회원가입 → 관리자페이지 → 정보설정 → 중개소 가입·서류 제출 → 승인 완료</div>
+          </div>
           <button
             onClick={handleSubmit}
             disabled={loading}

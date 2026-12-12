@@ -632,8 +632,14 @@ function gradeDefaults(p: any, role: string, planType?: string) {
   const handleSubmit = async (e?: React.MouseEvent | React.FormEvent, requestApproval: boolean = false) => {
     if (e) e.preventDefault();
     if (requestApproval) {
-      if (!agencyData.name || !agencyData.ceo_name || !agencyData.cell || !agencyData.address || !agencyData.biz_num || !agencyData.reg_num || (!files.biz_cert && !filePreviews.biz_cert) || (!files.reg_cert && !filePreviews.reg_cert)) {
-        alert("필수 정보를 모두 입력하고 사업자등록증과 중개사무소 등록증을 첨부해야 승인대기 신청이 가능합니다.");
+      if (!agencyData.name || !agencyData.ceo_name || !agencyData.cell || !agencyData.address || !agencyData.biz_num || !agencyData.reg_num) {
+        alert("상호·대표자명·대표자 연락처·사무실 주소·사업자등록번호·중개등록번호를 모두 넣어 주세요.");
+        setActiveTab(1);
+        return;
+      }
+      // 서류는 없어도 신청은 된다 — 승인은 서류를 올린 뒤에 (2026-12-12 사장님)
+      const missingDocs = (!files.biz_cert && !filePreviews.biz_cert) || (!files.reg_cert && !filePreviews.reg_cert);
+      if (missingDocs && !confirm("사업자등록증·중개사무소 등록증 없이 신청할까요?\n\n가입 신청은 접수되고, 승인은 두 서류를 올려 주신 뒤에 진행돼요.")) {
         setActiveTab(1);
         return;
       }
@@ -1572,7 +1578,7 @@ function gradeDefaults(p: any, role: string, planType?: string) {
             <div style={{ ...labelStyle, flexWrap: "wrap", flexDirection: "column", alignItems: "flex-start", gap: 4, justifyContent: "center", lineHeight: 1.2 }}>
               등록증 사본 첨부
               {!filePreviews.reg_cert && !files.reg_cert && (
-                <span style={{ fontSize: 11, color: "#ef4444", fontWeight: "bold" }}>🚨 필수첨부 누락</span>
+                <span style={{ fontSize: 11, color: "#d97706", fontWeight: "bold" }}>승인에 필요 (나중에 올려도 돼요)</span>
               )}
             </div>
             <div style={{ ...contentStyle, gap: 16 }}>
@@ -1641,7 +1647,12 @@ function gradeDefaults(p: any, role: string, planType?: string) {
                   }}
                 >
                   <div style={{ width: 42, height: 42, borderRadius: 10, background: "#dbeafe", color: "#2563eb", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, flexShrink: 0 }}>
-                    📄
+                    {/* 등록증 — 선 그림 문서 (2026-12-12 사장님: 그림 글자 대신 SVG) */}
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+                      <path d="M14 3v5h5" />
+                      <path d="M9 13h6M9 17h4" />
+                    </svg>
                   </div>
                   <div>
                     <div style={{ fontSize: 13.5, fontWeight: 800, color: darkMode ? "#f1f5f9" : "#1e293b", marginBottom: 2 }}>
@@ -1692,7 +1703,7 @@ function gradeDefaults(p: any, role: string, planType?: string) {
             <div style={{ ...labelStyle, flexWrap: "wrap", flexDirection: "column", alignItems: "flex-start", gap: 4, justifyContent: "center", lineHeight: 1.2 }}>
               사업자등록증 첨부
               {!filePreviews.biz_cert && !files.biz_cert && (
-                <span style={{ fontSize: 11, color: "#ef4444", fontWeight: "bold" }}>🚨 필수첨부 누락</span>
+                <span style={{ fontSize: 11, color: "#d97706", fontWeight: "bold" }}>승인에 필요 (나중에 올려도 돼요)</span>
               )}
             </div>
             <div style={{ ...contentStyle, gap: 16 }}>
@@ -1761,7 +1772,13 @@ function gradeDefaults(p: any, role: string, planType?: string) {
                   }}
                 >
                   <div style={{ width: 42, height: 42, borderRadius: 10, background: "#fef3c7", color: "#d97706", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, flexShrink: 0 }}>
-                    🏢
+                    {/* 사업자등록증 — 선 그림 건물 (2026-12-12 사장님: 그림 글자 대신 SVG) */}
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+                      <path d="M16 9h2a2 2 0 0 1 2 2v10" />
+                      <path d="M2 21h20" />
+                      <path d="M8 7h4M8 11h4M8 15h4" />
+                    </svg>
                   </div>
                   <div>
                     <div style={{ fontSize: 13.5, fontWeight: 800, color: darkMode ? "#f1f5f9" : "#1e293b", marginBottom: 2 }}>

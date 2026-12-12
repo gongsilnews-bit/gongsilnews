@@ -628,11 +628,10 @@ export async function adminUpdateAgency(
         agencyData.address,
         agencyData.biz_num,
         agencyData.reg_num,
-        agencyData.biz_cert_url,
-        agencyData.reg_cert_url,
       ];
+      // 서류(사업자등록증·중개사무소 등록증)는 없어도 신청은 받는다 — 승인만 서류를 낸 뒤에 (2026-12-12 사장님)
       if (requiredFields.some((value) => !String(value ?? '').trim())) {
-        return { success: false, error: '필수 정보와 두 종류의 서류를 모두 제출해 주세요.' };
+        return { success: false, error: '상호·대표자명·연락처·주소·사업자등록번호·중개등록번호를 모두 넣어 주세요.' };
       }
     }
 
@@ -662,7 +661,13 @@ export async function adminUpdateAgency(
     }
 
     if (!requester.isAdmin) {
-      if (options.requestApproval) {
+      const hasDocs = !!String(agencyData.biz_cert_url ?? '').trim() && !!String(agencyData.reg_cert_url ?? '').trim();
+      if (options.requestApproval && !hasDocs) {
+        /* 서류 없이 신청 — AI 심사 없이 승인 대기로 접수만 (2026-12-12 사장님) */
+        agencyData.status = existing?.status === 'APPROVED' ? 'APPROVED' : 'PENDING';
+        agencyData.reject_reason = null;
+        reviewReason = '사업자등록증과 중개사무소 등록증을 올려 주시면 승인 심사가 시작돼요. (가입 신청은 접수됐어요)';
+      } else if (options.requestApproval) {
         const verification = await verifyRealtorApplication(supabaseAdmin, memberId, agencyData);
         verificationStatus = verification.verificationStatus;
         agencyData.status = verification.status;
@@ -683,6 +688,14 @@ export async function adminUpdateAgency(
       }
     } else {
       agencyData.status = agencyData.status || existing?.status || 'PENDING';
+      // 승인은 서류 두 장이 있어야 — 이미 승인된 사무소를 고칠 때는 그대로 (2026-12-12 사장님)
+      if (agencyData.status === 'APPROVED' && existing?.status !== 'APPROVED') {
+        const biz = agencyData.biz_cert_url ?? existing?.biz_cert_url;
+        const reg = agencyData.reg_cert_url ?? existing?.reg_cert_url;
+        if (!String(biz ?? '').trim() || !String(reg ?? '').trim()) {
+          return { success: false, error: '사업자등록증과 중개사무소 등록증이 모두 올라와야 승인할 수 있어요. 서류를 먼저 받아 주세요.' };
+        }
+      }
     }
 
     /* DB 에 allow_duplicate 칸이 아직 없으면(마이그레이션 전) 빼고 저장한다 */
@@ -775,6 +788,16 @@ export async function adminApproveRealtorApplication(memberId: string) {
       if (agencyError) return { success: false, error: agencyError.message };
       if (agency?.status !== 'APPROVED') {
         return { success: false, error: '승인된 중개업소만 회원 권한을 복구할 수 있습니다.' };
+      }
+    } else {
+      // 최고관리자 승인 — 서류 두 장이 있어야 한다 (이미 승인된 사무소의 권한 복구는 그대로) (2026-12-12 사장님)
+      const { data: agency } = await supabaseAdmin
+        .from('agencies')
+        .select('status, biz_cert_url, reg_cert_url')
+        .eq('owner_id', memberId)
+        .maybeSingle();
+      if (agency && agency.status !== 'APPROVED' && (!agency.biz_cert_url || !agency.reg_cert_url)) {
+        return { success: false, error: '사업자등록증과 중개사무소 등록증이 모두 올라와야 승인할 수 있어요. 서류를 먼저 받아 주세요.' };
       }
     }
     return await applyRealtorApproval(supabaseAdmin, memberId, true);
@@ -889,6 +912,22 @@ export async function adminGetMembers() {
     const homepageByOwner = new Map((homepagesRes.data || []).map((h: any) => [h.owner_id, h]));
     const countsById = new Map(memberCounts.map(c => [c.id, c]));
 
+    // 로그인 방식 — 실제 로그인 계정에 붙은 것(구글·카카오·이메일 비밀번호) (2026-12-12 사장님: 회원이 무엇으로 가입했는지 보이게)
+    //  구글·카카오 회원도 [비밀번호 찾기]로 임시 비밀번호를 받으면 이메일이 하나 더 붙는다
+    const providersById = new Map<string, string[]>();
+    try {
+      for (let page = 1; page <= 20; page++) {
+        const { data: lu, error: le } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+        if (le || !lu?.users?.length) break;
+        for (const u of lu.users) {
+          const ps = (u.app_metadata as { providers?: string[]; provider?: string })?.providers
+            || ((u.app_metadata as { provider?: string })?.provider ? [(u.app_metadata as { provider: string }).provider] : []);
+          providersById.set(u.id, ps);
+        }
+        if (lu.users.length < 1000) break;
+      }
+    } catch {}
+
     const data = members.map((m: any) => {
       const counts = countsById.get(m.id);
       const vCount = counts?.vCount || 0;
@@ -909,7 +948,8 @@ export async function adminGetMembers() {
         vacancies_count: vCount,
         articles_count: aCount,
         homepage_id,
-        homepage_is_active
+        homepage_is_active,
+        login_methods: providersById.get(m.id) || (m.login_provider ? [m.login_provider] : []),
       }
     });
 

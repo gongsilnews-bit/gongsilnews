@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
+import EmailLoginBox from '@/components/auth/EmailLoginBox';
 import { getUserActivityCounts } from '@/app/actions/userActivity';
 import { listMyPresaleRequests } from '@/app/actions/presale';
 import { openKakaoChat } from '@/utils/kakaoChat';
@@ -266,27 +267,21 @@ export default function MenuPage() {
           {/* 1. 프로필 / 로그인 */}
           {!currentUser ? (
             <div style={{ ...card, padding: '30px 20px 22px', marginTop: 8 }}>
-              <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                <div style={{ width: 64, height: 64, borderRadius: '50%', border: '1px solid #eee', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.06)', overflow: 'hidden', margin: '0 auto 16px' }}>
-                  <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="24" fill="#222"/><circle cx="24" cy="24" r="16" fill="#FFF"/><path d="M19 15.34L34 24L19 32.66Z" fill="#fbbf24" stroke="#222" strokeWidth="3" strokeLinejoin="round"/></svg>
+              <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+                <div style={{ width: 56, height: 56, borderRadius: '50%', border: '1px solid #eee', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.06)', overflow: 'hidden', margin: '0 auto 12px' }}>
+                  <svg width="42" height="42" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="24" fill="#222"/><circle cx="24" cy="24" r="16" fill="#FFF"/><path d="M19 15.34L34 24L19 32.66Z" fill="#fbbf24" stroke="#222" strokeWidth="3" strokeLinejoin="round"/></svg>
                 </div>
-                <h3 style={{ fontSize: 20, fontWeight: 800, color: '#191f28', margin: '0 0 8px 0' }}>
-                  <span style={{ color: '#1e56a0' }}>11만</span> 부동산 무료 정보채널
-                </h3>
-                <p style={{ fontSize: 14, color: '#8b95a1', lineHeight: 1.55, margin: 0 }}>
-                  단 한 번의 가입으로 중개 실무에 꼭 필요한<br/>특별한 혜택들을 모두 무료로 누려보세요.
-                </p>
+                <h3 style={{ fontSize: 20, fontWeight: 800, color: '#191f28', margin: 0 }}>공실뉴스 로그인</h3>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <button onClick={() => handleOAuthLogin('google')} disabled={!!oauthLoading} style={{ width: '100%', padding: '15px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', fontSize: '16px', fontWeight: 700, color: '#191f28', background: '#fff', border: '1.5px solid #4285F4', borderRadius: '14px', cursor: oauthLoading ? 'not-allowed' : 'pointer', opacity: oauthLoading && oauthLoading !== 'google' ? 0.5 : 1, fontFamily: 'inherit', position: 'relative' }}>
-                  {!oauthLoading && <span style={{ position: 'absolute', top: -9, right: 14, background: '#4285F4', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 10 }}>추천</span>}
-                  {oauthLoading === 'google' ? <><span>로그인 중</span><span className="menu-oauth-dots">...</span></> : 'Google 계정으로 시작'}
-                </button>
-                <button onClick={() => handleOAuthLogin('kakao')} disabled={!!oauthLoading} style={{ width: '100%', padding: '15px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', fontSize: '16px', fontWeight: 700, color: '#000', background: '#FEE500', border: 'none', borderRadius: '14px', cursor: oauthLoading ? 'not-allowed' : 'pointer', opacity: oauthLoading && oauthLoading !== 'kakao' ? 0.5 : 1, fontFamily: 'inherit' }}>
-                  {oauthLoading === 'kakao' ? <><span>로그인 중</span><span className="menu-oauth-dots">...</span></> : '카카오 계정으로 3초만에 시작'}
-                </button>
-                <style>{`.menu-oauth-dots { display: inline-block; width: 18px; overflow: hidden; animation: menu-dots 1.2s steps(4, end) infinite; } @keyframes menu-dots { 0% { width: 0; } 75% { width: 18px; } 100% { width: 0; } }`}</style>
-              </div>
+              {/* 이메일·비밀번호 먼저, 간편 로그인(카카오·구글)은 아래 — PC·로그인 화면과 같은 상자 (2026-12-12 사장님) */}
+              <EmailLoginBox
+                bare
+                returnTo="/m/menu"
+                onOAuth={(p) => handleOAuthLogin(p)}
+                oauthLoading={oauthLoading}
+                onFindId={() => router.push('/m/login?find=1&returnTo=%2Fm%2Fmenu')}
+                inquiryHref="/m/newsrealty/guide/inquiry"
+              />
             </div>
           ) : (
             <div style={{ padding: '8px 16px 0' }}>
