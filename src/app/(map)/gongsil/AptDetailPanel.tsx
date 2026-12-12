@@ -14,6 +14,9 @@ import { starSvg, useStars } from "./stars";
 import { listMapAgencies } from "@/app/actions/mapAgencies";
 import { LAWD_NAMES, areaLabel, brokerFee, fullPrice, isNewDeal, supplyFor, type Rent, type Trade } from "@/utils/aptMapShared";
 
+/** 거래비용(예상 거래가·중개보수 상한) 칸 — 2026-12-12 사장님: 의미 없음, 모두 숨김 */
+const SHOW_DEAL_COST = false as boolean;
+
 export type AptDetail = {
   id: string; kind?: "apt" | "offi" | "villa"; house_type?: string; name: string; dong: string; jibun: string; lawd_cd: string; build_year: number | null; lat: number; lng: number;
   trades: Trade[]; rents: Rent[]; new_at?: string | null; supply_map: Record<string, number> | null; unit_map: Record<string, number> | null;
@@ -976,8 +979,8 @@ export default function AptDetailPanel({ detail, onClose, vacancyCount = 0, onSh
         {/* 입점부동산 — 지도 아래 (2026-11-19 사장님) */}
         {!flat && !siteMode && <AgencySection detail={detail} h3={h3} sectionStyle={sectionStyle} />}
 
-        {/* 거래비용 — 맨 아래 (2026-11-02 사장님) */}
-        {!flat && <div style={sectionStyle}>
+        {/* 거래비용 — 공실뉴스 공실네트워크·공실홈페이지 모두에서 뺀다 (2026-12-12 사장님: 의미 없음). 다시 쓸 때는 SHOW_DEAL_COST 를 true 로 */}
+        {SHOW_DEAL_COST && !flat && <div style={sectionStyle}>
           <h3 style={h3}>거래비용</h3>
           <div style={{ padding: "0 20px 18px" }}>
             <div style={{ display: "flex", alignItems: "center" }}>
