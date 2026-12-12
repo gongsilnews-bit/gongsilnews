@@ -12,6 +12,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { randomInt } from "crypto";
+import { sendMail } from "@/utils/resendMail";
 
 function admin() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -55,21 +56,6 @@ function makeTempPassword() {
   return s;
 }
 
-async function sendMail(to: string, subject: string, html: string): Promise<boolean> {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return false;
-  const from = process.env.RESEND_FROM || "공실뉴스 <noreply@gongsilnews.com>";
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [to], subject, html }),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
 
 /** 비밀번호 찾기 — 임시 비밀번호를 메일로 보낸다. 메일이 나간 뒤에만 비밀번호를 바꾼다 */
 export async function sendTempPassword(emailRaw: string): Promise<AuthResult> {
@@ -124,7 +110,8 @@ async function issueTempPassword(
 
   const { error } = await sb.auth.admin.updateUserById(user.id, {
     password: temp,
-    app_metadata: { ...(user.app_metadata || {}), ...meta },
+    // 본인 정보설정에 임시 비밀번호를 그대로 보여 준다(바꾸기 전까지만) — 메일로 이미 받은 값, 바꾸면 지운다 (2026-12-12 사장님)
+    app_metadata: { ...(user.app_metadata || {}), ...meta, pw_temp: temp },
   });
   if (error) return { ok: false, error: "비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요." };
   return { ok: true };
@@ -160,17 +147,34 @@ async function currentUser() {
 }
 
 /** 정보설정 화면용 — 로그인 이메일과 비밀번호가 이미 있는지 */
-export async function getMyPasswordState(): Promise<{ ok: boolean; email: string; hasPassword: boolean }> {
+export async function getMyPasswordState(): Promise<{ ok: boolean; email: string; hasPassword: boolean; tempPassword: string }> {
   const user = await currentUser();
-  if (!user || !user.email) return { ok: false, email: "", hasPassword: false };
-  const { userHasPassword } = await import("@/utils/passwordChange");
-  return { ok: true, email: user.email, hasPassword: userHasPassword(user) };
+  if (!user || !user.email) return { ok: false, email: "", hasPassword: false, tempPassword: "" };
+  const { userHasPassword, tempPasswordOf } = await import("@/utils/passwordChange");
+  return { ok: true, email: user.email, hasPassword: userHasPassword(user), tempPassword: await tempPasswordOf(user.id) };
 }
 
 /** 로그인한 본인의 비밀번호 바꾸기 (앱은 /api/app/settings 의 password.set 으로 같은 함수를 쓴다) */
-export async function setMyPassword(newPassword: string, currentPassword = ""): Promise<AuthResult> {
+export async function setMyPassword(newPassword: string): Promise<AuthResult> {
   const user = await currentUser();
   if (!user) return { ok: false, error: "로그인이 필요해요." };
   const { changePasswordFor } = await import("@/utils/passwordChange");
-  return changePasswordFor(user, newPassword, currentPassword);
+  return changePasswordFor(user, newPassword);
+}
+
+/** 가입·로그인 방식 — 정보설정 이메일 옆 딱지용. 본인 것, 또는 관리자는 남의 것도 */
+export async function getLoginMethods(memberId?: string): Promise<{ signup: string; methods: string[] }> {
+  const me = await currentUser();
+  if (!me) return { signup: "", methods: [] };
+  let target = me;
+  if (memberId && memberId !== me.id) {
+    const { isAdminRole } = await import("@/utils/permissionCheck");
+    const { data: mine } = await admin().from("members").select("role").eq("id", me.id).maybeSingle();
+    if (!isAdminRole(mine?.role)) return { signup: "", methods: [] };
+    const { data } = await admin().auth.admin.getUserById(memberId);
+    if (!data?.user) return { signup: "", methods: [] };
+    target = data.user;
+  }
+  const { loginMethodsOf } = await import("@/utils/passwordChange");
+  return loginMethodsOf(target);
 }

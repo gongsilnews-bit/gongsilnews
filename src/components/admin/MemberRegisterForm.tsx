@@ -8,6 +8,7 @@ import { getHomepageSettings } from "@/app/actions/homepage";
 import { memberTier, TIER_NAME, PRO_ORANGE, shortEnd } from "@/utils/tier";
 import MarketingConsentBox from "@/components/common/MarketingConsentBox";
 import PasswordChangeBox from "@/components/common/PasswordChangeBox";
+import LoginMethodBadges from "@/components/common/LoginMethodBadges";
 import { adminSendTempPassword } from "@/app/actions/emailAuth";
 
 interface MemberRegisterFormProps {
@@ -1139,7 +1140,11 @@ function gradeDefaults(p: any, role: string, planType?: string) {
         </div>
 
         <div style={rowStyle}>
-          <div style={labelStyle}>회원ID (이메일)</div>
+          <div style={{ ...labelStyle, flexWrap: "wrap" as const, gap: 6 }}>
+            회원ID (이메일)
+            {/* 가입 방식 — 이메일·구글·카카오톡, 이름 바로 뒤 (2026-12-12) */}
+            {editMemberId && <LoginMethodBadges memberId={isAdmin ? editMemberId : undefined} />}
+          </div>
           <div style={contentStyle}>
             <input type="email" name="email" value={formData.email} onChange={handleMemberChange} style={editMemberId ? readOnlyStyle : inputStyle} readOnly={!!editMemberId} placeholder="example@gmail.com" />
             {/* 관리자 조치 — 회원이 비밀번호 찾기 3번을 다 써도 못 들어올 때 (2026-12-12) */}
@@ -1158,6 +1163,16 @@ function gradeDefaults(p: any, role: string, planType?: string) {
             )}
           </div>
         </div>
+
+        {/* 로그인 비밀번호 — 본인 화면에서만, 회원ID 바로 아래 (2026-12-12) */}
+        {editMemberId && !isAdmin && (
+          <div style={rowStyle}>
+            <div style={labelStyle}>비밀번호</div>
+            <div style={{ ...contentStyle, display: "block" }}>
+              <PasswordChangeBox dark={darkMode} inline />
+            </div>
+          </div>
+        )}
 
         <div style={rowStyle}>
           <div style={labelStyle}>이름</div>
@@ -1414,8 +1429,6 @@ function gradeDefaults(p: any, role: string, planType?: string) {
       )}
       {/* 소식·혜택 받기 — 광고성 정보 수신 동의 (2026-11-09) */}
       {activeTab === 0 && editMemberId && <MarketingConsentBox memberId={editMemberId} dark={darkMode} />}
-      {/* 로그인 비밀번호 바꾸기 — 본인 화면에서만 (2026-12-12) */}
-      {activeTab === 0 && editMemberId && !isAdmin && <PasswordChangeBox dark={darkMode} />}
 
       {activeTab === 1 && (
         <div style={{ background: darkMode ? "#2c2d31" : "#fff", borderBottomLeftRadius: 12, borderBottomRightRadius: 12, border: `1px solid ${darkMode ? "#333" : "#e5e7eb"}`, borderTop: "none", overflow: "hidden", marginBottom: 24 }}>

@@ -7,14 +7,14 @@
 //       부동산정보는 사이트와 같은 adminUpdateAgency(서류 AI 검증·같은 사무소 중복 검사 포함)로 저장한다
 //  POST multipart { action: "upload", kind: "profile" | "reg" | "biz", file } → 사진 1장 → { url }
 //  POST { action: "consent.set", sms, kakao }              → 소식·혜택 받기(광고성 정보 수신 동의)
-//  POST { action: "password.get" }                         → { email, hasPassword } 로그인 비밀번호가 있는지
-//  POST { action: "password.set", current, next }          → 본인 로그인 비밀번호 바꾸기 (사이트 정보설정과 같은 함수)
+//  POST { action: "password.get" }                         → { email, hasPassword, tempPassword, signup, methods } (임시 비밀번호는 바꾸기 전까지만)
+//  POST { action: "password.set", next }                            → 본인 로그인 비밀번호 바꾸기 (사이트 정보설정과 같은 함수)
 //  POST { action: "geocode", address }                     → 주소 → 좌표 (주소 검색 창에서 좌표를 못 구했을 때)
 import { NextRequest, NextResponse } from "next/server";
 import { adminUpdateAgency, adminUploadAgencyDocument } from "@/app/admin/actions";
 import { geocodeAddress } from "@/app/actions/geocode";
 import { no, whoAmI } from "../auth";
-import { changePasswordFor, userHasPassword } from "@/utils/passwordChange";
+import { changePasswordFor, loginMethodsOf, tempPasswordOf, userHasPassword } from "@/utils/passwordChange";
 
 const ok = (data: Record<string, unknown> = {}) => NextResponse.json({ success: true, ...data });
 
@@ -78,10 +78,10 @@ export async function POST(req: NextRequest) {
   // ── 소식·혜택 받기 (사이트 updateMyMarketingConsent 와 같게 — 누르면 바로 저장, 날짜 새로) ──
   // ── 로그인 비밀번호 (2026-12-12) ──
   if (action === "password.get") {
-    return ok({ email: me.user.email || "", hasPassword: userHasPassword(me.user) });
+    return ok({ email: me.user.email || "", hasPassword: userHasPassword(me.user), tempPassword: await tempPasswordOf(me.user.id), ...loginMethodsOf(me.user) });
   }
   if (action === "password.set") {
-    const r = await changePasswordFor(me.user, String(body?.next ?? ""), String(body?.current ?? ""));
+    const r = await changePasswordFor(me.user, String(body?.next ?? ""));
     return r.ok ? ok({ message: r.message }) : no(r.error);
   }
 

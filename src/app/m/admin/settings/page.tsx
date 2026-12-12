@@ -9,6 +9,7 @@ import { geocodeAddress } from "@/app/actions/geocode";
 import imageCompression from "browser-image-compression";
 import MarketingConsentBox from "@/components/common/MarketingConsentBox";
 import PasswordChangeBox from "@/components/common/PasswordChangeBox";
+import LoginMethodBadges from "@/components/common/LoginMethodBadges";
 
 /* ── WebP 압축 (browser-image-compression 활용) ── */
 const compressToWebP = async (file: File, maxWidth = 1200, quality = 0.8): Promise<File> => {
@@ -399,14 +400,18 @@ function MobileSettings() {
             )}
 
             <div style={{ background: "#fff", borderRadius: 14, padding: 16, border: "1px solid #e5e7eb", marginBottom: 16 }}>
-              <Field label="이메일" value={email} readOnly />
+              {/* 가입 방식 딱지 — "이메일" 글자 바로 뒤 (2026-12-12) */}
+              <Field label={<>이메일 <LoginMethodBadges /></>} value={email} readOnly />
+              {/* 로그인 비밀번호 — 이메일 바로 아래 (PC 회원수정과 같게, 2026-12-12) */}
+              <div style={{ marginBottom: 12 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#374151", marginBottom: 6 }}>비밀번호</div>
+                <PasswordChangeBox inline />
+              </div>
               <Field label="이름" value={name} onChange={setName} />
               <Field label="연락처" value={phone} onChange={v => setPhone(formatPhone(v))} placeholder="010-0000-0000" />
             </div>
             {/* 소식·혜택 받기 — 광고성 정보 수신 동의 (2026-11-09) */}
             {memberId && <MarketingConsentBox memberId={memberId} />}
-            {/* 로그인 비밀번호 바꾸기 (2026-12-12) */}
-            <PasswordChangeBox />
           </>
         )}
 
@@ -615,7 +620,7 @@ function MobileSettings() {
 
 /* ── 재사용 필드 컴포넌트 ── */
 function Field({ label, value, onChange, placeholder, readOnly, required }: {
-  label: string; value: string; onChange?: (v: string) => void; placeholder?: string; readOnly?: boolean; required?: boolean;
+  label: React.ReactNode; value: string; onChange?: (v: string) => void; placeholder?: string; readOnly?: boolean; required?: boolean;
 }) {
   return (
     <div style={{ marginBottom: 12 }}>

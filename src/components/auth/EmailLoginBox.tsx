@@ -13,6 +13,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { createClient } from '@/utils/supabase/client';
+import { isAdminRole } from '@/utils/permissionCheck';
 import SignupCompleteModal from '@/components/SignupCompleteModal';
 import { signUpWithEmail, sendTempPassword } from '@/app/actions/emailAuth';
 import { openKakaoChat } from '@/utils/kakaoChat';
@@ -74,14 +75,33 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
 
   const go = (m: Mode) => { setMode(m); setErr(''); setInfo(''); setConfirmSignup(false); setPw(''); setPw2(''); };
   const finish = () => { window.location.href = returnTo || '/'; };
+  /** 내 정보설정 주소 — 모바일은 /m, PC는 등급별 관리 화면 */
+  const settingsPath = (role?: string | null) => {
+    const mobile = window.location.pathname.startsWith('/m') || window.innerWidth <= 768;
+    if (mobile) return '/m/admin/settings';
+    const r = String(role || '').trim().toUpperCase();
+    if (isAdminRole(role)) return '/admin?menu=settings';
+    if (['REALTOR', '부동산회원'].includes(r)) return '/realty_admin?menu=settings';
+    return '/user_admin?menu=settings';
+  };
 
   /** 로그인 성공 뒤 — 가입 마무리(이름·휴대폰·약관)가 안 됐으면 마무리 창, 됐으면 가던 곳으로 */
   const afterLogin = async () => {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { finish(); return; }
-    const { data: m } = await supabase.from('members').select('signup_completed').eq('id', user.id).maybeSingle();
+    const { data: m } = await supabase.from('members').select('signup_completed, role').eq('id', user.id).maybeSingle();
     if (!m || m.signup_completed === false) { setComplete({ email: user.email || email.trim() }); return; }
+    // 임시 비밀번호로 들어왔으면 곧장 정보설정(회원수정)으로 — 비밀번호를 보거나 바꿀 수 있게 (2026-12-12 사장님)
+    //  같은 임시 비밀번호로는 처음 한 번만 (안 바꾸고 계속 쓰면 다음부터는 가던 곳으로)
+    if ((() => {
+      const md: any = user.app_metadata || {};
+      if (!md.pw_temp) return false;
+      const r = Array.isArray(md.pw_reset_at) ? md.pw_reset_at[md.pw_reset_at.length - 1] : '';
+      const mark = String(md.pw_reset_by_admin_at && (!r || Date.parse(md.pw_reset_by_admin_at) > Number(r)) ? md.pw_reset_by_admin_at : r);
+      try { if (localStorage.getItem('gs_temp_pw_seen') === mark) return false; localStorage.setItem('gs_temp_pw_seen', mark); } catch {}
+      return true;
+    })()) { window.location.href = settingsPath(m.role); return; }
     finish();
   };
 
