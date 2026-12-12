@@ -8,6 +8,7 @@ import { getHomepageSettings } from "@/app/actions/homepage";
 import { memberTier, TIER_NAME, PRO_ORANGE, shortEnd } from "@/utils/tier";
 import MarketingConsentBox from "@/components/common/MarketingConsentBox";
 import PasswordChangeBox from "@/components/common/PasswordChangeBox";
+import { adminSendTempPassword } from "@/app/actions/emailAuth";
 
 interface MemberRegisterFormProps {
   onBack: () => void;
@@ -19,6 +20,7 @@ interface MemberRegisterFormProps {
 
 export default function MemberRegisterForm({ onBack, darkMode = false, editMemberId = null, isAdmin = false, initialTab = 0 }: MemberRegisterFormProps) {
   const [loading, setLoading] = useState(false);
+  const [tempPwBusy, setTempPwBusy] = useState(false);
   const [initialFetchDone, setInitialFetchDone] = useState(!editMemberId);
   const [policies, setPolicies] = useState<any>(null);
   // 관리자 전용: role은 일반회원이지만 부동산 가입신청(agency)이 있는 경우 true
@@ -1140,6 +1142,20 @@ function gradeDefaults(p: any, role: string, planType?: string) {
           <div style={labelStyle}>회원ID (이메일)</div>
           <div style={contentStyle}>
             <input type="email" name="email" value={formData.email} onChange={handleMemberChange} style={editMemberId ? readOnlyStyle : inputStyle} readOnly={!!editMemberId} placeholder="example@gmail.com" />
+            {/* 관리자 조치 — 회원이 비밀번호 찾기 3번을 다 써도 못 들어올 때 (2026-12-12) */}
+            {isAdmin && editMemberId && (
+              <button type="button" disabled={tempPwBusy}
+                onClick={async () => {
+                  if (!confirm(`${formData.email || "이 회원"} 로 임시 비밀번호를 보낼까요?\n\n지금 비밀번호는 쓸 수 없게 되고, 메일로 받은 임시 비밀번호로 로그인하게 돼요.`)) return;
+                  setTempPwBusy(true);
+                  const r = await adminSendTempPassword(editMemberId);
+                  setTempPwBusy(false);
+                  alert(r.ok ? (r.message || "보냈어요.") : r.error);
+                }}
+                style={{ flexShrink: 0, marginLeft: 8, height: 38, padding: "0 14px", borderRadius: 6, border: "1px solid #1a3a6b", background: darkMode ? "transparent" : "#fff", color: darkMode ? "#93c5fd" : "#1a3a6b", fontSize: 13, fontWeight: 700, cursor: tempPwBusy ? "default" : "pointer", whiteSpace: "nowrap", opacity: tempPwBusy ? 0.6 : 1 }}>
+                {tempPwBusy ? "보내는 중..." : "임시 비밀번호 보내기"}
+              </button>
+            )}
           </div>
         </div>
 

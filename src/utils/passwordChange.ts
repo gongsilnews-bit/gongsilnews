@@ -9,7 +9,7 @@ export type PwResult = { ok: true; message: string } | { ok: false; error: strin
 export function userHasPassword(user: AuthUser) {
   const m = user.app_metadata || {};
   const providers = Array.isArray(m.providers) ? (m.providers as string[]) : [];
-  return providers.includes("email") || m.provider === "email" || !!m.pw_reset_at || !!m.pw_set;
+  return providers.includes("email") || m.provider === "email" || !!m.pw_reset_at || !!m.pw_reset_by_admin_at || !!m.pw_set;
 }
 
 /** 본인 비밀번호 바꾸기 — 비밀번호가 이미 있으면 지금 비밀번호를 먼저 확인한다 */

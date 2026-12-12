@@ -94,15 +94,28 @@ export async function sendTempPassword(emailRaw: string): Promise<AuthResult> {
     return { ok: false, error: "방금 보내 드렸어요. 메일함(안 보이면 스팸함)을 먼저 봐 주세요. 2분 뒤 다시 보낼 수 있어요." };
   }
   if (prev.length >= 3) {
-    return { ok: false, error: "오늘은 3번까지 보낼 수 있어요. 카카오톡 상담으로 말씀해 주세요." };
+    return { ok: false, error: "오늘은 3번까지 보낼 수 있어요. 가장 최근 메일의 비밀번호로 로그인해 보시고, 그래도 안 되면 카카오톡 상담으로 말씀해 주세요. 관리자가 바로 새로 보내 드려요." };
   }
 
+  const r = await issueTempPassword(user, email, { pw_reset_at: [...prev, now] });
+  if (!r.ok) return r;
+  return { ok: true, message: `${email} 로 임시 비밀번호를 보냈어요. 메일이 안 보이면 스팸함도 봐 주세요. 여러 번 받으셨다면 가장 최근 메일의 비밀번호만 맞아요.` };
+}
+
+/** 임시 비밀번호를 만들어 메일로 보내고, 메일이 나간 뒤에만 비밀번호를 바꾼다 (회원 요청·관리자 조치 같이 씀) */
+async function issueTempPassword(
+  user: { id: string; app_metadata?: Record<string, unknown> },
+  email: string,
+  meta: Record<string, unknown>,
+): Promise<AuthResult> {
+  const sb = admin();
   const temp = makeTempPassword();
   const html = `
 <div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:480px;margin:0 auto;padding:28px 24px;color:#1e293b">
   <div style="font-size:20px;font-weight:800;margin-bottom:16px">공실뉴스 임시 비밀번호</div>
   <p style="font-size:15px;line-height:1.7;margin:0 0 16px">요청하신 임시 비밀번호예요. 공실뉴스 로그인 화면에서 이메일과 함께 넣어 주세요.</p>
-  <div style="font-size:30px;font-weight:900;letter-spacing:4px;background:#f1f5f9;border-radius:10px;padding:18px;text-align:center;margin-bottom:16px">${temp}</div>
+  <div style="font-size:30px;font-weight:900;letter-spacing:4px;background:#f1f5f9;border-radius:10px;padding:18px;text-align:center;margin-bottom:12px">${temp}</div>
+  <p style="font-size:14px;font-weight:700;line-height:1.6;color:#b45309;background:#fffbeb;border-radius:8px;padding:10px 12px;margin:0 0 16px">임시 비밀번호는 보낼 때마다 새로 바뀌어요. 메일을 여러 통 받으셨다면 가장 최근 메일의 비밀번호만 맞아요.</p>
   <p style="font-size:13px;line-height:1.7;color:#64748b;margin:0">· 로그인한 뒤 [정보설정] → 기본정보 → 로그인 비밀번호 [바꾸기]에서 다른 비밀번호로 바꿀 수 있어요.<br>· 직접 요청하지 않으셨다면 이 메일은 지우셔도 돼요. 이 비밀번호로만 들어올 수 있어요.</p>
   <p style="font-size:13px;margin:20px 0 0"><a href="https://gongsilnews.com/login" style="color:#1d4ed8">공실뉴스 로그인하기</a></p>
 </div>`;
@@ -111,10 +124,32 @@ export async function sendTempPassword(emailRaw: string): Promise<AuthResult> {
 
   const { error } = await sb.auth.admin.updateUserById(user.id, {
     password: temp,
-    app_metadata: { ...(user.app_metadata || {}), pw_reset_at: [...prev, now] },
+    app_metadata: { ...(user.app_metadata || {}), ...meta },
   });
   if (error) return { ok: false, error: "비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요." };
-  return { ok: true, message: `${email} 로 임시 비밀번호를 보냈어요. 메일이 안 보이면 스팸함도 봐 주세요.` };
+  return { ok: true };
+}
+
+/** 관리자 조치 — 회원 이메일로 임시 비밀번호를 보낸다. 하루 3번 제한 없음, 비밀번호는 관리자에게도 보이지 않는다 */
+export async function adminSendTempPassword(memberId: string): Promise<AuthResult> {
+  const { createClient: createServerClient } = await import("@/utils/supabase/server");
+  const { isAdminRole } = await import("@/utils/permissionCheck");
+  const sb = admin();
+  const session = await createServerClient();
+  const { data: { user: me } } = await session.auth.getUser();
+  if (!me) return { ok: false, error: "로그인이 필요해요." };
+  const { data: mine } = await sb.from("members").select("role").eq("id", me.id).maybeSingle();
+  if (!isAdminRole(mine?.role)) return { ok: false, error: "관리자만 할 수 있어요." };
+  if (!process.env.RESEND_API_KEY) return { ok: false, notReady: true, error: "메일 보내기 설정(RESEND_API_KEY)이 없어요." };
+
+  const { data: u } = await sb.auth.admin.getUserById(String(memberId || ""));
+  const user = u?.user;
+  const email = normEmail(user?.email || "");
+  if (!user || !EMAIL_RE.test(email)) return { ok: false, error: "이 회원은 로그인 이메일이 없어 보낼 수 없어요." };
+
+  const r = await issueTempPassword(user, email, { pw_reset_by_admin_at: new Date().toISOString(), pw_reset_by_admin: me.id });
+  if (!r.ok) return r;
+  return { ok: true, message: `${email} 로 임시 비밀번호를 보냈어요. 회원에게 "가장 최근 메일의 비밀번호로 로그인하세요"라고 알려 주세요.` };
 }
 
 async function currentUser() {
