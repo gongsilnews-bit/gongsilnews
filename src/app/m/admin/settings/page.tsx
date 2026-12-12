@@ -245,11 +245,13 @@ function MobileSettings() {
         if (r.success) profileUrl = r.url || undefined;
       }
 
-      await adminUpdateMember(memberId, {
+      const memRes = await adminUpdateMember(memberId, {
         name, phone,
         ...(profileUrl ? { profile_image_url: profileUrl } : {}),
         sns_links: { ...snsLinks, api_list: apiList },
       });
+      // 같은 휴대폰 번호의 다른 계정이 있으면 여기서 멈춘다 (2026-12-12 한 사람 한 계정)
+      if (!memRes.success) { alert(memRes.error || "기본정보를 저장하지 못했습니다."); return; }
 
       let saveStatus = agencyStatus;
       let reviewReason = "";

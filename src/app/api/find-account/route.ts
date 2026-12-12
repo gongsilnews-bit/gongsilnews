@@ -45,10 +45,16 @@ export async function GET(request: NextRequest) {
     const socialUser = data.find(user => (user.phone || '').replace(/[^0-9]/g, '') === normalizedInputPhone && user.login_provider !== 'email');
     if (socialUser) matchedUser = socialUser;
 
+    // 같은 이름·번호의 계정이 여럿이면 모두 알려 준다 (2026-12-12 — 예전에 겹쳐 만든 계정도 찾게)
+    const others = data
+      .filter(user => user !== matchedUser && (user.phone || '').replace(/[^0-9]/g, '') === normalizedInputPhone)
+      .map(user => ({ email: maskEmail(user.email || ''), provider: user.login_provider || 'google' }));
+
     return NextResponse.json({
       found: true,
       email: maskEmail(matchedUser.email || ''),
       provider: matchedUser.login_provider || 'google',
+      others,
     });
   } catch {
     return NextResponse.json({ found: false });

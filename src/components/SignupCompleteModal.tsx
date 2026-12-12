@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createClient } from '@/utils/supabase/client';
 import { useRouter } from 'next/navigation';
-import { completeMemberSignup } from '@/app/actions/member';
+import { completeMemberSignup, discardIncompleteSignup } from '@/app/actions/member';
+import { KAKAO_CHAT_URL } from '@/utils/kakaoChat';
 
 interface SignupCompleteModalProps {
   isOpen: boolean;
@@ -37,6 +38,13 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
   const [expandedTerms, setExpandedTerms] = useState<string | null>(null);
 
   const [memberType, setMemberType] = useState<'broker' | null>(null);
+  // 같은 휴대폰 번호로 가입한 계정이 이미 있을 때 (2026-12-12 한 사람 한 계정)
+  const [phoneTaken, setPhoneTaken] = useState<{ email: string; provider: string } | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  // 단추는 맨 아래라 안내가 안 보일 수 있다 — 안내 칸으로 올려 준다
+  React.useEffect(() => {
+    if (phoneTaken) document.getElementById('phone-taken-box')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [phoneTaken]);
 
   React.useEffect(() => {
     setMounted(true);
@@ -107,6 +115,7 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
       });
 
       if (!res.success) {
+        if ('phoneTaken' in res && res.phoneTaken) { setPhoneTaken(res.phoneTaken); return; }
         throw new Error(res.error || "가입 완료 처리에 실패했습니다.");
       }
 
@@ -118,6 +127,15 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
     } finally {
       setLoading(false);
     }
+  };
+
+  /** [가입된 계정으로 로그인] — 방금 만든 빈 계정은 지우고 로그아웃한 뒤 로그인 화면으로 */
+  const goExistingAccount = async () => {
+    setLeaving(true);
+    try { await discardIncompleteSignup(); } catch {}
+    try { await createClient().auth.signOut(); } catch {}
+    const m = window.location.pathname.startsWith('/m') || window.innerWidth <= 768;
+    window.location.href = m ? '/m/login' : '/login';
   };
 
   if (!isOpen || !mounted) return null;
@@ -259,7 +277,32 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
           <input type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} placeholder="이름을 입력해 주세요" style={{ ...inputStyle, marginBottom: 16 }} />
 
           <label style={labelStyle}>연락처 <span style={{ color: '#e53e3e' }}>*</span><span style={{ color: '#9ca3af', fontSize: 12, fontWeight: 400, marginLeft: 6 }}>(ID/PW 찾을 때 꼭 필요해요. 실제 휴대폰 번호로 등록하세요)</span></label>
-          <input type="tel" value={formData.phone} onChange={e => handlePhoneInput(e.target.value)} placeholder="010-0000-0000" style={{ ...inputStyle, marginBottom: 20 }} />
+          <input type="tel" value={formData.phone} onChange={e => { handlePhoneInput(e.target.value); setPhoneTaken(null); }} placeholder="010-0000-0000" style={{ ...inputStyle, marginBottom: 20 }} />
+
+          {/* 같은 번호로 이미 가입한 계정 — 한 사람당 계정 하나 (2026-12-12 사장님) */}
+          {phoneTaken && (
+            <div id="phone-taken-box" style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 10, padding: '16px 16px 14px', marginBottom: 20, textAlign: 'left' }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: '#9a3412', marginBottom: 6 }}>이 번호로 이미 가입된 계정이 있어요</div>
+              <div style={{ fontSize: 14, color: '#111', fontWeight: 700, marginBottom: 4 }}>
+                {phoneTaken.email}
+                <span style={{ marginLeft: 6, fontSize: 12, fontWeight: 700, color: '#1e56a0', background: '#eff6ff', borderRadius: 10, padding: '2px 8px' }}>
+                  {phoneTaken.provider === 'kakao' ? '카카오톡 가입' : phoneTaken.provider === 'google' ? '구글 가입' : phoneTaken.provider === 'naver' ? '네이버 가입' : '이메일 가입'}
+                </span>
+              </div>
+              <div style={{ fontSize: 12.5, color: '#555', lineHeight: 1.6, marginBottom: 12, wordBreak: 'keep-all' }}>
+                한 사람당 계정 하나만 쓸 수 있어요. 위 계정으로 로그인해 주세요. 지금 만들던 계정은 지워져요.
+              </div>
+              <button type="button" onClick={goExistingAccount} disabled={leaving}
+                style={{ width: '100%', padding: '12px 0', borderRadius: 8, border: 'none', background: '#1e56a0', color: '#fff', fontSize: 14, fontWeight: 800, cursor: 'pointer', opacity: leaving ? 0.6 : 1 }}>
+                {leaving ? '옮기는 중...' : '가입된 계정으로 로그인하기'}
+              </button>
+              <div style={{ fontSize: 12, color: '#777', marginTop: 10, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+                본인 번호인데 모르는 계정이라면{' '}
+                <a href={KAKAO_CHAT_URL} target="_blank" rel="noopener noreferrer" style={{ color: '#1e56a0', fontWeight: 700 }}>카카오톡 상담</a>
+                으로 말씀해 주세요.
+              </div>
+            </div>
+          )}
 
           {/* ━━━ 약관 동의 ━━━ */}
           <div style={{ borderTop: '1px solid #eee', paddingTop: 20 }}>

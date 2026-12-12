@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminUpdateAgency, adminUploadAgencyDocument } from "@/app/admin/actions";
 import { geocodeAddress } from "@/app/actions/geocode";
 import { no, whoAmI } from "../auth";
+import { findPhoneOwner, phoneDigits, phoneTakenMessage } from "@/utils/phoneOwner";
 import { changePasswordFor, loginMethodsOf, tempPasswordOf, userHasPassword } from "@/utils/passwordChange";
 
 const ok = (data: Record<string, unknown> = {}) => NextResponse.json({ success: true, ...data });
@@ -101,10 +102,15 @@ export async function POST(req: NextRequest) {
   if (action === "save") {
     const isTemp = !!body?.isTemp;
     const mIn = (body?.member || {}) as Record<string, unknown>;
-    const { data: cur } = await db.from("members").select("sns_links, profile_image_url").eq("id", uid).maybeSingle();
+    const { data: cur } = await db.from("members").select("sns_links, profile_image_url, phone").eq("id", uid).maybeSingle();
 
     // 기본정보 — 고칠 수 있는 칸은 이름 · 연락처 · 프로필 사진 · SNS 주소뿐
     const upd: Record<string, unknown> = { name: str(mIn.name, 50), phone: str(mIn.phone, 20) };
+    // 휴대폰 번호 하나에 계정 하나 (2026-12-12) — 번호를 바꿀 때만
+    if (phoneDigits(upd.phone as string) !== phoneDigits(cur?.phone)) {
+      const owner = await findPhoneOwner(db, upd.phone as string, uid);
+      if (owner) return no(phoneTakenMessage(owner));
+    }
     if (mIn.profile_image_url !== undefined && mIn.profile_image_url !== cur?.profile_image_url) {
       if (!isMyDocUrl(mIn.profile_image_url, uid)) return no("프로필 사진 주소가 올바르지 않습니다.");
       upd.profile_image_url = mIn.profile_image_url;

@@ -14,6 +14,7 @@ function getAdminClient() {
 import { createNotification } from "./notification";
 import { getGradeDefaults } from "@/app/admin/actions";
 import { timeoutFetch } from "@/utils/supabase/timeoutFetch";
+import { findPhoneOwner, phoneTakenMessage } from "@/utils/phoneOwner";
 
 export async function completeMemberSignup(params: {
   userId: string;
@@ -30,6 +31,10 @@ export async function completeMemberSignup(params: {
   }
 
   const supabase = getAdminClient();
+
+  // 휴대폰 번호 하나에 계정 하나 (2026-12-12) — 같은 번호의 다른 계정이 있으면 가입을 마치지 않는다
+  const owner = await findPhoneOwner(supabase, phone, userId);
+  if (owner) return { success: false, phoneTaken: { email: owner.email, provider: owner.provider }, error: phoneTakenMessage(owner) };
 
   try {
     // 1. 기존 회원이 존재하는지 확인
@@ -159,4 +164,23 @@ export async function getMarketingConsent(userId: string) {
     .select("marketing_sms, marketing_kakao, marketing_agreed_at").eq("id", userId).maybeSingle();
   if (error) return { success: false as const, missing: isMissingColumn(error) };
   return { success: true as const, sms: !!data?.marketing_sms, kakao: !!data?.marketing_kakao, at: (data?.marketing_agreed_at as string | null) || null };
+}
+
+/**
+ * 같은 휴대폰 번호의 계정이 이미 있어 가입을 못 마친 경우 — 방금 만들어진 빈 계정을 지운다 (2026-12-12)
+ *  · 지금 로그인한 본인 계정만, 가입을 아직 못 마친 것(signup_completed 아님) · 만든 지 3일 안 된 것만
+ *  · 이 계정에는 아직 이름·번호·기록이 없다 (가입 마무리 전)
+ */
+export async function discardIncompleteSignup(): Promise<{ ok: boolean }> {
+  const { createClient: createCookieSupabase } = await import("@/utils/supabase/server");
+  const me = await (await createCookieSupabase()).auth.getUser();
+  const user = me.data.user;
+  if (!user) return { ok: false };
+  const db = getAdminClient();
+  const { data: m } = await db.from("members").select("signup_completed").eq("id", user.id).maybeSingle();
+  if (m?.signup_completed) return { ok: false };
+  if (Date.now() - new Date(user.created_at).getTime() > 3 * 24 * 3600 * 1000) return { ok: false };
+  await db.from("members").delete().eq("id", user.id);
+  const { error } = await db.auth.admin.deleteUser(user.id);
+  return { ok: !error };
 }

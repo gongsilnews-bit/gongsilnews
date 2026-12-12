@@ -7,6 +7,7 @@ import { createClient as createCookieSupabase } from "@/utils/supabase/server"
 import { getEffectivePlan } from "@/utils/planCheck"
 import { isAdminRole } from "@/utils/permissionCheck"
 import { VerifyAgent, type RealtorDocumentInput } from "@/lib/agents/VerifyAgent"
+import { findPhoneOwner, phoneDigits, phoneTakenMessage } from "@/utils/phoneOwner"
 
 function getAdminClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -122,7 +123,15 @@ export async function adminUpdateMember(memberId: string, updates: {
   try {
     const dbUpdates: any = {};
     if (updates.name !== undefined) dbUpdates.name = updates.name;
-    if (updates.phone !== undefined) dbUpdates.phone = updates.phone;
+    if (updates.phone !== undefined) {
+      // 휴대폰 번호 하나에 계정 하나 (2026-12-12) — 번호를 바꿀 때만 따진다 (이미 겹쳐 있던 회원도 다른 칸은 저장되게)
+      const { data: cur } = await supabaseAdmin.from('members').select('phone').eq('id', memberId).maybeSingle();
+      if (phoneDigits(updates.phone) !== phoneDigits(cur?.phone)) {
+        const owner = await findPhoneOwner(supabaseAdmin, updates.phone, memberId);
+        if (owner) return { success: false, error: phoneTakenMessage(owner) };
+      }
+      dbUpdates.phone = updates.phone;
+    }
     if (updates.role !== undefined) dbUpdates.role = updates.role;
     if (updates.sns_links !== undefined) dbUpdates.sns_links = updates.sns_links;
     if (updates.plan_type !== undefined) dbUpdates.plan_type = updates.plan_type;

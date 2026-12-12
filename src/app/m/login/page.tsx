@@ -46,7 +46,7 @@ function MobileLoginClient() {
   const [showFindAccount, setShowFindAccount] = useState(searchParams.get('find') === '1');
   const [findName, setFindName] = useState('');
   const [findPhone, setFindPhone] = useState('');
-  const [findResult, setFindResult] = useState<{ found: boolean; email?: string; provider?: string } | null>(null);
+  const [findResult, setFindResult] = useState<{ found: boolean; email?: string; provider?: string; others?: { email: string; provider: string }[] } | null>(null);
   const [findLoading, setFindLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<'google' | 'kakao' | 'naver' | null>(null);
 
@@ -170,6 +170,10 @@ function MobileLoginClient() {
                     </span>
                   </div>
                   <div style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>{findResult.email}</div>
+                  {(findResult.others || []).map((o, i) => (
+                    <div key={i} style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>{o.email} <span style={{ color: '#94a3b8' }}>({providerLabel(o.provider)})</span></div>
+                  ))}
+                  {(findResult.others || []).length > 0 && <div style={{ fontSize: 11, color: '#b45309', marginTop: 6 }}>이 번호로 가입된 계정이 여러 개예요. 쓰시던 계정 하나로 로그인해 주세요.</div>}
                   <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 6 }}>{findResult.provider === 'email' ? '이 이메일과 비밀번호로 로그인해 주세요. 비밀번호를 잊으셨다면 [비밀번호 찾기]를 누르세요.' : '위 소셜 계정으로 로그인해 주세요.'}</div>
                 </div>
               ) : (
