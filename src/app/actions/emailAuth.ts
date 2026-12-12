@@ -103,7 +103,7 @@ export async function sendTempPassword(emailRaw: string): Promise<AuthResult> {
   <div style="font-size:20px;font-weight:800;margin-bottom:16px">공실뉴스 임시 비밀번호</div>
   <p style="font-size:15px;line-height:1.7;margin:0 0 16px">요청하신 임시 비밀번호예요. 공실뉴스 로그인 화면에서 이메일과 함께 넣어 주세요.</p>
   <div style="font-size:30px;font-weight:900;letter-spacing:4px;background:#f1f5f9;border-radius:10px;padding:18px;text-align:center;margin-bottom:16px">${temp}</div>
-  <p style="font-size:13px;line-height:1.7;color:#64748b;margin:0">· 로그인한 뒤 [내 정보]에서 다른 비밀번호로 바꿀 수 있어요.<br>· 직접 요청하지 않으셨다면 이 메일은 지우셔도 돼요. 이 비밀번호로만 들어올 수 있어요.</p>
+  <p style="font-size:13px;line-height:1.7;color:#64748b;margin:0">· 로그인한 뒤 [정보설정] → 기본정보 → 로그인 비밀번호 [바꾸기]에서 다른 비밀번호로 바꿀 수 있어요.<br>· 직접 요청하지 않으셨다면 이 메일은 지우셔도 돼요. 이 비밀번호로만 들어올 수 있어요.</p>
   <p style="font-size:13px;margin:20px 0 0"><a href="https://gongsilnews.com/login" style="color:#1d4ed8">공실뉴스 로그인하기</a></p>
 </div>`;
   const sent = await sendMail(email, "[공실뉴스] 임시 비밀번호를 보내 드려요", html);
@@ -118,14 +118,48 @@ export async function sendTempPassword(emailRaw: string): Promise<AuthResult> {
 }
 
 /** 로그인한 회원이 자기 비밀번호를 정하거나 바꾼다 (구글·카카오 회원도 가능) */
-export async function setMyPassword(newPassword: string): Promise<AuthResult> {
-  if (!newPassword || newPassword.length < 6) return { ok: false, error: "비밀번호는 6자 이상으로 정해 주세요." };
-  if (newPassword.length > 72) return { ok: false, error: "비밀번호가 너무 길어요. 72자 안으로 정해 주세요." };
+/** 비밀번호가 이미 있는 계정인지 — 이메일 가입, 임시 비밀번호를 받은 적 있음, 직접 정한 적 있음 */
+function userHasPassword(user: { app_metadata?: Record<string, unknown> }) {
+  const m = user.app_metadata || {};
+  const providers = Array.isArray(m.providers) ? (m.providers as string[]) : [];
+  return providers.includes("email") || m.provider === "email" || !!m.pw_reset_at || !!m.pw_set;
+}
+
+async function currentUser() {
   const { createClient: createServerClient } = await import("@/utils/supabase/server");
   const sb = await createServerClient();
   const { data: { user } } = await sb.auth.getUser();
-  if (!user) return { ok: false, error: "로그인이 필요해요." };
-  const { error } = await admin().auth.admin.updateUserById(user.id, { password: newPassword });
+  return user;
+}
+
+/** 내 정보 화면용 — 로그인 이메일과 비밀번호가 이미 있는지 */
+export async function getMyPasswordState(): Promise<{ ok: boolean; email: string; hasPassword: boolean }> {
+  const user = await currentUser();
+  if (!user || !user.email) return { ok: false, email: "", hasPassword: false };
+  return { ok: true, email: user.email, hasPassword: userHasPassword(user) };
+}
+
+/** 로그인한 본인의 비밀번호 바꾸기 — 비밀번호가 이미 있으면 지금 비밀번호를 먼저 확인한다 */
+export async function setMyPassword(newPassword: string, currentPassword = ""): Promise<AuthResult> {
+  if (!newPassword || newPassword.length < 6) return { ok: false, error: "새 비밀번호는 6자 이상으로 정해 주세요." };
+  if (newPassword.length > 72) return { ok: false, error: "비밀번호가 너무 길어요. 72자 안으로 정해 주세요." };
+  const user = await currentUser();
+  if (!user || !user.email) return { ok: false, error: "로그인이 필요해요." };
+
+  if (userHasPassword(user)) {
+    if (!currentPassword) return { ok: false, error: "지금 쓰는 비밀번호를 넣어 주세요." };
+    const check = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { error: wrong } = await check.auth.signInWithPassword({ email: user.email, password: currentPassword });
+    if (wrong) return { ok: false, error: "지금 비밀번호가 맞지 않아요. 잊으셨다면 로그아웃 뒤 [비밀번호 찾기]로 임시 비밀번호를 받으세요." };
+    if (currentPassword === newPassword) return { ok: false, error: "지금 비밀번호와 다른 비밀번호로 정해 주세요." };
+  }
+
+  const { error } = await admin().auth.admin.updateUserById(user.id, {
+    password: newPassword,
+    app_metadata: { ...(user.app_metadata || {}), pw_set: new Date().toISOString() },
+  });
   if (error) return { ok: false, error: "비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요." };
-  return { ok: true, message: "비밀번호를 바꿨어요. 다음부터 이메일과 이 비밀번호로 로그인할 수 있어요." };
+  return { ok: true, message: "비밀번호를 바꿨어요. 다음부터 이메일과 새 비밀번호로 로그인하세요." };
 }

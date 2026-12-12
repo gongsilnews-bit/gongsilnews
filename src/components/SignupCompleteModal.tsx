@@ -121,6 +121,7 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
   };
 
   if (!isOpen || !mounted) return null;
+  const mobileView = typeof window !== 'undefined' && (window.location.pathname.startsWith('/m') || window.innerWidth <= 768);
 
   if (step === 2) {
     // 모바일 화면(/m…)에서 가입했으면 PC 창 너비여도 모바일 정보설정으로 (2026-12-12 사장님: /m 에서 가입 → PC 화면이 나오던 것)
@@ -342,9 +343,10 @@ export default function SignupCompleteModal({ isOpen, onClose, email = '', name 
         </div>
 
         {/* 하단 버튼 */}
-        <div style={{ padding: '16px 36px 24px', borderTop: '1px solid #f0f0f0', background: '#fff' }}>
-          {/* 부동산회원 서류 안내 — 버튼 바로 위 (2026-12-12 사장님) */}
-          <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 8, padding: '10px 12px', marginBottom: 12, fontSize: 12.5, lineHeight: 1.65, color: '#7c2d12' }}>
+        {/* 모바일(/m 또는 좁은 화면)은 단추가 위, 서류 안내가 아래 (2026-12-12 사장님) */}
+        <div style={{ padding: '16px 36px 24px', borderTop: '1px solid #f0f0f0', background: '#fff', display: 'flex', flexDirection: mobileView ? 'column-reverse' : 'column', gap: 12 }}>
+          {/* 부동산회원 서류 안내 — PC는 버튼 바로 위, 모바일은 아래 (2026-12-12 사장님) */}
+          <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 8, padding: '10px 12px', fontSize: 12.5, lineHeight: 1.65, color: '#7c2d12' }}>
             <b style={{ color: '#c2410c' }}>부동산회원은</b> 가입 뒤 <b>사업자등록증</b>과 <b>중개사무소 등록증</b>을 올려 주셔야 승인돼요.
             <div style={{ fontSize: 11.5, color: '#9a3412', marginTop: 2 }}>회원가입 → 관리자페이지 → 정보설정 → 중개소 가입·서류 제출 → 승인 완료</div>
           </div>

@@ -8,6 +8,7 @@ import { geocodeAddress } from "@/app/actions/geocode";
 
 import imageCompression from "browser-image-compression";
 import MarketingConsentBox from "@/components/common/MarketingConsentBox";
+import PasswordChangeBox from "@/components/common/PasswordChangeBox";
 
 /* ── WebP 압축 (browser-image-compression 활용) ── */
 const compressToWebP = async (file: File, maxWidth = 1200, quality = 0.8): Promise<File> => {
@@ -404,6 +405,8 @@ function MobileSettings() {
             </div>
             {/* 소식·혜택 받기 — 광고성 정보 수신 동의 (2026-11-09) */}
             {memberId && <MarketingConsentBox memberId={memberId} />}
+            {/* 로그인 비밀번호 바꾸기 (2026-12-12) */}
+            <PasswordChangeBox />
           </>
         )}
 
