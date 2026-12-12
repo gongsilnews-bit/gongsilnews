@@ -103,7 +103,7 @@ async function issueTempPassword(
   <div style="font-size:30px;font-weight:900;letter-spacing:4px;background:#f1f5f9;border-radius:10px;padding:18px;text-align:center;margin-bottom:12px">${temp}</div>
   <p style="font-size:14px;font-weight:700;line-height:1.6;color:#b45309;background:#fffbeb;border-radius:8px;padding:10px 12px;margin:0 0 16px">임시 비밀번호는 보낼 때마다 새로 바뀌어요. 메일을 여러 통 받으셨다면 가장 최근 메일의 비밀번호만 맞아요.</p>
   <p style="font-size:13px;line-height:1.7;color:#64748b;margin:0">· 로그인한 뒤 [정보설정] → 기본정보 → 로그인 비밀번호 [바꾸기]에서 다른 비밀번호로 바꿀 수 있어요.<br>· 직접 요청하지 않으셨다면 이 메일은 지우셔도 돼요. 이 비밀번호로만 들어올 수 있어요.</p>
-  <p style="font-size:13px;margin:20px 0 0"><a href="https://gongsilnews.com/login" style="color:#1d4ed8">공실뉴스 로그인하기</a></p>
+  <p style="font-size:13px;margin:20px 0 0"><a href="https://gongsilnews.com/login?simple=1&amp;returnTo=%2F" style="color:#1d4ed8">공실뉴스 로그인하기</a></p>
 </div>`;
   const sent = await sendMail(email, "[공실뉴스] 임시 비밀번호를 보내 드려요", html);
   if (!sent) return { ok: false, error: "메일을 보내지 못했어요. 잠시 뒤 다시 해 주시거나 카카오톡 상담으로 말씀해 주세요." };

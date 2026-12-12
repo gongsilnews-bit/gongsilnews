@@ -56,7 +56,7 @@ export async function changePasswordFor(user: AuthUser, newPassword: string): Pr
   <div style="font-size:20px;font-weight:800;margin-bottom:16px">로그인 비밀번호가 바뀌었어요</div>
   <p style="font-size:15px;line-height:1.7;margin:0 0 16px">${when}에 공실뉴스 정보설정에서 ${user.email} 계정의 로그인 비밀번호를 바꿨어요.</p>
   <p style="font-size:14px;font-weight:700;line-height:1.6;color:#b45309;background:#fffbeb;border-radius:8px;padding:10px 12px;margin:0 0 16px">직접 바꾸신 게 아니라면, 로그인 화면의 [비밀번호 찾기]로 임시 비밀번호를 받아 다시 바꾸시고 카카오톡 상담으로 알려 주세요.</p>
-  <p style="font-size:13px;margin:0"><a href="https://gongsilnews.com/login" style="color:#1d4ed8">공실뉴스 로그인하기</a></p>
+  <p style="font-size:13px;margin:0"><a href="https://gongsilnews.com/login?simple=1&amp;returnTo=%2F" style="color:#1d4ed8">공실뉴스 로그인하기</a></p>
 </div>`).catch(() => false);
 
   return { ok: true, message: "비밀번호를 바꿨어요. 다음부터 이메일과 새 비밀번호로 로그인하세요." };
