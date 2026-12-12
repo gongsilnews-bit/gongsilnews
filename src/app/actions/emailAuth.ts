@@ -117,14 +117,6 @@ export async function sendTempPassword(emailRaw: string): Promise<AuthResult> {
   return { ok: true, message: `${email} 로 임시 비밀번호를 보냈어요. 메일이 안 보이면 스팸함도 봐 주세요.` };
 }
 
-/** 로그인한 회원이 자기 비밀번호를 정하거나 바꾼다 (구글·카카오 회원도 가능) */
-/** 비밀번호가 이미 있는 계정인지 — 이메일 가입, 임시 비밀번호를 받은 적 있음, 직접 정한 적 있음 */
-function userHasPassword(user: { app_metadata?: Record<string, unknown> }) {
-  const m = user.app_metadata || {};
-  const providers = Array.isArray(m.providers) ? (m.providers as string[]) : [];
-  return providers.includes("email") || m.provider === "email" || !!m.pw_reset_at || !!m.pw_set;
-}
-
 async function currentUser() {
   const { createClient: createServerClient } = await import("@/utils/supabase/server");
   const sb = await createServerClient();
@@ -132,34 +124,18 @@ async function currentUser() {
   return user;
 }
 
-/** 내 정보 화면용 — 로그인 이메일과 비밀번호가 이미 있는지 */
+/** 정보설정 화면용 — 로그인 이메일과 비밀번호가 이미 있는지 */
 export async function getMyPasswordState(): Promise<{ ok: boolean; email: string; hasPassword: boolean }> {
   const user = await currentUser();
   if (!user || !user.email) return { ok: false, email: "", hasPassword: false };
+  const { userHasPassword } = await import("@/utils/passwordChange");
   return { ok: true, email: user.email, hasPassword: userHasPassword(user) };
 }
 
-/** 로그인한 본인의 비밀번호 바꾸기 — 비밀번호가 이미 있으면 지금 비밀번호를 먼저 확인한다 */
+/** 로그인한 본인의 비밀번호 바꾸기 (앱은 /api/app/settings 의 password.set 으로 같은 함수를 쓴다) */
 export async function setMyPassword(newPassword: string, currentPassword = ""): Promise<AuthResult> {
-  if (!newPassword || newPassword.length < 6) return { ok: false, error: "새 비밀번호는 6자 이상으로 정해 주세요." };
-  if (newPassword.length > 72) return { ok: false, error: "비밀번호가 너무 길어요. 72자 안으로 정해 주세요." };
   const user = await currentUser();
-  if (!user || !user.email) return { ok: false, error: "로그인이 필요해요." };
-
-  if (userHasPassword(user)) {
-    if (!currentPassword) return { ok: false, error: "지금 쓰는 비밀번호를 넣어 주세요." };
-    const check = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-    const { error: wrong } = await check.auth.signInWithPassword({ email: user.email, password: currentPassword });
-    if (wrong) return { ok: false, error: "지금 비밀번호가 맞지 않아요. 잊으셨다면 로그아웃 뒤 [비밀번호 찾기]로 임시 비밀번호를 받으세요." };
-    if (currentPassword === newPassword) return { ok: false, error: "지금 비밀번호와 다른 비밀번호로 정해 주세요." };
-  }
-
-  const { error } = await admin().auth.admin.updateUserById(user.id, {
-    password: newPassword,
-    app_metadata: { ...(user.app_metadata || {}), pw_set: new Date().toISOString() },
-  });
-  if (error) return { ok: false, error: "비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요." };
-  return { ok: true, message: "비밀번호를 바꿨어요. 다음부터 이메일과 새 비밀번호로 로그인하세요." };
+  if (!user) return { ok: false, error: "로그인이 필요해요." };
+  const { changePasswordFor } = await import("@/utils/passwordChange");
+  return changePasswordFor(user, newPassword, currentPassword);
 }
