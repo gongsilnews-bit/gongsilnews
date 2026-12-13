@@ -63,6 +63,32 @@ export const getYoutubeThumbnail = (videoId: string): string => {
 };
 
 /**
+ * 영상 주소 읽기 — 유튜브 · 인스타그램 릴스 · 틱톡 (2026-12-13 사장님: 회원이 만든 릴스도 기사에)
+ * 붙여 넣은 주소와 기사 본문 속 iframe 주소(embed) 모두 읽는다.
+ * 인스타·틱톡은 원래 세로 영상(vertical). 썸네일은 자동으로 못 받는다 → 목록 사진은 사진 칸의 대표 사진.
+ */
+export type VideoPlatform = "youtube" | "instagram" | "tiktok";
+export type ParsedVideo = { platform: VideoPlatform; id: string; embed: string; vertical: boolean };
+export const VIDEO_PLATFORM_LABEL: Record<VideoPlatform, string> = { youtube: "유튜브", instagram: "인스타 릴스", tiktok: "틱톡" };
+export const parseVideoUrl = (url: string | null | undefined): ParsedVideo | null => {
+  const u = String(url || "").trim();
+  if (!u) return null;
+  const yt = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([\w-]{11})/);
+  if (yt) return { platform: "youtube", id: yt[1], embed: `https://www.youtube.com/embed/${yt[1]}`, vertical: /\/shorts\//.test(u) };
+  const ig = u.match(/instagram\.com\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/i);
+  if (ig) { const kind = ig[1].toLowerCase() === "p" ? "p" : "reel"; return { platform: "instagram", id: ig[2], embed: `https://www.instagram.com/${kind}/${ig[2]}/embed/`, vertical: true }; }
+  const tt = u.match(/tiktok\.com\/(?:@[\w.-]+\/video\/|embed\/v2\/|player\/v1\/|v\/)(\d{8,})/i);
+  if (tt) return { platform: "tiktok", id: tt[1], embed: `https://www.tiktok.com/player/v1/${tt[1]}`, vertical: true };
+  return null;
+};
+/** 기사 본문 iframe 크기 — 인스타는 위(계정)·아래(인스타에서 보기) 칸이 붙어 더 길다 */
+export const videoFrameBox = (v: ParsedVideo, isShorts: boolean): { width: string; height?: string; aspect?: string } => {
+  if (v.platform === "instagram") return { width: "340px", height: "680px" };
+  if (v.platform === "tiktok" || isShorts) return { width: "315px", aspect: "9 / 16" };
+  return { width: "100%", aspect: "16 / 9" };
+};
+
+/**
  * 한국식 가격 단위 포맷터 (억/만원)
  */
 export const formatKoreanPrice = (price: number | undefined | null): string => {

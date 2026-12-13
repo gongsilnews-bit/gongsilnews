@@ -11,6 +11,7 @@ const PLACEMENT_OPTIONS = [
   { value: "HEADER_TEXT", label: "헤더 우측 텍스트 (줄글)" },
   { value: "MAIN_TOP", label: "메인 상단" },
   { value: "MAIN_MIDDLE", label: "메인 중간" },
+  { value: "MAIN_BRANDED", label: "메인 중간 3칸 (BRANDED)" },
   { value: "MAIN_BOTTOM_FULL", label: "메인 최하단 롤링" },
   { value: "SIDEBAR", label: "뉴스상세사이드바" },
   { value: "LIST_INLINE", label: "뉴스 리스트형" },

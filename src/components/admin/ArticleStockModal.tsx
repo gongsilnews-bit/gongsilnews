@@ -21,7 +21,8 @@ type Item = { id: string; kind: "image" | "video"; thumb: string; url: string; w
 const NAVY = "#1e3a6e";
 
 /** imagesOnly: 사진 칸(뉴스칼럼·공실 분석)처럼 이미지만 받는 곳 — 드론 탭을 숨긴다 */
-export default function ArticleStockModal({ onClose, onPick, imagesOnly = false }: { onClose: () => void; onPick: (p: StockPick) => void | Promise<void>; imagesOnly?: boolean }) {
+/** hideDrone: [공실뉴스 드론] 탭을 아예 숨긴다 — 기사쓰기 (2026-12-13 사장님) */
+export default function ArticleStockModal({ onClose, onPick, imagesOnly = false, hideDrone = false }: { onClose: () => void; onPick: (p: StockPick) => void | Promise<void>; imagesOnly?: boolean; hideDrone?: boolean }) {
   const [tab, setTab] = useState<"photo" | "image" | "drone">("photo");
   // 공실뉴스 사진
   const [pg, setPg] = useState(""); // 묶음: "" 전체 · 드론 · 거리 · 매물
@@ -119,9 +120,11 @@ export default function ArticleStockModal({ onClose, onPick, imagesOnly = false 
         <div style={{ display: "flex", borderBottom: "1px solid #e5e7eb" }}>
           <button type="button" style={tabBtn(tab === "photo")} onClick={() => setTab("photo")}>공실뉴스 사진<span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: PRO_ORANGE, marginLeft: 3, verticalAlign: "top" }} /></button>
           <button type="button" style={tabBtn(tab === "image")} onClick={() => setTab("image")}>이미지<span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: PRO_ORANGE, marginLeft: 3, verticalAlign: "top" }} /></button>
-          <button type="button" style={tabBtn(tab === "drone")} onClick={() => setTab("drone")}>
-            공실뉴스 드론{imagesOnly ? " (장면 사진)" : ""}<span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: PRO_ORANGE, marginLeft: 3, verticalAlign: "top" }} />
-          </button>
+          {!hideDrone && (
+            <button type="button" style={tabBtn(tab === "drone")} onClick={() => setTab("drone")}>
+              공실뉴스 드론{imagesOnly ? " (장면 사진)" : ""}<span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: PRO_ORANGE, marginLeft: 3, verticalAlign: "top" }} />
+            </button>
+          )}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); if (tab === "image") void searchImages(q); else if (tab === "photo") void loadPhotos(); }} style={{ display: "flex", gap: 8, padding: "12px 20px" }}>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "photo" ? "예: 논현동, 루프탑, 한강뷰" : tab === "image" ? "예: 서울 아파트, 거실" : "예: 강남, 잠실 (동네·장소 이름)"}

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { parseVideoUrl } from "@/components/admin/article_form/articleFormUtils";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -707,15 +708,24 @@ export default function NewsReadContent({
     if (html) { const m = html.match(rx); if (m) return m[1]; }
     return null;
   };
-  const youtubeId = extractYoutubeId(article.youtube_url, article.content);
-  // Add comment to trigger recompile
-  const hasYoutube = !!youtubeId;
+  // 맨 위 영상 — 유튜브 · 인스타 릴스 · 틱톡 (2026-12-13). 순서: 영상 주소 칸 → 본문 첫 영상 → 본문 속 유튜브 주소
+  const topVideo = (() => {
+    const fromUrl = parseVideoUrl(article.youtube_url);
+    if (fromUrl) return fromUrl;
+    for (const m of (article.content || "").matchAll(/<iframe[^>]*?\ssrc="([^"]+)"/gi)) { const v = parseVideoUrl(m[1]); if (v) return v; }
+    const yt = extractYoutubeId(undefined, article.content);
+    return yt ? parseVideoUrl(`https://youtu.be/${yt}`) : null;
+  })();
+  const youtubeId = topVideo?.id || null;
+  const hasYoutube = !!topVideo; // 맨 위 영상이 있다 (유튜브만이 아님)
+  const topVertical = !!topVideo && (topVideo.platform !== "youtube" || !!article.is_shorts);
+  const topMaxW = topVideo?.platform === "instagram" ? 340 : topVertical ? 315 : "100%";
   // 영상 캡션 (2026-12-13) — 본문 영상은 맨 위로 옮겨 보여 주므로, 그 영상 바로 밑에 붙어 있던 설명(캡션)도 함께 옮긴다.
   // 캡션 문단만 집는다: class="video-caption" 이거나, 예전 캡션 모양(회색 #6b7280 = rgb(107, 114, 128))
   const VIDEO_CAP = String.raw`<p(?=[^>]*(?:class="video-caption"|color:\s*(?:#6b7280|rgb\(107,\s*114,\s*128\))))([^>]*)>([\s\S]*?)<\/p>`;
   const videoCaption = (() => {
     if (!youtubeId || !article.content) return null;
-    const m = article.content.match(new RegExp(String.raw`youtube\.com\/embed\/${youtubeId}[^>]*>\s*<\/iframe>\s*<\/div>\s*` + VIDEO_CAP, "i"));
+    const m = article.content.match(new RegExp(String.raw`<iframe[^>]*${youtubeId}[^>]*>\s*<\/iframe>\s*<\/div>\s*` + VIDEO_CAP, "i"));
     if (!m) return null;
     const text = m[2].replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").trim();
     if (!text) return null;
@@ -944,13 +954,13 @@ export default function NewsReadContent({
             <div className="article-body" style={{ fontSize: currentFontSize, lineHeight: currentFontSize >= 20 ? 1.9 : 1.7 }}>
               {hasYoutube ? (
                 <div className="article-img-wrap">
-                  <div style={{ position: "relative", width: "100%", maxWidth: article.is_shorts ? 315 : "100%", aspectRatio: article.is_shorts ? "9 / 16" : "16 / 9", margin: "0 auto", overflow: "hidden" }}>
-                    {mounted && (
-                      <iframe src={`https://www.youtube.com/embed/${youtubeId}`} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: "none" }} allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
+                  <div style={{ position: "relative", width: "100%", maxWidth: topMaxW, ...(topVideo?.platform === "instagram" ? { height: 680 } : { aspectRatio: topVertical ? "9 / 16" : "16 / 9" }), margin: "0 auto", overflow: "hidden" }}>
+                    {mounted && topVideo && (
+                      <iframe src={topVideo.embed} scrolling={topVideo.platform === "instagram" ? "no" : undefined} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: "none" }} allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
                     )}
                   </div>
                   {videoCaption && (
-                    <p className="video-caption" style={{ fontSize: 13, color: "#6b7280", margin: "8px auto 0", maxWidth: article.is_shorts ? 315 : "100%", textAlign: videoCaption.align, lineHeight: 1.5, whiteSpace: "pre-line" }}>{videoCaption.text}</p>
+                    <p className="video-caption" style={{ fontSize: 13, color: "#6b7280", margin: "8px auto 0", maxWidth: topMaxW, textAlign: videoCaption.align, lineHeight: 1.5, whiteSpace: "pre-line" }}>{videoCaption.text}</p>
                   )}
                 </div>
               ) : !hasYoutube && article.thumbnail_url && !(article.content && article.content.includes(article.thumbnail_url)) ? (
@@ -984,10 +994,10 @@ export default function NewsReadContent({
                         return `<a${strip(pre)} href="${href}"${strip(post)} target="_blank" rel="nofollow noopener noreferrer">`;
                       })
                       // 영상 캡션은 위 영상 밑으로 옮겼으니 본문에서는 뺀다 (영상 바로 뒤에 붙은 캡션 문단만)
-                      .replace(new RegExp(String.raw`(<iframe[^>]*youtube\.com\/embed[^>]*>\s*<\/iframe>\s*<\/div>)\s*` + VIDEO_CAP, "gi"), "$1")
-                      .replace(/<p[^>]*>\s*(?:<br>\s*)*<iframe[^>]*youtube\.com\/embed[^>]*>.*?<\/iframe>(?:\s*<br>\s*)*\s*<\/p>/gi, '')
-                      .replace(/<div(?:(?!class="article-body")[^>]*)?>\s*(?:<br>\s*)*<iframe[^>]*youtube\.com\/embed[^>]*>.*?<\/iframe>(?:\s*<br>\s*)*\s*<\/div>/gi, '')
-                      .replace(/<iframe[^>]*youtube\.com\/embed[^>]*>.*?<\/iframe>/gi, '')
+                      .replace(new RegExp(String.raw`(<iframe[^>]*(?:youtube\.com\/embed|instagram\.com\/(?:reel|p)\/[\w-]+\/embed|tiktok\.com\/player\/v1)[^>]*>\s*<\/iframe>\s*<\/div>)\s*` + VIDEO_CAP, "gi"), "$1")
+                      .replace(/<p[^>]*>\s*(?:<br>\s*)*<iframe[^>]*(?:youtube\.com\/embed|instagram\.com\/(?:reel|p)\/[\w-]+\/embed|tiktok\.com\/player\/v1)[^>]*>.*?<\/iframe>(?:\s*<br>\s*)*\s*<\/p>/gi, '')
+                      .replace(/<div(?:(?!class="article-body")[^>]*)?>\s*(?:<br>\s*)*<iframe[^>]*(?:youtube\.com\/embed|instagram\.com\/(?:reel|p)\/[\w-]+\/embed|tiktok\.com\/player\/v1)[^>]*>.*?<\/iframe>(?:\s*<br>\s*)*\s*<\/div>/gi, '')
+                      .replace(/<iframe[^>]*(?:youtube\.com\/embed|instagram\.com\/(?:reel|p)\/[\w-]+\/embed|tiktok\.com\/player\/v1)[^>]*>.*?<\/iframe>/gi, '')
                       .replace(/<img([^>]*)>/gi, '<div class="zoom-img-wrapper" style="position:relative; display:inline-block; max-width:100%;"><img$1 onload="if(this.nextElementSibling){this.nextElementSibling.style.opacity=\'1\';this.nextElementSibling.style.pointerEvents=\'auto\';}"><button class="zoom-btn" style="position:absolute; bottom:12px; right:12px; width:36px; height:36px; background:rgba(0,0,0,0.6); color:white; border:none; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:10; opacity:0; pointer-events:none; transition:opacity 0.3s ease; box-shadow:0 2px 6px rgba(0,0,0,0.3);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button></div>')
                   }} 
                   onClick={(e) => {

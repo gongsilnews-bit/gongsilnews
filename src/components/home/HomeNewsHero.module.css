@@ -44,7 +44,7 @@
 .empty button { color: #1a4282; text-decoration: underline; }
 .news { display: flex; flex-direction: column; }
 .editorial { height: 550px; }
-.supportArticle h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.supportArticle h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 3em; } /* 제목이 1줄이어도 2줄 높이 (2026-12-13) */
 .leadLabel span { margin-left: 7px; font-size: 10px; letter-spacing: .6px; }
 .leadSummary { margin: 14px 0 0; color: #777; font-size: 14px; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }
 .lead { animation: headlineEnter .35s ease-out; }

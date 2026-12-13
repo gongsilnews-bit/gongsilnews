@@ -22,6 +22,9 @@ import { SHOW_STUDY, SHOW_STUDY_NAV } from "@/utils/siteFlags";
 import LoginJoinButton, { InquiryButton } from "@/components/LoginJoinButton";
 import { useStudioBoardPage } from "@/hooks/useStudioBoardPage";
 /** 우리동네부동산 위 말풍선 차례 (2026-11-04 사장님: 색상별로 텍스트가 계속 뜨게) */
+/** 위 메뉴·전체 메뉴의 동영상뉴스 — 2026-12-13 사장님: "동영상 뉴스 없애줘" (페이지 /news_video 는 남겨 둠) */
+const SHOW_VIDEO_NEWS_MENU = false;
+
 const GONGSIL_BUBBLES: { text: (auction: number) => string; icon: "gongsil" | "map" | "apt" | "officetel" }[] = [
   { text: (n) => `실시간 경공매 ${n.toLocaleString("ko-KR")}건`, icon: "gongsil" },
   { text: () => "우리동네뉴스", icon: "map" },
@@ -441,13 +444,15 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts, h
                     </div>
                   </div>
 
-                  {/* 동영상뉴스 — 유튜브 표시 붙은 메뉴, 영상 있는 기사만 (2026-11-13 사장님) */}
+                  {/* 동영상뉴스 — 유튜브 표시 붙은 메뉴 (2026-11-13) · 2026-12-13 사장님: 없앰, 다시 켜려면 SHOW_VIDEO_NEWS_MENU */}
+                  {SHOW_VIDEO_NEWS_MENU && (
                   <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
                     <Link href="/news_video" className={pathname === "/news_video" ? "active" : ""} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                       <svg width="22" height="16" viewBox="0 0 28 20" fill="none" aria-hidden="true"><rect width="28" height="20" rx="4" fill="#FF0000" /><path d="M11 5.5L19.5 10L11 14.5V5.5Z" fill="white" /></svg>
                       동영상뉴스
                     </Link>
                   </div>
+                  )}
 
                   {/* 작은 메뉴 줄의 세로 구분선은 뺌 — 공실네트워크·부동산특강을 오른쪽 끝으로 (2026-12-03 사장님) */}
 
@@ -730,7 +735,8 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts, h
                   <li><a href="#" onClick={(e) => { e.preventDefault(); setIsMegaMenuOpen(false); router.push("/news_etc?section2=" + encodeURIComponent("맛집/여행/건강")); }} style={{ fontSize: 16, color: "#555", textDecoration: "none", fontWeight: 500 }}>맛집/여행/건강</a></li>
                   <li><a href="#" onClick={(e) => { e.preventDefault(); setIsMegaMenuOpen(false); router.push("/news_etc?section2=" + encodeURIComponent("스포츠/연예/기타")); }} style={{ fontSize: 16, color: "#555", textDecoration: "none", fontWeight: 500 }}>스포츠/연예/기타</a></li>
                 </ul>
-                {/* 동영상뉴스 (2026-11-13) */}
+                {/* 동영상뉴스 (2026-11-13) — 2026-12-13 사장님: 메뉴에서 없앰 (SHOW_VIDEO_NEWS_MENU) */}
+                {SHOW_VIDEO_NEWS_MENU && <>
                 <div style={{ fontSize: 20, fontWeight: 800, color: "#111", margin: "28px 0 14px", display: "flex", alignItems: "center", gap: 8 }}>
                   <svg width="22" height="16" viewBox="0 0 28 20" fill="none" aria-hidden="true"><rect width="28" height="20" rx="4" fill="#FF0000" /><path d="M11 5.5L19.5 10L11 14.5V5.5Z" fill="white" /></svg>
                   동영상뉴스
@@ -739,6 +745,7 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts, h
                   <li><a href="#" onClick={(e) => { e.preventDefault(); setIsMegaMenuOpen(false); router.push("/news_video"); }} style={{ fontSize: 16, color: "#555", textDecoration: "none", fontWeight: 500 }}>전체 영상</a></li>
                   <li><a href="#" onClick={(e) => { e.preventDefault(); setIsMegaMenuOpen(false); router.push("/news_video?f=shorts"); }} style={{ fontSize: 16, color: "#555", textDecoration: "none", fontWeight: 500 }}>쇼츠</a></li>
                 </ul>
+                </>}
               </div>
 
               {/* 공실마케팅 */}

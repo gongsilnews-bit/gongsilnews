@@ -3,7 +3,7 @@
 import { useState, useLayoutEffect, useRef, useEffect } from "react";
 import Link from "next/link";
 import BannerSlot from "@/components/BannerSlot";
-import GsPlay from "@/components/GsPlay";
+import VideoPlatformBadge, { videoKindOf, VideoCoverFallback } from "@/components/VideoPlatformBadge";
 
 interface CategoryNewsGridProps {
   allNewsArticles?: any[];
@@ -12,9 +12,11 @@ interface CategoryNewsGridProps {
   mapArticles?: any[];
   issueRightBanners?: any[];
   middleIssueBanners?: any[];
+  /** 공실뉴스·부동산경제 줄과 AI마케팅 줄 사이에 넣을 칸 (부동산특강) */
+  middleSlot?: React.ReactNode;
 }
 
-export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArticles = [], videoArticles, mapArticles = [], issueRightBanners, middleIssueBanners }: CategoryNewsGridProps) {
+export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArticles = [], videoArticles, mapArticles = [], issueRightBanners, middleIssueBanners, middleSlot }: CategoryNewsGridProps) {
   // PC 홈 스크롤 복원: 기사 클릭 후 뒤로가기 시 보던 위치로 즉시 복원 (깜빡임 제거)
   useLayoutEffect(() => {
     const savedScroll = sessionStorage.getItem('pc_home_scroll');
@@ -80,14 +82,14 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
   const allLife = allNewsArticles.filter(a => a.section1 === "기타" || a.section1 === "라이프·오피니언");
   const allGongsilList = allNewsArticles.filter(a => (a.section1 === "공실현장" || a.section1 === "공실뉴스") && !extractYoutubeIdInfo(a).hasVideo);
 
-  const marketingArts = allMarketing.slice(0, 3);
-  const economyArts = allEconomy.slice(0, 3);
-  const lifeArts = allLife.slice(0, 3);
+  const marketingArts = allMarketing.slice(0, 4);
+  const economyArts = allEconomy.slice(0, 4);
+  const lifeArts = allLife.slice(0, 4);
   
   // 동영상뉴스 목록은 전체 기사 중 유튜브 영상이 있는 기사를 최신순으로 표시
   const rawVideoArts = videoArticles && videoArticles.length > 0 ? videoArticles : gongsilVideoArticles;
   const videoArts = rawVideoArts.filter(a => extractYoutubeIdInfo(a).hasVideo).slice(0, 12);
-  const gongsilListArts = allGongsilList.slice(0, 3);
+  const gongsilListArts = allGongsilList.slice(0, 4);
 
   useEffect(() => {
     checkVideoScroll();
@@ -146,7 +148,30 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
     if (articles.length === 0) {
       return <div style={{ padding: "40px 0", color: "#999", fontSize: 14 }}>등록된 기사가 없습니다.</div>;
     }
-    return articles.map((item, i) => {
+    // 2026-12-13 사장님: 위에 넓은 썸네일 카드 2개(사진 아래 제목) + 아래 목록 2개
+    const cards = articles.slice(0, 2);
+    const rows = articles.slice(2, 4);
+    return <>
+      <div className="hi-cards">
+        {cards.map((item, i) => {
+          const ytInfo = extractYoutubeIdInfo(item);
+          const thumbSrc = getThumbnailSrc(item, ytInfo);
+          return (
+            <Link key={item.id || i} href={`/news/${item.article_no || item.id}`} onClick={saveScroll} className="hi-card">
+              <div className="hi-card-img">
+                {thumbSrc ? <img src={thumbSrc} alt={item.title} loading="lazy" />
+                  : (videoKindOf(item) === "instagram" || videoKindOf(item) === "tiktok") ? <VideoCoverFallback kind={videoKindOf(item)!} size={56} />
+                  : <span className="hi-card-noimg">공실뉴스</span>}
+                {/* 2026-12-13 사장님: 가운데 재생 로고 대신 오른쪽 위에 영상 종류 로고 (유튜브·쇼츠·릴스·틱톡) */}
+                {!(!thumbSrc && (videoKindOf(item) === "instagram" || videoKindOf(item) === "tiktok")) && <VideoPlatformBadge kind={videoKindOf(item) || (ytInfo.hasVideo ? "youtube" : null)} size={34} inset={10} />}
+              </div>
+              <h3 className="hi-card-title">{item.title}</h3>
+              <div className="hi-card-meta">{formatDate(item.published_at || item.created_at)} · {item.author_name || "공실뉴스"}</div>
+            </Link>
+          );
+        })}
+      </div>
+      {rows.map((item, i) => {
       const ytInfo = extractYoutubeIdInfo(item);
       const thumbSrc = getThumbnailSrc(item, ytInfo);
       return (
@@ -164,9 +189,8 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
             {thumbSrc && (
               <div className="hi-img" style={{ position: "relative", width: "160px", height: "100px", flexShrink: 0 }}>
                 <img src={thumbSrc} alt={item.title} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 4 }} />
-                {ytInfo.hasVideo && (
-                  <div role="img" aria-label="유튜브 영상 기사" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none" }}><GsPlay size={36} /></div>
-                )}
+                {/* 2026-12-13 사장님: 가운데 재생 로고 대신 오른쪽 위에 영상 종류 로고 */}
+                <VideoPlatformBadge kind={videoKindOf(item) || (ytInfo.hasVideo ? "youtube" : null)} size={26} inset={6} />
               </div>
             )}
             <div className="hi-txt" style={{ flex: 1, display: "flex", flexDirection: "column", height: "100px", overflow: "hidden" }}>
@@ -177,7 +201,8 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
           </div>
         </Link>
       );
-    });
+    })}
+    </>;
   };
 
   return (
@@ -194,6 +219,15 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
         .hi-item:hover { transform: none !important; background-color: #f9f9f9 !important; }
         .hi-item:hover .hi-txt h3 { color: #2563eb !important; text-decoration: underline !important; text-underline-offset: 3px; }
         .hide-scroll::-webkit-scrollbar { display: none; }
+        .hi-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 12px 12px 20px; margin-bottom: 8px; border-bottom: 1px solid #eee; }
+        .hi-card { display: block; text-decoration: none; color: inherit; min-width: 0; }
+        .hi-card-img { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #f1f5f9; margin-bottom: 12px; }
+        .hi-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
+        .hi-card:hover .hi-card-img img { transform: scale(1.03); }
+        .hi-card-noimg { display: grid; place-items: center; height: 100%; font-size: 18px; font-weight: 800; color: #1a4282; }
+        .hi-card-title { margin: 0 0 8px; font-size: 17px; font-weight: 700; line-height: 1.45; color: #111; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; min-height: 2.9em; } /* 제목이 1줄이어도 2줄 높이 — 날짜 줄이 나란히 (2026-12-13) */
+        .hi-card:hover .hi-card-title { color: #2563eb; text-decoration: underline; text-underline-offset: 3px; }
+        .hi-card-meta { font-size: 12px; color: #999; }
       `}</style>
       
       {/* 5. 공실뉴스 + 부동산·경제 */}
@@ -220,90 +254,8 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
         </div>
       </div>
 
-      {/* 6. Video News: 동영상뉴스 — 블랙 배경 */}
-      <div className="video-dark-bg" style={{ background: "#111", margin: "0 -9999px", padding: "40px 9999px 48px", position: "relative" }}>
-        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-          <div className="sec-title-wrap">
-            <Link href="/news_video" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 8 }}>
-              <svg width="28" height="20" viewBox="0 0 28 20" fill="none"><rect width="28" height="20" rx="4" fill="#FF0000"/><path d="M11 5.5L19.5 10L11 14.5V5.5Z" fill="white"/></svg>
-              <h2 className="sec-title" style={{ color: "#fff", margin: 0 }}>동영상뉴스</h2>
-            </Link>
-            {/* 다른 칸과 같은 more 버튼 (2026-11-13 사장님) */}
-            <Link href="/news_video" className="sec-more-btn" style={{ color: "#fff", background: "transparent", borderColor: "rgba(255,255,255,0.45)" }}>more</Link>
-          </div>
-
-          <div 
-            style={{ position: "relative" }}
-            onMouseEnter={() => setIsVideoHovered(true)}
-            onMouseLeave={() => setIsVideoHovered(false)}
-          >
-            {/* 화살표 버튼 */}
-            {canScrollVideoLeft && (
-              <button 
-                onClick={() => scrollVideo("left")}
-                style={{ position: "absolute", left: "-24px", top: "110px", transform: "translateY(-50%)", zIndex: 20, width: "48px", height: "48px", background: "#fff", borderRadius: "50%", padding: "0", border: "1px solid #e5e7eb", boxShadow: "0 4px 16px rgba(0,0,0,0.15)", color: "#333", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
-                title="이전"
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-              </button>
-            )}
-            {canScrollVideoRight && videoArts.length > 4 && (
-              <button 
-                onClick={() => scrollVideo("right")}
-                style={{ position: "absolute", right: "-24px", top: "110px", transform: "translateY(-50%)", zIndex: 20, width: "48px", height: "48px", background: "#fff", borderRadius: "50%", padding: "0", border: "1px solid #e5e7eb", boxShadow: "0 4px 16px rgba(0,0,0,0.15)", color: "#333", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
-                title="다음"
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </button>
-            )}
-
-            <div 
-              ref={videoScrollRef}
-              onScroll={checkVideoScroll}
-              className="video-grid hide-scroll"
-              style={{
-                display: "flex",
-                gap: "20px",
-                overflowX: "auto",
-                scrollSnapType: "x mandatory",
-                scrollbarWidth: "none",
-                msOverflowStyle: "none",
-                paddingBottom: "10px"
-              }}
-            >
-              {videoArts.length > 0 ? (
-                videoArts.map((item, i) => {
-                  const ytInfo = extractYoutubeIdInfo(item);
-                  const thumbSrc = getThumbnailSrc(item, ytInfo);
-                  return (
-                    <Link 
-                      key={item.id || i} 
-                      href={`/news/${item.article_no || item.id}`} 
-                      className="vid-item" 
-                      onClick={saveScroll}
-                      style={{
-                        flex: "0 0 calc(25% - 15px)",
-                        minWidth: "220px",
-                        scrollSnapAlign: "start",
-                        textDecoration: "none",
-                        display: "block"
-                      }}
-                    >
-                      <div className="vid-thumb">
-                        <img src={thumbSrc || "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&q=80&w=600&h=337"} alt={item.title} loading="lazy" />
-                        <div className="vid-play"></div>
-                      </div>
-                      <div className="vid-title" style={{ color: "#fff" }}>{item.title}</div>
-                    </Link>
-                  );
-                })
-              ) : (
-                <div style={{ color: "#666", padding: "40px 0", width: "100%", textAlign: "center" }}>등록된 동영상뉴스 기사가 없습니다.</div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* 6. 동영상뉴스 칸 없앰 → 그 자리에 부동산특강 (2026-12-13 사장님: "동영상뉴스 없애고 그 자리에 강의") */}
+      {middleSlot}
 
       {/* 7. AI마케팅 + 라이프·오피니언 */}
       <div id="row-marketing-life" className="mt-50 mb-50">

@@ -1,7 +1,20 @@
 "use client";
 
 import React from "react";
-import { extractYoutubeId, getYoutubeThumbnail } from "./articleFormUtils";
+import { getYoutubeThumbnail, parseVideoUrl, VIDEO_PLATFORM_LABEL } from "./articleFormUtils";
+
+/** 영상 미리보기 — 유튜브는 썸네일, 인스타·틱톡은 이름 칸 (썸네일을 자동으로 못 받음) */
+function VideoPreview({ url, border }: { url: string; border: string }) {
+  const pv = parseVideoUrl(url);
+  if (!pv) return null;
+  if (pv.platform === "youtube") return <img src={getYoutubeThumbnail(pv.id)} alt="미리보기" style={{ maxWidth: "100%", maxHeight: 150, borderRadius: 8, border: `1px solid ${border}`, justifySelf: "start" }} />;
+  return (
+    <div style={{ width: 120, height: 150, borderRadius: 8, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, color: "#fff", fontWeight: 800, fontSize: 13, textAlign: "center", background: pv.platform === "instagram" ? "linear-gradient(135deg,#f58529,#dd2a7b,#8134af)" : "#111", justifySelf: "start" }}>
+      {VIDEO_PLATFORM_LABEL[pv.platform]}
+      <span style={{ fontSize: 10.5, fontWeight: 500, opacity: 0.85 }}>세로 영상</span>
+    </div>
+  );
+}
 
 export interface ArticlePhotoModalsProps {
   /** 앱(공실마케팅studio) — 흰 바탕·남색 하나·번호 단계 (2026-11-03 사장님 "내가 좋아하는 디자인") */
@@ -203,16 +216,15 @@ export default function ArticlePhotoModals({
               <div style={{ display: 'grid', gridTemplateColumns: studio ? '110px 1fr' : '80px 1fr', gap: 16, alignItems: 'center' }}>
                 <span className="gs-step" style={{ fontSize: 13, fontWeight: 700, color: textPrimary }}>링크</span>
                 <div>
-                  <input type="text" value={modalVideoUrl} onChange={e => setModalVideoUrl(e.target.value)}
-                    placeholder="YouTube 영상 링크 입력"
+                  <input type="text" value={modalVideoUrl} onChange={e => { setModalVideoUrl(e.target.value); const pv = parseVideoUrl(e.target.value); if (pv) setModalVideoShorts(pv.vertical); }}
+                    placeholder="유튜브 · 인스타 릴스 · 틱톡 영상 주소"
                     style={{ width: '100%', padding: '10px 12px', border: `1px solid ${border}`, borderRadius: 6, fontSize: 13 }} />
                 </div>
 
-                {modalVideoUrl && extractYoutubeId(modalVideoUrl) && (
+                {modalVideoUrl && parseVideoUrl(modalVideoUrl) && (
                   <>
                     <span />
-                    <img src={getYoutubeThumbnail(extractYoutubeId(modalVideoUrl)!)} alt="미리보기"
-                      style={{ maxWidth: '100%', maxHeight: 150, borderRadius: 8, border: `1px solid ${border}`, justifySelf: 'start' }} />
+                    <VideoPreview url={modalVideoUrl} border={border} />
                   </>
                 )}
 
@@ -622,10 +634,9 @@ export default function ArticlePhotoModals({
               </div>
 
               {/* 미리보기 */}
-              {editVideoUrl && extractYoutubeId(editVideoUrl) && (
-                <div style={{ marginBottom: 24, textAlign: 'center' }}>
-                  <img src={getYoutubeThumbnail(extractYoutubeId(editVideoUrl)!)} alt="미리보기"
-                    style={{ maxWidth: '100%', maxHeight: 160, borderRadius: 8, border: `1px solid ${border}` }} />
+              {editVideoUrl && parseVideoUrl(editVideoUrl) && (
+                <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'center' }}>
+                  <VideoPreview url={editVideoUrl} border={border} />
                 </div>
               )}
 

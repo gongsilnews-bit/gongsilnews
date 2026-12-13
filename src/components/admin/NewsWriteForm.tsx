@@ -5,7 +5,7 @@ import ArticleAiTool, { NAVY, parseArticleDraft, type ArticleDraft } from "@/com
 import { studioSurface } from "@/components/admin/studioLight";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { saveArticle, getPhotoLibrary, togglePhotoFavorite, getArticleDetail, updateArticleMediaCaption, purgeReplacedArticlePhotos } from "@/app/actions/article";
+import { saveArticle, getPhotoLibrary, togglePhotoFavorite, getArticleDetail, updateArticleMediaCaption, purgeReplacedArticlePhotos, saveVideoCover } from "@/app/actions/article";
 import { adminGetMembers } from "@/app/admin/actions";
 import { uploadArticleMediaDirect } from "@/utils/uploadDirect";
 import { geocodeAddress } from "@/app/actions/geocode";
@@ -19,6 +19,7 @@ import ArticleVacancySlot from "./article_form/ArticleVacancySlot";
 import { getAuthorEligibleVacancies, updateArticleAttachedVacancy } from "@/app/actions/articleVacancy";
 import ArticlePhotoLibraryDrawer from "./article_form/ArticlePhotoLibraryDrawer";
 import ArticlePhotoModals from "./article_form/ArticlePhotoModals";
+import { parseVideoUrl, VIDEO_PLATFORM_LABEL, type VideoPlatform } from "./article_form/articleFormUtils";
 import PhotoMosaicEditor from "./article_form/PhotoMosaicEditor";
 import ArticleStockModal, { type StockPick } from "./ArticleStockModal";
 import { pixelateCanvasRegion } from "@/utils/imageMosaic";
@@ -95,7 +96,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
   const [location, setLocation] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [isShortsRatio, setIsShortsRatio] = useState(false);
-  const [videoItems, setVideoItems] = useState<{ url: string; videoId: string; caption: string; captionAlign?: 'left' | 'center' | 'right'; isShorts: boolean; isCover: boolean }[]>([]);
+  const [videoItems, setVideoItems] = useState<{ url: string; videoId: string; platform?: VideoPlatform; caption: string; captionAlign?: 'left' | 'center' | 'right'; isShorts: boolean; isCover: boolean }[]>([]);
   /* ── 동영상 수정 모달 상태 ── */
   const [showVideoEditModal, setShowVideoEditModal] = useState(false);
   const [editVideoIdx, setEditVideoIdx] = useState(-1);
@@ -711,14 +712,12 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
 
               const domVideos = Array.from(editorRef.current.querySelectorAll('.inserted-video')).map(wrapper => {
                 const iframe = wrapper.querySelector('iframe');
-                let vId = '';
-                if (iframe && iframe.src) {
-                  const match = iframe.src.match(/embed\/([^?]+)/);
-                  if (match) vId = match[1];
-                }
+                const pv = parseVideoUrl(iframe?.getAttribute('src') || '');
+                const vId = pv?.id || '';
                 return {
                   url: iframe ? iframe.src : '',
                   videoId: vId,
+                  platform: pv?.platform || 'youtube',
                   caption: wrapper.querySelector('p')?.textContent || '',
                   captionAlign: (((wrapper.querySelector('p') as HTMLElement | null)?.style.textAlign || 'center') as 'left' | 'center' | 'right'),
                   isShorts: false, 
@@ -1479,8 +1478,12 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
   };
 
   /* ── 유튜브 영상 커서 위치에 삽입 ── */
-  const insertVideoAtCursor = (videoId: string, caption: string, isShorts: boolean, captionAlign: string = 'center') => {
+  // videoRef = 붙여 넣은 주소 · 본문 iframe 주소 · 유튜브 ID 어느 것이든 (유튜브·인스타 릴스·틱톡)
+  const insertVideoAtCursor = (videoRef: string, caption: string, isShortsIn: boolean, captionAlign: string = 'center') => {
     if (!editorRef.current) return;
+    const pv = parseVideoUrl(videoRef) || parseVideoUrl(`https://youtu.be/${videoRef}`);
+    if (!pv) return;
+    const isShorts = isShortsIn || pv.vertical;
 
     const wrapper = document.createElement('div');
     wrapper.style.cssText = 'margin: 16px 0; text-align: center;';
@@ -1488,12 +1491,15 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
     wrapper.className = 'inserted-video';
 
     const iframeWrap = document.createElement('div');
-    iframeWrap.style.cssText = isShorts
+    iframeWrap.style.cssText = pv.platform === 'instagram'
+      ? 'position: relative; width: 340px; max-width: 100%; height: 680px; margin: 0 auto;'
+      : isShorts
       ? 'position: relative; width: 315px; height: 560px; margin: 0 auto;'
       : 'position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%;';
 
     const iframe = document.createElement('iframe');
-    iframe.src = `https://www.youtube.com/embed/${videoId}`;
+    iframe.src = pv.embed;
+    if (pv.platform === 'instagram') iframe.setAttribute('scrolling', 'no');
     iframe.style.cssText = isShorts
       ? 'width: 100%; height: 100%; border: none; border-radius: 8px;'
       : 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; border-radius: 8px;';
@@ -1542,23 +1548,24 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
 
   /* ── 영상 추가 (입력하기 버튼) ── */
   const handleAddVideo = () => {
-    if (!youtubeUrl.trim()) { alert('유튜브 링크를 입력해주세요.'); return; }
-    const videoId = extractYoutubeId(youtubeUrl);
-    if (!videoId) { alert('올바른 YouTube 링크를 입력해주세요.'); return; }
-    // 사진처럼 추가 창을 열어 설명(캡션)을 넣고 넣는다
-    openVideoModal(youtubeUrl.trim(), isShortsRatio);
+    if (!youtubeUrl.trim()) { alert('영상 주소를 입력해주세요.'); return; }
+    const pv = parseVideoUrl(youtubeUrl);
+    if (!pv) { alert('유튜브 · 인스타 릴스 · 틱톡 영상 주소를 넣어 주세요.\n(틱톡 짧은 주소 vm.tiktok.com 은 열어서 나오는 긴 주소를 넣어 주세요)'); return; }
+    // 사진처럼 추가 창을 열어 설명(캡션)을 넣고 넣는다 — 릴스·틱톡은 세로 영상이라 쇼츠 크기로
+    openVideoModal(youtubeUrl.trim(), isShortsRatio || pv.vertical);
     setYoutubeUrl('');
   };
 
   /* ── 영상추가 모달 확인 버튼 ── */
   const handleVideoModalConfirm = () => {
-    if (!modalVideoUrl.trim()) { alert('유튜브 링크를 입력해주세요.'); return; }
-    const videoId = extractYoutubeId(modalVideoUrl);
-    if (!videoId) { alert('올바른 YouTube 링크를 입력해주세요.'); return; }
+    if (!modalVideoUrl.trim()) { alert('영상 주소를 입력해주세요.'); return; }
+    const pv = parseVideoUrl(modalVideoUrl);
+    if (!pv) { alert('유튜브 · 인스타 릴스 · 틱톡 영상 주소를 넣어 주세요.'); return; }
+    const videoId = pv.id;
 
     const cap = modalVideoCaption.trim();
-    setVideoItems(prev => [...prev, { url: modalVideoUrl, videoId, caption: cap, captionAlign: modalVideoCaptionAlign, isShorts: modalVideoShorts, isCover: false }]);
-    insertVideoAtCursor(videoId, cap, modalVideoShorts, modalVideoCaptionAlign);
+    setVideoItems(prev => [...prev, { url: modalVideoUrl, videoId, platform: pv.platform, caption: cap, captionAlign: modalVideoCaptionAlign, isShorts: modalVideoShorts || pv.vertical, isCover: false }]);
+    insertVideoAtCursor(modalVideoUrl, cap, modalVideoShorts || pv.vertical, modalVideoCaptionAlign);
     setShowVideoModal(false);
   };
 
@@ -1602,11 +1609,12 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
   const handleEditVideoConfirm = () => {
     const idx = editVideoIdx;
     if (idx < 0) return;
-    const newId = extractYoutubeId(editVideoUrl);
-    if (!newId) { alert('올바른 YouTube 링크를 입력해주세요.'); return; }
+    const pvEdit = parseVideoUrl(editVideoUrl);
+    if (!pvEdit) { alert('유튜브 · 인스타 릴스 · 틱톡 영상 주소를 넣어 주세요.'); return; }
+    const newId = pvEdit.id;
 
     const cap = editVideoCaption.trim();
-    setVideoItems(prev => prev.map((v, i) => i === idx ? { ...v, url: editVideoUrl, videoId: newId, caption: cap, captionAlign: editVideoCaptionAlign } : v));
+    setVideoItems(prev => prev.map((v, i) => i === idx ? { ...v, url: editVideoUrl, videoId: newId, platform: pvEdit.platform, caption: cap, captionAlign: editVideoCaptionAlign } : v));
 
     // 에디터 DOM 업데이트
     if (editorRef.current) {
@@ -1614,7 +1622,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
       if (videos[idx]) {
         const wrapper = videos[idx] as HTMLElement;
         const iframe = wrapper.querySelector('iframe');
-        if (iframe) iframe.src = `https://www.youtube.com/embed/${newId}`;
+        if (iframe) iframe.src = pvEdit.embed;
 
         let capEl = wrapper.querySelector('p');
         if (cap) {
@@ -1805,7 +1813,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
     editorRef.current.querySelectorAll('.inserted-video').forEach(node => {
       const wrapper = node as HTMLElement;
       const src = wrapper.querySelector('iframe')?.getAttribute('src') || '';
-      if (!src.includes(`/embed/${v.videoId}`)) return;
+      if (!v.videoId || !src.includes(v.videoId)) return;
       let capEl = wrapper.querySelector('p') as HTMLElement | null;
       if (caption.trim()) {
         if (!capEl) {
@@ -1827,7 +1835,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
   const reinsertVideo = (idx: number) => {
     const v = videoItems[idx];
     if (!v) return;
-    insertVideoAtCursor(v.videoId, v.caption, v.isShorts, v.captionAlign || 'center');
+    insertVideoAtCursor(v.url || v.videoId, v.caption, v.isShorts, v.captionAlign || 'center');
   };
 
   /* ── 포토DB 모달 로직 ── */
@@ -2168,9 +2176,14 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
         }
       }
 
+      // 기사 영상 주소 — 오른쪽 영상 칸이 비어 있으면(넣고 나면 비워짐) 대표 영상, 없으면 첫 영상 (2026-12-13: 메인 썸네일 영상 로고·동영상 목록이 알아보게)
+      const mainVideo = videoItems.find(v => v.isCover) || videoItems[0];
+      const saveVideoUrl = youtubeUrl.trim() || mainVideo?.url || '';
+      const saveIsShorts = youtubeUrl.trim() ? isShortsRatio : (mainVideo ? mainVideo.isShorts : isShortsRatio);
+
       // 대표 이미지 URL 결정
       let thumbnailUrl = '';
-      const coverVideo = videoItems.find(v => v.isCover);
+      const coverVideo = videoItems.find(v => v.isCover && (v.platform || 'youtube') === 'youtube');
       if (coverVideo) {
         // YouTube 기본 고품질 썸네일 (maxresdefault는 없는 경우가 많아 hqdefault 사용)
         thumbnailUrl = `https://img.youtube.com/vi/${coverVideo.videoId}/hqdefault.jpg`;
@@ -2208,8 +2221,8 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
         title,
         subtitle,
         content: currentHtmlContent,
-        youtube_url: youtubeUrl,
-        is_shorts: isShortsRatio,
+        youtube_url: saveVideoUrl,
+        is_shorts: saveIsShorts,
         published_at: publishedAt,
         keywords,
         location_name: location,
@@ -2279,6 +2292,12 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
           );
         }
 
+        // 대표 사진이 없고 영상이 틱톡이면 — 틱톡 표지를 받아 WebP 로 대표 사진에 (2026-12-13: 메인 썸네일이 비지 않게)
+        if (articleId && !finalThumbnailUrl && /tiktok\.com/i.test(saveVideoUrl)) {
+          const cover = await saveVideoCover(articleId, saveVideoUrl);
+          if (cover) finalThumbnailUrl = cover;
+        }
+
         // 2차 저장: HTML 본문이 치환되었거나 대표사진(커버)이 새로 할당된 경우 덮어쓰기 업데이트
         if (htmlChanged || finalThumbnailUrl !== thumbnailUrl || finalStatus !== status) {
           await saveArticle({
@@ -2290,8 +2309,8 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
             section1, section2,
             title, subtitle, 
             content: finalHtml,
-            youtube_url: youtubeUrl,
-            is_shorts: isShortsRatio,
+            youtube_url: saveVideoUrl,
+            is_shorts: saveIsShorts,
             published_at: publishedAt,
             keywords,
             location_name: location,
@@ -3282,7 +3301,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
             {!studioMode && (
               <button type="button" onClick={() => setShowStockModal(true)}
                 style={{ width: "100%", height: 40, marginTop: -8, marginBottom: 16, border: `1px solid ${border}`, borderRadius: 6, background: cardBg, color: textPrimary, fontSize: 13.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                오픈자료 · 이미지 · 공실뉴스 드론
+                오픈자료 · 공실뉴스 사진 · 이미지
               </button>
             )}
 
@@ -3408,8 +3427,8 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
               {!videoCollapsed && (
                 <div>
                   <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
-                    <input id="right-sidebar-video-input" type="text" value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)}
-                      placeholder="YouTube영상링크입력"
+                    <input id="right-sidebar-video-input" type="text" value={youtubeUrl} onChange={e => { setYoutubeUrl(e.target.value); const pv = parseVideoUrl(e.target.value); if (pv) setIsShortsRatio(pv.vertical); /* 릴스·쇼츠·틱톡 = 세로 자동 켜기, 일반 유튜브 = 끄기 */ }}
+                      placeholder="유튜브·인스타 릴스·틱톡 주소"
                       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddVideo(); } }}
                       style={{ flex: 1, padding: "8px 10px", border: `1px solid ${border}`, borderRadius: 6, fontSize: 12, color: textPrimary, background: cardBg, outline: "none", fontFamily: "inherit" }} />
                     <button onClick={handleAddVideo}
@@ -3431,16 +3450,24 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
                         }}>
                           {/* 썸네일 */}
                           <div style={{ position: 'relative' }}>
-                            <img src={getYoutubeThumbnail(v.videoId)} alt=""
-                              style={{ width: '100%', height: 100, objectFit: 'cover', display: 'block' }} />
-                            {/* 재생 아이콘 */}
-                            <div style={{
+                            {(v.platform || 'youtube') === 'youtube' ? (
+                              <img src={getYoutubeThumbnail(v.videoId)} alt=""
+                                style={{ width: '100%', height: 100, objectFit: 'cover', display: 'block' }} />
+                            ) : (
+                              // 인스타·틱톡은 썸네일을 자동으로 못 받는다 — 목록 사진은 사진 칸의 대표 사진
+                              <div style={{ width: '100%', height: 100, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, color: '#fff', fontWeight: 800, fontSize: 13, background: v.platform === 'instagram' ? 'linear-gradient(135deg,#f58529,#dd2a7b,#8134af)' : '#111' }}>
+                                {VIDEO_PLATFORM_LABEL[v.platform || 'youtube']}
+                                <span style={{ fontSize: 10, fontWeight: 500, opacity: 0.85 }}>목록 사진은 사진 칸 대표 사진</span>
+                              </div>
+                            )}
+                            {/* 재생 아이콘 (유튜브 썸네일 위에만) */}
+                            {(v.platform || 'youtube') === 'youtube' && <div style={{
                               position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)',
                               width: 36, height: 36, borderRadius: '50%', background: 'rgba(0,0,0,0.6)',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                             }}>
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><polygon points="6 3 20 12 6 21" /></svg>
-                            </div>
+                            </div>}
                             {/* 삭제 버튼 */}
                             <button type="button" onClick={() => removeVideo(i)}
                               style={{
@@ -3479,7 +3506,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
                                 display: 'flex', alignItems: 'center', gap: 4,
                               }}>□ 삽입</button>
                             <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                              {!v.isCover && (
+                              {!v.isCover && (v.platform || 'youtube') === 'youtube' && (
                                 <button type="button" onClick={() => setVideoCover(i)}
                                   style={{ padding: '2px 6px', background: '#e5e7eb', color: textSecondary, border: 'none', borderRadius: 3, fontSize: 9, fontWeight: 600, cursor: 'pointer' }}>대표지정</button>
                               )}
@@ -3583,7 +3610,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
       />
 
       {/* 오픈자료 — Pixabay 이미지 · 공실뉴스 드론 (2026-11-09) */}
-      {showStockModal && <ArticleStockModal onClose={() => setShowStockModal(false)} onPick={handleStockPick} />}
+      {showStockModal && <ArticleStockModal hideDrone onClose={() => setShowStockModal(false)} onPick={handleStockPick} />}
 
       {/* ── ⚡ 모듈화 분리된 포토DB 검색/보관 라이브러리 모달 ── */}
       <ArticlePhotoLibraryDrawer

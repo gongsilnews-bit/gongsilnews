@@ -12,7 +12,7 @@ import BookmarkCategoryModal from "./BookmarkCategoryModal";
 import { formatSection1, formatSection2, section2Matches, section2Label } from "@/utils/formatCategory";
 import { PopularNewsSidebarWidget } from "./PopularNewsSidebarWidget";
 import CategoryImportantHero from "./CategoryImportantHero";
-import GsPlay from "@/components/GsPlay";
+import VideoPlatformBadge, { videoKindOf } from "@/components/VideoPlatformBadge";
 
 export interface Article {
   id: string;
@@ -599,9 +599,8 @@ function NewsListLayoutInner({ category, title, initialArticles, initialPopular,
                             alt={article.title}
                             style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 6 }}
                           />
-                          {ytInfo.hasVideo && (
-                            <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, pointerEvents: "none" }}><GsPlay size={44} /></div>
-                          )}
+                          {/* 2026-12-13 사장님: 가운데 재생 로고 대신 오른쪽 위에 영상 종류 로고 (유튜브·쇼츠·릴스·틱톡) */}
+                          <VideoPlatformBadge kind={videoKindOf(article) || (ytInfo.hasVideo ? "youtube" : null)} size={28} inset={8} />
                         </div>
                       )}
                       <div className="an-body">
@@ -937,9 +936,10 @@ function PremiumSplitRecommend({ articles, memberName, mentalText }: { articles:
               </h2>
             </div>
           )}
-          {activeYtInfo && (
-            <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 3, pointerEvents: "none" }}><GsPlay size={44} /></div>
-          )}
+          {/* 2026-12-13 사장님: 영상 종류 로고 — 오른쪽 위 날짜 줄 아래 */}
+          <div style={{ position: "absolute", top: 52, right: 30, width: 44, height: 44, zIndex: 4, pointerEvents: "none" }}>
+            <VideoPlatformBadge kind={videoKindOf(activeArticle) || (activeYtInfo ? "youtube" : null)} size={44} inset={0} />
+          </div>
 
           {/* 우측 상단 일자/기자명 */}
           <div style={{ position: "absolute", top: 24, right: 30, zIndex: 10, textAlign: "right" }}>

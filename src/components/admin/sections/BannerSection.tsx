@@ -12,6 +12,7 @@ const PLACEMENT_OPTIONS = [
   { value: "HEADER_TEXT", label: "헤더 우측 텍스트 (줄글)" },
   { value: "MAIN_TOP", label: "메인 상단" },
   { value: "MAIN_MIDDLE", label: "메인 중간" },
+  { value: "MAIN_BRANDED", label: "메인 중간 3칸 (BRANDED)" },
   { value: "MAIN_BOTTOM_FULL", label: "메인 최하단 롤링" },
   { value: "SIDEBAR", label: "뉴스상세사이드바" },
   { value: "LIST_INLINE", label: "뉴스 리스트형" },
@@ -89,6 +90,18 @@ const PLACEMENT_CARDS = [
         <path d="M5 20 L95 20" />
         <path d="M15 15 L35 15 L35 30 L15 30 Z" stroke="#e5e7eb" strokeWidth="1" fill="none" />
         <rect x="45" y="15" width="40" height="15" rx="2" fill={selected ? "#3b82f6" : "#e5e7eb"} stroke="none" />
+      </svg>
+    )
+  },
+  { 
+    value: "MAIN_BRANDED", label: "메인 중간 3칸", size: "300x250px · 앞 3개",
+    icon: (selected: boolean) => (
+      <svg width="48" height="36" viewBox="0 0 100 75" fill="none" stroke="#ccc" strokeWidth="2">
+        <rect x="5" y="5" width="90" height="65" rx="4" fill="#fff" />
+        <rect x="5" y="28" width="90" height="22" fill="#f0f0f0" stroke="none" />
+        <rect x="18" y="31" width="18" height="16" fill={selected ? "#3b82f6" : "#cbd5e1"} stroke="none" />
+        <rect x="41" y="31" width="18" height="16" fill={selected ? "#3b82f6" : "#cbd5e1"} stroke="none" />
+        <rect x="64" y="31" width="18" height="16" fill={selected ? "#3b82f6" : "#cbd5e1"} stroke="none" />
       </svg>
     )
   },

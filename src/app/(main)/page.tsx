@@ -7,6 +7,7 @@ export const revalidate = 300; // 5분 캐시 (60s → 300s 확장)
 import HomeNewsHero from "@/components/home/HomeNewsHero";
 import CategoryNewsGrid from "@/components/home/CategoryNewsGrid";
 import SpecialLectureBanner from "@/components/home/SpecialLectureBanner";
+import MainBrandedBanners from "@/components/home/MainBrandedBanners";
 import BannerSlot from "@/components/BannerSlot";
 
 import { SHOW_STUDY, SHOW_STUDY_HOME } from "@/utils/siteFlags";
@@ -16,6 +17,7 @@ export default async function Home() {
   const [
     { data: mainTopBanners },
     { data: mainBottomBanners },
+    { data: mainBrandedBanners },
     { data: lecturesData },
     marketingRes,
     economyRes,
@@ -27,6 +29,7 @@ export default async function Home() {
   ] = await Promise.all([
     getBannersByPlacement("MAIN_TOP"),
     getBannersByPlacement("MAIN_BOTTOM_FULL"),
+    getBannersByPlacement("MAIN_BRANDED"), // 메인 중간 3칸 (2026-12-13)
     getLectures({ status: "ACTIVE", limit: 6 }),
     // ✅ 초기 로드는 3-4개만 보여줄 데이터로 축소
     getArticles({ status: "APPROVED", section1: "AI마케팅", limit: 4 }),
@@ -67,10 +70,12 @@ export default async function Home() {
           mapArticles={mapArticles}
           issueRightBanners={[]}
           middleIssueBanners={[]}
+          /* 공실뉴스·부동산경제 줄과 AI마케팅 줄 사이 — 중앙일보식 BRANDED CONTENTS 3칸 (2026-12-13 사장님) */
+          middleSlot={<MainBrandedBanners initialBanners={(mainBrandedBanners || []).filter((b: any) => b.device_type !== "MOBILE")} />}
         />
       </main>
 
-      {/* ========== 부동산특강 — 드론영상(자료실) 칸 자리 (2026-11-13) ========== */}
+      {/* ========== 부동산특강 — 드론영상(자료실) 칸 자리 (2026-11-13) · 12-13 동영상뉴스 자리로 옮겼다가 사장님 말씀으로 원래 자리 ========== */}
       {(SHOW_STUDY || SHOW_STUDY_HOME) && <SpecialLectureBanner initialLectures={lecturesData} />}
 
       {/* 하단 슬라이드 배너 — 띠 전체 옅은 회색 · 왼쪽에서 오른쪽으로 슬라이드 · 선 화살표 (2026-12-03) */}

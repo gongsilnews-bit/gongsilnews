@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import HomeVacancyList from "./HomeVacancyList";
 import styles from "./HomeNewsHero.module.css";
-import GsPlay from "@/components/GsPlay";
+import VideoPlatformBadge, { videoKindOf, VideoCoverFallback } from "@/components/VideoPlatformBadge";
 
 interface Article {
   id: string;
@@ -14,6 +14,7 @@ interface Article {
   section1?: string | null;
   thumbnail_url?: string | null;
   youtube_url?: string | null;
+  is_shorts?: boolean | null;
 }
 
 function videoIdFor(article: Article) {
@@ -34,11 +35,16 @@ function ArticleImage({ article, lead = false }: { article: Article; lead?: bool
   const [failed, setFailed] = useState(false);
   const [useVideoFallback, setUseVideoFallback] = useState(false);
   const videoSource = videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null;
-  return <div className={styles.image}>
+  const kind = videoKindOf(article) || (videoId ? "youtube" : null);
+  const noPhoto = !source || failed;
+  return <div className={styles.image} style={{ position: "relative" }}>
     {/* Article photos retain their original source, as in the existing news grid. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    {source && !failed ? <img src={useVideoFallback && videoSource ? videoSource : source} alt="" loading={lead ? "eager" : "lazy"} fetchPriority={lead ? "high" : "auto"} onError={() => { if (videoSource && source !== videoSource && !useVideoFallback) setUseVideoFallback(true); else setFailed(true); }} /> : <span className={styles.noImage}>공실뉴스</span>}
-    {videoId && <span className={styles.play} role="img" aria-label="유튜브 영상 기사"><GsPlay size={60} /></span>}
+    {!noPhoto ? <img src={useVideoFallback && videoSource ? videoSource : source!} alt="" loading={lead ? "eager" : "lazy"} fetchPriority={lead ? "high" : "auto"} onError={() => { if (videoSource && source !== videoSource && !useVideoFallback) setUseVideoFallback(true); else setFailed(true); }} />
+      : kind === "instagram" || kind === "tiktok" ? <VideoCoverFallback kind={kind} size={lead ? 84 : 56} />
+      : <span className={styles.noImage}>공실뉴스</span>}
+    {/* 2026-12-13 사장님: 가운데 공실뉴스 재생 로고 대신 오른쪽 위에 영상 종류 로고 (유튜브·쇼츠·릴스·틱톡) — 표지가 로고뿐이면 겹치지 않게 뺌 */}
+    {!(noPhoto && (kind === "instagram" || kind === "tiktok")) && <VideoPlatformBadge kind={kind} size={lead ? 44 : 32} inset={lead ? 14 : 10} />}
   </div>;
 }
 

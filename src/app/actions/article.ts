@@ -405,7 +405,7 @@ export async function getArticles(filters?: {
    *  기존 호출처의 응답 형태를 바꾸지 않기 위해 명시적으로 켠 경우에만 적용된다. */
   slim?: boolean;
 }) {
-  const LIST_FIELDS = "id, article_no, status, section1, section2, title, subtitle, author_name, author_id, published_at, created_at, updated_at, is_deleted, thumbnail_url, view_count, views_week, views_month, lat, lng, location_name, youtube_url, is_important, is_headline, reject_reason, edit_count, article_keywords(keyword)";
+  const LIST_FIELDS = "id, article_no, status, section1, section2, title, subtitle, author_name, author_id, published_at, created_at, updated_at, is_deleted, thumbnail_url, view_count, views_week, views_month, lat, lng, location_name, youtube_url, is_shorts, is_important, is_headline, reject_reason, edit_count, article_keywords(keyword)";
   // 관리자 기사목록 표가 실제로 읽는 컬럼만 담은 축소 select (ArticleSection 기준)
   const SLIM_LIST_FIELDS = "id, article_no, status, section1, section2, title, author_name, author_id, published_at, created_at, updated_at, is_important, is_headline, reject_reason";
 
@@ -547,7 +547,7 @@ export async function searchArticles(query: string) {
     const searchPattern = `%${query}%`;
     const { data, error } = await supabase
       .from("articles")
-      .select("id, article_no, status, section1, section2, title, subtitle, content, author_name, author_id, published_at, created_at, updated_at, is_deleted, thumbnail_url, view_count, lat, lng, location_name, youtube_url, is_important, is_headline, article_keywords(keyword)")
+      .select("id, article_no, status, section1, section2, title, subtitle, content, author_name, author_id, published_at, created_at, updated_at, is_deleted, thumbnail_url, view_count, lat, lng, location_name, youtube_url, is_shorts, is_important, is_headline, article_keywords(keyword)")
       .eq("is_deleted", false)
       .eq("status", "APPROVED")
       .or(`published_at.is.null,published_at.lte.${new Date().toISOString()}`)
@@ -616,7 +616,7 @@ export async function getMyArticles(authorId: string) {
   try {
     const { data, error } = await supabase
       .from("articles")
-      .select("id, article_no, status, section1, section2, title, subtitle, author_name, author_id, published_at, created_at, updated_at, is_deleted, thumbnail_url, view_count, lat, lng, location_name, youtube_url, is_important, is_headline, reject_reason, edit_count")
+      .select("id, article_no, status, section1, section2, title, subtitle, author_name, author_id, published_at, created_at, updated_at, is_deleted, thumbnail_url, view_count, lat, lng, location_name, youtube_url, is_shorts, is_important, is_headline, reject_reason, edit_count")
       .eq("is_deleted", false)
       .eq("author_id", authorId)
       .order("published_at", { ascending: false, nullsFirst: false })
@@ -1300,5 +1300,36 @@ export async function getAuthorProfileById(id: string) {
     return { success: true, data };
   } catch (err: any) {
     return { success: false, error: err.message };
+  }
+}
+
+/* ── 틱톡 영상 표지 사진 → 기사 대표 사진 (2026-12-13)
+   틱톡은 유튜브처럼 정해진 썸네일 주소가 없어, 영상 쪽 표지(cover)를 받아 우리 저장소에 넣는다.
+   인스타 릴스는 서버에서 표지를 받을 길이 없어 null (편집자가 사진 칸에 대표 사진을 넣음) */
+export async function saveVideoCover(articleId: string, videoUrl: string): Promise<string | null> {
+  try {
+    const id = videoUrl.match(/tiktok\.com\/(?:@[\w.-]+\/video\/|embed\/v2\/|player\/v1\/|v\/)(\d{8,})/i)?.[1];
+    if (!articleId || !id) return null;
+    const page = await fetch(`https://www.tiktok.com/@_/video/${id}`, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" },
+      cache: "no-store",
+    });
+    const html = await page.text();
+    const raw = html.match(/"cover":"([^"]+)"/)?.[1] || html.match(/property="og:image" content="([^"]+)"/)?.[1];
+    if (!raw) return null;
+    const coverUrl = JSON.parse(`"${raw}"`) as string; // 주소 속 / 같은 글자 풀기
+    const img = await fetch(coverUrl, { cache: "no-store" });
+    if (!img.ok) return null;
+    // 첫 화면 사진은 WebP 압축 (틱톡 표지가 원래 WebP 여도 jpeg 로 표시해 두면 webpForUpload 가 늘 sharp 로 줄여 바꿈)
+    const blob = new Blob([await img.arrayBuffer()], { type: "image/jpeg" });
+    let path = `articles/${articleId}/video-cover-${Date.now()}.jpg`;
+    const supabase = getAdminClient();
+    const up = await webpForUpload(blob, path, { maxWidth: 960 }); path = up.path;
+    if (up.contentType !== "image/webp") return null; // WebP 로 못 바꾸면 넣지 않음
+    const { error } = await supabase.storage.from("article-media").upload(path, up.body, { upsert: true, contentType: up.contentType });
+    if (error) return null;
+    return supabase.storage.from("article-media").getPublicUrl(path).data.publicUrl;
+  } catch {
+    return null;
   }
 }
