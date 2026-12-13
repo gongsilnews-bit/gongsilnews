@@ -535,6 +535,13 @@ function NewsSection({ title, href, articles, onArticleClick }: { title: string;
           )}
         </Link>
       ))}
+      {/* 칸 끝 [더보기 ∨] (2026-12-13 사장님, 모바일 뉴스와 같이) */}
+      <div style={{ padding: "0 12px 14px" }}>
+        <Link href={href} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, height: 46, border: "1px solid #d1d5db", background: "#fff", fontSize: 14.5, fontWeight: 700, color: "#111", textDecoration: "none" }}>
+          더보기
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+        </Link>
+      </div>
     </div>
   );
 }

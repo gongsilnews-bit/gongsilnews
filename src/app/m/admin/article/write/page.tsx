@@ -5,8 +5,11 @@ import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { lookupArticleLot } from "@/app/actions/articleLot";
-import { saveArticle, getArticleDetail, getPhotoLibrary, togglePhotoFavorite, hidePhotoFromLibrary, getMyArticles, purgeReplacedArticlePhotos } from "@/app/actions/article";
+import { saveArticle, getArticleDetail, getPhotoLibrary, togglePhotoFavorite, hidePhotoFromLibrary, getMyArticles, purgeReplacedArticlePhotos, saveVideoCover } from "@/app/actions/article";
+import { parseVideoUrl, VIDEO_PLATFORM_LABEL } from "@/components/admin/article_form/articleFormUtils";
+import { FORE_COLORS, BACK_COLORS, EMPTY_FMT, type Fmt, readFmt, applyTextStyle, applyColor, grabRange, insertLink, removeLinkAt, videoBlockHtml } from "@/components/admin/article_form/editorFormat";
 import PhotoMosaicEditor from "@/components/admin/article_form/PhotoMosaicEditor";
+import ArticleStockModal, { type StockPick } from "@/components/admin/ArticleStockModal";
 import { uploadArticleMediaDirect } from "@/utils/uploadDirect";
 
 import imageCompression from "browser-image-compression";
@@ -240,14 +243,29 @@ function MobileArticleWrite() {
 
   /* ── 미디어 상태 ── */
   const [photos, setPhotos] = useState<{ file: File | null; preview: string; caption: string; isCover: boolean; align?: 'left' | 'center' | 'right'; mediaId?: string; replacedUrl?: string }[]>([]);
-  const [videos, setVideos] = useState<{ url: string; videoId: string; isCover: boolean; isShorts: boolean }[]>([]);
+  const [videos, setVideos] = useState<{ url: string; videoId: string; isCover: boolean; isShorts: boolean; platform?: string; caption?: string }[]>([]);
   const [youtubeInput, setYoutubeInput] = useState("");
   const [isShortsCheck, setIsShortsCheck] = useState(false);
+  const [videoCaptionInput, setVideoCaptionInput] = useState("");
+  const [showStockModal, setShowStockModal] = useState(false); // 오픈자료 (공실뉴스 사진 · 이미지)
+  /* ── 본문 도구 막대 (PC와 같이, 2026-12-13): 글자 모양 3단계 · B I U S · 색 · 정렬 · 링크 ── */
+  const [fmt, setFmt] = useState<Fmt>(EMPTY_FMT);
+  const [colorMenu, setColorMenu] = useState<null | "fore" | "back">(null);
+  const [linkMenu, setLinkMenu] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("https://");
+  const linkRangeRef = useRef<Range | null>(null);
   const [photoCollapsed, setPhotoCollapsed] = useState(false);
   const [videoCollapsed, setVideoCollapsed] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
+
+  const refreshFmt = React.useCallback(() => { const f = readFmt(editorRef.current); if (f) setFmt(f); }, []);
+  useEffect(() => {
+    document.addEventListener("selectionchange", refreshFmt);
+    return () => document.removeEventListener("selectionchange", refreshFmt);
+  }, [refreshFmt]);
+  const syncEditor = () => { if (editorRef.current) setContent(editorRef.current.innerHTML || ""); };
 
   /* ── 에디터 커서 위치 저장/복원 ── */
   const saveEditorSelection = () => {
@@ -449,13 +467,14 @@ function MobileArticleWrite() {
           });
 
           // (2) 영상 파싱 및 복원
-          const restoredVideos: { url: string; videoId: string; isCover: boolean; isShorts: boolean }[] = [];
+          const restoredVideos: { url: string; videoId: string; isCover: boolean; isShorts: boolean; platform?: string; caption?: string }[] = [];
           const iframes = tempDiv.querySelectorAll("iframe");
           iframes.forEach((iframe) => {
             const src = iframe.getAttribute("src") || "";
-            const match = src.match(/embed\/([\w-]{11})/);
-            if (match) {
-              const vId = match[1];
+            // 유튜브·인스타 릴스·틱톡 모두 (2026-12-13 PC와 같이)
+            const pvR = parseVideoUrl(src);
+            if (pvR) {
+              const vId = pvR.id;
               let wrapper = iframe.closest(".inserted-video") as HTMLElement | null;
               if (!wrapper) {
                 wrapper = document.createElement("div");
@@ -477,10 +496,12 @@ function MobileArticleWrite() {
 
               if (!restoredVideos.some(v => v.videoId === vId)) {
                 restoredVideos.push({
-                  url: `https://www.youtube.com/watch?v=${vId}`,
+                  url: pvR.platform === "youtube" ? `https://www.youtube.com/watch?v=${vId}` : src,
                   videoId: vId,
                   isCover: d.thumbnail_url?.includes(vId) || false,
-                  isShorts: iframe.style.aspectRatio?.includes("9/16") || false,
+                  isShorts: pvR.vertical || iframe.style.aspectRatio?.includes("9/16") || (iframe.parentElement?.style.height === "560px") || false,
+                  platform: pvR.platform,
+                  caption: wrapper.querySelector(".video-caption")?.textContent || "",
                 });
               }
             }
@@ -702,6 +723,17 @@ function MobileArticleWrite() {
     }
   };
 
+  /* ── 오픈자료에서 고른 사진 — 사진 칸과 본문 커서 자리에 (PC와 같이, 2026-12-13) ── */
+  const handleStockPick = async (p: StockPick) => {
+    if (p.kind !== "image") return;
+    const compressed = await compressToWebP(p.file);
+    const preview = URL.createObjectURL(compressed);
+    setPhotos(prev => [...prev, { file: compressed, preview, caption: p.caption, isCover: prev.length === 0 && videos.length === 0, align: "center" as const }]);
+    const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const cap = p.caption ? `<p style="font-size: 13px; color: #6b7280; margin: 8px 0 0 0; text-align: center; line-height: 1.5;">${esc(p.caption)}</p>` : "";
+    insertHtmlAtCursor(`<div class="inserted-photo" contenteditable="false" style="position: relative; display: table; margin: 16px auto; text-align: center;"><button type="button" class="editor-media-delete" contenteditable="false" title="사진 삭제">✕</button><img src="${preview}" style="max-width: 100%; height: auto; border-radius: 8px; display: block;" />${cap}</div><p><br/></p>`);
+  };
+
   /* ── 사진 모자이크: 편집 결과로 에디터·사진 목록을 교체 (업로드된 원본은 저장 후 정리) ── */
   const [mosaicEditIdx, setMosaicEditIdx] = useState<number | null>(null);
 
@@ -787,26 +819,49 @@ function MobileArticleWrite() {
     }
   };
 
-  /* ── 영상 추가 ── */
+  /* ── 영상 추가 — 유튜브·쇼츠·인스타 릴스·틱톡, 세로 영상은 자동으로 쇼츠 크기, 캡션 (2026-12-13 PC와 같이) ── */
   const handleAddVideo = () => {
     const url = youtubeInput.trim();
     if (!url) return;
-    const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([\w-]{11})/);
-    if (!match) {
-      alert("유효한 유튜브 링크를 입력해주세요.");
+    const pv = parseVideoUrl(url);
+    if (!pv) {
+      alert("유튜브 · 인스타 릴스 · 틱톡 영상 주소를 넣어 주세요.\n(틱톡 짧은 주소 vm.tiktok.com 은 열어서 나오는 긴 주소를 넣어 주세요)");
       return;
     }
-    const videoId = match[1];
-    const isShorts = isShortsCheck || url.includes("shorts");
+    const videoId = pv.id;
+    const isShorts = isShortsCheck || pv.vertical;
+    const caption = videoCaptionInput.trim();
     setVideos(prev => {
       if (prev.some(v => v.videoId === videoId)) return prev;
-      return [...prev, { url, videoId, isCover: false, isShorts }];
+      return [...prev, { url, videoId, isCover: false, isShorts, platform: pv.platform, caption }];
     });
     setYoutubeInput("");
+    setVideoCaptionInput("");
+    setIsShortsCheck(false);
+    insertHtmlAtCursor(videoBlockHtml(pv, isShorts, caption) + "<p><br/></p>");
+  };
 
-    // 에디터의 커서 위치에 즉시 삽입 (삭제 버튼 포함된 .inserted-video)
-    const videoHtml = `<div class="inserted-video" contenteditable="false" style="position: relative; display: table; width: 100%; margin: 16px auto; text-align: center;"><button type="button" class="editor-media-delete" contenteditable="false" title="영상 삭제">✕</button><iframe src="https://www.youtube.com/embed/${videoId}" frameborder="0" allowfullscreen style="width:100%; aspect-ratio: ${isShorts ? '9/16' : '16/9'}; border-radius: 8px;"></iframe></div><p><br/></p>`;
-    insertHtmlAtCursor(videoHtml);
+  /* ── 영상 카드에서 캡션 고치기 — 본문의 같은 영상에도 바로 반영 ── */
+  const updateVideoCaption = (idx: number, caption: string) => {
+    const v = videos[idx];
+    if (!v) return;
+    setVideos(prev => prev.map((x, i) => i === idx ? { ...x, caption } : x));
+    const ed = editorRef.current;
+    if (!ed) return;
+    ed.querySelectorAll(".inserted-video").forEach(node => {
+      const w = node as HTMLElement;
+      if (!(w.querySelector("iframe")?.getAttribute("src") || "").includes(v.videoId)) return;
+      let cap = w.querySelector(".video-caption") as HTMLElement | null;
+      if (!caption.trim()) { cap?.remove(); return; }
+      if (!cap) {
+        cap = document.createElement("p");
+        cap.className = "video-caption";
+        cap.style.cssText = "font-size: 13px; color: #6b7280; margin: 8px 0 0 0; text-align: center; line-height: 1.5;";
+        w.appendChild(cap);
+      }
+      cap.textContent = caption;
+    });
+    setContent(ed.innerHTML || "");
   };
 
   /* ── 영상 삭제 ── */
@@ -871,12 +926,11 @@ function MobileArticleWrite() {
       // 예약이 아닌 경우: 신규/수정 모두 현재 시간 (기본값 유지)
 
       const coverPhoto = photos.find(p => p.isCover);
-      const coverVideo = videos.find(v => v.isCover);
-      
-      let thumbnailUrl = coverPhoto?.preview || "";
-      if (coverVideo) {
-         thumbnailUrl = `https://img.youtube.com/vi/${coverVideo.videoId}/hqdefault.jpg`;
-      }
+      // 대표 영상 — 지정한 영상, 없으면 사진이 없을 때 첫 영상 (유튜브만 바로 표지, 틱톡은 저장 뒤 표지를 받아 옴)
+      const coverVideo = videos.find(v => v.isCover) || (!coverPhoto ? videos[0] : undefined);
+      const ytCover = coverVideo && (!coverVideo.platform || coverVideo.platform === "youtube") ? `https://img.youtube.com/vi/${coverVideo.videoId}/hqdefault.jpg` : "";
+
+      let thumbnailUrl = coverVideo && videos.some(v => v.isCover) ? ytCover : (coverPhoto?.preview || ytCover);
 
       const res = await saveArticle({
         id: editId || undefined,
@@ -909,7 +963,7 @@ function MobileArticleWrite() {
 
       // 3. 새로 추가된 사진 업로드
       if (articleId) {
-        let thumbnailUrl = coverPhoto?.preview || "";
+        const firstThumb = thumbnailUrl;
         let htmlChanged = false;
         const replacedPhotoUrls: string[] = [];
         const photoSortOrders = new Map(
@@ -943,8 +997,14 @@ function MobileArticleWrite() {
           }
         }
 
+        // 틱톡이 대표면 표지를 받아 WebP 로 (PC와 같이)
+        if (!thumbnailUrl && coverVideo?.platform === "tiktok") {
+          const cover = await saveVideoCover(articleId, coverVideo.url);
+          if (cover) thumbnailUrl = cover;
+        }
+
         // 4. 대표 이미지 URL 업데이트 또는 본문 HTML 변경 시 다시 저장
-        if ((thumbnailUrl && thumbnailUrl !== coverPhoto?.preview) || htmlChanged) {
+        if ((thumbnailUrl && thumbnailUrl !== firstThumb) || htmlChanged) {
           await saveArticle({
             id: articleId,
             author_id: originalAuthorId || currentUserId,
@@ -1170,7 +1230,12 @@ function MobileArticleWrite() {
               </svg>
             </button>
           </form>
+          <button type="button" onClick={() => { saveEditorSelection(); setShowStockModal(true); }}
+            style={{ width: "100%", height: 40, marginTop: 8, border: "1px solid #d1d5db", borderRadius: 8, background: "#fff", color: "#111", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+            오픈자료 · 공실뉴스 사진 · 이미지
+          </button>
         </div>
+        {showStockModal && <ArticleStockModal hideDrone onClose={() => setShowStockModal(false)} onPick={handleStockPick} />}
 
         {/* ── 2. 사진 섹션 ── */}
         <div style={{ marginBottom: 14, background: "#fff", borderRadius: 14, padding: 14, border: "1px solid #e5e7eb" }}>
@@ -1329,9 +1394,9 @@ function MobileArticleWrite() {
                 <input
                   type="url"
                   value={youtubeInput}
-                  onChange={e => setYoutubeInput(e.target.value)}
+                  onChange={e => { setYoutubeInput(e.target.value); const pv = parseVideoUrl(e.target.value); if (pv) setIsShortsCheck(pv.vertical); /* 쇼츠·릴스·틱톡 = 세로 자동 */ }}
                   onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); handleAddVideo(); } }}
-                  placeholder="YouTube 영상 링크 입력"
+                  placeholder="유튜브·인스타 릴스·틱톡 주소"
                   style={{ flex: 1, padding: "0 10px", height: 38, border: "1px solid #d1d5db", borderRadius: 8, fontSize: 12, color: "#111", background: "#fff", outline: "none" }}
                 />
                 <button
@@ -1350,8 +1415,16 @@ function MobileArticleWrite() {
                   onChange={e => setIsShortsCheck(e.target.checked)}
                   style={{ accentColor: "#3b82f6" }}
                 />
-                쇼츠(세로) 영상으로 크기 맞춤
+                쇼츠(세로) 영상으로 크기 맞춤 <span style={{ color: "#9ca3af" }}>· 쇼츠·릴스·틱톡은 자동</span>
               </label>
+              <input
+                type="text"
+                value={videoCaptionInput}
+                onChange={e => setVideoCaptionInput(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); handleAddVideo(); } }}
+                placeholder="영상 캡션 (선택) — 영상 아래 작은 글씨"
+                style={{ width: "100%", boxSizing: "border-box", padding: "0 10px", height: 36, border: "1px solid #d1d5db", borderRadius: 8, fontSize: 12, color: "#111", background: "#fff", outline: "none", marginBottom: 10 }}
+              />
 
               {/* 등록된 영상 목록 */}
               {videos.length > 0 && (
@@ -1367,11 +1440,17 @@ function MobileArticleWrite() {
                       }}
                     >
                       <div style={{ position: "relative" }}>
-                        <img
-                          src={`https://img.youtube.com/vi/${v.videoId}/mqdefault.jpg`}
-                          alt=""
-                          style={{ width: "100%", height: 110, objectFit: "cover", display: "block" }}
-                        />
+                        {(!v.platform || v.platform === "youtube") ? (
+                          <img
+                            src={`https://img.youtube.com/vi/${v.videoId}/mqdefault.jpg`}
+                            alt=""
+                            style={{ width: "100%", height: 110, objectFit: "cover", display: "block" }}
+                          />
+                        ) : (
+                          <div style={{ width: "100%", height: 110, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 13, fontWeight: 800, background: v.platform === "instagram" ? "radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285AEB 90%)" : "#111" }}>
+                            {VIDEO_PLATFORM_LABEL[v.platform as keyof typeof VIDEO_PLATFORM_LABEL] || "영상"}
+                          </div>
+                        )}
                         <div
                           style={{
                             position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)",
@@ -1399,7 +1478,7 @@ function MobileArticleWrite() {
                       </div>
 
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px" }}>
-                        <span style={{ fontSize: 11, color: "#6b7280" }}>{v.isShorts ? "📱 쇼츠 (9:16)" : "🎬 일반 영상 (16:9)"}</span>
+                        <span style={{ fontSize: 11, color: "#6b7280" }}>{v.platform && v.platform !== "youtube" ? `📱 ${VIDEO_PLATFORM_LABEL[v.platform as keyof typeof VIDEO_PLATFORM_LABEL]} (세로)` : v.isShorts ? "📱 쇼츠 (9:16)" : "🎬 일반 영상 (16:9)"}</span>
                         {!v.isCover && (
                           <button
                             type="button"
@@ -1409,6 +1488,15 @@ function MobileArticleWrite() {
                             대표지정
                           </button>
                         )}
+                      </div>
+                      <div style={{ padding: "0 8px 8px" }}>
+                        <input
+                          type="text"
+                          value={v.caption || ""}
+                          onChange={e => updateVideoCaption(i, e.target.value)}
+                          placeholder="영상 캡션 — 영상 아래 작은 글씨"
+                          style={{ width: "100%", boxSizing: "border-box", padding: "0 8px", height: 32, border: "1px solid #e5e7eb", borderRadius: 6, fontSize: 12, color: "#111", background: "#fff", outline: "none" }}
+                        />
                       </div>
                     </div>
                   ))}
@@ -1423,23 +1511,65 @@ function MobileArticleWrite() {
           <label style={{ fontSize: 13, fontWeight: 700, color: "#374151", display: "block", marginBottom: 6 }}>
             본문 <span style={{ color: "#ef4444" }}>*</span>
           </label>
-          {/* 에디터 툴바 */}
-          <div style={{ display: "flex", gap: 4, padding: "8px 12px", background: "#fafafa", border: "1px solid #d1d5db", borderBottom: "none", borderTopLeftRadius: 10, borderTopRightRadius: 10, overflowX: "auto" }}>
-            <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('bold', false); }} style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", fontSize: 14, fontWeight: 800, color: "#1f2937", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>B</button>
-            <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('italic', false); }} style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", fontSize: 14, fontStyle: "italic", color: "#1f2937", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>I</button>
-            <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('underline', false); }} style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", fontSize: 14, textDecoration: "underline", color: "#1f2937", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>U</button>
-            <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('strikeThrough', false); }} style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", fontSize: 14, color: "#1f2937", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "line-through" }}>S</button>
-            <div style={{ width: 1, height: 20, background: "#d1d5db", margin: "6px 4px" }} />
-            <select onChange={e => { document.execCommand(e.target.value, false); editorRef.current?.focus(); }} defaultValue="" title="텍스트 정렬" style={{ padding: "0 8px", border: "none", borderRadius: 4, fontSize: 13, color: "#1f2937", background: "none", cursor: "pointer", outline: "none" }}>
-              <option value="" disabled hidden>정렬</option>
-              <option value="justifyLeft">왼쪽</option>
-              <option value="justifyCenter">가운데</option>
-              <option value="justifyRight">오른쪽</option>
-              <option value="justifyFull">양쪽</option>
-            </select>
+          {/* 에디터 툴바 — PC와 같이 (2026-12-13): 위 머리줄(56px) 아래에 붙어 따라옴 · 글자 모양 3단계 · B I U S · 색 · 정렬 · 링크 */}
+          <div style={{ position: "sticky", top: 56, zIndex: 30, background: "#fafafa", border: "1px solid #d1d5db", borderBottom: "none", borderTopLeftRadius: 10, borderTopRightRadius: 10, boxShadow: "0 2px 6px rgba(0,0,0,0.04)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 2, padding: "6px 8px", overflowX: "auto", scrollbarWidth: "none" }}>
+              <div style={{ display: "flex", gap: 2, background: "#eef0f3", borderRadius: 5, padding: 2, flexShrink: 0 }}>
+                {([
+                  { k: "small" as const, label: "작게", st: { fontSize: 11 } },
+                  { k: "body" as const, label: "본문", st: { fontSize: 12 } },
+                  { k: "heading" as const, label: "소제목", st: { fontSize: 12, fontWeight: 800 } },
+                ]).map(({ k, label, st }) => (
+                  <button key={k} type="button" onMouseDown={e => { e.preventDefault(); applyTextStyle(editorRef.current, k); syncEditor(); setTimeout(refreshFmt, 0); }}
+                    style={{ padding: "5px 8px", border: "none", borderRadius: 4, cursor: "pointer", whiteSpace: "nowrap", ...st, background: fmt.size === k ? "#1e3a5f" : "#fff", color: fmt.size === k ? "#fff" : "#1f2937" }}>{label}</button>
+                ))}
+              </div>
+              <div style={{ width: 1, height: 20, background: "#d1d5db", margin: "0 4px", flexShrink: 0 }} />
+              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand("bold", false); syncEditor(); setTimeout(refreshFmt, 0); }} style={{ ...{ width: 32, height: 32, flexShrink: 0, border: "none", background: fmt.bold ? "#dbe4f0" : "none", cursor: "pointer", fontSize: 14, color: "#1f2937", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }, fontWeight: 800 }}>B</button>
+              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand("italic", false); syncEditor(); setTimeout(refreshFmt, 0); }} style={{ ...{ width: 32, height: 32, flexShrink: 0, border: "none", background: fmt.italic ? "#dbe4f0" : "none", cursor: "pointer", fontSize: 14, color: "#1f2937", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }, fontStyle: "italic" }}>I</button>
+              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand("underline", false); syncEditor(); setTimeout(refreshFmt, 0); }} style={{ ...{ width: 32, height: 32, flexShrink: 0, border: "none", background: fmt.underline ? "#dbe4f0" : "none", cursor: "pointer", fontSize: 14, color: "#1f2937", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }, textDecoration: "underline" }}>U</button>
+              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand("strikeThrough", false); syncEditor(); setTimeout(refreshFmt, 0); }} style={{ ...{ width: 32, height: 32, flexShrink: 0, border: "none", background: fmt.strike ? "#dbe4f0" : "none", cursor: "pointer", fontSize: 14, color: "#1f2937", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }, textDecoration: "line-through" }}>S</button>
+              <div style={{ width: 1, height: 20, background: "#d1d5db", margin: "0 4px", flexShrink: 0 }} />
+              <button type="button" title="글자색" onMouseDown={e => { e.preventDefault(); setLinkMenu(false); setColorMenu(colorMenu === "fore" ? null : "fore"); }} style={{ ...{ width: 32, height: 32, flexShrink: 0, border: "none", background: colorMenu === "fore" ? "#dbe4f0" : "none", cursor: "pointer", fontSize: 14, color: "#1f2937", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }, fontWeight: 800, fontSize: 15 }}>A<span style={{ fontSize: 8, color: "#6b7280" }}>▼</span></button>
+              <button type="button" title="배경색" onMouseDown={e => { e.preventDefault(); setLinkMenu(false); setColorMenu(colorMenu === "back" ? null : "back"); }} style={{ ...{ width: 32, height: 32, flexShrink: 0, border: "none", background: colorMenu === "back" ? "#dbe4f0" : "none", cursor: "pointer", fontSize: 14, color: "#1f2937", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }, fontWeight: 800, fontSize: 15, color: "#f59e0b" }}>A<span style={{ fontSize: 8, color: "#6b7280" }}>▼</span></button>
+              <select onChange={e => { document.execCommand(e.target.value, false); editorRef.current?.focus(); syncEditor(); e.currentTarget.value = ""; }} defaultValue="" title="텍스트 정렬" style={{ padding: "0 6px", height: 30, border: "none", borderRadius: 4, fontSize: 13, color: "#1f2937", background: "none", cursor: "pointer", outline: "none", flexShrink: 0 }}>
+                <option value="" disabled hidden>정렬</option>
+                <option value="justifyLeft">왼쪽</option>
+                <option value="justifyCenter">가운데</option>
+                <option value="justifyRight">오른쪽</option>
+                <option value="justifyFull">양쪽</option>
+              </select>
+              {isAdmin && (
+                <button type="button" title="링크 넣기" onMouseDown={e => { e.preventDefault(); if (linkMenu) { setLinkMenu(false); return; } linkRangeRef.current = grabRange(editorRef.current); const a = window.getSelection()?.anchorNode?.parentElement?.closest?.("a"); setLinkUrl(a && editorRef.current?.contains(a) ? a.getAttribute("href") || "https://" : "https://"); setColorMenu(null); setLinkMenu(true); }} style={{ width: 32, height: 32, flexShrink: 0, border: "none", background: linkMenu ? "#dbe4f0" : "none", cursor: "pointer", fontSize: 14, color: "#1f2937", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                </button>
+              )}
+            </div>
+            {colorMenu && (
+              <div style={{ display: "flex", gap: 6, padding: "6px 8px", borderTop: "1px solid #e5e7eb", background: "#fff", overflowX: "auto" }}>
+                {(colorMenu === "fore" ? FORE_COLORS : BACK_COLORS).map(c => (
+                  <button key={c.value} type="button" onMouseDown={e => { e.preventDefault(); applyColor(colorMenu === "fore" ? "foreColor" : "hiliteColor", c.value); setColorMenu(null); syncEditor(); }}
+                    style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 9px", border: "1px solid #e5e7eb", borderRadius: 6, background: "#fff", cursor: "pointer", fontSize: 12, color: "#1f2937", whiteSpace: "nowrap" }}>
+                    <span style={{ width: 14, height: 14, borderRadius: 3, border: "1px solid #d1d5db", background: c.value === "transparent" ? "repeating-linear-gradient(45deg,#fff 0 3px,#e5e7eb 3px 6px)" : c.value }} />
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {linkMenu && (
+              <div style={{ display: "flex", gap: 6, padding: "6px 8px", borderTop: "1px solid #e5e7eb", background: "#fff", alignItems: "center" }}>
+                <input autoFocus value={linkUrl} onChange={e => setLinkUrl(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); setLinkMenu(false); insertLink(editorRef.current, linkRangeRef.current, linkUrl); syncEditor(); } }}
+                  placeholder="https://" style={{ flex: 1, minWidth: 0, height: 32, padding: "0 8px", border: "1px solid #d1d5db", borderRadius: 6, fontSize: 13, outline: "none" }} />
+                <button type="button" onClick={() => { setLinkMenu(false); insertLink(editorRef.current, linkRangeRef.current, linkUrl); syncEditor(); }} style={{ height: 32, padding: "0 10px", background: "#1e3a5f", color: "#fff", border: "none", borderRadius: 6, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>넣기</button>
+                <button type="button" onClick={() => { setLinkMenu(false); removeLinkAt(editorRef.current, linkRangeRef.current); syncEditor(); }} style={{ height: 32, padding: "0 8px", background: "#f3f4f6", color: "#6b7280", border: "none", borderRadius: 6, fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}>빼기</button>
+              </div>
+            )}
           </div>
+          <style>{`body { overflow-x: clip !important; } /* 사이트 공용 body overflow-x:hidden 이 도구 막대 붙어 따라오기(sticky)를 막아서 — 이 화면만 clip */ .gs-m-editor h3 { font-size: 1.167em !important; font-weight: 700 !important; line-height: 1.5 !important; margin: 24px 0 10px !important; color: #111827 !important; } .gs-m-editor .video-caption { font-size: 13px; color: #6b7280; }`}</style>
           <div
             ref={editorRef}
+            className="gs-m-editor"
             contentEditable
             suppressContentEditableWarning
             onInput={e => setContent(e.currentTarget.innerHTML || "")}
@@ -1467,8 +1597,8 @@ function MobileArticleWrite() {
             }}
             style={{
               width: "100%", minHeight: 260, padding: 14, border: "1px solid #d1d5db",
-              borderBottomLeftRadius: 10, borderBottomRightRadius: 10, fontSize: 15, lineHeight: 1.8, outline: "none",
-              boxSizing: "border-box", fontFamily: "inherit", background: "#fff", overflowY: "auto"
+              borderBottomLeftRadius: 10, borderBottomRightRadius: 10, fontSize: 17, lineHeight: 1.7, outline: "none", color: "#333",
+              boxSizing: "border-box", fontFamily: "'Pretendard', sans-serif", background: "#fff", overflowY: "auto"
             }}
           />
           <div style={{ textAlign: "right", fontSize: 11, color: "#9ca3af", marginTop: 4 }}>
