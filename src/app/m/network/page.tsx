@@ -9,6 +9,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { goBack } from "../_components/navTrack";
 import {
   TbBuildingSkyscraper, TbBuilding, TbHome, TbDoor, TbBriefcase,
   TbBuildingStore, TbBuildingCommunity, TbBuildingFactory2, TbCrane, TbGavel,
@@ -58,8 +59,7 @@ export default function MobileNetworkHome() {
   const router = useRouter();
   // 뒤로 — 앞 화면이 우리 사이트면 뒤로, 바로 들어왔으면 홈으로 (모바일 공실뉴스 화면과 같은 규칙)
   const back = () => {
-    if (typeof window !== "undefined" && window.history.length > 1 && document.referrer.includes(window.location.host)) router.back();
-    else router.push("/m");
+    goBack(router, "/m");
   };
 
   return (

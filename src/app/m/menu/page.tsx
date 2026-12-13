@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { goBack } from '../_components/navTrack';
 import { createClient } from '@/utils/supabase/client';
 import EmailLoginBox from '@/components/auth/EmailLoginBox';
 import { getUserActivityCounts } from '@/app/actions/userActivity';
@@ -250,7 +251,7 @@ export default function MenuPage() {
     <div style={{ minHeight: '100vh', backgroundColor: BG }}>
       {/* 헤더 — ‹ 메뉴 (2026-11-30: 앞 화면이 우리 사이트면 뒤로, 아니면 홈) */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 2, height: 56, padding: '0 8px', backgroundColor: BG, position: 'sticky', top: 0, zIndex: 10 }}>
-        <button onClick={() => { if (window.history.length > 1 && document.referrer.includes(window.location.host)) router.back(); else router.push('/m'); }} aria-label="뒤로가기" style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#191f28' }}>
+        <button onClick={() => goBack(router, '/m')} aria-label="뒤로가기" style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#191f28' }}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
         </button>
         <h2 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: '#191f28', letterSpacing: '-0.5px' }}>메뉴</h2>

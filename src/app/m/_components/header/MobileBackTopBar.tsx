@@ -7,6 +7,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { goBack } from "../navTrack";
 import { VacancyLocationSearchOverlay } from "../MobileTopBarHeader";
 
 /** onLocationMove 를 주면 🔍 지역 검색 (옛 공실·경공매 지도 화면 — 옛 머리줄에 있던 기능 그대로)
@@ -15,8 +16,7 @@ export default function MobileBackTopBar({ title, color = "#111827", fallback = 
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
   const back = () => {
-    if (window.history.length > 1 && document.referrer.includes(window.location.host)) router.back();
-    else router.push(fallback);
+    goBack(router, fallback);
   };
   return (
     <>

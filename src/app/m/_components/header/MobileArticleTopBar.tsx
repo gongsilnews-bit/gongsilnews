@@ -6,14 +6,20 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
+import { goBack } from "../navTrack";
+
+// 공유 링크로 바로 들어온 기사는 뉴스 첫 화면 대신 그 기사의 분류 칸으로 (2026-12-13)
+const SECTION_PATH: Record<string, string> = {
+  "공실뉴스": "/m/news_gongsil", "공실현장": "/m/news_gongsil",
+  "부동산·경제": "/m/news_politics", "정책시장": "/m/news_politics",
+  "AI마케팅": "/m/news_marketing", "AI중개실무": "/m/news_marketing",
+  "라이프·오피니언": "/m/news_etc", "기타": "/m/news_etc",
+};
 
 export default function MobileArticleTopBar({ title }: { title: string }) {
   const router = useRouter();
-  const back = () => {
-    const fromUs = typeof document !== "undefined" && document.referrer && document.referrer.includes(window.location.host);
-    if (fromUs && window.history.length > 1) router.back();
-    else router.push("/m/news");
-  };
+  // 앞 화면이 우리 사이트면 뒤로 (보던 칸·자리로 돌아감), 아니면 이 기사의 분류 칸으로
+  const back = () => goBack(router, SECTION_PATH[title] || "/m/news");
   return (
     <>
       <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 448, height: 56, zIndex: 40, background: "#fff", display: "flex", alignItems: "center", gap: 2, padding: "0 8px", boxSizing: "border-box" }}>

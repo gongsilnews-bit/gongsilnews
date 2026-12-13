@@ -11,6 +11,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { goBack, replacePath } from "./navTrack";
 import { createClient } from "@/utils/supabase/client";
 import { getSection2Aliases, section2Label } from "@/utils/formatCategory";
 import VideoPlatformBadge, { videoKindOf } from "@/components/VideoPlatformBadge";
@@ -33,6 +34,8 @@ type BackSave = { view: string; href: string; idx: number; box?: string; top: nu
 let lastPop = 0;
 if (typeof window !== "undefined") window.addEventListener("popstate", () => { lastPop = Date.now(); });
 let listSnap: BackSave["list"] | undefined; // 지금 보이는 최신 기사 목록 (SectionList 가 채움)
+/** 기사가 들어 있는 칸의 이름 — data-box 가 있으면 그것, 아니면 칸 제목(h3) */
+const boxName = (el: Element | null | undefined) => el?.getAttribute("data-box") || el?.querySelector("h3")?.textContent || "";
 function readBack(view: string): BackSave | null {
   try {
     const nav = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
@@ -421,7 +424,8 @@ function SectionList({ sec, sub }: { sec: string; sub: string | null }) {
       </div>
       <div style={{ padding: "0 20px" }}>
         {rows.length > 0 && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 18, columnGap: 10, padding: "14px 0" }}>
+          // data-box — 뒤로 오면 이 목록 안에서만 누른 기사를 찾는다 (같은 기사가 위 많이 본 뉴스에도 있으면 순서가 어긋나 맨 위로 가던 것, 2026-12-13)
+          <div data-box="최신 기사" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 18, columnGap: 10, padding: "14px 0" }}>
             {rows.map((a) => <NewsCard key={a.id} a={a} />)}
           </div>
         )}
@@ -455,6 +459,7 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
     setSecState(v);
     setSub(null);
     const path = v ? SECTIONS.find((x) => x.name === v)?.path || "/m/news" : "/m/news";
+    replacePath(path);
     try { window.history.replaceState(window.history.state, "", path); } catch { /* 무시 */ }
     window.scrollTo({ top: 0 });
   };
@@ -467,8 +472,7 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
 
   const subs = useMemo(() => SECTIONS.find((x) => x.name === sec)?.subs || [], [sec]);
   const back = () => {
-    if (typeof window !== "undefined" && window.history.length > 1 && document.referrer.includes(window.location.host)) router.back();
-    else router.push("/m");
+    goBack(router, "/m");
   };
 
   // 기사를 누르면 자리 적어 두기 · 뒤로 오면 그 자리로
@@ -477,8 +481,8 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
     if (!a) return;
     const href = a.getAttribute("href") || "";
     // 같은 기사가 헤드라인·칸·많이 본 뉴스에 겹쳐 나올 수 있어서 — 들어 있는 칸 제목으로 찾는다
-    const sec0 = a.closest("section");
-    const box = sec0?.querySelector("h3")?.textContent || "";
+    const sec0 = a.closest("[data-box], section");
+    const box = boxName(sec0);
     const same = Array.from((box && sec0 ? sec0 : document).querySelectorAll(`a[href="${href}"]`));
     const save: BackSave = { view: sec ? `${sec}|${sub || ""}` : "|", href, box, idx: Math.max(0, same.indexOf(a)), top: a.getBoundingClientRect().top, t: Date.now(), list: sec ? listSnap : undefined };
     try { sessionStorage.setItem(BACK_KEY, JSON.stringify(save)); } catch { /* 가득 차면 목록 없이 */ try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ ...save, list: undefined })); } catch { /* 무시 */ } }
@@ -497,7 +501,7 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
     const tick = () => {
       if (stop) return;
       if (Date.now() - started > 3000) { done(); window.removeEventListener("touchstart", quit); window.removeEventListener("wheel", quit); return; }
-      const root = b.box ? Array.from(document.querySelectorAll("section")).find((x) => x.querySelector("h3")?.textContent === b.box) : document;
+      const root = b.box ? Array.from(document.querySelectorAll("[data-box], section")).find((x) => boxName(x) === b.box) : document;
       const el = root ? (root.querySelectorAll(`a[href="${b.href}"]`)[b.idx] as HTMLElement | undefined) : undefined;
       if (el) { const d = el.getBoundingClientRect().top - b.top; if (Math.abs(d) > 2) window.scrollBy(0, d); }
       setTimeout(tick, 120);
@@ -541,8 +545,9 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
             const on = sec === n;
             return (
               <button key={n || "all"} onClick={() => setSec(n)} className="an-btn"
-                style={{ flexShrink: 0, padding: "12px 9px", borderBottom: `2px solid ${on ? NAVY : "transparent"}`, fontSize: 14, fontWeight: on ? 900 : 700, color: on ? NAVY : SUB, whiteSpace: "nowrap", marginBottom: -1 }}>
-                {n || "전체"}
+                style={{ flexShrink: 0, padding: "11px 14px 0", fontSize: 17, fontWeight: on ? 700 : 500, color: on ? NAVY : "#222222", whiteSpace: "nowrap", letterSpacing: "-0.3px" }}>
+                {/* 2026-12-13 사장님: "메뉴 크기가 너무 작아 홈에서의 메뉴 크기로" — 홈 위 메뉴와 같은 17px · 밑줄 3px */}
+                <span style={{ display: "inline-block", paddingBottom: 5, borderBottom: `3px solid ${on ? NAVY : "transparent"}` }}>{n || "전체"}</span>
               </button>
             );
           })}
@@ -553,7 +558,7 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
               const on = sub === n;
               return (
                 <button key={n || "all"} onClick={() => pickSub(n)} className="an-btn"
-                  style={{ flexShrink: 0, border: `1px solid ${on ? NAVY : LINE}`, background: on ? NAVY : "#fff", borderRadius: 99, padding: "6px 11px", fontSize: 12.5, fontWeight: 700, color: on ? "#fff" : "#4b5563", whiteSpace: "nowrap" }}>
+                  style={{ flexShrink: 0, border: `1px solid ${on ? NAVY : LINE}`, background: on ? NAVY : "#fff", borderRadius: 99, padding: "8px 14px", fontSize: 15, fontWeight: 700, color: on ? "#fff" : "#4b5563", whiteSpace: "nowrap" }}>
                   {n ? section2Label(n) : "전체"}
                 </button>
               );

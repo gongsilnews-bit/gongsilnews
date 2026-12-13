@@ -5,6 +5,7 @@ import LocationPermissionInitializer from './_components/LocationPermissionIniti
 import AppOpenSheet from './_components/AppOpenSheet';
 import RealtorApprovalNotice from '@/components/RealtorApprovalNotice';
 import ComingSoon from "@/components/common/ComingSoon";
+import MobileNavTracker from "./_components/MobileNavTracker";
 
 export const metadata = {
   title: "공실뉴스",
@@ -61,6 +62,7 @@ export default function MobileLayout({ children }: { children: React.ReactNode }
       <React.Suspense fallback={null}>
         <AppOpenSheet />
       </React.Suspense>
+      <MobileNavTracker />
       <MobileBottomNav />
       <LocationPermissionInitializer />
     </div>
