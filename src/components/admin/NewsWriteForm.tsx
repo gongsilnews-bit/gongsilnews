@@ -2921,7 +2921,8 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
 
             {/* ── 에디터 툴바 ── */}
             {/* ── 에디터 툴바 ── */}
-            <div style={{ display: "flex", alignItems: "center", gap: 2, padding: "8px 12px", borderBottom: `1px solid ${border}`, background: "#fafafa", flexWrap: "wrap" }}>
+            {/* 스크롤해도 도구 막대가 위에 붙어 따라온다 (2026-12-13) */}
+            <div style={{ display: "flex", alignItems: "center", gap: 2, padding: "8px 12px", borderBottom: `1px solid ${border}`, background: "#fafafa", flexWrap: "wrap", position: "sticky", top: 0, zIndex: 20, boxShadow: "0 2px 6px rgba(0,0,0,0.04)" }}>
               {/* 글꼴 — Pretendard 하나로 고정 (2026-12-13 사장님: 기사마다 들쭉날쭉하면 안 됨) */}
               <span title="공실뉴스 기사 글꼴은 Pretendard 하나입니다" style={{ padding: "6px 10px", border: `1px solid ${border}`, borderRadius: 4, fontSize: 13, color: textPrimary, background: cardBg, fontFamily: "'Pretendard', sans-serif" }}>Pretendard</span>
               {/* 글자 모양 3단계 — 작게 · 본문 · 소제목 */}
