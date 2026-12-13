@@ -13,11 +13,11 @@ import { createPortal } from "react-dom";
 import AiCopyGuide from "./AiCopyGuide";
 import { InstallGuideModal, useStudioInstaller } from "@/components/admin/sections/StudioInstallGuide";
 import { effectiveAi, useAiPick } from "@/components/admin/studio-video/AiPick";
-import { writingAreaDongs, writingAreaFacts, writingArticleFacts, writingArticles, writingComplexFacts, writingFetchNews, writingMyVacancies, writingSearchComplexes, writingVacancyFacts } from "@/app/actions/writingFacts";
+import { writingAreaDongs, writingAreaFacts, writingArticleFacts, writingArticles, writingComplexFacts, writingFetchNews, writingMyVacancies, writingSearchComplexes, writingVacancyFacts, writingYoutubeInfo } from "@/app/actions/writingFacts";
 import { LAWD_NAMES } from "@/utils/aptMapShared";
 
 /** photos — 공실뉴스 단지 화면 캡처 (시세·로드뷰·실거래, 2026-11-03 사장님). url 은 앱이 저장한 사진 주소 */
-export type ArticleDraft = { title: string; subtitles: string[]; paragraphs: { heading?: string; text: string }[]; keywords: string[]; photos?: { url: string; caption: string; after: number }[] };
+export type ArticleDraft = { title: string; subtitles: string[]; paragraphs: { heading?: string; text: string }[]; keywords: string[]; photos?: { url: string; caption: string; after: number }[]; /** 유튜브 기사 — 기사 맨 위에 넣을 영상 (2026-12-13) */ video?: { url: string; caption: string } };
 type News = { title: string; body: string; publisher?: string; url?: string; publishedAt?: string };
 type Bridge = {
   write?: { ask: (prompt: string, opts?: { json?: boolean; busyLabel?: string; provider?: string; mode?: string }) => Promise<string>; onProgress: (fn: (t: string) => void) => () => void };
@@ -38,7 +38,8 @@ export const articleToolReady = () => Boolean(bridge()?.write);
 
 export const NAVY = "#1e3a6e";
 const LINE = "#e5e7eb", SUB = "#6b7280", DIM = "#9ca3af", TEXT = "#1f2937";
-type Src = "vacancy" | "market" | "news" | "topic" | "gongsil";
+type Src = "vacancy" | "market" | "news" | "topic" | "gongsil" | "youtube";
+type Yt = { url: string; id: string; title: string; channel: string; thumb: string; shorts: boolean };
 /** 웹에서 여는 AI — 회원 본인 계정 (2026-11-03) */
 const WEB_AI = [
   { id: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/" },
@@ -47,7 +48,19 @@ const WEB_AI = [
 ];
 // 단지/지역/시세 — 공실 홍보(공실뉴스)와 다른 실거래 시장 기사. 단지 하나 또는 지역(구·동) (2026-11-04 사장님)
 // "공실뉴스"(내 공실뉴스 기사로 쓰기)는 뺌 — 2026-11-10 사장님: "공실뉴스 부분 빼줘" (코드는 남겨 둠)
-const SRCS: [Src, string][] = [["vacancy", "매물 소개"], ["market", "단지/지역/시세"], ["news", "뉴스 기사"], ["topic", "자유 주제"]];
+// 2026-12-13 사장님: [뉴스 기사] 대신 [유튜브 기사] — 뉴스 기사·자유 주제는 단추만 숨김 (코드는 남겨 둠)
+const SRCS: [Src, string][] = [["vacancy", "매물 소개"], ["market", "단지/지역/시세"], ["youtube", "유튜브 기사"], ["news", "뉴스 기사"], ["topic", "자유 주제"]];
+const HIDDEN_SRCS: Src[] = ["news", "topic"];
+/** 유튜브 기사 규칙 — 영상에 나온 것만 (2026-12-13) */
+const VIDEO_RULES = [
+  "[영상] 주소의 유튜브 영상을 직접 열어 처음부터 끝까지 보고 쓴다. [자막]이 있으면 자막을 사실의 기준으로 삼는다.",
+  "영상에서 실제로 나온 말·장면·숫자만 쓴다. 영상에 없는 사실·숫자·이름·배경 설명을 지어내거나 다른 자료에서 끌어오지 않는다.",
+  "영상 속 말을 인용할 때는 들은 그대로 짧게, 누가 말했는지 함께 쓴다(큰따옴표). 인용은 기사 전체에서 2~3번까지.",
+  "영상의 핵심부터 쓰고, 이어서 영상의 흐름을 따라 문단을 나눈다. 영상 기사임이 드러나게 '영상에서', '영상을 보면' 같은 말을 1~2번 쓴다.",
+  "영상의 채널 이름은 첫 문단이나 둘째 문단에서 한 번 밝혀도 된다(이 점은 위 규칙의 출처 금지보다 우선). 영상 길이·조회수·좋아요 수는 쓰지 않는다.",
+  "영상 시간 표시([00:02:26], (01:15), 2분 30초쯤 같은 타임스탬프)·출처 번호·각주를 본문·제목·부제 어디에도 붙이지 않는다. 기사는 사람이 읽는 글이다.",
+  "영상을 열 수 없거나 내용을 확인할 수 없으면 절대 지어내지 말고, 답 JSON 의 title 을 정확히 \"영상 확인 불가\" 로, paragraphs 는 빈 배열로 낸다.",
+];
 /* ── 어떤 이야기로 (2026-11-09 사장님: "글이 어색하지 않게, 기사 스타일·분류는 니가 알아서 나눠줘, 필요없는 건 지워") ──
    예전 [기사 스타일 6개]·[무엇을 중심으로 4개]·[제목 고르기]를 이것 하나로 합쳤다.
    재료마다 독자가 궁금한 이야기 하나를 고르면, 그 이야기의 문단 순서대로 쓴다 (한 방향으로 흐르게). 말투는 기사체 그대로 */
@@ -252,6 +265,20 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
     finally { setNewsBusy(false); }
   };
   const [topic, setTopic] = useState("");
+  // 유튜브 기사 — 주소 → 제목·채널 (oEmbed) · 자막은 선택 (ChatGPT·Claude 는 영상을 못 보니 자막이 있어야)
+  const [ytUrl, setYtUrl] = useState("");
+  const [yt, setYt] = useState<Yt | null>(null);
+  const [ytBusy, setYtBusy] = useState(false);
+  const [ytScript, setYtScript] = useState("");
+  const takeYoutube = async () => {
+    setErr(""); setYtBusy(true);
+    try {
+      const r = await writingYoutubeInfo(ytUrl.trim());
+      if (!r.success) throw new Error(r.error);
+      setYt(r.data); setYtUrl(r.data.url);
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setYt(null); }
+    finally { setYtBusy(false); }
+  };
   // 지역 시세 — 시군구·동·종류·기간 (고른 것은 기억)
   const [mkt, setMkt] = useState<"complex" | "area">("complex");
   // 무엇을 중심으로 (2026-11-06 사장님: 단지 정보 · 시세 정보 · 지역 정보 · 종합) — 고른 중심의 재료만 AI 에게 (섞이지 않게)
@@ -314,11 +341,11 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
     const k = l.findIndex(isReal);
     return k < 0 ? l : [l[k], ...l.filter((_, j) => j !== k)];
   };
-  type Analysis = { key: string; subject: string; /** 단지 이름·지역 이름 (단지/지역/시세) */ name?: string; mats: string[]; summary: string[]; complex: { id: string; name: string } | null; shots: Shot[] };
+  type Analysis = { key: string; subject: string; /** 단지 이름·지역 이름 (단지/지역/시세) */ name?: string; mats: string[]; summary: string[]; complex: { id: string; name: string } | null; shots: Shot[]; /** 유튜브 기사 — 기사 맨 위 영상 */ video?: { url: string; caption: string } };
   const [ana, setAna] = useState<Analysis | null>(null);
   const [anaBusy, setAnaBusy] = useState("");
   const [capBusy, setCapBusy] = useState(false);
-  const anaKey = src === "vacancy" ? `v:${vacId}` : src === "market" ? (mkt === "area" ? `a:${lawd}:${dong}:${[...kinds].sort().join(",")}:${months}` : `m:${pick?.id || ""}`) : src === "gongsil" ? `g:${pick?.id || ""}` : src === "news" ? `n:${news?.url || news?.title || ""}` : `t:${topic.trim()}`;
+  const anaKey = src === "vacancy" ? `v:${vacId}` : src === "market" ? (mkt === "area" ? `a:${lawd}:${dong}:${[...kinds].sort().join(",")}:${months}` : `m:${pick?.id || ""}`) : src === "gongsil" ? `g:${pick?.id || ""}` : src === "news" ? `n:${news?.url || news?.title || ""}` : src === "youtube" ? `y:${yt?.id || ""}` : `t:${topic.trim()}`;
   const errOf = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
   /** 웹 — 실제 화면 그대로 여러 장 (우리동네부동산 단지 화면 등 (공실뉴스 머리줄·단지 시세 창·가격 지도, 2026-11-09 사장님)
    *  예전엔 시세 그래프·실거래가를 그림으로 다시 그려 어색했다 (글자 어긋남·지도 없음) */
@@ -408,8 +435,13 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
         // 출처·언론사·게재 시각 문장은 쓰지 않는다 (2026-11-03 사장님: "본 칼럼은 ○○에 ○시 게재된 … 바탕으로 작성했다" 같은 문장 나오면 안 됨)
         subject = `뉴스「${n.title}」의 사실을 바탕으로 새로 쓰는 기사. 원문 문장을 옮기지 않는다. "이 기사는 ○○ 보도를 바탕으로 작성했다", "○○에 따르면 ○일 ○시 게재" 처럼 원문 언론사·포털·게재 시각·작성 경위를 밝히는 문장은 절대 쓰지 않는다`;
         summary.push(n.title);
+      } else if (src === "youtube") {
+        const y = yt!;
+        mats.push(`[영상]\n- 주소: ${y.url}\n- 제목: ${y.title}\n- 채널: ${y.channel}${y.shorts ? "\n- 쇼츠(세로 짧은 영상)" : ""}`);
+        subject = `유튜브 영상「${y.title}」(${y.channel} 채널)의 내용을 바탕으로 쓰는 영상 기사. 기사 맨 위에 이 영상이 함께 붙는다`;
+        summary.push(y.title, `${y.channel} 채널${y.shorts ? " · 쇼츠" : ""}`);
       } else subject = topic.trim();
-      const base: Analysis = { key, subject, name, mats, summary, complex, shots: regPhotos };
+      const base: Analysis = { key, subject, name, mats, summary, complex, shots: regPhotos, ...(src === "youtube" && yt ? { video: { url: yt.url, caption: yt.title } } : {}) };
       setAna(base);
       if (complex) { const shots = await capture(complex, snsShots ? ["실거래가"] : undefined); setAna((a) => (a && a.key === key ? { ...a, shots: fixFront([...regPhotos, ...shots]) } : a)); }
     } catch (e) { setErr(errOf(e)); setAna(null); }
@@ -424,7 +456,7 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
     setAna((a) => (a ? { ...a, shots: fixFront([...a.shots.filter((x) => (sns ? !x.caption.startsWith("[실거래가]") : !x.caption.startsWith("["))), ...shots]) } : a)); // 등록 사진은 그대로, 캡처만 새로
     setAnaBusy(""); setCapBusy(false);
   };
-  const canAna = src === "vacancy" ? Boolean(vacId) : src === "news" ? Boolean(news) : src === "market" && mkt === "area" ? Boolean(lawd && kinds.length) : src === "topic" ? false : Boolean(pick);
+  const canAna = src === "vacancy" ? Boolean(vacId) : src === "news" ? Boolean(news) : src === "youtube" ? Boolean(yt) : src === "market" && mkt === "area" ? Boolean(lawd && kinds.length) : src === "topic" ? false : Boolean(pick);
   // 고르면 저절로 분석 (자유 주제는 분석할 것이 없다)
   useEffect(() => {
     if (src === "topic") { setAna(null); return; }
@@ -477,8 +509,10 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
       story ? `[제목] ${story.title}. 클릭하고 싶게, 과장 없이` : hk ? `[제목] ${hk.prompt}` : "[제목] 핵심을 담아 클릭하고 싶게, 과장 없이",
       `[분량] 본문 ${ln.chars}`,
       `[재료 — 사실은 여기 있는 것만]\n${a.mats.length ? a.mats.map((m) => (src === "market" ? focusMats(m, focus) : m)).join("\n\n") : "(자료 없음 — 일반적인 정보만, 숫자·이름을 지어내지 말 것)"}`,
+      src === "youtube" && ytScript.trim() ? `[자막 — 영상에서 나온 말]\n${ytScript.trim().slice(0, 15000)}` : "",
       more.trim() ? `[요청 — 꼭 반영] ${more.trim()}` : "",
       `[규칙]\n${RULES.map((r, i) => `${i + 1}. ${r}`).join("\n")}`,
+      src === "youtube" ? `[영상 기사 규칙 — 위 규칙보다 우선]\n${VIDEO_RULES.map((r, i) => `${i + 1}. ${r}`).join("\n")}` : "",
       "[쓰는 방법] 다 쓴 뒤 스스로 점검하고 고친 최종본만 낸다: 제목이 끌리는가 · 첫 문단에 핵심이 있는가 · 사실이 재료에 있는 것뿐인가 · 문장이 짧은가.",
       '[답 형식 — 설명 없이 JSON 하나만, ```json 상자에] {"title":"제목","subtitles":["부제 1","부제 2","부제 3"],"paragraphs":[{"heading":"소제목(기사 형식이 소제목을 쓰는 형식일 때만, 아니면 빈 글자)","text":"문단"}],"keywords":["키워드1","키워드2","키워드3","키워드4","키워드5"]}',
     ].filter(Boolean).join("\n\n");
@@ -487,6 +521,12 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
   const applyRaw = (raw: string, a: Analysis | null) => {
     const d = parseArticleDraft(raw);
     if (!d) throw new Error("AI 답을 읽지 못했어요. AI 창에서 답을 [복사]한 뒤 [📋 AI 답 붙여넣기]로 넣어 주세요.");
+    // 영상 시간 표시 [00:02:26] · (01:15) · [00:01:04-00:01:16] 는 지운다 — AI 가 규칙을 어겨도 기사에 남지 않게 (2026-12-13 사장님: "기사에 이런 게 나오면 안 되는데")
+    const TS = /\s*[\[(（]\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-~–,]\s*\d{1,2}:\d{2}(?::\d{2})?)*\s*[\])）]/g;
+    const noTs = (t: string) => t.replace(TS, "").replace(/ +([.,!?])/g, "$1").trim();
+    d.title = noTs(d.title); d.subtitles = d.subtitles.map(noTs);
+    d.paragraphs = d.paragraphs.map((p) => ({ ...p, heading: p.heading ? noTs(p.heading) : p.heading, text: noTs(p.text) }));
+    if (/영상 확인 불가/.test(d.title)) throw new Error("AI가 영상을 보지 못했어요. Gemini로 다시 하거나, 유튜브 [스크립트 표시]의 자막을 붙여 넣고 다시 써 주세요.");
     const shots = a?.shots || [];
     const np = d.paragraphs.length;
     // 대표 사진(맨 앞, 실제 사진)은 본문 맨 앞에 — after 0 (2026-11-03 사장님 "대표사진은 기사 맨 앞에")
@@ -496,7 +536,7 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
       ...(cover ? [{ url: cover.url, caption: cover.caption, after: 0 }] : []),
       ...rest.map((x, i) => ({ url: x.url, caption: x.caption, after: Math.min(np, Math.floor((i * np) / Math.max(1, rest.length)) + 1) })),
     ];
-    onDraft({ ...d, photos });
+    onDraft({ ...d, photos, ...(a?.video ? { video: a.video } : {}) });
     setDone(true);
   };
 
@@ -528,11 +568,13 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
     return () => { window.removeEventListener("focus", on); document.removeEventListener("visibilitychange", on); };
   }, [webWait]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** 열 AI 창 — 유튜브 기사에 자막이 없으면 영상을 볼 수 있는 Gemini 로 (ChatGPT·Claude 는 유튜브 영상을 못 봄, 2026-12-13) */
+  const webSite = () => (src === "youtube" && !ytScript.trim() ? WEB_AI.find((x) => x.id === "gemini")! : WEB_AI.find((x) => x.id === webAi) || WEB_AI[0]);
   const [guide, setGuide] = useState(false); // [? 쓰는 법]
   const webReopen = async () => {
     const w = webWaitRef.current;
     if (!w) return;
-    const site = WEB_AI.find((x) => x.id === webAi) || WEB_AI[0];
+    const site = webSite();
     try { await navigator.clipboard.writeText(w.prompt); } catch { /* */ }
     openDocked(site.url, "gs-ai-window"); // 오른쪽에 작은 창으로 (2026-11-05 사장님: "우측에 작게 띄워줘")
     setNote("질문을 다시 복사했어요. 입력칸에 Ctrl+V 하고 보내세요.");
@@ -545,7 +587,8 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
       if (!a) return;
       if (hasContent() && !confirm("지금 쓴 제목·본문을 AI 초안으로 바꿀까요?")) return;
       const prompt = buildPrompt(a);
-      const site = WEB_AI.find((x) => x.id === webAi) || WEB_AI[0];
+      // 유튜브 기사 — 자막이 없으면 영상을 볼 수 있는 Gemini 로 (ChatGPT·Claude 는 유튜브 영상을 못 봄)
+      const site = webSite();
       try { await navigator.clipboard.writeText(prompt); } catch { return setErr("질문을 복사하지 못했어요. [질문 복사]를 눌러 주세요."); }
       openDocked(site.url, "gs-ai-window"); // 큰 새 탭 대신 오른쪽 작은 창 (2026-11-05 사장님)
       setErr(""); setDone(false); setNote("");
@@ -710,7 +753,7 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: "16px 18px", display: "flex", flexDirection: "column", gap: 18 }}>
         <div>{head(n++, "무엇으로 쓸까요")}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>{SRCS.filter(([k]) => !((noVacancy || noGongsil) && k === "vacancy") && !(noGongsil && k === "gongsil")).map(([k, l]) => <button key={k} type="button" onClick={() => setSrc(k)} style={chip(src === k)}>{l}</button>)}</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>{SRCS.filter(([k]) => !HIDDEN_SRCS.includes(k) /* 뉴스 기사·자유 주제 단추 숨김 (2026-12-13 사장님) — 기능 코드는 남김 */ && !((noVacancy || noGongsil) && k === "vacancy") && !(noGongsil && k === "gongsil")).map(([k, l]) => <button key={k} type="button" onClick={() => setSrc(k)} style={chip(src === k)}>{l}</button>)}</div>
         </div>
         <div>
           {src === "vacancy" && (<>{head(n++, "공실 고르기")}
@@ -790,6 +833,26 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
             )}
             <div style={{ fontSize: 12, color: DIM, marginTop: 5 }}>원문 문장은 옮기지 않고 사실만 살려 새로 써요</div>
           </>)}
+          {src === "youtube" && (<>{head(n++, "유튜브 영상")}
+            <div style={{ display: "flex", gap: 5 }}>
+              <input value={ytUrl} onChange={(e) => { setYtUrl(e.target.value); setYt(null); }} onKeyDown={(e) => { if (e.key === "Enter" && ytUrl.trim()) void takeYoutube(); }}
+                placeholder="유튜브 주소 붙여넣기 (https://youtu.be/…)" style={{ ...input, flex: 1 }} />
+              {(() => { const ok = !ytBusy && /youtu\.?be/.test(ytUrl); return <button type="button" onClick={() => void takeYoutube()} disabled={!ok} style={ok ? { ...btn, background: NAVY, borderColor: NAVY, color: "#fff" } : btn}>{ytBusy ? "읽는 중…" : "가져오기"}</button>; })()}
+            </div>
+            {yt && (
+              <div style={{ display: "flex", gap: 10, marginTop: 8, padding: 8, border: `1px solid ${NAVY}`, borderRadius: 5, background: "#f5f8fd" }}>
+                <img src={yt.thumb} alt="" style={{ width: 96, aspectRatio: "16/9", objectFit: "cover", borderRadius: 4, flexShrink: 0 }} />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: TEXT, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{yt.title}</div>
+                  <div style={{ fontSize: 12, color: SUB, marginTop: 3 }}>{yt.channel}{yt.shorts ? " · 쇼츠" : ""}</div>
+                </div>
+              </div>
+            )}
+            <div style={{ fontSize: 12, color: DIM, marginTop: 5, lineHeight: 1.5 }}>영상은 기사 맨 위에 저절로 들어가요 · 영상에 나온 내용만으로 써요</div>
+            <div style={{ marginTop: 10, fontSize: 13, fontWeight: 800, color: TEXT }}>자막 {dim("(선택)")}</div>
+            <textarea value={ytScript} onChange={(e) => setYtScript(e.target.value)} rows={3} placeholder="유튜브 영상 아래 […더보기] → [스크립트 표시]의 글을 복사해 붙여 넣으세요" style={{ ...input, height: "auto", padding: 10, lineHeight: 1.5, resize: "vertical", marginTop: 5 }} />
+            <div style={{ fontSize: 12, color: ytScript.trim() ? DIM : NAVY, marginTop: 5, lineHeight: 1.5 }}>{ytScript.trim() ? "자막으로 써요 — ChatGPT·Gemini·Claude 모두 돼요" : "자막이 없으면 영상을 직접 보는 Gemini로 열어요 (ChatGPT·Claude는 유튜브 영상을 못 봐요)"}</div>
+          </>)}
           {src === "topic" && (<>{head(n++, "주제")}
             <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="예: 전세 계약 전 꼭 확인할 것" style={input} />
           </>)}
@@ -829,7 +892,7 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
       </div>
       <div style={{ padding: "12px 18px 14px", borderTop: `1px solid ${LINE}` }}>
         {/* 쓸 AI 는 왼쪽 메뉴 [AI 설정]에서 정한 것 그대로 (2026-11-06 사장님: "이미 메인에서 지정되어 있음") */}
-        {webWait && <WebAiOverlay name={(WEB_AI.find((x) => x.id === webAi) || WEB_AI[0]).name} msg={note} onReopen={() => void webReopen()} onPaste={() => void webTry(false)} onStop={() => { setWebWait(null); setBusy(""); setNote(""); }} />}
+        {webWait && <WebAiOverlay name={webSite().name} msg={note} onReopen={() => void webReopen()} onPaste={() => void webTry(false)} onStop={() => { setWebWait(null); setBusy(""); setNote(""); }} />}
         <button type="button" onClick={() => void write()} disabled={!webWait && (Boolean(busy) || !ready)}
           style={{ width: "100%", height: 48, borderRadius: 6, border: 0, background: busy || anaBusy ? NAVY : !ready ? "#9aa6b8" : "#2563eb", color: "#fff", fontSize: 15.5, fontWeight: 800, cursor: busy || !ready ? "default" : "pointer", fontFamily: "inherit" }}>
           {webWait ? <>AI 답을 기다리는 중<Dots /> <span style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.85 }}>· 누르면 그만두기</span></> : busy ? <>AI가 쓰는 중<Dots /></> : anaBusy ? <>분석하는 중<Dots /></> : noVacancy ? "✨ AI 초안 작성" : src === "market" ? <>Step 2<span style={{ display: "inline-block", width: 12 }} />AI 기사 초안 작성</> : "✨ AI 기사 초안 작성"} {/* 분석하기가 있는 단지/지역/시세만 Step 2 (2026-11-08) */}

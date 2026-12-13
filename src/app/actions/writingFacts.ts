@@ -294,3 +294,23 @@ export async function writingFetchNews(url: string): Promise<Out<{ title: string
   const publishedAt = clean($(".media_end_head_info_datestamp_time").first().attr("data-date-time") || meta("article:published_time") || "").slice(0, 16).replace("T", " ");
   return { success: true, data: { title, publisher, publishedAt, url: u.toString(), body: body.slice(0, 9000) } };
 }
+
+/* ── 유튜브 기사 (2026-12-13 사장님: "뉴스 기사 대신 유튜브 기사, 영상을 넣으면 내용을 기사 초안으로") ──
+   영상 제목·채널만 유튜브 oEmbed 로 읽는다 (키 필요 없음). 영상 내용은 회원 본인 AI(Gemini 는 주소로 영상을 봄)가 읽는다 — 서버 AI 안 씀 */
+export async function writingYoutubeInfo(url: string): Promise<Out<{ url: string; id: string; title: string; channel: string; thumb: string; shorts: boolean }>> {
+  if (!(await me())) return { success: false, error: "로그인이 필요합니다." };
+  const s = String(url || "").trim();
+  const id = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|live\/))([\w-]{11})/)?.[1] || s.match(/youtube\.com\/.*[?&]v=([\w-]{11})/)?.[1];
+  if (!id) return { success: false, error: "유튜브 영상 주소를 넣어 주세요. (https://www.youtube.com/watch?v=… 또는 https://youtu.be/…)" };
+  const shorts = /youtube\.com\/shorts\//.test(s);
+  const watch = shorts ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`;
+  try {
+    const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}&format=json`, { signal: AbortSignal.timeout(10000), cache: "no-store" });
+    if (res.status === 401 || res.status === 403) return { success: false, error: "퍼가기가 막힌 영상이라 기사에 넣을 수 없어요." };
+    if (!res.ok) return { success: false, error: "영상을 찾지 못했어요. 비공개·삭제된 영상인지 확인해 주세요." };
+    const j = (await res.json()) as { title?: string; author_name?: string };
+    return { success: true, data: { url: watch, id, title: String(j.title || "").trim(), channel: String(j.author_name || "").trim(), thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, shorts } };
+  } catch {
+    return { success: false, error: "영상 정보를 읽지 못했어요. 잠시 뒤 다시 해 주세요." };
+  }
+}

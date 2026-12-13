@@ -173,8 +173,23 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
         `<img src="${p.preview}" alt="${esc(p.caption)}" style="max-width: 960px; width: 100%; height: auto; border-radius: 6px; display: block;">` +
         `<p style="display: table-caption; caption-side: bottom; font-size: 13px; color: #6b7280; margin: 8px 0 0 0; text-align: center; line-height: 1.5;">${esc(p.caption)}</p></div><br>`;
       // 대표 사진(after 0)은 본문 맨 앞 (2026-11-03 사장님 "대표사진은 기사 맨 앞에")
-      editorRef.current.innerHTML = photos.filter((x) => x.after === 0).map(figure).join("") + d.paragraphs.map((p, i) => `${p.heading ? `<p><b>■ ${esc(p.heading)}</b></p>` : ""}<p>${esc(p.text).replace(/\n/g, "<br>")}</p>${photos.filter((x) => x.after === i + 1).map(figure).join("")}`).join("<p><br></p>");
+      // 유튜브 기사 — 영상을 기사 맨 위에 (캡션은 영상 제목), 오른쪽 영상 칸에도 (2026-12-13 사장님)
+      const pvTop = d.video ? parseVideoUrl(d.video.url) : null;
+      const videoTop = pvTop
+        ? `<div class="inserted-video" contenteditable="false" style="margin: 16px 0; text-align: center;">` +
+          (pvTop.vertical
+            ? `<div style="position: relative; width: 315px; height: 560px; margin: 0 auto;"><iframe src="${pvTop.embed}" style="width: 100%; height: 100%; border: none; border-radius: 8px;" allowfullscreen="true" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>`
+            : `<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%;"><iframe src="${pvTop.embed}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; border-radius: 8px;" allowfullscreen="true" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>`) +
+          (d.video!.caption ? `<p class="video-caption" style="font-size: 13px; color: #6b7280; margin: 8px 0 0 0; text-align: center; line-height: 1.5;">${esc(d.video!.caption)}</p>` : "") +
+          `</div><br>`
+        : "";
+      if (pvTop && d.video) {
+        const v = d.video;
+        setVideoItems((prev) => [{ url: v.url, videoId: pvTop.id, platform: pvTop.platform, caption: v.caption, captionAlign: "center", isShorts: pvTop.vertical, isCover: !prev.some((x) => x.isCover) }, ...prev.filter((x) => x.videoId !== pvTop.id)]);
+      }
+      editorRef.current.innerHTML = videoTop + photos.filter((x) => x.after === 0).map(figure).join("") + d.paragraphs.map((p, i) => `${p.heading ? `<p><b>■ ${esc(p.heading)}</b></p>` : ""}<p>${esc(p.text).replace(/\n/g, "<br>")}</p>${photos.filter((x) => x.after === i + 1).map(figure).join("")}`).join("<p><br></p>");
       editorRef.current.querySelectorAll<HTMLElement>(".inserted-photo").forEach((w) => createDeleteBtn(w, "photo"));
+      editorRef.current.querySelectorAll<HTMLElement>(".inserted-video").forEach((w) => createDeleteBtn(w, "video"));
       setContent(editorRef.current.innerHTML);
     }
     setAiFilled(true);
