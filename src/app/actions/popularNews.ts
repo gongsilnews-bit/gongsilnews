@@ -15,7 +15,7 @@ import { getSection2Aliases } from "@/utils/formatCategory";
 
 export type PopularPeriod = "1week" | "1month" | "3months" | "6months" | "1year";
 
-const FIELDS = "id, article_no, section1, section2, title, subtitle, published_at, thumbnail_url, view_count, views_week, views_month";
+const FIELDS = "id, article_no, section1, section2, title, subtitle, published_at, thumbnail_url, view_count, views_week, views_month, youtube_url, is_shorts, content";
 
 /** 대분류 옛 이름도 같이 (getArticles 와 같은 묶음) */
 function section1Aliases(s1: string): string[] {
@@ -58,15 +58,22 @@ async function query(section1: string | null, section2: string | null, period: P
 
   const { data, error } = await q;
   if (error) throw error;
-  return data || [];
+  // 본문은 무거워서 넘기지 않는다 — 영상 주소만 꺼내 youtube_url 자리에 (사진 위 영상 종류 로고용, 2026-12-13)
+  return (data || []).map(({ content, ...a }: any) => {
+    if (!a.youtube_url && content) {
+      const m = String(content).match(/<iframe[^>]*?\ssrc="([^"]+)"/i);
+      if (m) a.youtube_url = m[1];
+    }
+    return a;
+  });
 }
 
 const cached = unstable_cache(
-  async (section1: string | null, section2: string | null, period: PopularPeriod, excludeId: string | null) => {
+  async (section1: string | null, section2: string | null, period: PopularPeriod, excludeId: string | null, count: number = 5) => {
     const exclude = excludeId ? [excludeId] : [];
-    const top = await query(section1, section2, period, exclude, 5);
-    if (top.length < 5 && section2) {
-      const more = await query(section1, null, period, [...exclude, ...top.map((a: any) => a.id)], 5 - top.length);
+    const top = await query(section1, section2, period, exclude, count);
+    if (top.length < count && section2) {
+      const more = await query(section1, null, period, [...exclude, ...top.map((a: any) => a.id)], count - top.length);
       return [...top, ...more];
     }
     return top;
@@ -78,13 +85,14 @@ const cached = unstable_cache(
 const PERIODS: PopularPeriod[] = ["1week", "1month", "3months", "6months", "1year"];
 const UUID = /^[0-9a-f-]{36}$/i;
 
-export async function getPopularNewsByPeriod(args: { section1?: string | null; section2?: string | null; period: PopularPeriod; excludeId?: string | number | null }) {
+export async function getPopularNewsByPeriod(args: { section1?: string | null; section2?: string | null; period: PopularPeriod; excludeId?: string | number | null; count?: number }) {
   try {
+    const count = args.count === 6 ? 6 : 5; // 목록 옆 칸은 사진 카드 2개씩이라 6개 (2026-12-13)
     const period = PERIODS.includes(args.period) ? args.period : "1week";
     const s1 = args.section1 && args.section1 !== "전체" ? String(args.section1) : null;
     const s2 = args.section2 && args.section2 !== "전체" ? String(args.section2) : null;
     const ex = args.excludeId != null && UUID.test(String(args.excludeId)) ? String(args.excludeId) : null;
-    return { success: true as const, data: await cached(s1, s2, period, ex) };
+    return { success: true as const, data: await cached(s1, s2, period, ex, count) };
   } catch (e: any) {
     return { success: false as const, error: e?.message || String(e), data: [] as any[] };
   }

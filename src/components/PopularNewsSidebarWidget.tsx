@@ -4,6 +4,14 @@ import { section2Matches } from "@/utils/formatCategory";
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { usePopularByPeriod, commonSection1 } from "@/components/usePopularByPeriod";
+import VideoPlatformBadge, { videoKindOf } from "@/components/VideoPlatformBadge";
+
+/** 사진이 없으면 유튜브 표지 */
+function popThumb(a: any): string | null {
+  if (a?.thumbnail_url) return a.thumbnail_url;
+  const m = String(a?.youtube_url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+  return m ? `https://img.youtube.com/vi/${m[1]}/mqdefault.jpg` : null;
+}
 
 interface PopularNewsSidebarWidgetProps {
   title?: string;
@@ -87,22 +95,22 @@ function PopularNewsSidebarWidgetImpl({
       });
     }
 
-    const top5 = pool.slice(0, 5);
+    const top5 = pool.slice(0, 6); // 사진 카드 2개씩 → 6개 (2026-12-13)
 
-    // 5개 미만일 경우 안전망 보충
-    if (top5.length < 5) {
+    // 6개 미만일 경우 안전망 보충
+    if (top5.length < 6) {
       const existingIds = new Set(top5.map((a) => a.id));
       const remaining = allArticles
         .filter((a) => !existingIds.has(a.id))
         .sort((a, b) => (b.views_week ?? b.view_count ?? 0) - (a.views_week ?? a.view_count ?? 0));
-      return [...top5, ...remaining.slice(0, 5 - top5.length)];
+      return [...top5, ...remaining.slice(0, 6 - top5.length)];
     }
 
     return top5;
   }, [allArticles, selectedSubCategory, period]);
   // 기간을 고르면 서버가 이 카테고리 전체에서 상위 5개를 뽑아 온다 (2026-11-24) — 받기 전엔 위 목록
   const section1 = useMemo(() => commonSection1(allArticles), [allArticles]);
-  const serverPopular = usePopularByPeriod({ section1, section2: selectedSubCategory, period });
+  const serverPopular = usePopularByPeriod({ section1, section2: selectedSubCategory, period, count: 6 });
   const popularArticles = serverPopular ?? localPopular;
 
   // 동적 타이틀: 세부 카테고리명 1:1 반영
@@ -167,38 +175,38 @@ function PopularNewsSidebarWidgetImpl({
         </select>
       </div>
 
-      {/* 랭킹 1~5위 리스트 */}
-      <ul className="pop-list">
-        {popularArticles.length > 0 ? (
-          popularArticles.map((item, i) => (
-            <li key={item.id} className="pop-item">
+      {/* 랭킹 1~6위 — 사진 카드 2개씩, 사진 위 큰 순위 숫자 (2026-12-13) */}
+      {popularArticles.length > 0 ? (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 16, columnGap: 10 }}>
+          {popularArticles.slice(0, 6).map((item, i) => {
+            const t = popThumb(item);
+            return (
               <Link
+                key={item.id}
                 href={`/news/${item.article_no || item.id}`}
-                style={{
-                  textDecoration: "none",
-                  color: "inherit",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 8,
-                  width: "100%",
-                }}
+                className="pop-card"
+                style={{ display: "block", textDecoration: "none", color: "inherit", minWidth: 0 }}
                 onClick={() => {
                   if (typeof window !== "undefined") {
                     sessionStorage.setItem(`pc_news_scroll_${category}`, window.scrollY.toString());
                   }
                 }}
               >
-                <span className="pop-ranking">{i + 1}</span>
-                <span className="pop-title" style={{ wordBreak: "keep-all" }}>{item.title}</span>
+                <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 0.92", borderRadius: 10, overflow: "hidden", background: "#e5e7eb" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {t && <img src={t} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+                  <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "45%", background: "linear-gradient(to top, rgba(0,0,0,.45), rgba(0,0,0,0))" }} />
+                  <span style={{ position: "absolute", left: 10, bottom: 0, fontSize: 50, lineHeight: 1, fontWeight: 900, fontStyle: "italic", color: "#fff", letterSpacing: "-2px", WebkitTextStroke: "1.5px #111", textShadow: "2px 2px 0 rgba(0,0,0,.35)" }}>{i + 1}</span>
+                  <VideoPlatformBadge kind={videoKindOf(item)} size={24} inset={6} />
+                </div>
+                <div className="pop-card-title" style={{ fontSize: 14.5, fontWeight: 600, color: "#222", lineHeight: 1.45, minHeight: "2.9em", marginTop: 8, wordBreak: "keep-all", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", letterSpacing: "-0.3px" }}>{item.title}</div>
               </Link>
-            </li>
-          ))
-        ) : (
-          <li className="pop-item" style={{ color: "#999", fontSize: 13 }}>
-            등록된 기사가 없습니다.
-          </li>
-        )}
-      </ul>
+            );
+          })}
+        </div>
+      ) : (
+        <div style={{ color: "#999", fontSize: 13 }}>등록된 기사가 없습니다.</div>
+      )}
     </div>
   );
 }

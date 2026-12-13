@@ -148,9 +148,9 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
     if (articles.length === 0) {
       return <div style={{ padding: "40px 0", color: "#999", fontSize: 14 }}>등록된 기사가 없습니다.</div>;
     }
-    // 2026-12-13 사장님: 위에 넓은 썸네일 카드 2개(사진 아래 제목) + 아래 목록 2개
-    const cards = articles.slice(0, 2);
-    const rows = articles.slice(2, 4);
+    // 2026-12-13 사장님: 썸네일 카드 4개(사진 아래 제목) — 2개씩 두 줄 ("PC도 다 2개씩")
+    const cards = articles.slice(0, 4);
+    const rows: any[] = [];
     return <>
       <div className="hi-cards">
         {cards.map((item, i) => {
@@ -219,7 +219,7 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
         .hi-item:hover { transform: none !important; background-color: #f9f9f9 !important; }
         .hi-item:hover .hi-txt h3 { color: #2563eb !important; text-decoration: underline !important; text-underline-offset: 3px; }
         .hide-scroll::-webkit-scrollbar { display: none; }
-        .hi-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 12px 12px 20px; margin-bottom: 8px; border-bottom: 1px solid #eee; }
+        .hi-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 20px; padding: 12px 12px 20px; margin-bottom: 8px; border-bottom: 1px solid #eee; }
         .hi-card { display: block; text-decoration: none; color: inherit; min-width: 0; }
         .hi-card-img { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #f1f5f9; margin-bottom: 12px; }
         .hi-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }

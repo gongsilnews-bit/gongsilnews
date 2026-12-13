@@ -12,7 +12,8 @@ import BannerSlot from "@/components/BannerSlot";
 import { createClient } from "@/utils/supabase/client";
 
 import { SHOW_STUDY, SHOW_STUDY_MOBILE_TAB, SHOW_STUDY_HOME } from "@/utils/siteFlags";
-import GsPlay from "@/components/GsPlay";
+import VideoPlatformBadge, { videoKindOf, VideoCoverFallback } from "@/components/VideoPlatformBadge";
+import MainBrandedBanners from "@/components/home/MainBrandedBanners";
 function formatDate(d: string) {
   if (!d) return "";
   const dt = new Date(d);
@@ -314,9 +315,8 @@ export default function MobileHomeClient(props: Props) {
                 ) : (
                   <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg,#1a2e50,#2d4a7a)" }} />
                 )}
-                {!!extractYoutubeId(hero.youtube_url, hero.content) && (
-                  <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 3, pointerEvents: "none" }}><GsPlay size={48} /></div>
-                )}
+                {/* 2026-12-13 사장님: 가운데 공실뉴스 재생 로고 대신 오른쪽 위에 영상 종류 로고 (유튜브·쇼츠·릴스·틱톡) */}
+                <VideoPlatformBadge kind={videoKindOf(hero) || (extractYoutubeId(hero.youtube_url, hero.content) ? "youtube" : null)} size={36} inset={12} />
                 <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.2) 55%,transparent 100%)", pointerEvents: "none" }} />
                 <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "16px", zIndex: 2, pointerEvents: "none" }}>
                   <span style={{ background: "#dc2626", color: "#fff", fontSize: 12, fontWeight: 700, padding: "3px 8px", borderRadius: 3, display: "inline-block", marginBottom: 8, letterSpacing: "0.5px" }}>HEADLINE</span>
@@ -358,53 +358,8 @@ export default function MobileHomeClient(props: Props) {
       {/* ③ 부동산·경제 */}
       <NewsSection title="부동산·경제" href="/m/news_politics" articles={realestateArticles} onArticleClick={saveHomeScroll} />
 
-      {/* ④ 동영상뉴스 영상 (PC 검은배경 VideoGrid 모바일 버전 - 3.8초 자동 슬라이드) */}
-      {videoArts.length > 0 && (
-        <div 
-          style={{ background: "#111", marginBottom: 12 }}
-          onMouseEnter={() => setIsVideoHovered(true)}
-          onMouseLeave={() => setIsVideoHovered(false)}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px 16px 14px" }}>
-            <Link href="/m/news_video" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
-              <svg width="24" height="17" viewBox="0 0 28 20" fill="none"><rect width="28" height="20" rx="4" fill="#FF0000"/><path d="M11 5.5L19.5 10L11 14.5V5.5Z" fill="white"/></svg>
-              <span style={{ fontSize: 18, fontWeight: 800, color: "#fff", letterSpacing: "-0.5px" }}>동영상뉴스</span>
-            </Link>
-            <Link href="/m/news_video" style={{ fontSize: 15, color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>더보기 ›</Link>
-          </div>
-          <div 
-            ref={mobileVideoScrollRef}
-            className="no-scrollbar" 
-            style={{ 
-              display: "flex", 
-              gap: 12, 
-              padding: "0 16px 20px", 
-              overflowX: "auto",
-              scrollSnapType: "x mandatory"
-            }} 
-            onTouchStart={() => setIsVideoHovered(true)} 
-            onTouchEnd={() => setTimeout(() => setIsVideoHovered(false), 3000)}
-          >
-            {videoArts.slice(0, 10).map((a: any) => {
-              const ytMatch = (a.youtube_url || a.content || "").match(ytRx);
-              const ytId = ytMatch ? ytMatch[1] : null;
-              const thumbSrc = a.thumbnail_url || (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : null);
-              return (
-                <Link key={a.id} href={`/m/news/${a.article_no || a.id}`} className="tap" onClick={saveHomeScroll}
-                  style={{ flexShrink: 0, width: "calc(65vw - 16px)", maxWidth: 260, borderRadius: 10, overflow: "hidden", cursor: "pointer", textDecoration: "none", display: "block", scrollSnapAlign: "start" }}>
-                  <div style={{ width: "100%", aspectRatio: "16/9", overflow: "hidden", background: "#222", position: "relative", borderRadius: 10 }}>
-                    {thumbSrc
-                      ? <Image src={thumbSrc} alt="" fill style={{ objectFit: "cover", opacity: 0.85 }} sizes="65vw" />
-                      : <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg,#1a2e50,#2d4a7a)" }} />}
-                    <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none" }}><GsPlay size={44} /></div>
-                  </div>
-                  <p style={{ fontSize: 15, fontWeight: 700, color: "#fff", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "keep-all", margin: "10px 0 0", letterSpacing: "-0.3px" }}>{a.title}</p>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {/* ④ 동영상뉴스 칸 없앰 → PC 와 같은 BRANDED CONTENTS 배너, 모바일은 한 장씩 롤링 (2026-12-13 사장님) */}
+      <MainBrandedBanners mobile />
 
       {/* ⑤ AI마케팅 */}
       <NewsSection title="AI마케팅" href="/m/news_marketing" articles={marketingArticles} onArticleClick={saveHomeScroll} />
@@ -533,7 +488,9 @@ export default function MobileHomeClient(props: Props) {
 
 function NewsSection({ title, href, articles, onArticleClick }: { title: string; href: string; articles: any[]; onArticleClick?: () => void; }) {
   if (articles.length === 0) return null;
-  const [main, ...rest] = articles;
+  const cards = articles.slice(0, 4);
+  const rows: any[] = [];
+  const kindOf = (a: any) => videoKindOf(a) || (extractYoutubeId(a.youtube_url, a.content) ? "youtube" : null);
 
   return (
     <div style={{ background: "#fff", marginBottom: 12, borderBottom: "1px solid #f0f0f0" }}>
@@ -541,26 +498,30 @@ function NewsSection({ title, href, articles, onArticleClick }: { title: string;
         <h2>{title}</h2>
         <Link href={href} style={{ fontSize: 15, color: "#999999", textDecoration: "none", letterSpacing: "-0.2px" }}>더보기 ›</Link>
       </div>
-      {/* 메인 기사 (큰 썸네일) */}
-      <Link href={`/m/news/${main.article_no || main.id}`} className="tap art-row" onClick={onArticleClick}
-        style={{ padding: "14px 12px", cursor: "pointer", borderBottom: "1px solid #f0f0f0", display: "block" }}>
-        <div style={{ display: "flex", gap: 12 }}>
-          <div style={{ flex: 1 }}>
-            <h3 style={{ fontSize: 17, fontWeight: 700, color: "#333333", lineHeight: 1.5, marginBottom: 6, wordBreak: "keep-all", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", margin: "0 0 6px", letterSpacing: "-0.5px" }}>{main.title}</h3>
-            <p style={{ fontSize: 14, color: "#222222", fontWeight: 500, margin: 0, letterSpacing: "-0.2px" }}>{main.author_name} · {formatDate(main.published_at || main.created_at)}</p>
-          </div>
-          {main.thumbnail_url && (
-            <div style={{ width: 104, height: 80, borderRadius: 8, overflow: "hidden", flexShrink: 0, background: "#e5e7eb", position: "relative" }}>
-              <Image src={main.thumbnail_url} alt="" fill style={{ objectFit: "cover" }} sizes="104px" />
-              {!!extractYoutubeId(main.youtube_url, main.content) && (
-                <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, pointerEvents: "none" }}><GsPlay size={32} /></div>
-              )}
-            </div>
-          )}
-        </div>
-      </Link>
-      {/* 나머지 기사 (번호 제거 리스트) */}
-      {rest.slice(0, 3).map((a: any) => (
+      {/* 위 카드 2개 (사진 위, 제목 아래) — PC와 같게 */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 16, columnGap: 10, padding: "12px 12px 14px", borderBottom: "1px solid #f0f0f0" }}>
+        {cards.map((a: any) => {
+          const kind = kindOf(a);
+          return (
+            <Link key={a.id} href={`/m/news/${a.article_no || a.id}`} className="tap" onClick={onArticleClick} style={{ display: "block", textDecoration: "none", minWidth: 0 }}>
+              <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", borderRadius: 8, overflow: "hidden", background: "#e5e7eb" }}>
+                {a.thumbnail_url ? (
+                  <>
+                    <Image src={a.thumbnail_url} alt="" fill style={{ objectFit: "cover" }} sizes="50vw" />
+                    <VideoPlatformBadge kind={kind} size={24} inset={5} />
+                  </>
+                ) : (kind === "instagram" || kind === "tiktok") ? (
+                  <VideoCoverFallback kind={kind} size={36} />
+                ) : null}
+              </div>
+              <h3 style={{ fontSize: 15, fontWeight: 700, color: "#333333", lineHeight: 1.45, minHeight: "2.9em", margin: "8px 0 4px", wordBreak: "keep-all", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", letterSpacing: "-0.4px" }}>{a.title}</h3>
+              <p style={{ fontSize: 12.5, color: "#666666", fontWeight: 500, margin: 0, letterSpacing: "-0.2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.author_name} · {formatDate(a.published_at || a.created_at)}</p>
+            </Link>
+          );
+        })}
+      </div>
+      {/* 아래 목록 2개 */}
+      {rows.map((a: any) => (
         <Link key={a.id} href={`/m/news/${a.article_no || a.id}`} className="tap art-row" onClick={onArticleClick} style={{ display: "flex" }}>
           <div style={{ flex: 1 }}>
             <p style={{ fontSize: 18, fontWeight: 600, color: "#333333", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "keep-all", margin: "0 0 6px", letterSpacing: "-0.3px" }}>{a.title}</p>
@@ -569,9 +530,7 @@ function NewsSection({ title, href, articles, onArticleClick }: { title: string;
           {a.thumbnail_url && (
             <div style={{ width: 104, height: 80, borderRadius: 8, overflow: "hidden", flexShrink: 0, background: "#e5e7eb", position: "relative" }}>
               <Image src={a.thumbnail_url} alt="" fill style={{ objectFit: "cover" }} sizes="104px" />
-              {!!extractYoutubeId(a.youtube_url, a.content) && (
-                <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, pointerEvents: "none" }}><GsPlay size={32} /></div>
-              )}
+              <VideoPlatformBadge kind={kindOf(a)} size={22} inset={5} />
             </div>
           )}
         </Link>

@@ -13,7 +13,8 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { getSection2Aliases, section2Label } from "@/utils/formatCategory";
-import GsPlay from "@/components/GsPlay";
+import VideoPlatformBadge, { videoKindOf } from "@/components/VideoPlatformBadge";
+import MainBrandedBanners from "@/components/home/MainBrandedBanners";
 
 const SearchOverlay = dynamic(() => import("./header/SearchOverlay"), { ssr: false });
 
@@ -22,6 +23,25 @@ const LINE = "#e5e7eb";
 const SUB = "#6b7280";
 const BG = "#f3f4f6";
 const PAGE = 20;
+
+/* ── 뒤로 가기 하면 보던 자리로 (2026-12-13 사장님: "리스트 클릭 상세보기 뒤로가기 하면 엉뚱한데로 감")
+ *  기사를 누르는 순간 → 누른 기사·화면에서의 높이·받아 둔 최신 기사 목록을 sessionStorage 에 적어 둔다
+ *  뒤로 와서 같은 칸·같은 작은 분류면 → 목록은 서버에 다시 묻지 않고 그대로 그리고, 누른 기사가 같은 높이에 오게 맞춘다
+ *  뒤로 가기(popstate)로 왔을 때만 되살린다. 30분 지나면 버린다. */
+const BACK_KEY = "m_news_back";
+type BackSave = { view: string; href: string; idx: number; box?: string; top: number; t: number; list?: { rows: Row[]; page: number; end: boolean } };
+let lastPop = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => { lastPop = Date.now(); });
+let listSnap: BackSave["list"] | undefined; // 지금 보이는 최신 기사 목록 (SectionList 가 채움)
+function readBack(view: string): BackSave | null {
+  try {
+    const nav = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
+    if (Date.now() - lastPop > 3000 && nav !== "back_forward") return null;
+    const b = JSON.parse(sessionStorage.getItem(BACK_KEY) || "null") as BackSave | null;
+    if (!b || b.view !== view || Date.now() - b.t > 30 * 60 * 1000) return null;
+    return b;
+  } catch { return null; }
+}
 
 export const SECTIONS: { name: string; path: string; subs: string[] }[] = [
   { name: "공실뉴스", path: "/m/news_gongsil", subs: ["아파트", "오피스텔", "빌라/주택", "원룸투룸(풀옵션)", "사무실·지식산업센터", "상가", "빌딩/건물 매매", "공장/토지/기타", "신축/분양/재건축", "경매/공매"] },
@@ -32,9 +52,11 @@ export const SECTIONS: { name: string; path: string; subs: string[] }[] = [
 
 type Row = {
   id: string; article_no: number | null; title: string; section1: string | null; section2: string | null;
-  thumbnail_url: string | null; youtube_url: string | null; author_name: string | null; published_at: string;
+  thumbnail_url: string | null; youtube_url: string | null; is_shorts?: boolean | null; author_name: string | null; published_at: string;
 };
-const LIST = "id, article_no, title, section1, section2, thumbnail_url, youtube_url, author_name, published_at";
+const LIST = "id, article_no, title, section1, section2, thumbnail_url, youtube_url, is_shorts, author_name, published_at";
+/** 2026-12-13 사장님: 모바일도 가운데 공실뉴스 재생 로고 대신 오른쪽 위에 영상 종류 로고 (유튜브·쇼츠·릴스·틱톡) */
+const Badge = ({ a, size, inset }: { a: Row; size: number; inset: number }) => <VideoPlatformBadge kind={videoKindOf(a)} size={size} inset={inset} />;
 
 const supabase = createClient();
 const base = (opts?: { count?: boolean }) => {
@@ -94,7 +116,7 @@ function NewsRow({ a, last }: { a: Row; last?: boolean }) {
         <div style={{ position: "relative", flexShrink: 0 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={t} alt="" loading="lazy" style={{ width: 104, height: 80, borderRadius: 8, objectFit: "cover", background: LINE, display: "block" }} />
-          {youtubeId(a.youtube_url) && <span style={{ position: "absolute", left: 36, top: 24, pointerEvents: "none" }}><GsPlay size={32} /></span>}
+          <Badge a={a} size={22} inset={5} />
         </div>
       )}
     </Link>
@@ -154,6 +176,7 @@ function HeadlineSlider() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={thumbOf(a)!} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
             <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.35)" }} />
+            <Badge a={a} size={34} inset={12} />
             <div style={{ position: "absolute", left: 18, right: 18, bottom: 22 }}>
               <span style={{ display: "inline-block", background: "#dc2626", color: "#fff", fontSize: 11.5, fontWeight: 900, letterSpacing: 0.5, padding: "3px 8px", borderRadius: 4, marginBottom: 10 }}>HEADLINE</span>
               <div className="an-clamp2" style={{ color: "#fff", fontSize: 19, fontWeight: 800, lineHeight: "27px", letterSpacing: "-0.4px" }}>{a.title}</div>
@@ -175,12 +198,29 @@ const secBox: React.CSSProperties = { background: "#fff", padding: "18px 20px", 
 const secTitle: React.CSSProperties = { flex: 1, fontSize: 18, fontWeight: 900, color: "#111", letterSpacing: "-0.5px", margin: 0 };
 
 /* ── [전체] 섹션 한 칸 — 큰 사진 1 + 제목 4 · 더보기 ── */
+/* 사진 카드 (사진 위·제목 아래, 제목 두 줄 높이) — 모바일 칸·섹션 목록 같이 씀 */
+function NewsCard({ a }: { a: Row }) {
+  return (
+    <Link href={href(a)} className="an-press" style={{ display: "block", textDecoration: "none", minWidth: 0 }}>
+      <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", borderRadius: 8, overflow: "hidden", background: BG }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {thumbOf(a) && <img src={thumbOf(a)!} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+        <Badge a={a} size={24} inset={5} />
+      </div>
+      <div className="an-clamp2" style={{ fontSize: 14.5, fontWeight: 700, color: "#111", lineHeight: "21px", minHeight: 42, marginTop: 8, letterSpacing: "-0.3px" }}>{a.title}</div>
+      <div style={{ fontSize: 12, color: SUB, marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.author_name || "공실뉴스"} · {ago(a.published_at)}</div>
+    </Link>
+  );
+}
+
 function SectionBlock({ name, onMore }: { name: string; onMore: () => void }) {
   const [rows, setRows] = useState<Row[] | null>(null);
-  useEffect(() => { fetchArticles(name, null, 0).then((r) => setRows(r.data.slice(0, 5))); }, [name]);
+  useEffect(() => { fetchArticles(name, null, 0).then((r) => setRows(r.data.slice(0, 7))); }, [name]);
   if (rows && !rows.length) return null;
   const top = rows?.find((a) => thumbOf(a)) || rows?.[0];
-  const rest = (rows || []).filter((a) => a !== top).slice(0, 4);
+  const rest = (rows || []).filter((a) => a !== top);
+  const cards = rest.slice(0, 4);
+  const list: Row[] = [];
   return (
     <section style={secBox}>
       <div style={{ display: "flex", alignItems: "center", marginBottom: 12 }}>
@@ -191,12 +231,24 @@ function SectionBlock({ name, onMore }: { name: string; onMore: () => void }) {
       {top && (
         <Link href={href(top)} style={{ display: "block", marginBottom: 4, textDecoration: "none" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {thumbOf(top) && <img src={thumbOf(top)!} alt="" loading="lazy" style={{ width: "100%", aspectRatio: "16 / 9", borderRadius: 10, objectFit: "cover", background: BG, display: "block" }} />}
+          {thumbOf(top) && <div style={{ position: "relative" }}><img src={thumbOf(top)!} alt="" loading="lazy" style={{ width: "100%", aspectRatio: "16 / 9", borderRadius: 10, objectFit: "cover", background: BG, display: "block" }} /><Badge a={top} size={32} inset={10} /></div>}
           <div className="an-clamp2" style={{ fontSize: 17, fontWeight: 800, color: "#111", lineHeight: "25px", marginTop: 10, letterSpacing: "-0.3px" }}>{top.title}</div>
           <div style={{ fontSize: 12.5, color: SUB, marginTop: 4 }}>{top.author_name || "공실뉴스"} · {ago(top.published_at)}</div>
         </Link>
       )}
-      {rest.map((a, k) => <NewsRow key={a.id} a={a} last={k === rest.length - 1} />)}
+      {cards.length > 0 && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 16, columnGap: 10, padding: "14px 0", borderBottom: list.length ? "1px solid #f0f0f0" : "none" }}>
+          {cards.map((a) => <NewsCard key={a.id} a={a} />)}
+        </div>
+      )}
+      {list.map((a, k) => <NewsRow key={a.id} a={a} last={k === list.length - 1} />)}
+      {/* 칸 끝 [더보기 ∨] — 내리다가 바로 그 칸으로 (2026-12-13 사장님) */}
+      {rows && rows.length > 0 && (
+        <button onClick={onMore} className="an-btn" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%", height: 46, marginTop: 6, border: "1px solid #d1d5db", background: "#fff", fontSize: 14.5, fontWeight: 700, color: "#111" }}>
+          더보기
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+        </button>
+      )}
     </section>
   );
 }
@@ -218,7 +270,7 @@ function VideoRow() {
             <div style={{ position: "relative" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`https://i.ytimg.com/vi/${youtubeId(a.youtube_url)}/hqdefault.jpg`} alt="" loading="lazy" style={{ width: 220, height: 124, borderRadius: 8, objectFit: "cover", background: "#374151", display: "block" }} />
-              <span style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none" }}><GsPlay size={42} /></span>
+              <Badge a={a} size={28} inset={8} />
             </div>
             <div className="an-clamp2" style={{ color: "#e5e7eb", fontSize: 14, fontWeight: 700, lineHeight: "20px", marginTop: 8 }}>{a.title}</div>
           </Link>
@@ -228,7 +280,7 @@ function VideoRow() {
   );
 }
 
-/* ── 많이 본 뉴스 TOP 5 — 1주·1달은 그 기간 조회수, 3·6·12개월은 그 기간에 올라온 기사의 전체 조회수 ── */
+/* ── 많이 본 뉴스 TOP 6 (사진 카드 2개씩 · 사진 위 큰 순위 숫자, 2026-12-13) — 1주·1달은 그 기간 조회수, 3·6·12개월은 그 기간에 올라온 기사의 전체 조회수 ── */
 const PERIODS = [["1week", "지난 1주일"], ["1month", "지난 1달"], ["3months", "지난 3개월"], ["6months", "지난 6개월"], ["1year", "지난 1년"]] as const;
 type Period = (typeof PERIODS)[number][0];
 function Popular({ sec, sub, title = "많이 본 뉴스", pick = false }: { sec?: string | null; sub?: string | null; title?: string; pick?: boolean }) {
@@ -245,7 +297,7 @@ function Popular({ sec, sub, title = "많이 본 뉴스", pick = false }: { sec?
       q = q.gte("published_at", d.toISOString()).order("view_count", { ascending: false, nullsFirst: false });
     }
     let alive = true;
-    q.order("published_at", { ascending: false }).limit(5).then(({ data }) => { if (alive) setRows((data as Row[]) || []); });
+    q.order("published_at", { ascending: false }).limit(6).then(({ data }) => { if (alive) setRows((data as Row[]) || []); });
     return () => { alive = false; };
   }, [sec, sub, period]);
   if (rows && !rows.length && !pick) return null;
@@ -260,12 +312,22 @@ function Popular({ sec, sub, title = "많이 본 뉴스", pick = false }: { sec?
           </select>
         )}
       </div>
-      {(rows || []).map((a, k) => (
-        <Link key={a.id} href={href(a)} className="an-press" style={{ display: "flex", alignItems: "center", gap: 14, padding: "18px 6px", margin: "0 -4px", borderBottom: k === (rows || []).length - 1 ? "none" : "1px solid #e5e7eb", textDecoration: "none" }}>
-          <span style={{ width: 20, fontSize: 17, fontWeight: 800, fontStyle: "italic", textAlign: "center", color: k < 3 ? "#508bf5" : "#71717a", flexShrink: 0 }}>{k + 1}</span>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600, color: "#1f2937", lineHeight: "24px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.title}</span>
-        </Link>
-      ))}
+      {rows && rows.length > 0 && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 16, columnGap: 10, paddingTop: 4 }}>
+          {rows.map((a, k) => (
+            <Link key={a.id} href={href(a)} className="an-press" style={{ display: "block", textDecoration: "none", minWidth: 0 }}>
+              <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 0.92", borderRadius: 10, overflow: "hidden", background: BG }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {thumbOf(a) && <img src={thumbOf(a)!} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+                <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "45%", background: "linear-gradient(to top, rgba(0,0,0,.45), rgba(0,0,0,0))" }} />
+                <span style={{ position: "absolute", left: 10, bottom: 0, fontSize: 52, lineHeight: 1, fontWeight: 900, fontStyle: "italic", color: "#fff", letterSpacing: "-2px", WebkitTextStroke: "1.5px #111", textShadow: "2px 2px 0 rgba(0,0,0,.35)" }}>{k + 1}</span>
+                <Badge a={a} size={24} inset={6} />
+              </div>
+              <div className="an-clamp2" style={{ fontSize: 15, fontWeight: 600, color: "#1f2937", lineHeight: "22px", minHeight: 44, marginTop: 8, letterSpacing: "-0.3px", wordBreak: "keep-all" }}>{a.title}</div>
+            </Link>
+          ))}
+        </div>
+      )}
       {rows && !rows.length && <div style={{ color: SUB, padding: "12px 0" }}>이 기간에 기사가 없어요.</div>}
     </section>
   );
@@ -303,6 +365,7 @@ function Recommended({ sec, sub }: { sec: string; sub?: string | null }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={thumbOf(a)!} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
             <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.35)" }} />
+            <Badge a={a} size={34} inset={12} />
             <div style={{ position: "absolute", left: 18, right: 18, bottom: 22 }}>
               <div className="an-clamp2" style={{ color: "#fff", fontSize: 19, fontWeight: 800, lineHeight: "27px", letterSpacing: "-0.4px" }}>{a.title}</div>
               <div style={{ color: "rgba(255,255,255,.8)", fontSize: 12.5, marginTop: 8 }}>{(a.published_at || "").slice(0, 10).replace(/-/g, ".")}  ·  {a.author_name || "공실뉴스"}</div>
@@ -316,10 +379,13 @@ function Recommended({ sec, sub }: { sec: string; sub?: string | null }) {
 
 /* ── 섹션 화면 기사 목록 — 아래로 내리면 더 불러오기 ── */
 function SectionList({ sec, sub }: { sec: string; sub: string | null }) {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [page, setPage] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [end, setEnd] = useState(false);
+  const [saved] = useState(() => (typeof window === "undefined" ? null : readBack(`${sec}|${sub || ""}`)?.list || null));
+  const [rows, setRows] = useState<Row[]>(saved?.rows || []);
+  const [page, setPage] = useState(saved?.page || 0);
+  const [loading, setLoading] = useState(!saved);
+  const [end, setEnd] = useState(saved?.end || false);
+  useEffect(() => { listSnap = { rows, page, end }; }, [rows, page, end]);
+  useEffect(() => () => { listSnap = undefined; }, []);
   const [err, setErr] = useState("");
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -334,7 +400,7 @@ function SectionList({ sec, sub }: { sec: string; sub: string | null }) {
     });
   }, [sec, sub]);
 
-  useEffect(() => { load(0); }, [load]);
+  useEffect(() => { if (!saved) load(0); }, [load, saved]);
 
   useEffect(() => {
     const el = sentinel.current;
@@ -354,7 +420,11 @@ function SectionList({ sec, sub }: { sec: string; sub: string | null }) {
         <div style={{ ...secBox, padding: "14px 20px" }}><h3 style={secTitle}>{sub ? section2Label(sub) : sec} 최신 기사</h3></div>
       </div>
       <div style={{ padding: "0 20px" }}>
-        {rows.map((a, k) => <NewsRow key={a.id} a={a} last={k === rows.length - 1} />)}
+        {rows.length > 0 && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 18, columnGap: 10, padding: "14px 0" }}>
+            {rows.map((a) => <NewsCard key={a.id} a={a} />)}
+          </div>
+        )}
         {!loading && !rows.length && <div style={{ textAlign: "center", color: SUB, marginTop: 50, marginBottom: 50 }}>{err || "이 분류의 기사가 아직 없어요."}</div>}
         {loading && <div style={{ textAlign: "center", color: SUB, padding: 20, fontSize: 13 }}>불러오는 중…</div>}
         <div ref={sentinel} style={{ height: 1 }} />
@@ -366,8 +436,17 @@ function SectionList({ sec, sub }: { sec: string; sub: string | null }) {
 /* ── 화면 전체 ── */
 export default function MobileAppNews({ initialSec, initialSub }: { initialSec: string | null; initialSub?: string | null }) {
   const router = useRouter();
-  const [sec, setSecState] = useState<string | null>(initialSec);
-  const [sub, setSub] = useState<string | null>(initialSub || null);
+  // 칸은 지금 주소에서 읽는다 — 탭을 바꾸면 주소만 바꿔 두므로, 뒤로 오면 처음 연 칸(initialSec)으로 잘못 돌아가던 것 (2026-12-13)
+  const [sec, setSecState] = useState<string | null>(() => {
+    if (typeof window === "undefined") return initialSec;
+    const p = window.location.pathname.replace(/\/$/, "");
+    const hit = SECTIONS.find((x) => x.path === p);
+    return hit ? hit.name : p === "/m/news" ? null : initialSec;
+  });
+  const [sub, setSub] = useState<string | null>(() => {
+    if (typeof window === "undefined") return initialSub || null;
+    return new URLSearchParams(window.location.search).get("section2") || null;
+  });
   const [searchOpen, setSearchOpen] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -392,10 +471,46 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
     else router.push("/m");
   };
 
+  // 기사를 누르면 자리 적어 두기 · 뒤로 오면 그 자리로
+  const rememberClick = (e: React.MouseEvent) => {
+    const a = (e.target as HTMLElement).closest?.('a[href^="/m/news/"]') as HTMLAnchorElement | null;
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    // 같은 기사가 헤드라인·칸·많이 본 뉴스에 겹쳐 나올 수 있어서 — 들어 있는 칸 제목으로 찾는다
+    const sec0 = a.closest("section");
+    const box = sec0?.querySelector("h3")?.textContent || "";
+    const same = Array.from((box && sec0 ? sec0 : document).querySelectorAll(`a[href="${href}"]`));
+    const save: BackSave = { view: sec ? `${sec}|${sub || ""}` : "|", href, box, idx: Math.max(0, same.indexOf(a)), top: a.getBoundingClientRect().top, t: Date.now(), list: sec ? listSnap : undefined };
+    try { sessionStorage.setItem(BACK_KEY, JSON.stringify(save)); } catch { /* 가득 차면 목록 없이 */ try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ ...save, list: undefined })); } catch { /* 무시 */ } }
+  };
+  useEffect(() => {
+    const b = readBack(sec ? `${sec}|${sub || ""}` : "|");
+    if (!b) return;
+    // 다 맞춘 뒤에 지운다 (개발 모드는 화면 준비를 두 번 해서, 처음에 지우면 두 번째가 못 찾음)
+    const done = () => { try { sessionStorage.removeItem(BACK_KEY); } catch { /* 무시 */ } };
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    let stop = false;
+    const quit = () => { stop = true; done(); };
+    window.addEventListener("touchstart", quit, { passive: true });
+    window.addEventListener("wheel", quit, { passive: true });
+    const started = Date.now();
+    const tick = () => {
+      if (stop) return;
+      if (Date.now() - started > 3000) { done(); window.removeEventListener("touchstart", quit); window.removeEventListener("wheel", quit); return; }
+      const root = b.box ? Array.from(document.querySelectorAll("section")).find((x) => x.querySelector("h3")?.textContent === b.box) : document;
+      const el = root ? (root.querySelectorAll(`a[href="${b.href}"]`)[b.idx] as HTMLElement | undefined) : undefined;
+      if (el) { const d = el.getBoundingClientRect().top - b.top; if (Math.abs(d) > 2) window.scrollBy(0, d); }
+      setTimeout(tick, 120);
+    };
+    tick();
+    return () => { stop = true; window.removeEventListener("touchstart", quit); window.removeEventListener("wheel", quit); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const icon = { width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer", padding: 0, color: "#111827" } as React.CSSProperties;
 
   return (
-    <div style={{ background: "#fff", minHeight: "100vh" }}>
+    <div style={{ background: "#fff", minHeight: "100vh" }} onClickCapture={rememberClick}>
       <style>{`
         .an-snap{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
         .an-snap::-webkit-scrollbar,.an-hscroll::-webkit-scrollbar{display:none}
@@ -451,7 +566,8 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
         <div style={{ background: BG, paddingBottom: 30 }}>
           <HeadlineSlider />
           {SECTIONS.slice(0, 2).map((x) => <SectionBlock key={x.name} name={x.name} onMore={() => setSec(x.name)} />)}
-          <VideoRow />
+          {/* 동영상뉴스 칸 없앰 → BRANDED CONTENTS 배너 한 장씩 롤링 (2026-12-13 사장님, 홈과 같이) */}
+          <MainBrandedBanners mobile />
           {SECTIONS.slice(2).map((x) => <SectionBlock key={x.name} name={x.name} onMore={() => setSec(x.name)} />)}
           <Popular />
         </div>

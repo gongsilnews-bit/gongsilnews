@@ -12,7 +12,7 @@ import BookmarkCategoryModal from "./BookmarkCategoryModal";
 import { formatSection1, formatSection2, section2Matches, section2Label } from "@/utils/formatCategory";
 import { PopularNewsSidebarWidget } from "./PopularNewsSidebarWidget";
 import CategoryImportantHero from "./CategoryImportantHero";
-import VideoPlatformBadge, { videoKindOf } from "@/components/VideoPlatformBadge";
+import VideoPlatformBadge, { videoKindOf, VideoCoverFallback } from "@/components/VideoPlatformBadge";
 
 export interface Article {
   id: string;
@@ -344,6 +344,8 @@ function NewsListLayoutInner({ category, title, initialArticles, initialPopular,
 
   // 사이드바 "많이 본 뉴스" 숨김 여부 판단 (북마크 모드거나 제목이 "검색결과"일 때)
   const hidePopularNews = isBookmarkMode || title.includes("검색결과") || title.includes("기자의 글");
+  // 카테고리 화면은 사진 카드 2개씩 (2026-12-13)
+  const gridMode = !hidePopularNews;
 
   return (
     <>
@@ -568,11 +570,43 @@ function NewsListLayoutInner({ category, title, initialArticles, initialPopular,
               </div>
             )}
 
-            {/* 기사 카드 리스트 — 서버에서 미리 받아와서 즉시 표시 */}
+            {/* 기사 카드 리스트 — 서버에서 미리 받아와서 즉시 표시
+                2026-12-13 사장님 "PC 여기도 다 2개씩": 카테고리 화면은 사진 카드 2개씩 (검색·관심기사·기자 글은 요약이 있는 목록 그대로) */}
+            <div className={gridMode ? "an-grid" : undefined}>
+            {gridMode && <style>{`.an-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 22px; padding: 20px 0 8px; } .an-gcard { display: block; text-decoration: none; color: inherit; min-width: 0; } .an-gimg { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #eef0f3; } .an-gimg img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s ease; } .an-gcard:hover .an-gimg img { transform: scale(1.03); } .an-gnoimg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #b0b6bf; font-weight: 800; font-size: 18px; } .an-gtitle { font-size: 18px; font-weight: 700; color: #111; line-height: 1.45; min-height: 2.9em; margin-top: 12px; word-break: keep-all; letter-spacing: -0.4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .an-gcard:hover .an-gtitle { text-decoration: underline; } .an-gmeta { font-size: 13px; color: #888; margin-top: 6px; }`}</style>}
             {pagedArticles.length > 0 ? pagedArticles.map((article, index) => {
               const ytInfo = extractYoutubeIdInfo(article);
               const thumbSrc = getThumbnailSrc(article, ytInfo);
               const showImgArea = Boolean(thumbSrc);
+              const kind = videoKindOf(article) || (ytInfo.hasVideo ? "youtube" : null);
+
+              if (gridMode) return (
+              <React.Fragment key={article.id}>
+                {index === 4 && (
+                  <div style={{ gridColumn: "1 / -1", margin: "4px 0" }}>
+                    <BannerSlot placement="LIST_INLINE" category={category} />
+                  </div>
+                )}
+                <Link
+                  href={`/news/${article.article_no || article.id}`}
+                  className="an-gcard"
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      sessionStorage.setItem(`pc_news_scroll_${category}`, window.scrollY.toString());
+                    }
+                  }}
+                >
+                  <div className="an-gimg">
+                    {thumbSrc ? <img src={thumbSrc} alt={article.title} loading="lazy" />
+                      : (kind === "instagram" || kind === "tiktok") ? <VideoCoverFallback kind={kind} size={56} />
+                      : <span className="an-gnoimg">공실뉴스</span>}
+                    {!(!thumbSrc && (kind === "instagram" || kind === "tiktok")) && <VideoPlatformBadge kind={kind} size={30} inset={8} />}
+                  </div>
+                  <div className="an-gtitle">{article.title}</div>
+                  <div className="an-gmeta">{formatDate(article.published_at || article.created_at || "")} · {article.author_name || "공실뉴스"}</div>
+                </Link>
+              </React.Fragment>
+              );
 
               return (
               <React.Fragment key={article.id}>
@@ -653,6 +687,7 @@ function NewsListLayoutInner({ category, title, initialArticles, initialPopular,
                 해당 카테고리에 등록된 기사가 없습니다.
               </div>
             ))}
+            </div>
 
             {/* 더보기 버튼 */}
             {displayArticles.length > 0 && currentPage < totalPages && (
