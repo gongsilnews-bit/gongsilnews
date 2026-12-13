@@ -13,6 +13,10 @@ export interface ArticlePhotoModalsProps {
   setModalVideoUrl: (v: string) => void;
   modalVideoShorts: boolean;
   setModalVideoShorts: (v: boolean) => void;
+  modalVideoCaption: string;
+  setModalVideoCaption: (v: string) => void;
+  modalVideoCaptionAlign: "left" | "center" | "right";
+  setModalVideoCaptionAlign: (v: "left" | "center" | "right") => void;
   handleVideoModalConfirm: () => void;
 
   // Photo Add Modal
@@ -70,6 +74,8 @@ export interface ArticlePhotoModalsProps {
   setEditVideoUrl: (v: string) => void;
   editVideoCaption: string;
   setEditVideoCaption: (v: string) => void;
+  editVideoCaptionAlign: "left" | "center" | "right";
+  setEditVideoCaptionAlign: (v: "left" | "center" | "right") => void;
   handleEditVideoConfirm: () => void;
 
   // Common UI Styles
@@ -86,6 +92,10 @@ export default function ArticlePhotoModals({
   setModalVideoUrl,
   modalVideoShorts,
   setModalVideoShorts,
+  modalVideoCaption,
+  setModalVideoCaption,
+  modalVideoCaptionAlign,
+  setModalVideoCaptionAlign,
   handleVideoModalConfirm,
 
   showPhotoModal,
@@ -140,6 +150,8 @@ export default function ArticlePhotoModals({
   setEditVideoUrl,
   editVideoCaption,
   setEditVideoCaption,
+  editVideoCaptionAlign,
+  setEditVideoCaptionAlign,
   handleEditVideoConfirm,
 
   border = "#e2e8f0",
@@ -149,6 +161,19 @@ export default function ArticlePhotoModals({
   studio = false,
 }: ArticlePhotoModalsProps) {
   const accentBlue = "#3b82f6";
+  // 캡션정렬 단추 — 사진 창과 같은 모양
+  const alignButtons = (value: "left" | "center" | "right", onChange: (v: "left" | "center" | "right") => void) => (
+    <div style={{ display: 'flex', gap: 4, background: '#f3f4f6', borderRadius: 6, padding: 3, width: 'fit-content' }}>
+      {([{ k: 'left' as const, label: '좌측' }, { k: 'center' as const, label: '중앙' }, { k: 'right' as const, label: '우측' }]).map(({ k, label }) => (
+        <button key={k} type="button" onClick={() => onChange(k)} style={{
+          padding: '7px 18px', border: 'none', borderRadius: 5, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+          background: value === k ? '#1e3a5f' : 'transparent',
+          color: value === k ? '#fff' : textSecondary,
+          transition: 'all 0.15s',
+        }}>{label}</button>
+      ))}
+    </div>
+  );
 
   return (
     <>
@@ -183,11 +208,33 @@ export default function ArticlePhotoModals({
                     style={{ width: '100%', padding: '10px 12px', border: `1px solid ${border}`, borderRadius: 6, fontSize: 13 }} />
                 </div>
 
+                {modalVideoUrl && extractYoutubeId(modalVideoUrl) && (
+                  <>
+                    <span />
+                    <img src={getYoutubeThumbnail(extractYoutubeId(modalVideoUrl)!)} alt="미리보기"
+                      style={{ maxWidth: '100%', maxHeight: 150, borderRadius: 8, border: `1px solid ${border}`, justifySelf: 'start' }} />
+                  </>
+                )}
+
                 <span className="gs-step" style={{ fontSize: 13, fontWeight: 700, color: textPrimary }}>크기 맞춤</span>
                 <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
                   <input type="checkbox" checked={modalVideoShorts} onChange={e => setModalVideoShorts(e.target.checked)} style={{ accentColor: accentBlue }} />
                   쇼츠(세로) 영상으로 크기 맞춤
                 </label>
+
+                <span className="gs-step" style={{ fontSize: 13, fontWeight: 700, color: textPrimary, alignSelf: 'start', paddingTop: 10 }}>설명 <span style={{ fontWeight: 400, color: textMuted }}>(캡션)</span></span>
+                <textarea value={modalVideoCaption} onChange={e => setModalVideoCaption(e.target.value)}
+                  placeholder="영상설명입력"
+                  rows={3}
+                  style={{
+                    width: '100%', boxSizing: 'border-box', padding: '10px 12px', border: `1px solid ${border}`, borderRadius: 6,
+                    fontSize: 13, color: textPrimary, background: '#fafafa', outline: 'none',
+                    fontFamily: 'inherit', resize: 'vertical', lineHeight: 1.6,
+                  }}
+                />
+
+                <span className="gs-step" style={{ fontSize: 13, fontWeight: 700, color: textPrimary }}>캡션정렬</span>
+                {alignButtons(modalVideoCaptionAlign, setModalVideoCaptionAlign)}
               </div>
 
               {/* 하단 버튼 */}
@@ -554,7 +601,7 @@ export default function ArticlePhotoModals({
               background: '#374151', color: '#fff', padding: '16px 24px',
               borderRadius: '14px 14px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             }}>
-              <span style={{ fontSize: 17, fontWeight: 800 }}>동영상추가</span>
+              <span style={{ fontSize: 17, fontWeight: 800 }}>동영상수정</span>
               <button onClick={() => setShowVideoEditModal(false)} style={{ background: 'none', border: 'none', color: '#fff', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>✕</button>
             </div>
 
@@ -584,9 +631,9 @@ export default function ArticlePhotoModals({
 
               {/* 캡션 */}
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, marginBottom: 8 }}>
-                <label className="gs-step" style={{ fontSize: 14, fontWeight: 700, color: textPrimary, minWidth: 90, paddingTop: 10 }}>캡션</label>
+                <label className="gs-step" style={{ fontSize: 14, fontWeight: 700, color: textPrimary, minWidth: 90, paddingTop: 10 }}>설명 <span style={{ fontWeight: 400, color: textMuted }}>(캡션)</span></label>
                 <textarea value={editVideoCaption} onChange={e => setEditVideoCaption(e.target.value)}
-                  placeholder="동영상설명입력"
+                  placeholder="영상설명입력"
                   rows={3}
                   style={{
                     flex: 1, padding: '10px 14px', border: `1px solid ${border}`, borderRadius: 8,
@@ -594,6 +641,12 @@ export default function ArticlePhotoModals({
                     fontFamily: 'inherit', resize: 'vertical', lineHeight: 1.6,
                   }}
                 />
+              </div>
+
+              {/* 캡션정렬 */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 20, marginBottom: 8 }}>
+                <label className="gs-step" style={{ fontSize: 14, fontWeight: 700, color: textPrimary, minWidth: 90 }}>캡션정렬</label>
+                {alignButtons(editVideoCaptionAlign, setEditVideoCaptionAlign)}
               </div>
             </div>
 

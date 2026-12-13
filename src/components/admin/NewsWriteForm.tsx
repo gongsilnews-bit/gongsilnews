@@ -44,6 +44,20 @@ const formatKoreanPrice = (price: number | undefined | null) => {
   return `${val}만원`;
 };
 
+// 실제 기사 화면 기본 글자 크기 (NewsReadContent FONT_SIZES "보통" = 18px) — 기사쓰기 본문도 같은 크기로 보여 준다
+const ARTICLE_BASE_PX = 18;
+const ARTICLE_BODY_WIDTH = 800; // PC 기사 화면 본문 폭
+// 공실뉴스 바깥 주소인가 (바깥 = 새 탭 + nofollow)
+const isExternalUrl = (url: string) => {
+  try { const h = new URL(url, "https://www.gongsilnews.com").hostname; return !/(^|\.)gongsilnews\.com$/i.test(h) && h !== "localhost"; } catch { return false; }
+};
+// 글자 모양 3단계 (2026-12-13 사장님 확정) — 숫자 대신 쓰임새로: 작게 15 · 본문 18 · 소제목 21. em으로 넣어 독자가 글자 크기를 바꾸면 같이 커진다
+const SMALL_TEXT_STYLE = "font-size: 0.833em; color: #6b7280;";
+const HEADING_STYLE = "font-size: 1.167em; font-weight: 700; line-height: 1.5; margin: 28px 0 12px; color: #111827;";
+// 글자색·배경색은 정해진 색만 (들쭉날쭉 금지)
+const FORE_COLORS = [{ label: "기본", value: "#333333" }, { label: "남색", value: "#1e3a6e" }, { label: "빨강", value: "#d93025" }];
+const BACK_COLORS = [{ label: "없음", value: "transparent" }, { label: "노랑", value: "#fff3a3" }, { label: "하늘", value: "#e0ecff" }];
+
 export default function NewsWritePage({ initialIsMemberMode = false }: { initialIsMemberMode?: boolean } = {}) {
   const router = useRouter();
 
@@ -81,12 +95,13 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
   const [location, setLocation] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [isShortsRatio, setIsShortsRatio] = useState(false);
-  const [videoItems, setVideoItems] = useState<{ url: string; videoId: string; caption: string; isShorts: boolean; isCover: boolean }[]>([]);
+  const [videoItems, setVideoItems] = useState<{ url: string; videoId: string; caption: string; captionAlign?: 'left' | 'center' | 'right'; isShorts: boolean; isCover: boolean }[]>([]);
   /* ── 동영상 수정 모달 상태 ── */
   const [showVideoEditModal, setShowVideoEditModal] = useState(false);
   const [editVideoIdx, setEditVideoIdx] = useState(-1);
   const [editVideoUrl, setEditVideoUrl] = useState('');
   const [editVideoCaption, setEditVideoCaption] = useState('');
+  const [editVideoCaptionAlign, setEditVideoCaptionAlign] = useState<'left' | 'center' | 'right'>('center');
   const [photoCollapsed, setPhotoCollapsed] = useState(false);
   const [videoCollapsed, setVideoCollapsed] = useState(false);
   const [fileCollapsed, setFileCollapsed] = useState(false);
@@ -151,10 +166,10 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
           return { ...p, file, preview: URL.createObjectURL(file) };
         } catch { return null; }
       }))).filter((x): x is NonNullable<typeof x> => Boolean(x));
-      if (photos.length) setPhotoFiles((prev) => [...prev.map((x) => ({ ...x, isCover: prev.length ? x.isCover : false })), ...photos.map((p, i) => ({ file: p.file, preview: p.preview, caption: p.caption, isCover: !prev.length && i === 0, size: 600, align: "center", captionAlign: "center" }))] as typeof prev);
+      if (photos.length) setPhotoFiles((prev) => [...prev.map((x) => ({ ...x, isCover: prev.length ? x.isCover : false })), ...photos.map((p, i) => ({ file: p.file, preview: p.preview, caption: p.caption, isCover: !prev.length && i === 0, size: 960, align: "center", captionAlign: "center" }))] as typeof prev);
       const figure = (p: { preview: string; caption: string }) =>
         `<div class="inserted-photo" contenteditable="false" style="display: table; margin: 16px auto; text-align: center;">` +
-        `<img src="${p.preview}" alt="${esc(p.caption)}" style="max-width: 600px; width: 100%; height: auto; border-radius: 6px; display: block;">` +
+        `<img src="${p.preview}" alt="${esc(p.caption)}" style="max-width: 960px; width: 100%; height: auto; border-radius: 6px; display: block;">` +
         `<p style="display: table-caption; caption-side: bottom; font-size: 13px; color: #6b7280; margin: 8px 0 0 0; text-align: center; line-height: 1.5;">${esc(p.caption)}</p></div><br>`;
       // 대표 사진(after 0)은 본문 맨 앞 (2026-11-03 사장님 "대표사진은 기사 맨 앞에")
       editorRef.current.innerHTML = photos.filter((x) => x.after === 0).map(figure).join("") + d.paragraphs.map((p, i) => `${p.heading ? `<p><b>■ ${esc(p.heading)}</b></p>` : ""}<p>${esc(p.text).replace(/\n/g, "<br>")}</p>${photos.filter((x) => x.after === i + 1).map(figure).join("")}`).join("<p><br></p>");
@@ -266,11 +281,11 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
           return { ...p, file: compressed, preview: URL.createObjectURL(compressed) };
         })
       );
-      setPhotoFiles(photos.map((p, i) => ({ file: p.file, preview: p.preview, caption: p.caption, isCover: p.isCover || (i === 0 && !photos.some((x) => x.isCover)), size: 600, align: "center", captionAlign: "center" })));
+      setPhotoFiles(photos.map((p, i) => ({ file: p.file, preview: p.preview, caption: p.caption, isCover: p.isCover || (i === 0 && !photos.some((x) => x.isCover)), size: 960, align: "center", captionAlign: "center" })));
 
       const figure = (p: { preview: string; caption: string }) =>
         `<div class="inserted-photo" contenteditable="false" style="display: table; margin: 16px auto; text-align: center;">` +
-        `<img src="${p.preview}" alt="${esc(p.caption || "기사 이미지")}" style="max-width: 600px; width: 100%; height: auto; border-radius: 6px; display: block;">` +
+        `<img src="${p.preview}" alt="${esc(p.caption || "기사 이미지")}" style="max-width: 960px; width: 100%; height: auto; border-radius: 6px; display: block;">` +
         (p.caption ? `<p style="display: table-caption; caption-side: bottom; font-size: 13px; color: #6b7280; margin: 8px 0 0 0; text-align: center; line-height: 1.5;">${esc(p.caption)}</p>` : "") +
         `</div><br>`;
       const n = d.paragraphs.length;
@@ -705,6 +720,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
                   url: iframe ? iframe.src : '',
                   videoId: vId,
                   caption: wrapper.querySelector('p')?.textContent || '',
+                  captionAlign: (((wrapper.querySelector('p') as HTMLElement | null)?.style.textAlign || 'center') as 'left' | 'center' | 'right'),
                   isShorts: false, 
                   isCover: vId ? (d.thumbnail_url && d.thumbnail_url.includes(vId)) : false
                 };
@@ -723,7 +739,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
   const [showPhotoModal, setShowPhotoModal] = useState(false);
   const [modalFile, setModalFile] = useState<File | null>(null);
   const [modalPreview, setModalPreview] = useState<string>("");
-  const [modalSize, setModalSize] = useState<number>(600);
+  const [modalSize, setModalSize] = useState<number>(960);
   const [modalInsertMode, setModalInsertMode] = useState<'자동' | '수동'>('자동');
   const [modalAlign, setModalAlign] = useState<'left' | 'center' | 'right'>('center');
   const [modalWatermark, setModalWatermark] = useState<number>(0);
@@ -740,18 +756,23 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [modalVideoUrl, setModalVideoUrl] = useState("");
   const [modalVideoShorts, setModalVideoShorts] = useState(false);
+  const [modalVideoCaption, setModalVideoCaption] = useState("");
+  const [modalVideoCaptionAlign, setModalVideoCaptionAlign] = useState<'left' | 'center' | 'right'>('center');
 
-  const openVideoModal = () => {
+  // 2026-12-13 사장님: 유튜브 영상에도 사진처럼 캡션 — 영상 추가는 항상 이 창을 거친다 (링크·크기 맞춤·설명·캡션정렬)
+  const openVideoModal = (presetUrl = "", presetShorts = false) => {
     saveSelection();
-    setModalVideoUrl("");
-    setModalVideoShorts(false);
+    setModalVideoUrl(presetUrl);
+    setModalVideoShorts(presetShorts);
+    setModalVideoCaption("");
+    setModalVideoCaptionAlign('center');
     setShowVideoModal(true);
   };
 
   /* ── 사진수정 모달 상태 ── */
   const [showEditModal, setShowEditModal] = useState(false);
   const [editPhotoIdx, setEditPhotoIdx] = useState<number>(-1);
-  const [editSize, setEditSize] = useState<number>(600);
+  const [editSize, setEditSize] = useState<number>(960);
   const [editInsertMode, setEditInsertMode] = useState<'자동' | '수동'>('자동');
   const [editAlign, setEditAlign] = useState<'left' | 'center' | 'right'>('left');
   const [editCaption, setEditCaption] = useState('');
@@ -926,7 +947,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
   /* ── 에디터 커서 위치에 이미지 삽입 ── */
   const insertImageAtCursor = (previewUrl: string, caption: string, opts?: { size?: number; align?: string; captionAlign?: string }) => {
     if (!editorRef.current) return;
-    const imgSize = opts?.size || 600;
+    const imgSize = opts?.size || 960;
     const align = opts?.align || 'center';
     const capAlign = opts?.captionAlign || 'left';
 
@@ -999,7 +1020,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
         preview,
         caption: '',
         isCover: false,
-        size: 600,
+        size: 960,
         align: 'center',
         captionAlign: 'center',
       };
@@ -1010,7 +1031,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
         return updated;
       });
 
-      insertImageAtCursor(preview, '', { size: 600, align: 'center', captionAlign: 'center' });
+      insertImageAtCursor(preview, '', { size: 960, align: 'center', captionAlign: 'center' });
     }
   };
 
@@ -1057,11 +1078,11 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
     const compressed = await compressToWebP(p.file);
     const preview = URL.createObjectURL(compressed);
     setPhotoFiles(prev => {
-      const updated = [...prev, { file: compressed, preview, caption: p.caption, isCover: false, size: 600, align: 'center', captionAlign: 'center' }];
+      const updated = [...prev, { file: compressed, preview, caption: p.caption, isCover: false, size: 960, align: 'center', captionAlign: 'center' }];
       if (prev.length === 0) updated[0].isCover = true;
       return updated;
     });
-    insertImageAtCursor(preview, p.caption, { size: 600, align: 'center', captionAlign: 'center' });
+    insertImageAtCursor(preview, p.caption, { size: 960, align: 'center', captionAlign: 'center' });
   };
 
   /* ── 사진추가 모달: 좌측 사진 버튼 클릭 시 열기 ── */
@@ -1069,7 +1090,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
     saveSelection();
     setModalFile(null);
     setModalPreview('');
-    setModalSize(600);
+    setModalSize(960);
     setModalInsertMode('자동');
     setModalAlign('center');
     setModalWatermark(8);
@@ -1341,7 +1362,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
     const p = photoFiles[idx];
     if (!p) return;
     setEditPhotoIdx(idx);
-    setEditSize(p.size || 600);
+    setEditSize(p.size || 960);
     setEditInsertMode('자동');
     setEditAlign((p.align || 'center') as 'left' | 'center' | 'right');
     setEditCaption(p.caption || '');
@@ -1458,7 +1479,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
   };
 
   /* ── 유튜브 영상 커서 위치에 삽입 ── */
-  const insertVideoAtCursor = (videoId: string, caption: string, isShorts: boolean) => {
+  const insertVideoAtCursor = (videoId: string, caption: string, isShorts: boolean, captionAlign: string = 'center') => {
     if (!editorRef.current) return;
 
     const wrapper = document.createElement('div');
@@ -1483,7 +1504,8 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
 
     if (caption) {
       const cap = document.createElement('p');
-      cap.style.cssText = 'font-size: 13px; color: #6b7280; margin: 8px 0 0 0; text-align: center; line-height: 1.5;';
+      cap.className = 'video-caption';
+      cap.style.cssText = `font-size: 13px; color: #6b7280; margin: 8px 0 0 0; text-align: ${captionAlign}; line-height: 1.5;`;
       cap.textContent = caption;
       wrapper.appendChild(cap);
     }
@@ -1523,9 +1545,8 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
     if (!youtubeUrl.trim()) { alert('유튜브 링크를 입력해주세요.'); return; }
     const videoId = extractYoutubeId(youtubeUrl);
     if (!videoId) { alert('올바른 YouTube 링크를 입력해주세요.'); return; }
-
-    setVideoItems(prev => [...prev, { url: youtubeUrl, videoId, caption: '', isShorts: isShortsRatio, isCover: false }]);
-    insertVideoAtCursor(videoId, '', isShortsRatio);
+    // 사진처럼 추가 창을 열어 설명(캡션)을 넣고 넣는다
+    openVideoModal(youtubeUrl.trim(), isShortsRatio);
     setYoutubeUrl('');
   };
 
@@ -1535,8 +1556,9 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
     const videoId = extractYoutubeId(modalVideoUrl);
     if (!videoId) { alert('올바른 YouTube 링크를 입력해주세요.'); return; }
 
-    setVideoItems(prev => [...prev, { url: modalVideoUrl, videoId, caption: '', isShorts: modalVideoShorts, isCover: false }]);
-    insertVideoAtCursor(videoId, '', modalVideoShorts);
+    const cap = modalVideoCaption.trim();
+    setVideoItems(prev => [...prev, { url: modalVideoUrl, videoId, caption: cap, captionAlign: modalVideoCaptionAlign, isShorts: modalVideoShorts, isCover: false }]);
+    insertVideoAtCursor(videoId, cap, modalVideoShorts, modalVideoCaptionAlign);
     setShowVideoModal(false);
   };
 
@@ -1572,6 +1594,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
     setEditVideoIdx(idx);
     setEditVideoUrl(v.url);
     setEditVideoCaption(v.caption);
+    setEditVideoCaptionAlign(v.captionAlign || 'center');
     setShowVideoEditModal(true);
   };
 
@@ -1582,7 +1605,8 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
     const newId = extractYoutubeId(editVideoUrl);
     if (!newId) { alert('올바른 YouTube 링크를 입력해주세요.'); return; }
 
-    setVideoItems(prev => prev.map((v, i) => i === idx ? { ...v, url: editVideoUrl, videoId: newId, caption: editVideoCaption } : v));
+    const cap = editVideoCaption.trim();
+    setVideoItems(prev => prev.map((v, i) => i === idx ? { ...v, url: editVideoUrl, videoId: newId, caption: cap, captionAlign: editVideoCaptionAlign } : v));
 
     // 에디터 DOM 업데이트
     if (editorRef.current) {
@@ -1593,13 +1617,17 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
         if (iframe) iframe.src = `https://www.youtube.com/embed/${newId}`;
 
         let capEl = wrapper.querySelector('p');
-        if (editVideoCaption) {
+        if (cap) {
           if (!capEl) {
             capEl = document.createElement('p');
-            capEl.style.cssText = 'font-size: 13px; color: #6b7280; margin: 8px 0 0 0; text-align: center; line-height: 1.5;';
-            wrapper.appendChild(capEl);
+            capEl.style.cssText = 'font-size: 13px; color: #6b7280; margin: 8px 0 0 0; line-height: 1.5;';
+            // 삭제 단추보다 앞, 영상 바로 아래에
+            const del = wrapper.querySelector('.editor-media-delete');
+            if (del) wrapper.insertBefore(capEl, del); else wrapper.appendChild(capEl);
           }
-          capEl.textContent = editVideoCaption;
+          capEl.className = 'video-caption';
+          capEl.style.textAlign = editVideoCaptionAlign;
+          capEl.textContent = cap;
         } else if (capEl) {
           capEl.remove();
         }
@@ -1609,11 +1637,197 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
     setShowVideoEditModal(false);
   };
 
+  /* ── 글자 모양 3단계: 작게 · 본문 · 소제목 (2026-12-13) ── */
+  const [colorMenu, setColorMenu] = useState<null | 'fore' | 'back'>(null);
+  // 지금 커서·선택한 글자의 모양 — 도구 막대 단추에 불을 켠다 (2026-12-13 사장님)
+  const [fmt, setFmt] = useState<{ size: 'small' | 'body' | 'heading' | null; bold: boolean; italic: boolean; underline: boolean; strike: boolean }>({ size: null, bold: false, italic: false, underline: false, strike: false });
+  const refreshFmt = React.useCallback(() => {
+    const ed = editorRef.current;
+    const sel = window.getSelection();
+    if (!ed || !sel || sel.rangeCount === 0 || !ed.contains(sel.anchorNode)) return;
+    const sizeAt = (n: Node | null): 'small' | 'body' | 'heading' => {
+      let el = (n && n.nodeType === 1 ? n : n?.parentNode) as HTMLElement | null;
+      let small = false;
+      while (el && el !== ed) {
+        if (el.tagName === 'H3') return 'heading';
+        if (el.style && el.style.fontSize === '0.833em') small = true;
+        el = el.parentElement;
+      }
+      return small ? 'small' : 'body';
+    };
+    const a = sizeAt(sel.anchorNode), b = sizeAt(sel.focusNode);
+    const q = (c: string) => { try { return document.queryCommandState(c); } catch { return false; } };
+    setFmt({ size: a === b ? a : null, bold: a !== 'heading' && q('bold'), italic: q('italic'), underline: q('underline'), strike: q('strikeThrough') });
+  }, []);
+  useEffect(() => {
+    document.addEventListener('selectionchange', refreshFmt);
+    return () => document.removeEventListener('selectionchange', refreshFmt);
+  }, [refreshFmt]);
+  const applyTextStyle = (kind: 'small' | 'body' | 'heading') => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || !ed.contains(sel.getRangeAt(0).commonAncestorContainer)) { ed.focus(); return; }
+    const blockOf = (n: Node | null): HTMLElement | null => {
+      let el = (n && n.nodeType === 1 ? n : n?.parentNode) as HTMLElement | null;
+      while (el && el !== ed) {
+        if (/^(H[1-6]|P|DIV|LI|BLOCKQUOTE)$/.test(el.tagName) && !el.classList.contains('inserted-photo') && !el.classList.contains('inserted-video')) return el;
+        el = el.parentElement;
+      }
+      return null;
+    };
+    const curBlock = blockOf(sel.anchorNode);
+    document.execCommand('styleWithCSS', false, 'false');
+
+    if (kind === 'heading') {
+      // 소제목 = 줄 전체. 이미 소제목이면 본문으로 되돌린다
+      if (curBlock && curBlock.tagName === 'H3') {
+        document.execCommand('formatBlock', false, 'div');
+      } else {
+        document.execCommand('formatBlock', false, 'h3');
+        ed.querySelectorAll('h3').forEach(h => {
+          (h as HTMLElement).setAttribute('style', HEADING_STYLE);
+          h.querySelectorAll('span, font').forEach(x => { (x as HTMLElement).style.fontSize = ''; (x as HTMLElement).removeAttribute('size'); });
+        });
+      }
+    } else {
+      // 커서만 있으면 그 줄 전체에 적용
+      if (sel.isCollapsed) {
+        const b = curBlock;
+        const r = document.createRange();
+        if (b) r.selectNodeContents(b); else r.selectNodeContents(ed);
+        sel.removeAllRanges(); sel.addRange(r);
+      }
+      // 잡은 범위에 걸친 소제목(h3) — 지금 정해 두고 맨 끝에 보통 줄(div)로 바꾼다 (중간에 바꾸면 선택이 흐트러짐)
+      const headingsToBody = kind === 'body' ? Array.from(ed.querySelectorAll('h3')).filter(h => sel.containsNode(h, true)) : [];
+      // [본문] = 모두 깨끗한 본문으로 (굵게·기울임·밑줄·취소선·글자색·배경색까지) — 서식 지우기 단추는 없앰 (2026-12-13 사장님)
+      if (kind === 'body') document.execCommand('removeFormat', false);
+      document.execCommand('fontSize', false, '7');
+      ed.querySelectorAll('font[size="7"]').forEach((node) => {
+        const font = node as HTMLElement;
+        font.querySelectorAll('span, font').forEach((inner) => {
+          const el = inner as HTMLElement;
+          el.style.fontSize = '';
+          el.removeAttribute('size');
+          if (kind === 'small' || el.getAttribute('data-gs-small')) { el.style.color = ''; el.removeAttribute('data-gs-small'); }
+        });
+        if (kind === 'small') {
+          const span = document.createElement('span');
+          span.setAttribute('style', SMALL_TEXT_STYLE);
+          while (font.firstChild) span.appendChild(font.firstChild);
+          font.replaceWith(span);
+        } else {
+          const frag = document.createDocumentFragment();
+          while (font.firstChild) frag.appendChild(font.firstChild);
+          font.replaceWith(frag);
+        }
+      });
+      // 본문으로 되돌릴 때, 선택 안의 '작게' 글자 모양(회색 포함)도 지운다
+      if (kind === 'body') {
+        ed.querySelectorAll('span').forEach(sp => {
+          const el = sp as HTMLElement;
+          if (el.style.fontSize === '0.833em' && sel.containsNode(el, true)) {
+            const frag = document.createDocumentFragment();
+            while (el.firstChild) frag.appendChild(el.firstChild);
+            el.replaceWith(frag);
+          }
+        });
+      }
+      headingsToBody.forEach(h => {
+        const d = document.createElement('div');
+        while (h.firstChild) d.appendChild(h.firstChild);
+        h.replaceWith(d);
+      });
+    }
+    setContent(ed.innerHTML || '');
+    ed.focus();
+  };
+  // 링크 — 작은 입력 칸 (2026-12-13). 바깥 사이트는 새 탭 + nofollow
+  const [linkMenu, setLinkMenu] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('https://');
+  const linkRangeRef = React.useRef<Range | null>(null);
+  const openLinkMenu = () => {
+    const ed = editorRef.current;
+    const sel = window.getSelection();
+    linkRangeRef.current = ed && sel && sel.rangeCount && ed.contains(sel.getRangeAt(0).commonAncestorContainer) ? sel.getRangeAt(0).cloneRange() : null;
+    const a = (sel?.anchorNode?.parentElement?.closest?.('a') as HTMLAnchorElement | null);
+    setLinkUrl(a && ed?.contains(a) ? a.getAttribute('href') || 'https://' : 'https://');
+    setColorMenu(null);
+    setLinkMenu(true);
+  };
+  const confirmLink = () => {
+    const ed = editorRef.current;
+    let url = linkUrl.trim();
+    setLinkMenu(false);
+    if (!ed || !url || url === 'https://') return;
+    if (!/^(https?:\/\/|\/|mailto:|tel:)/i.test(url)) url = 'https://' + url;
+    const sel = window.getSelection();
+    ed.focus();
+    if (linkRangeRef.current && ed.contains(linkRangeRef.current.commonAncestorContainer)) { sel?.removeAllRanges(); sel?.addRange(linkRangeRef.current); }
+    if (!sel || sel.rangeCount === 0 || !ed.contains(sel.getRangeAt(0).commonAncestorContainer)) return;
+    if (sel.isCollapsed) document.execCommand('insertHTML', false, `<a href="${url.replace(/"/g, '&quot;')}">${url.replace(/</g, '&lt;')}</a>`);
+    else document.execCommand('createLink', false, url);
+    ed.querySelectorAll('a[href]').forEach(n => {
+      const a = n as HTMLAnchorElement;
+      if (a.getAttribute('href') !== url) return;
+      if (isExternalUrl(url)) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'nofollow noopener noreferrer'); }
+      else { a.removeAttribute('target'); a.removeAttribute('rel'); }
+    });
+    setContent(ed.innerHTML || '');
+  };
+  const removeLink = () => {
+    const ed = editorRef.current;
+    setLinkMenu(false);
+    if (!ed) return;
+    const sel = window.getSelection();
+    ed.focus();
+    if (linkRangeRef.current) { sel?.removeAllRanges(); sel?.addRange(linkRangeRef.current); }
+    const a = sel?.anchorNode?.parentElement?.closest?.('a');
+    if (a && ed.contains(a)) { const r = document.createRange(); r.selectNodeContents(a); sel?.removeAllRanges(); sel?.addRange(r); }
+    document.execCommand('unlink', false);
+    setContent(ed.innerHTML || '');
+  };
+
+  const applyColor = (cmd: 'foreColor' | 'hiliteColor', value: string) => {
+    document.execCommand('styleWithCSS', false, 'false');
+    document.execCommand(cmd, false, value);
+    setColorMenu(null);
+    if (editorRef.current) setContent(editorRef.current.innerHTML || '');
+  };
+
+  /* ── 영상 카드에서 캡션 바로 고치기 (사진 카드와 같이, 2026-12-13) — 본문에 넣은 같은 영상 모두에 반영 ── */
+  const updateVideoCaption = (idx: number, caption: string) => {
+    const v = videoItems[idx];
+    if (!v) return;
+    setVideoItems(prev => prev.map((x, i) => i === idx ? { ...x, caption } : x));
+    if (!editorRef.current) return;
+    const align = v.captionAlign || 'center';
+    editorRef.current.querySelectorAll('.inserted-video').forEach(node => {
+      const wrapper = node as HTMLElement;
+      const src = wrapper.querySelector('iframe')?.getAttribute('src') || '';
+      if (!src.includes(`/embed/${v.videoId}`)) return;
+      let capEl = wrapper.querySelector('p') as HTMLElement | null;
+      if (caption.trim()) {
+        if (!capEl) {
+          capEl = document.createElement('p');
+          capEl.style.cssText = `font-size: 13px; color: #6b7280; margin: 8px 0 0 0; text-align: ${align}; line-height: 1.5;`;
+          const del = wrapper.querySelector('.editor-media-delete');
+          if (del) wrapper.insertBefore(capEl, del); else wrapper.appendChild(capEl);
+        }
+        capEl.className = 'video-caption';
+        capEl.textContent = caption;
+      } else if (capEl) {
+        capEl.remove();
+      }
+    });
+    setContent(editorRef.current.innerHTML || '');
+  };
+
   /* ── 에디터에 이미 삽입된 영상 다시 삽입 (□ 삽입 버튼) ── */
   const reinsertVideo = (idx: number) => {
     const v = videoItems[idx];
     if (!v) return;
-    insertVideoAtCursor(v.videoId, v.caption, v.isShorts);
+    insertVideoAtCursor(v.videoId, v.caption, v.isShorts, v.captionAlign || 'center');
   };
 
   /* ── 포토DB 모달 로직 ── */
@@ -2242,7 +2456,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
                   <span style={{ fontSize: 12, fontWeight: 600, color: "#3b82f6" }}>사진</span>
                 </button>
                 {/* 영상 */}
-                <button onClick={openVideoModal} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "12px 4px", border: "none", background: "none", cursor: "pointer", borderRadius: 8 }}>
+                <button onClick={() => openVideoModal()} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "12px 4px", border: "none", background: "none", cursor: "pointer", borderRadius: 8 }}>
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 8 16 12 10 16 10 8" fill="#ef4444"/>
                   </svg>
@@ -2708,48 +2922,56 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
             {/* ── 에디터 툴바 ── */}
             {/* ── 에디터 툴바 ── */}
             <div style={{ display: "flex", alignItems: "center", gap: 2, padding: "8px 12px", borderBottom: `1px solid ${border}`, background: "#fafafa", flexWrap: "wrap" }}>
-              {/* 폰트 */}
-              <select onChange={(e) => { document.execCommand('fontName', false, e.target.value); editorRef.current?.focus(); }} style={{ padding: "6px 8px", border: `1px solid ${border}`, borderRadius: 4, fontSize: 13, color: textPrimary, background: cardBg, cursor: "pointer", fontFamily: "inherit" }}>
-                <option value="sans-serif">sans-serif</option>
-                <option value="serif">serif</option>
-                <option value="monospace">monospace</option>
-              </select>
-              {/* 크기 (실제로는 1~7 크기를 사용) */}
-              <select onChange={(e) => { document.execCommand('fontSize', false, e.target.value); editorRef.current?.focus(); }} defaultValue="3" style={{ padding: "6px 8px", border: `1px solid ${border}`, borderRadius: 4, fontSize: 13, color: textPrimary, background: cardBg, cursor: "pointer", marginLeft: 4 }}>
-                <option value="2">12</option>
-                <option value="3">14</option>
-                <option value="4">16</option>
-                <option value="5">18</option>
-                <option value="6">20</option>
-                <option value="7">24</option>
-              </select>
+              {/* 글꼴 — Pretendard 하나로 고정 (2026-12-13 사장님: 기사마다 들쭉날쭉하면 안 됨) */}
+              <span title="공실뉴스 기사 글꼴은 Pretendard 하나입니다" style={{ padding: "6px 10px", border: `1px solid ${border}`, borderRadius: 4, fontSize: 13, color: textPrimary, background: cardBg, fontFamily: "'Pretendard', sans-serif" }}>Pretendard</span>
+              {/* 글자 모양 3단계 — 작게 · 본문 · 소제목 */}
+              <div style={{ display: "flex", gap: 2, marginLeft: 6, background: "#f3f4f6", borderRadius: 5, padding: 2 }}>
+                {([
+                  { k: 'small' as const, label: '작게', tip: '출처·참고 같은 작은 글 (15)', st: { fontSize: 12, color: textSecondary } },
+                  { k: 'body' as const, label: '본문', tip: '모두 깨끗한 본문으로 (18, 굵게·색 지움)', st: { fontSize: 13 } },
+                  { k: 'heading' as const, label: '소제목', tip: '단락 제목 (21, 굵게) — 한 번 더 누르면 본문으로', st: { fontSize: 13, fontWeight: 800 } },
+                ]).map(({ k, label, tip, st }) => (
+                  <button key={k} type="button" title={tip} onMouseDown={e => { e.preventDefault(); applyTextStyle(k); setTimeout(refreshFmt, 0); }}
+                    style={{ padding: "5px 10px", border: "none", borderRadius: 4, cursor: "pointer", whiteSpace: "nowrap", ...st, background: fmt.size === k ? "#1e3a5f" : "#fff", color: fmt.size === k ? "#fff" : (st as any).color || textPrimary }}>{label}</button>
+                ))}
+              </div>
               <div style={{ width: 1, height: 20, background: border, margin: "0 6px" }} />
               
               {/* B I U S */}
-              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('bold', false); }} style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", fontSize: 14, fontWeight: 800, color: textPrimary, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>B</button>
-              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('italic', false); }} style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", fontSize: 14, fontStyle: "italic", color: textPrimary, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>I</button>
-              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('underline', false); }} style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", fontSize: 14, textDecoration: "underline", color: textPrimary, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>U</button>
+              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('bold', false); setTimeout(refreshFmt, 0); }} style={{ width: 32, height: 32, border: "none", background: fmt.bold ? "#dbe4f0" : "none", cursor: "pointer", fontSize: 14, fontWeight: 800, color: textPrimary, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>B</button>
+              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('italic', false); setTimeout(refreshFmt, 0); }} style={{ width: 32, height: 32, border: "none", background: fmt.italic ? "#dbe4f0" : "none", cursor: "pointer", fontSize: 14, fontStyle: "italic", color: textPrimary, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>I</button>
+              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('underline', false); setTimeout(refreshFmt, 0); }} style={{ width: 32, height: 32, border: "none", background: fmt.underline ? "#dbe4f0" : "none", cursor: "pointer", fontSize: 14, textDecoration: "underline", color: textPrimary, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>U</button>
               {/* 취소선 */}
-              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('strikeThrough', false); }} style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", fontSize: 14, color: textPrimary, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "line-through" }}>S</button>
-              {/* 지우개 */}
-              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('removeFormat', false); }} title="서식 지우기" style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={textSecondary} strokeWidth="2"><path d="M20 20H7L3 16l10-10 7 7-6 7"/><path d="M6 11l7 7"/></svg>
-              </button>
+              <button type="button" onMouseDown={e => { e.preventDefault(); document.execCommand('strikeThrough', false); setTimeout(refreshFmt, 0); }} style={{ width: 32, height: 32, border: "none", background: fmt.strike ? "#dbe4f0" : "none", cursor: "pointer", fontSize: 14, color: textPrimary, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "line-through" }}>S</button>
+
               
               {!isMemberMode && (
                 <>
                   <div style={{ width: 1, height: 20, background: border, margin: "0 6px" }} />
                   
-                  {/* 글자색 A▼ */}
-                  <label title="글자색" style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", fontSize: 15, fontWeight: 800, color: textPrimary, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-                    <span onMouseDown={e => e.preventDefault()}>A<span style={{ fontSize: 8, marginLeft: 1 }}>▼</span></span>
-                    <input type="color" onChange={e => { document.execCommand('foreColor', false, e.target.value); editorRef.current?.focus(); }} style={{ position: "absolute", opacity: 0, width: "100%", height: "100%", cursor: "pointer" }} />
-                  </label>
-                  {/* 배경색 A▼ */}
-                  <label title="배경색" style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", fontSize: 15, fontWeight: 800, color: "#f59e0b", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-                    <span onMouseDown={e => e.preventDefault()}>A<span style={{ fontSize: 8, marginLeft: 1, color: textSecondary }}>▼</span></span>
-                    <input type="color" onChange={e => { document.execCommand('hiliteColor', false, e.target.value); editorRef.current?.focus(); }} style={{ position: "absolute", opacity: 0, width: "100%", height: "100%", cursor: "pointer" }} />
-                  </label>
+                  {/* 글자색·배경색 — 정해진 색만 (2026-12-13) */}
+                  {([
+                    { k: 'fore' as const, title: '글자색', cmd: 'foreColor' as const, colors: FORE_COLORS, aColor: textPrimary },
+                    { k: 'back' as const, title: '배경색', cmd: 'hiliteColor' as const, colors: BACK_COLORS, aColor: '#f59e0b' },
+                  ]).map(({ k, title, cmd, colors, aColor }) => (
+                    <div key={k} style={{ position: "relative" }}>
+                      <button type="button" title={title} onMouseDown={e => { e.preventDefault(); setColorMenu(colorMenu === k ? null : k); }}
+                        style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", fontSize: 15, fontWeight: 800, color: aColor, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        A<span style={{ fontSize: 8, marginLeft: 1, color: textSecondary }}>▼</span>
+                      </button>
+                      {colorMenu === k && (
+                        <div style={{ position: "absolute", top: 34, left: 0, zIndex: 50, background: "#fff", border: `1px solid ${border}`, borderRadius: 6, boxShadow: "0 6px 18px rgba(0,0,0,0.12)", padding: 6, display: "flex", gap: 4 }}>
+                          {colors.map(c => (
+                            <button key={c.value} type="button" title={c.label} onMouseDown={e => { e.preventDefault(); applyColor(cmd, c.value); }}
+                              style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 8px", border: `1px solid ${border}`, borderRadius: 4, background: "#fff", cursor: "pointer", fontSize: 12, color: textPrimary, whiteSpace: "nowrap" }}>
+                              <span style={{ width: 14, height: 14, borderRadius: 3, border: "1px solid #d1d5db", background: c.value === 'transparent' ? "repeating-linear-gradient(45deg,#fff 0 3px,#e5e7eb 3px 6px)" : c.value }} />
+                              {c.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
                   
                   <div style={{ width: 1, height: 20, background: border, margin: "0 6px" }} />
                   
@@ -2762,16 +2984,23 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
                     <option value="justifyFull">양쪽</option>
                   </select>
                   
-                  {/* 링크 */}
-                  <button type="button" onMouseDown={e => {
-                    e.preventDefault();
-                    const url = prompt("연결할 링크의 URL을 입력하세요 (예: https://gongsil.com):", "https://");
-                    if (url) document.execCommand('createLink', false, url);
-                  }} title="링크 삽입" style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", marginLeft: 4 }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={textSecondary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-                    </svg>
-                  </button>
+                  {/* 링크 — 최고관리자만 (회원 모드에선 숨김). 작은 입력 칸 */}
+                  <div style={{ position: "relative", marginLeft: 4 }}>
+                    <button type="button" onMouseDown={e => { e.preventDefault(); if (linkMenu) setLinkMenu(false); else openLinkMenu(); }} title="링크 넣기 (바깥 사이트는 새 탭으로 열림)" style={{ width: 32, height: 32, border: "none", background: linkMenu ? "#dbe4f0" : "none", cursor: "pointer", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={textSecondary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                      </svg>
+                    </button>
+                    {linkMenu && (
+                      <div style={{ position: "absolute", top: 34, right: 0, zIndex: 50, background: "#fff", border: `1px solid ${border}`, borderRadius: 6, boxShadow: "0 6px 18px rgba(0,0,0,0.12)", padding: 8, display: "flex", gap: 6, alignItems: "center", width: 360 }}>
+                        <input autoFocus value={linkUrl} onChange={e => setLinkUrl(e.target.value)}
+                          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); confirmLink(); } else if (e.key === 'Escape') { e.preventDefault(); setLinkMenu(false); } }}
+                          placeholder="https://" style={{ flex: 1, padding: "6px 8px", border: `1px solid ${border}`, borderRadius: 4, fontSize: 13, outline: "none", minWidth: 0 }} />
+                        <button type="button" onClick={confirmLink} style={{ padding: "6px 10px", background: "#1e3a5f", color: "#fff", border: "none", borderRadius: 4, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>넣기</button>
+                        <button type="button" onClick={removeLink} title="잡은 글자의 링크 빼기" style={{ padding: "6px 8px", background: "#f3f4f6", color: textSecondary, border: "none", borderRadius: 4, fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}>빼기</button>
+                      </div>
+                    )}
+                  </div>
                 </>
               )}
             </div>
@@ -2788,15 +3017,19 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
               .ai-drafted { animation: aiDraftIn .5s ease-out; }
               @keyframes aiDraftPulse { 0%, 100% { opacity: .65 } 50% { opacity: 1 } }
               @keyframes aiDraftIn { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+              /* 소제목 — 관리자 화면 공통 h3(15px) 규칙에 덮이지 않게, 실제 기사 화면과 같은 21px */
+              .gs-news-editor h3 { font-size: 1.167em !important; font-weight: 700 !important; line-height: 1.5 !important; margin: 28px 0 12px !important; color: #111827 !important; }
             `}</style>
             <div
               ref={editorRef}
               contentEditable
               suppressContentEditableWarning
-              className={aiFilled ? "gs-ai-filled ai-drafted" : isGeneratingAi ? "ai-drafting" : aiDraftDone ? "ai-drafted" : undefined}
+              className={"gs-news-editor" + (aiFilled ? " gs-ai-filled ai-drafted" : isGeneratingAi ? " ai-drafting" : aiDraftDone ? " ai-drafted" : "")}
               style={{
-                minHeight: 360, padding: "20px 16px", border: `1px solid ${border}`, borderTop: "none",
-                fontSize: 15, lineHeight: 1.8, color: textPrimary, outline: "none", background: cardBg,
+                // 본문 폭을 실제 기사 화면(800px)과 같게 — 줄 바뀌는 자리가 같아지도록. 칸이 좁으면 16px 여백
+                minHeight: 360, padding: `20px max(16px, calc((100% - ${ARTICLE_BODY_WIDTH}px) / 2))`, border: `1px solid ${border}`, borderTop: "none",
+                // 실제 기사 화면과 같게 — Pretendard 18px · 줄 간격 1.7 (NewsReadContent 기본 "보통")
+                fontFamily: "'Pretendard', sans-serif", fontSize: ARTICLE_BASE_PX, lineHeight: 1.7, letterSpacing: "normal", wordSpacing: "normal", color: "#333", outline: "none", background: cardBg,
                 borderBottomLeftRadius: 6, borderBottomRightRadius: 6,
               }}
               onInput={(e) => setContent(e.currentTarget.innerHTML || "")}
@@ -3022,7 +3255,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
             {/* 앱 — 사진·영상·포토DB 를 라이브러리 위로 (2026-11-03 사장님) */}
             {studioMode && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginBottom: 16 }}>
-                {([["사진", openPhotoModal, "M3 3h18v18H3zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21"], ["영상", openVideoModal, "M2 4h20v16H2zM10 8l6 4-6 4z"], ["포토DB", openPhotoDbModal, "M2 2h20v20H2zM2 12h20M12 2v20"], ["오픈자료", () => setShowStockModal(true), "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"]] as const).map(([l, fn, d]) => (
+                {([["사진", openPhotoModal, "M3 3h18v18H3zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21"], ["영상", () => openVideoModal(), "M2 4h20v16H2zM10 8l6 4-6 4z"], ["포토DB", openPhotoDbModal, "M2 2h20v20H2zM2 12h20M12 2v20"], ["오픈자료", () => setShowStockModal(true), "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"]] as const).map(([l, fn, d]) => (
                   <button key={l} type="button" onClick={fn}
                     style={{ height: 58, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, border: "1px solid #d9dde3", borderRadius: 5, background: "#fff", color: NAVY, fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{l}
@@ -3223,6 +3456,19 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
                               }}>대표</div>
                             )}
                           </div>
+                          {/* 캡션 입력 — 사진 카드와 같이 */}
+                          <div style={{ padding: '8px 8px 0 8px' }}>
+                            <input
+                              type="text"
+                              value={v.caption || ''}
+                              onChange={(e) => updateVideoCaption(i, e.target.value)}
+                              placeholder="영상 설명(캡션) 입력"
+                              style={{
+                                width: '100%', padding: '6px 8px', fontSize: 12, border: `1px solid ${border}`,
+                                borderRadius: 4, background: '#fff', color: textPrimary, outline: 'none', boxSizing: 'border-box',
+                              }}
+                            />
+                          </div>
                           {/* 버튼 영역 */}
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 8px' }}>
                             <button type="button" onClick={() => reinsertVideo(i)}
@@ -3266,6 +3512,10 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
         setModalVideoUrl={setModalVideoUrl}
         modalVideoShorts={modalVideoShorts}
         setModalVideoShorts={setModalVideoShorts}
+        modalVideoCaption={modalVideoCaption}
+        setModalVideoCaption={setModalVideoCaption}
+        modalVideoCaptionAlign={modalVideoCaptionAlign}
+        setModalVideoCaptionAlign={setModalVideoCaptionAlign}
         handleVideoModalConfirm={handleVideoModalConfirm}
 
         showPhotoModal={showPhotoModal}
@@ -3320,6 +3570,8 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
         setEditVideoUrl={setEditVideoUrl}
         editVideoCaption={editVideoCaption}
         setEditVideoCaption={setEditVideoCaption}
+        editVideoCaptionAlign={editVideoCaptionAlign}
+        setEditVideoCaptionAlign={setEditVideoCaptionAlign}
         handleEditVideoConfirm={handleEditVideoConfirm}
 
         border={border}

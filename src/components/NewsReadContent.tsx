@@ -710,6 +710,18 @@ export default function NewsReadContent({
   const youtubeId = extractYoutubeId(article.youtube_url, article.content);
   // Add comment to trigger recompile
   const hasYoutube = !!youtubeId;
+  // 영상 캡션 (2026-12-13) — 본문 영상은 맨 위로 옮겨 보여 주므로, 그 영상 바로 밑에 붙어 있던 설명(캡션)도 함께 옮긴다.
+  // 캡션 문단만 집는다: class="video-caption" 이거나, 예전 캡션 모양(회색 #6b7280 = rgb(107, 114, 128))
+  const VIDEO_CAP = String.raw`<p(?=[^>]*(?:class="video-caption"|color:\s*(?:#6b7280|rgb\(107,\s*114,\s*128\))))([^>]*)>([\s\S]*?)<\/p>`;
+  const videoCaption = (() => {
+    if (!youtubeId || !article.content) return null;
+    const m = article.content.match(new RegExp(String.raw`youtube\.com\/embed\/${youtubeId}[^>]*>\s*<\/iframe>\s*<\/div>\s*` + VIDEO_CAP, "i"));
+    if (!m) return null;
+    const text = m[2].replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").trim();
+    if (!text) return null;
+    const al = (m[1].match(/text-align:\s*(left|center|right)/i)?.[1] || "center").toLowerCase() as "left" | "center" | "right";
+    return { text, align: al };
+  })();
 
   const currentFontSize = FONT_SIZES[fontSizeIndex].size;
 
@@ -937,6 +949,9 @@ export default function NewsReadContent({
                       <iframe src={`https://www.youtube.com/embed/${youtubeId}`} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: "none" }} allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
                     )}
                   </div>
+                  {videoCaption && (
+                    <p className="video-caption" style={{ fontSize: 13, color: "#6b7280", margin: "8px auto 0", maxWidth: article.is_shorts ? 315 : "100%", textAlign: videoCaption.align, lineHeight: 1.5, whiteSpace: "pre-line" }}>{videoCaption.text}</p>
+                  )}
                 </div>
               ) : !hasYoutube && article.thumbnail_url && !(article.content && article.content.includes(article.thumbnail_url)) ? (
                 <div className="article-img-wrap" style={{ position: "relative", width: "100%", aspectRatio: "16/9", overflow: "hidden", borderRadius: "8px", marginBottom: "16px" }}>
@@ -960,6 +975,16 @@ export default function NewsReadContent({
                       .replace(/<button[^>]*class="editor-media-delete"[^>]*>.*?<\/button>/gi, '')
                       // 공실뉴스 드론 영상 — 가운데 로고(25%, 보이게) · 다운로드·오른쪽 클릭 막기 (2026-11-09 사장님). 본문을 그릴 때 함께 넣는다 — 그린 뒤 덧붙이면 다시 그릴 때 지워졌다
                       .replace(/<video((?:(?!>)[^])*?src="\/api\/drone\/[^"]*"[^>]*)>([\s\S]*?)<\/video>/gi, '<div class="gs-drone-box" style="position:relative;display:block;width:100%;"><video$1 controlslist="nodownload nofullscreen" disablepictureinpicture oncontextmenu="return false;">$2</video><button type="button" class="gs-drone-fs" title="전체 화면" aria-label="전체 화면" style="position:absolute;right:10px;top:10px;z-index:3;width:38px;height:38px;border:0;border-radius:8px;background:rgba(0,0,0,0.55);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">⛶</button><div aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none;opacity:0.25;user-select:none;"><img src="/new_logo.png" alt="" style="width:13%;min-width:36px;max-width:90px;aspect-ratio:1;border-radius:50%;object-fit:cover;"><span style="color:#fff;font-weight:900;font-size:clamp(18px,4.2vw,40px);letter-spacing:-0.03em;text-shadow:0 1px 4px rgba(0,0,0,0.6);">공실뉴스</span></div></div>')
+                      // 바깥 사이트 링크 = 새 탭 + nofollow (2026-12-13 사장님). 공실뉴스 안 링크는 그대로 — 예전 기사에도 똑같이
+                      .replace(/<a\b([^>]*?)\bhref="([^"]+)"([^>]*)>/gi, (m: string, pre: string, href: string, post: string) => {
+                        let external = false;
+                        try { const h = new URL(href, "https://www.gongsilnews.com").hostname; external = /^https?:/i.test(href) && !/(^|\.)gongsilnews\.com$/i.test(h) && h !== "localhost"; } catch { external = false; }
+                        if (!external) return m;
+                        const strip = (x: string) => x.replace(/\s(?:target|rel)="[^"]*"/gi, "");
+                        return `<a${strip(pre)} href="${href}"${strip(post)} target="_blank" rel="nofollow noopener noreferrer">`;
+                      })
+                      // 영상 캡션은 위 영상 밑으로 옮겼으니 본문에서는 뺀다 (영상 바로 뒤에 붙은 캡션 문단만)
+                      .replace(new RegExp(String.raw`(<iframe[^>]*youtube\.com\/embed[^>]*>\s*<\/iframe>\s*<\/div>)\s*` + VIDEO_CAP, "gi"), "$1")
                       .replace(/<p[^>]*>\s*(?:<br>\s*)*<iframe[^>]*youtube\.com\/embed[^>]*>.*?<\/iframe>(?:\s*<br>\s*)*\s*<\/p>/gi, '')
                       .replace(/<div(?:(?!class="article-body")[^>]*)?>\s*(?:<br>\s*)*<iframe[^>]*youtube\.com\/embed[^>]*>.*?<\/iframe>(?:\s*<br>\s*)*\s*<\/div>/gi, '')
                       .replace(/<iframe[^>]*youtube\.com\/embed[^>]*>.*?<\/iframe>/gi, '')
