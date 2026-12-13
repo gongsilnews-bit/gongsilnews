@@ -34,6 +34,12 @@ type BackSave = { view: string; href: string; idx: number; box?: string; top: nu
 let lastPop = 0;
 if (typeof window !== "undefined") window.addEventListener("popstate", () => { lastPop = Date.now(); });
 let listSnap: BackSave["list"] | undefined; // 지금 보이는 최신 기사 목록 (SectionList 가 채움)
+/* 칸마다 받은 기사를 5분 기억 — 뒤로 오면 서버를 기다리지 않고 바로 그려서 보던 자리를 찾는다
+ *  (2026-12-14 사장님: "3·4번은 잘 돌아오는데 그 이후 안 돌아오는 경우가 많네" — 응답이 늦으면 자리 맞추기 전에 끝나던 것) */
+const MEMO = new Map<string, { t: number; v: unknown }>();
+function memoGet<T>(k: string): T | undefined { const m = MEMO.get(k); return m && Date.now() - m.t < 5 * 60 * 1000 ? (m.v as T) : undefined; }
+const memoSet = (k: string, v: unknown) => { MEMO.set(k, { t: Date.now(), v }); };
+
 /** 기사가 들어 있는 칸의 이름 — data-box 가 있으면 그것, 아니면 칸 제목(h3) */
 const boxName = (el: Element | null | undefined) => el?.getAttribute("data-box") || el?.querySelector("h3")?.textContent || "";
 function readBack(view: string): BackSave | null {
@@ -164,10 +170,11 @@ function useSnap(count: number, auto: boolean) {
 }
 
 function HeadlineSlider() {
-  const [list, setList] = useState<Row[]>([]);
+  const [list, setList] = useState<Row[]>(() => memoGet<Row[]>("hl") || []);
   useEffect(() => {
+    if (memoGet("hl")) return;
     base().eq("is_headline", true).order("published_at", { ascending: false }).limit(8)
-      .then(({ data }) => setList(((data as Row[]) || []).filter((a) => thumbOf(a))));
+      .then(({ data }) => { const v = ((data as Row[]) || []).filter((a) => thumbOf(a)); memoSet("hl", v); setList(v); });
   }, []);
   const { i, props } = useSnap(list.length, true);
   if (!list.length) return null;
@@ -217,8 +224,11 @@ function NewsCard({ a }: { a: Row }) {
 }
 
 function SectionBlock({ name, onMore }: { name: string; onMore: () => void }) {
-  const [rows, setRows] = useState<Row[] | null>(null);
-  useEffect(() => { fetchArticles(name, null, 0).then((r) => setRows(r.data.slice(0, 7))); }, [name]);
+  const [rows, setRows] = useState<Row[] | null>(() => memoGet<Row[]>(`blk|${name}`) || null);
+  useEffect(() => {
+    if (memoGet(`blk|${name}`)) return;
+    fetchArticles(name, null, 0).then((r) => { const v = r.data.slice(0, 7); if (!r.error) memoSet(`blk|${name}`, v); setRows(v); });
+  }, [name]);
   if (rows && !rows.length) return null;
   const top = rows?.find((a) => thumbOf(a)) || rows?.[0];
   const rest = (rows || []).filter((a) => a !== top);
@@ -287,9 +297,12 @@ function VideoRow() {
 const PERIODS = [["1week", "지난 1주일"], ["1month", "지난 1달"], ["3months", "지난 3개월"], ["6months", "지난 6개월"], ["1year", "지난 1년"]] as const;
 type Period = (typeof PERIODS)[number][0];
 function Popular({ sec, sub, title = "많이 본 뉴스", pick = false }: { sec?: string | null; sub?: string | null; title?: string; pick?: boolean }) {
-  const [rows, setRows] = useState<Row[] | null>(null);
   const [period, setPeriod] = useState<Period>("1week");
+  const key = `pop|${sec || ""}|${sub || ""}|${period}`;
+  const [rows, setRows] = useState<Row[] | null>(() => memoGet<Row[]>(`pop|${sec || ""}|${sub || ""}|1week`) || null);
   useEffect(() => {
+    const hit = memoGet<Row[]>(key);
+    if (hit) { setRows(hit); return; }
     let q = base();
     if (sec) q = q.in("section1", sec1In(sec));
     if (sub) q = q.in("section2", getSection2Aliases(sub));
@@ -300,9 +313,9 @@ function Popular({ sec, sub, title = "많이 본 뉴스", pick = false }: { sec?
       q = q.gte("published_at", d.toISOString()).order("view_count", { ascending: false, nullsFirst: false });
     }
     let alive = true;
-    q.order("published_at", { ascending: false }).limit(6).then(({ data }) => { if (alive) setRows((data as Row[]) || []); });
+    q.order("published_at", { ascending: false }).limit(6).then(({ data, error }) => { const v = (data as Row[]) || []; if (!error) memoSet(key, v); if (alive) setRows(v); });
     return () => { alive = false; };
-  }, [sec, sub, period]);
+  }, [sec, sub, period, key]);
   if (rows && !rows.length && !pick) return null;
   return (
     <section style={{ ...secBox, padding: "20px 16px" }}>
@@ -338,19 +351,24 @@ function Popular({ sec, sub, title = "많이 본 뉴스", pick = false }: { sec?
 
 /* ── 섹션 추천 뉴스 — 관리자가 "중요"로 지정한 그 섹션 기사, 큰 사진으로 넘기기 · "3 / 356" · ‹ › ── */
 function Recommended({ sec, sub }: { sec: string; sub?: string | null }) {
-  const [list, setList] = useState<Row[]>([]);
-  const [total, setTotal] = useState(0);
+  const rkey = `rec|${sec}|${sub || ""}`;
+  const [list, setList] = useState<Row[]>(() => memoGet<{ list: Row[] }>(rkey)?.list || []);
+  const [total, setTotal] = useState(() => memoGet<{ total: number }>(rkey)?.total || 0);
   useEffect(() => {
+    const hit = memoGet<{ list: Row[]; total: number }>(rkey);
+    if (hit) { setList(hit.list); setTotal(hit.total); return; }
     let q = base({ count: true }).eq("is_important", true).in("section1", sec1In(sec));
     if (sub) q = q.in("section2", getSection2Aliases(sub));
     let alive = true;
     q.order("published_at", { ascending: false }).limit(30).then(({ data, count }) => {
       if (!alive) return;
-      setList(((data as Row[]) || []).filter((a) => thumbOf(a)));
+      const v = ((data as Row[]) || []).filter((a) => thumbOf(a));
+      memoSet(rkey, { list: v, total: count || 0 });
+      setList(v);
       setTotal(count || 0);
     });
     return () => { alive = false; };
-  }, [sec, sub]);
+  }, [sec, sub, rkey]);
   const { i, go, props } = useSnap(list.length, false);
   if (!list.length) return null;
   const arrow: React.CSSProperties = { width: 28, height: 28, borderRadius: 6, border: `1px solid ${LINE}`, background: "#fff", fontSize: 18, color: "#374151", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0, lineHeight: 1 };
@@ -497,13 +515,24 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
     const quit = () => { stop = true; done(); };
     window.addEventListener("touchstart", quit, { passive: true });
     window.addEventListener("wheel", quit, { passive: true });
+    // 기사가 늦게 떠도 최대 10초 기다리고, 자리가 맞은 채 1.5초 그대로면 끝 (예전엔 3초로 끊겨서 늦으면 맨 위에 남았음)
     const started = Date.now();
+    let steadySince = 0;
+    let lastH = 0;
     const tick = () => {
       if (stop) return;
-      if (Date.now() - started > 3000) { done(); window.removeEventListener("touchstart", quit); window.removeEventListener("wheel", quit); return; }
+      const finish = () => { done(); window.removeEventListener("touchstart", quit); window.removeEventListener("wheel", quit); };
+      if (Date.now() - started > 10000) { finish(); return; }
       const root = b.box ? Array.from(document.querySelectorAll("[data-box], section")).find((x) => boxName(x) === b.box) : document;
       const el = root ? (root.querySelectorAll(`a[href="${b.href}"]`)[b.idx] as HTMLElement | undefined) : undefined;
-      if (el) { const d = el.getBoundingClientRect().top - b.top; if (Math.abs(d) > 2) window.scrollBy(0, d); }
+      const h = document.documentElement.scrollHeight;
+      if (el) {
+        const d = el.getBoundingClientRect().top - b.top;
+        if (Math.abs(d) > 2) { window.scrollBy(0, d); steadySince = 0; }
+        else if (h === lastH) { if (!steadySince) steadySince = Date.now(); else if (Date.now() - steadySince > 1500) { finish(); return; } }
+        else steadySince = 0;
+      }
+      lastH = h;
       setTimeout(tick, 120);
     };
     tick();
