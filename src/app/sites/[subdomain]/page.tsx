@@ -9,6 +9,7 @@ import { siteMeta } from "./siteMeta";
 
 interface PageProps {
   params: Promise<{ subdomain: string }>;
+  searchParams?: Promise<{ layout?: string }>;
 }
 
 /**
@@ -46,8 +47,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function SubdomainPage({ params }: PageProps) {
+export default async function SubdomainPage({ params, searchParams }: PageProps) {
   const { subdomain } = await params;
+  // 개발 서버에서만 ?layout=t2 로 테마 미리 보기 (저장값은 그대로)
+  const devLayout = process.env.NODE_ENV !== "production" ? (await searchParams)?.layout : undefined;
   const res = await getHomepageSettingsBySubdomain(subdomain);
 
   if (!res.success || !res.data) {
@@ -104,7 +107,7 @@ export default async function SubdomainPage({ params }: PageProps) {
   return (
     <SiteClient
       subdomain={subdomain}
-      settings={res.data.settings}
+      settings={devLayout ? { ...res.data.settings, intake: { ...(res.data.settings?.intake || {}), layout: devLayout } } : res.data.settings}
       member={res.data.member}
       companyProfile={res.data.companyProfile}
       vacancies={vacancies}

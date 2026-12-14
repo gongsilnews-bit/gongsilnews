@@ -140,6 +140,19 @@ export default function ListingsPage(p: { subdomain: string; variant?: PortalVar
     let st: any = null;
     try { st = JSON.parse(sessionStorage.getItem(BACK_KEY) || "null"); sessionStorage.removeItem(BACK_KEY); } catch {}
     const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+    // 테마 2 첫 화면 빠른 검색·종류·테마 목록에서 넘어온 조건 (?q=&trade=&kind=&theme=, 2026-12-14 사장님)
+    if (!st || nav?.type !== "back_forward") {
+      const u = new URLSearchParams(window.location.search);
+      const q = u.get("q") || "", tr = u.get("trade") || "", kd = u.get("kind") || "", th = u.get("theme") || "";
+      if (q || tr || kd || th) {
+        if (kd) setKind(kd);
+        if (th) setThemeF([th]);
+        const c = { ...EMPTY, trade: tr, name: q };
+        setForm(c); setCond(c);
+        if (q || tr) setSearchOpen(true);
+        return;
+      }
+    }
     if (!st || nav?.type !== "back_forward" || st.path !== window.location.pathname || Date.now() - st.at > 6 * 3600e3) return;
     setKind(st.kind || ""); setSido(st.sido || ""); setGu(st.gu || ""); setDong(st.dong || ""); setComplexF(st.complexF || "");
     setThemeF(Array.isArray(st.themeF) ? st.themeF : []); setForm({ ...EMPTY, ...st.form }); setCond({ ...EMPTY, ...st.cond });

@@ -9,6 +9,7 @@ import IntakeFormSection from "./sections/IntakeFormSection";
 import IntakeCallSection from "./sections/IntakeCallSection";
 import ContactSection from "./sections/ContactSection";
 import NetworkMapSection from "./sections/NetworkMapSection";
+import Theme2Home from "./sections/Theme2Home";
 import SiteFooter from "./sections/SiteFooter";
 import MobileQuickActions from "./sections/MobileQuickActions";
 import IntakeModalHost from "./sections/IntakeModalHost";
@@ -134,6 +135,8 @@ export default function SiteClient({
   const showHero = cfg.show_hero !== false;
   const showIntake = cfg.show_intake !== false;
   const showContact = cfg.show_contact !== false;
+  // 테마 2 (2026-12-14 사장님) — 큰 사진+추천물건 자리만 다른 배치, 나머지는 테마 1과 같다. 홈페이지 쓰는 회원 누구나
+  const layout2 = cfg.layout === "t2";
 
   const navItems = useMemo<NavItem[]>(() => {
     return siteNavItems(cfg, { vacancy: showVacancy, network: showNetwork || (cfg.show_network !== false && cfg.network_auction !== false), article: showArticle }) as NavItem[]; // 가져온 물건 또는 경매·공매 (2026-12-10)
@@ -360,9 +363,29 @@ export default function SiteClient({
         );
       })()}
 
-      {showHero &&<HeroSection officeName={officeName} address={address} listings={vacancies} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} allowStyle={pro} onStyleEdit={preview ? onHeroStyle : undefined} onTextEdit={preview ? onHeroText : undefined} mobileView={preview ? preview === "mobile" : undefined} />}
+      {layout2 && (
+        <Theme2Home
+          officeName={officeName}
+          address={address}
+          theme={theme}
+          cfg={cfg}
+          vacancies={vacancies}
+          total={vacancyTotal}
+          maxSlides={maxSlides}
+          allowVideo={allowHeroVideo}
+          logoUrl={allowLogo ? settings?.logo_url : null}
+          phone={callNumber}
+          kakaoUrl={String(cfg.kakao_chat_url || "").trim()}
+          subdomain={preview ? undefined : subdomain}
+          hrefFor={hrefFor}
+          listingsHref={preview ? undefined : `${sitesBase}/listings`}
+          intakeLink={showIntake ? navAnchor("intake") : null}
+        />
+      )}
 
-      {showVacancy && <VacancySection logoUrl={allowLogo ? settings?.logo_url : null} subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} total={vacancyTotal} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
+      {!layout2 && showHero &&<HeroSection officeName={officeName} address={address} listings={vacancies} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} allowStyle={pro} onStyleEdit={preview ? onHeroStyle : undefined} onTextEdit={preview ? onHeroText : undefined} mobileView={preview ? preview === "mobile" : undefined} />}
+
+      {!layout2 && showVacancy && <VacancySection logoUrl={allowLogo ? settings?.logo_url : null} subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} total={vacancyTotal} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
 
       {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={netShown} tiles={{ off: cfg.network_kinds_off, photos: cfg.network_tile_photos, mineCounts: mineKindCounts }} kakaoKey={preview ? undefined : siteKakaoKey(cfg)} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
 
@@ -403,7 +426,8 @@ export default function SiteClient({
       }} />
 
       {/* PC 오른쪽 빠른메뉴 — 공실뉴스와 같은 모양 (편집기 미리보기에는 넣지 않는다) */}
-      {!preview && <SiteQuickMenu theme={theme} nav={navAnchor} items={navItems} phone={callNumber} />}
+      {/* 테마 2는 양쪽 사이드가 빠른메뉴 몫을 한다 — 겹쳐 가리므로 뺀다 */}
+      {!preview && !layout2 && <SiteQuickMenu theme={theme} nav={navAnchor} items={navItems} phone={callNumber} />}
       {/* PC 물건 접수는 페이지 이동 없이 창으로 (2026-12-06 사장님) */}
       {!preview && showIntake && <IntakeModalHost subdomain={subdomain} theme={theme} cfg={cfg} phone={callNumber} allowPhoto={allowIntakePhoto} />}
 

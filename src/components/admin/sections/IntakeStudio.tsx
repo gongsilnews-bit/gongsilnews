@@ -1,5 +1,6 @@
 "use client";
 
+import HomepageLayoutPicker from "./HomepageLayoutPicker";
 import React, { useState } from "react";
 import { usePathname } from "next/navigation";
 import SiteClient from "@/app/sites/[subdomain]/SiteClient";
@@ -368,6 +369,10 @@ export default function IntakeStudio({ theme, memberId }: Props) {
 
                     {p.key === "design" && (
                       <>
+                        {/* 테마 1·2 (2026-12-14 사장님) — 누구나 */}
+                        <div style={group}>
+                          <HomepageLayoutPicker intake={intake} setIntake={setIntake} border={border} sub={sub} text={text} label={label} dark={dark} />
+                        </div>
                         <div style={group}>
                           <label style={label}>색상</label>
                           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
