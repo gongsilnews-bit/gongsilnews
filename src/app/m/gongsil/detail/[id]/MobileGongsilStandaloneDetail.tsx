@@ -854,7 +854,7 @@ export default function MobileGongsilStandaloneDetail({
                     style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", flexShrink: 0, border: "2px solid #e5e7eb", boxShadow: "0 2px 8px rgba(0,0,0,0.08)" }} 
                   />
                 ) : (
-                  <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#e8f0fe", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, fontWeight: 700, color: "#508bf5", flexShrink: 0, border: "2px solid #e5e7eb" }}>
+                  <div style={{ width: 64, height: 64, borderRadius: "50%", background: siteContact && accentColor ? `color-mix(in srgb, ${accentColor} 12%, #fff)` : "#e8f0fe", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, fontWeight: 700, color: siteContact && accentColor ? accentColor : "#508bf5", flexShrink: 0, border: "2px solid #e5e7eb" }}>
                     {(targetAgency?.agency_name || targetAgency?.name || selectedVacancy.members?.name || selectedVacancy.client_name || "?")[0]}
                   </div>
                 )}
@@ -890,7 +890,7 @@ export default function MobileGongsilStandaloneDetail({
                         일반회원 <span style={{ color: "#e5e7eb", margin: "0 4px" }}>|</span> {selectedVacancy.members?.name || selectedVacancy.client_name || "-"}
                       </span>
                     )}
-                    <span style={{ fontSize: 13, fontWeight: "bold", color: "#1a73e8", marginTop: 2, display: "flex", alignItems: "center", gap: 4 }}>
+                    <span style={{ fontSize: 13, fontWeight: "bold", color: siteContact && accentColor ? accentColor : "#1a73e8", marginTop: 2, display: "flex", alignItems: "center", gap: 4 }}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
                       </svg>

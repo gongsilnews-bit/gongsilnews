@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { mountKakaoRoadview } from "@/utils/kakaoRoadview";
 import { aptViewerInfo, submitAptInfoCapture, submitAptInfoRequest } from "@/app/actions/aptReports";
 import { starSvg, useStars } from "./stars";
-import { kakaoShareUrl } from "@/utils/kakaoShareUrl";
+import { prepareSiteKakao } from "@/utils/siteKakao";
 import { listMapAgencies } from "@/app/actions/mapAgencies";
 import { LAWD_NAMES, areaLabel, brokerFee, fullPrice, isNewDeal, supplyFor, type Rent, type Trade } from "@/utils/aptMapShared";
 
@@ -652,7 +652,7 @@ function BottomActions({ detail, vacancyCount, onShowVacancies, onShowAuctions, 
 
 /** 단지 찜 ☐ · 공유 — 물건 상세와 같은 네모 단추 두 개 (2026-12-14 사장님). 공유: 카카오톡 · URL 복사 */
 const actBtn: React.CSSProperties = { width: 34, height: 34, border: "1px solid #e5e7eb", borderRadius: 8, background: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#374151", padding: 0, flexShrink: 0 };
-function AptActions({ detail, sub }: { detail: AptDetail; sub?: string }) {
+function AptActions({ detail, sub, siteMode = false }: { detail: AptDetail; sub?: string; siteMode?: boolean }) {
   const { isStar, toggleStar } = useStars();
   const on = isStar("apt", detail.id);
   const [open, setOpen] = useState(false);
@@ -664,7 +664,10 @@ function AptActions({ detail, sub }: { detail: AptDetail; sub?: string }) {
     document.addEventListener("mousedown", off);
     return () => document.removeEventListener("mousedown", off);
   }, [open]);
-  const url = `https://www.gongsilnews.com/gongsil?apt=${encodeURIComponent(detail.id)}`;
+  // 홈페이지에서는 그 홈페이지 공실네트워크 단지 화면으로 (2026-12-14 사장님: 카톡 링크는 공실홈페이지로)
+  const url = siteMode && typeof window !== "undefined"
+    ? `${window.location.origin}${window.location.pathname}?apt=${encodeURIComponent(detail.id)}`
+    : `https://www.gongsilnews.com/gongsil?apt=${encodeURIComponent(detail.id)}`;
   const say = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 1800); };
   const copy = () => {
     const done = () => say("URL이 복사되었습니다.");
@@ -673,11 +676,12 @@ function AptActions({ detail, sub }: { detail: AptDetail; sub?: string }) {
     });
     setOpen(false);
   };
-  const kakao = () => {
-    const K = (window as any).Kakao;
+  const kakao = async () => {
     setOpen(false);
+    const wrap = await prepareSiteKakao(); // 홈페이지면 그 부동산 카카오 앱·넘겨주기 주소로
+    const K = (window as any).Kakao;
     if (!K || !K.isInitialized?.()) { alert("카카오 SDK가 로드되지 않았습니다. 잠시 후 다시 시도해 주세요."); return; }
-    const to = kakaoShareUrl(url);
+    const to = wrap(url);
     const link = { mobileWebUrl: to, webUrl: to };
     K.Share.sendDefault({
       objectType: "feed",
@@ -688,15 +692,15 @@ function AptActions({ detail, sub }: { detail: AptDetail; sub?: string }) {
   const item: React.CSSProperties = { display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "10px 14px", border: "none", background: "#fff", cursor: "pointer", fontSize: 14, color: "#111", textAlign: "left", whiteSpace: "nowrap" };
   return (
     <div ref={box} style={{ display: "flex", gap: 6, position: "relative", flexShrink: 0 }}>
-      <button onClick={() => void toggleStar("apt", detail.id)} title={on ? "관심 단지 해제" : "관심 단지로 찜하기"} aria-label="찜하기" style={actBtn}>
+      {!siteMode && <button onClick={() => void toggleStar("apt", detail.id)} title={on ? "관심 단지 해제" : "관심 단지로 찜하기"} aria-label="찜하기" style={actBtn}>
         <svg width={18} height={18} viewBox="0 0 24 24" fill={on ? "#1a73e8" : "none"} stroke={on ? "#1a73e8" : "currentColor"} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
-      </button>
+      </button>}
       <button onClick={() => setOpen((v) => !v)} title="공유하기" aria-label="공유하기" style={{ ...actBtn, color: open ? "#1a73e8" : "#374151" }}>
         <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></svg>
       </button>
       {open && (
         <div style={{ position: "absolute", top: 40, right: 0, zIndex: 20, background: "#fff", border: "1px solid #e5e7eb", borderRadius: 8, boxShadow: "0 6px 18px rgba(0,0,0,.12)", overflow: "hidden", minWidth: 150 }}>
-          <button onClick={kakao} style={item}><span style={{ width: 22, height: 22, borderRadius: 6, background: "#FEE500", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800, color: "#3c1e1e" }}>TALK</span>카카오톡 공유</button>
+          <button onClick={() => void kakao()} style={item}><span style={{ width: 22, height: 22, borderRadius: 6, background: "#FEE500", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800, color: "#3c1e1e" }}>TALK</span>카카오톡 공유</button>
           <button onClick={copy} style={{ ...item, borderTop: "1px solid #f3f4f6" }}><svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>URL 복사</button>
         </div>
       )}
@@ -894,7 +898,7 @@ export default function AptDetailPanel({ detail, onClose, vacancyCount = 0, onSh
           </div>
           </>)}
           </div>
-          {!siteMode && !flat && <AptActions detail={detail} sub={address} />}
+          {!flat && <AptActions detail={detail} sub={address} siteMode={siteMode} />}
         </div>
 
         {/* 시세 */}

@@ -263,6 +263,9 @@ export default function GongsilDetailPanel({
 }: GongsilDetailPanelProps) {
   const areaUnit = useAreaUnit(); // 면적 ㎡/평 바꿔 보기 (2026-12-10)
   const [reportOpen, setReportOpen] = React.useState(false); // 오류제보 창 (2026-11-17)
+  // 등록자정보 카드 색 — 홈페이지에서는 그 홈페이지 테마색 (2026-12-14 사장님), 공실뉴스는 파랑 그대로
+  const rAc = siteContact && accentColor ? accentColor : "#1a73e8";
+  const rAcBg = siteContact && accentColor ? `color-mix(in srgb, ${accentColor} 12%, #fff)` : "#e8f0fe";
   const [siteContactOpen, setSiteContactOpen] = React.useState(false); // 홈페이지: [연락처 보기]를 누르면 주인 번호
   if (!showDetail || !activeProperty) return null;
 
@@ -2125,13 +2128,13 @@ const filteredFields = fields.filter(field => {
                           width: 48,
                           height: 48,
                           borderRadius: "50%",
-                          background: "#e8f0fe",
+                          background: rAcBg,
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
                           fontSize: 18,
                           fontWeight: 700,
-                          color: "#508bf5",
+                          color: siteContact && accentColor ? rAc : "#508bf5",
                           flexShrink: 0,
                           border: "1.5px solid #e5e7eb",
                         }}
@@ -2161,7 +2164,7 @@ const filteredFields = fields.filter(field => {
                             }}
                             onMouseEnter={(e) => {
                               e.currentTarget.style.textDecoration = "underline";
-                              e.currentTarget.style.color = "#3b82f6";
+                              e.currentTarget.style.color = siteContact && accentColor ? rAc : "#3b82f6";
                             }}
                             onMouseLeave={(e) => {
                               e.currentTarget.style.textDecoration = "none";
@@ -2200,7 +2203,7 @@ const filteredFields = fields.filter(field => {
                     )}
                     <div style={{ fontSize: 13, color: "#444", display: "flex", alignItems: "center", gap: 6 }}>
                       <span style={{ color: "#888", width: 45, flexShrink: 0 }}>연락처</span>
-                      <span style={{ fontWeight: "bold", color: "#1a73e8" }}>
+                      <span style={{ fontWeight: "bold", color: rAc }}>
                         {agencyInfo?.phone
                           ? `${agencyInfo.phone}${
                               agencyInfo?.cell && agencyInfo.cell !== agencyInfo.phone ? `, ${agencyInfo.cell}` : ""
@@ -2333,9 +2336,9 @@ const filteredFields = fields.filter(field => {
                                 textDecoration: "none",
                               }}
                               onMouseEnter={(e) => {
-                                e.currentTarget.style.background = "#eaf4ff";
-                                e.currentTarget.style.borderColor = "#1a73e8";
-                                e.currentTarget.style.color = "#1a73e8";
+                                e.currentTarget.style.background = siteContact && accentColor ? rAcBg : "#eaf4ff";
+                                e.currentTarget.style.borderColor = rAc;
+                                e.currentTarget.style.color = rAc;
                               }}
                               onMouseLeave={(e) => {
                                 e.currentTarget.style.background = "#f8f9fa";
@@ -2383,9 +2386,9 @@ const filteredFields = fields.filter(field => {
                           textDecoration: "none",
                         }}
                         onMouseEnter={(e) => {
-                          e.currentTarget.style.background = "#eaf4ff";
-                          e.currentTarget.style.borderColor = "#1a73e8";
-                          e.currentTarget.style.color = "#1a73e8";
+                          e.currentTarget.style.background = siteContact && accentColor ? rAcBg : "#eaf4ff";
+                          e.currentTarget.style.borderColor = rAc;
+                          e.currentTarget.style.color = rAc;
                         }}
                         onMouseLeave={(e) => {
                           e.currentTarget.style.background = "#f8f9fa";
