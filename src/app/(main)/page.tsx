@@ -35,7 +35,7 @@ export default async function Home() {
     getArticles({ status: "APPROVED", section1: "AI마케팅", limit: 4 }),
     getArticles({ status: "APPROVED", section1: "부동산·경제", limit: 4 }),
     getArticles({ status: "APPROVED", section1: "라이프·오피니언", limit: 4 }),
-    getArticles({ status: "APPROVED", section1: "공실뉴스", limit: 6 }),
+    getArticles({ status: "APPROVED", section1: "공실뉴스", limit: 20 }), // 영상 기사는 빼고 4개를 채우므로 넉넉히 (2026-12-14: 영상 기사가 많으면 3개만 나오던 것)
     getArticles({ status: "APPROVED", hasVideo: true, limit: 12 }),
     getArticles({ status: "APPROVED", limit: 10 }),
     getArticles({ status: "APPROVED", is_headline: true }),
