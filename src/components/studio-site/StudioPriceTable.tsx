@@ -179,7 +179,7 @@ export default function StudioPriceTable({ compact = false, current, allowed, no
         <h1 style={{ fontSize: compact ? 30 : "clamp(30px,4.4cqw,52px)", fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.25, margin: compact ? "0 0 16px" : "0 0 24px" }}>
           {/* 소개 첫 화면 제목 (2026-12-07 사장님: "2027년 공실뉴스부동산 사전등록 / 월 1만원 EVENT (2026.12.08~)") */}
           {simple ? (
-            <>2027년 공실뉴스부동산 사전등록<br />월 <span style={{ color: ACCENT }}>1만원</span> EVENT <span style={{ fontSize: "0.5em", fontWeight: 600, color: "#6b7280", letterSpacing: 0 }}>(2026.12.08~)</span></>
+            <>2027년 공실뉴스부동산 사전등록<br />월 <span style={{ color: ACCENT }}>1만원</span> EVENT <span style={{ fontSize: "0.5em", fontWeight: 600, color: "#6b7280", letterSpacing: 0 }}>(2026.12.15~)</span></>
           ) : (
             <>부동산 SNS 뉴스 마케팅!<br />2027년 사전신청 월 <span style={{ color: ACCENT }}>1만원</span>!</>
           )}

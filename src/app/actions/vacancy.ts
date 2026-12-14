@@ -1,7 +1,7 @@
 "use server"
 
 import { createClient } from "@supabase/supabase-js"
-import { networkKindShown } from "@/utils/networkKinds";
+import { networkKindShown, NETWORK_PICKS_ONLY } from "@/utils/networkKinds";
 import { getEffectivePlan } from "@/utils/planCheck"
 import { getTierLimits } from "@/utils/tierLimits";
 import { memberTier, isHomepageOnly, HOMEPAGE_ONLY } from "@/utils/tier"
@@ -978,7 +978,7 @@ export async function getVacanciesForMap(options?: {
     const pages = Math.max(1, Math.min(2, Math.ceil(maxLimit / batchSize)));
     const promises = [];
     // 홈페이지 공실네트워크는 주인이 가져온 물건만 (2026-12-10 사장님 회의: 직접 보고 고른 것만 내 광고)
-    const sitePicks = options?.siteOwnerId ? await sitePickedIds(supabase, options.siteOwnerId) : [];
+    const sitePicks = options?.siteOwnerId && NETWORK_PICKS_ONLY ? await sitePickedIds(supabase, options.siteOwnerId) : [];
     const mapSelectFields = `id, vacancy_no, owner_id, lat, lng, trade_type, property_type, sub_category, deposit, monthly_rent, maintenance_fee, sido, sigungu, dong, detail_addr, building_name, hosu, exclusive_m2, supply_m2, room_count, bath_count, direction, parking, current_floor, total_floor, move_in_date, owner_role, realtor_commission, commission_type, status, themes, options, address_exposure, exposure_type, created_at, metadata${options?.includePhotos === false ? "" : ", vacancy_photos(url, sort_order)"}`;
     
     for (let i = 0; i < pages; i++) {
@@ -988,7 +988,7 @@ export async function getVacanciesForMap(options?: {
         .eq('status', 'ACTIVE')
         .or(options?.siteOwnerId
           // 홈페이지 공실네트워크: 주인 매물 전부 + 주인이 가져온 네트워크 물건 — getNetworkVacancies 와 같은 기준 (2026-12-10)
-          ? (sitePicks.length ? `owner_id.eq.${options.siteOwnerId},and(id.in.(${sitePicks.join(",")}),owner_role.neq.ADMIN,or(exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER))` : `owner_id.eq.${options.siteOwnerId}`)
+          ? (!NETWORK_PICKS_ONLY ? `owner_id.eq.${options.siteOwnerId},and(owner_role.neq.ADMIN,or(exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER))` : sitePicks.length ? `owner_id.eq.${options.siteOwnerId},and(id.in.(${sitePicks.join(",")}),owner_role.neq.ADMIN,or(exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER))` : `owner_id.eq.${options.siteOwnerId}`)
           : `exposure_type.is.null,exposure_type.neq.${HOMEPAGE_ONLY}`) // 내 홈페이지만 공실은 공실뉴스 지도·목록에 안 나온다 (2026-11-09 사장님)
         .not('lat', 'is', null)
         .not('lng', 'is', null);
@@ -1194,7 +1194,7 @@ export async function getNetworkVacancies(ownerId: string, limit = 500, opts?: {
   if (!ownerId) return { success: false, data: [] as any[] };
   const supabase = getAdminClient();
   try {
-    const picks = opts?.candidates ? null : await sitePickedIds(supabase, ownerId);
+    const picks = opts?.candidates || !NETWORK_PICKS_ONLY ? null : await sitePickedIds(supabase, ownerId);
     if (picks && !picks.length) return { success: true, data: [] as any[] };
     // 편집기 미리보기는 저장 전 고른 것으로 거르므로 다 받는다 (allKinds)
     const kindsOff = opts?.allKinds ? [] : await siteKindsOff(supabase, ownerId);
@@ -1235,7 +1235,7 @@ export async function isNetworkVacancy(v: any, siteOwnerId: string, opts?: { can
   const role = String(v.owner_role || '').toUpperCase();
   if (role === 'ADMIN') return false;
   if (!(role === 'USER' || v.exposure_type === '부동산노출 + 일반인노출')) return false;
-  if (!opts?.candidate && !(await sitePickedIds(getAdminClient(), siteOwnerId)).includes(String(v.id))) return false;
+  if (!opts?.candidate && NETWORK_PICKS_ONLY && !(await sitePickedIds(getAdminClient(), siteOwnerId)).includes(String(v.id))) return false;
   return networkKindShown(v, await siteKindsOff(getAdminClient(), siteOwnerId));
 }
 

@@ -11,3 +11,7 @@ export function networkKindShown(v: any, off?: string[] | null): boolean {
   const g = groupOfVacancy(v)?.group.id;
   return !!g && !off.includes(g);
 }
+
+/** 홈페이지 공실네트워크를 [가져오기]로 고른 물건만 보일지 (2026-12-10 회의로 켬 → 2026-12-14 사장님 "일단 다 다시 보이게" 끔).
+ *  false: 예전처럼 네트워크 광고 중인 다른 부동산·임대인 물건이 모두 보인다 · true: 가져온 물건만 */
+export const NETWORK_PICKS_ONLY = false;

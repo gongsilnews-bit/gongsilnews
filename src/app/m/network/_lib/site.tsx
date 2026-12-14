@@ -11,6 +11,7 @@
  */
 
 import React, { createContext, useContext, useSyncExternalStore } from "react";
+import { NETWORK_PICKS_ONLY } from "@/utils/networkKinds";
 
 export type NetworkSite = {
   subdomain: string;
@@ -67,6 +68,7 @@ export function useSiteBase() {
 /** 홈페이지 공실네트워크 매물 조건 (서버 getNetworkVacancies 와 같은 기준) — 주인 매물 전부 + 주인이 가져온 네트워크 물건만 (2026-12-10) */
 export const siteNetworkOr = (ownerId: string, pickedIds: string[] = []) => {
   const ids = pickedIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  if (!NETWORK_PICKS_ONLY) return `owner_id.eq.${ownerId},and(owner_role.neq.ADMIN,or(exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER))`; // 다 보이게 (2026-12-14)
   return ids.length
     ? `owner_id.eq.${ownerId},and(id.in.(${ids.join(",")}),owner_role.neq.ADMIN,or(exposure_type.eq."부동산노출 + 일반인노출",owner_role.eq.USER))`
     : `owner_id.eq.${ownerId}`;
