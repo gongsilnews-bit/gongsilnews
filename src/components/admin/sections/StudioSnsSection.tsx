@@ -20,6 +20,11 @@ import { BusyDots, LoadingCover } from "./StudioLoading";
 import { ProCover, ProCoverOverlay, ProTag } from "@/components/admin/ProBadge";
 import { PRO_ORANGE } from "@/utils/tier";
 
+/** 뉴스·SNS자동화 [네트워크공실] 메뉴 — 2026-12-14 사장님 "안 보이게" (홈페이지는 네트워크 물건이 다 보이게 바뀌어 가져오기가 필요 없음). 다시 쓰려면 true */
+const SHOW_NETWORK_MENU = false;
+/** [공실뉴스 기사] 메뉴도 숨김 (2026-12-14 사장님, 경매·공매는 남김). 다시 쓰려면 지우기 */
+const HIDDEN_SNS_MENUS: string[] = ["news"];
+
 /**
  * SNS뉴스발행 (공실마케팅 앱 전용)
  *
@@ -121,7 +126,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
     window.addEventListener("gs-sns-home", home);
     return () => window.removeEventListener("gs-sns-home", home);
   }, []);
-  const setOwned = (v: "mine" | "network") => setOwnedState(v);
+  const setOwned = (v: "mine" | "network") => setOwnedState(SHOW_NETWORK_MENU ? v : "mine");
   const [netReload, setNetReload] = useState(0);
   // [＋ 물건 가져오기] → 새 창 공실네트워크 지도(?netPick=sns)에서 보고 가져온다 (2026-12-10 사장님 회의: 목록 창 대신 지도)
   //  지도 창이 가져오거나 뺄 때마다 알려 와 카드를 다시 읽는다
@@ -137,7 +142,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
     // 기사 카드에서 왔으면 뉴스칼럼 — 아니면 공실뉴스
     let saved = "";
     try { saved = localStorage.getItem(CATEGORY_KEY) || ""; } catch {}
-    setCategoryState(WEB_CATEGORIES.includes(saved) ? saved : "gongsil");
+    setCategoryState(WEB_CATEGORIES.includes(saved) && !HIDDEN_SNS_MENUS.includes(saved) ? saved : "gongsil");
     watchPublished(); // 도우미로 올린 글 주소 → 홍보현황
   }, []);
   const [ai, setAi] = useState<AiItem[]>([]);
@@ -646,7 +651,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
           {/* 2026-12-10 사장님 회의: 네 칸 — 기사(공실뉴스 기사만, 매물 기사 빼고) · 단지시세정보(국토부 실거래) */}
           {/* 2026-12-10 사장님: 경매·공매도 웹 메뉴에 — 링크는 내 홈페이지 */}
           {/* 2026-12-10 사장님 회의: 물건과 짝 — 내 물건·네트워크공실 / 내 기사(내가 쓴 기사, 매물 기사 빼고)·공실뉴스 기사(가져온 남의 기사) */}
-          {web && ([["mine", "내 물건"], ["network", "네트워크공실"], ["auction", "경매·공매"], ["column", "내 기사"], ["news", "공실뉴스 기사"], ["complex", "단지시세정보"]] as const).map(([k, label]) => {
+          {web && ([["mine", "내 물건"], ["network", "네트워크공실"], ["auction", "경매·공매"], ["column", "내 기사"], ["news", "공실뉴스 기사"], ["complex", "단지시세정보"]] as const).filter(([k]) => (SHOW_NETWORK_MENU || k !== "network") && !HIDDEN_SNS_MENUS.includes(k)).map(([k, label]) => {
             const on = k === "news" || k === "complex" || k === "column" || k === "auction" ? category === k : category === "gongsil" && owned === k;
             return (
               <button key={k} onClick={() => { if (k === "news" || k === "complex" || k === "column" || k === "auction") { setCategory(k); return; } setOwned(k); setCategory("gongsil"); }}
