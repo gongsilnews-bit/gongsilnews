@@ -175,27 +175,34 @@ function SnsInner() {
     });
   }, [written, v]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const write = async () => {
+  // 질문은 미리 받아 둔다 — 휴대폰 브라우저는 단추를 누른 바로 그 순간에만 복사를 허락해서,
+  //  누른 뒤 서버를 기다렸다 복사하면 막혀 이전에 복사한 글이 AI 에 들어갔음 (2026-12-14 사장님: "왜 이렇게 나오지?")
+  const [ready, setReady] = useState<{ key: string; prompt: string } | null>(null);
+  const [prepErr, setPrepErr] = useState("");
+  const chosenKey = chosen.join(",");
+  useEffect(() => {
+    if (!v || !chosen.length) return;
+    let dead = false;
+    setReady(null); setPrepErr("");
+    call<{ prompt: string }>({ op: "prompt", vacancy: vacancyForAi(v), only: chosen.length < 3 ? chosen : [] })
+      .then((r) => { if (!dead) setReady({ key: chosenKey, prompt: r.prompt }); })
+      .catch((e) => { if (!dead) setPrepErr(e.message || "질문을 만들지 못했어요."); });
+    return () => { dead = true; };
+  }, [v, chosenKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const write = () => {
     if (!v) return;
     if (!chosen.length) { alert("올릴 채널을 하나 이상 골라 주세요."); return; }
+    if (prepErr) { alert(`질문을 만들지 못했어요\n\n${prepErr}`); return; }
+    if (!ready || ready.key !== chosenKey) { say("질문을 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요."); return; }
     const site = AIS.find((x) => x.id === ai) || AIS[0];
-    // 새 탭은 누른 바로 그때 열어야 막히지 않는다 — 먼저 열어 두고 질문이 오면 그 주소로
-    const tab = window.open("about:blank", "_blank");
-    setStep("making");
-    try {
-      const r = await call<{ prompt: string }>({ op: "prompt", vacancy: vacancyForAi(v), only: chosen.length < 3 ? chosen : [] });
-      prompt.current = r.prompt;
-      await copy(r.prompt);
-      asking.current = true;
-      setStep("asking");
-      say(`질문을 복사했어요. ${site.name} 입력 칸을 길게 눌러 [붙여넣기] 하세요.`);
-      if (tab) tab.location.href = site.url;
-      else window.open(site.url, "_blank");
-    } catch (e: any) {
-      tab?.close();
-      setStep("idle");
-      alert(`질문을 만들지 못했어요\n\n${e.message}`);
-    }
+    // 누른 그 순간: 먼저 복사 → 그다음 AI 열기 (여는 것도 누른 순간에 해야 막히지 않는다)
+    const copied = copy(ready.prompt);
+    prompt.current = ready.prompt;
+    asking.current = true;
+    setStep("asking");
+    window.open(site.url, "_blank");
+    copied.then((ok) => say(ok ? `질문을 복사했어요. ${site.name} 입력 칸을 길게 눌러 [붙여넣기] 하세요.` : "복사가 막혔어요. 다시 한 번 눌러 주세요."));
   };
 
   const fromClipboard = async () => {
@@ -208,7 +215,8 @@ function SnsInner() {
 
   const post = async (ch: Ch, text: string, media: string[]) => {
     const name = CHANNELS.find((c) => c.id === ch)!.name;
-    await copy(text);
+    // 기다리지 않고 바로 공유 창까지 — 누른 순간이 지나면 브라우저가 막는다
+    void copy(text);
     const got = files[media.slice(0, 10).join("|")];
     if (got === "loading") { say("사진을 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요."); return; }
     const fs = Array.isArray(got) ? got : [];
@@ -270,7 +278,7 @@ function SnsInner() {
         ))}
       </div>
       <button disabled={busy} onClick={write} style={{ display: "block", width: "calc(100% - 32px)", margin: "12px 16px 0", height: 50, borderRadius: 12, border: "none", background: NAVY, color: "#fff", fontSize: 16, fontWeight: 800, opacity: busy ? 0.8 : 1, cursor: "pointer" }}>
-        {step === "making" ? "질문 만드는 중…" : Object.keys(written).length ? "글 다시 쓰기" : `${aiName}로 글 쓰기`}
+        {!ready && !prepErr && chosen.length ? "질문 준비 중…" : Object.keys(written).length ? "글 다시 쓰기" : `${aiName}로 글 쓰기`}
       </button>
 
       {(step === "asking" || step === "parsing") && (

@@ -122,7 +122,10 @@ export async function POST(req: NextRequest) {
       const only = (Array.isArray(b.only) ? b.only : []).filter((c: unknown) => typeof c === "string" && CHANNELS.includes(c));
       const P = studioWebOp("allPrompt", { vacancy, want: { sns: true }, tone: TONE, snsOnly: only }) as any;
       const wantsThreads = !only.length || only.includes("threads");
-      return NextResponse.json({ success: true, prompt: wantsThreads ? oneThreadPrompt(P.prompt) : P.prompt, keys: P.keys, vacancy });
+      // 질문이 6천 자라 AI(특히 Gemini)가 끝까지 읽고 형식을 잊고 평범한 글로 답하는 일이 있어, 맨 끝에 한 번 더 (2026-12-14)
+      const body = wantsThreads ? oneThreadPrompt(P.prompt) : P.prompt;
+      const tail = "\n\n[답 형식 — 마지막으로 꼭] 인사·설명·요약·검색 결과 없이, 코드 상자(```json) 하나에 {\"sns\": { … }} JSON 하나만 답하십시오.";
+      return NextResponse.json({ success: true, prompt: body + tail, keys: P.keys, vacancy });
     }
 
     if (b.op === "parse") {
