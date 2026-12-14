@@ -1,5 +1,6 @@
 "use client";
 
+import { AptSiteContactCtx } from "./AptDetailPanel";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useMapFields } from "@/utils/useMapFields";
 import { useSearchParams } from "next/navigation";
@@ -2902,6 +2903,8 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
         {/* 3줄 안에 둘 때는 위쪽 줄(겹침 3500)보다 위로 — 아래에 깔려 안 보이던 것 (2026-11-17) */}
         {/* 2026-11-21 사장님: 화면캡처는 지도 오른쪽 맨 아래로 — 오른쪽 위는 [시세][뉴스][부동산] 자리 */}
         {!site && <WebCapture launcherStyle={{ top: "auto", bottom: 24, right: 20, zIndex: 3600 }} />}
+        {/* 홈페이지 단지 창 [전화하기]·[문자 문의] 연락처 (2026-12-15) */}
+        <AptSiteContactCtx.Provider value={site ? { name: site.contact.name, phone: site.contact.phone, sms: site.contact.agency?.cell || site.contact.member?.phone || site.contact.phone } : null}>
         <KakaoMapView
           siteMode={!!site}
           siteStart={site?.start ?? null}
@@ -2947,6 +2950,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
             setListMode(true);
           }}
         />
+        </AptSiteContactCtx.Provider>
         {/* [리스트검색] — 지도 화면 위에 덮는 목록 화면 (2026-12-06 사장님: 공실닷컴처럼 지도 + 블럭으로 찾기) */}
         {listMode && !site && activeCategory !== "wish" && (
           <>

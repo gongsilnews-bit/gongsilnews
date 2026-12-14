@@ -27,7 +27,7 @@ import { shortPrice } from "../_lib/aptShared";
 import { section2Names, supabase, VACANCY_LIST_FIELDS } from "../_lib/data";
 import { safeLoc } from "../_lib/location";
 import { C } from "../_lib/theme";
-import AptDetailPanel, { type AptDetail } from "@/app/(map)/gongsil/AptDetailPanel";
+import AptDetailPanel, { AptSiteContactCtx, type AptDetail } from "@/app/(map)/gongsil/AptDetailPanel";
 import RegionPanel from "@/app/(map)/gongsil/RegionPanel";
 import { siteNetworkOr, useNetworkSite, useSiteBase } from "../_lib/site";
 import { networkKindShown } from "@/utils/networkKinds";
@@ -674,6 +674,8 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
         document.body,
       )}
       {apt && (
+        // 홈페이지 단지 창 [전화하기]·[문자 문의] 연락처 (2026-12-15)
+        <AptSiteContactCtx.Provider value={site ? { name: site.officeName, phone: site.phone, sms: site.header?.smsNumber || site.phone } : null}>
         <AptDetailPanel
           siteMode={!!site}
           mobile
@@ -685,6 +687,7 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
           // [뉴스 N] — 여러 기사 목록 화면이 웹에 없어 가장 최근 기사 하나를 연다
           onShowNews={site ? undefined : () => { const n = [...(apt.news || [])].sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")))[0]; if (n) router.push(`/m/network/news/${n.id}`); }}
         />
+        </AptSiteContactCtx.Provider>
       )}
       {!!err && <div style={loadingBox}><span style={{ color: C.red, fontWeight: 700, fontSize: 14 }}>{err}</span></div>}
 

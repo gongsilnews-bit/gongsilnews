@@ -615,7 +615,52 @@ function AgencySection({ detail, h3, sectionStyle }: { detail: AptDetail; h3: Re
 }
 
 /** 맨 아래 개수 줄 (2026-11-04 사장님: 파란 등록 단추를 빼고 공실·뉴스 개수만 — 누르면 왼쪽 목록에). 입점부동산은 11-19 지도 아래 목록으로 */
-function BottomActions({ detail, vacancyCount, onShowVacancies, onShowAuctions, onShowNews, siteMode = false }: { detail: AptDetail; vacancyCount: number; onShowVacancies?: () => void; onShowAuctions?: () => void; onShowNews?: () => void; siteMode?: boolean }) {
+/** 홈페이지 단지 창 [전화하기]·[문자 문의]에 쓸 그 부동산 연락처 (2026-12-15 사장님 회의) — 홈페이지에서만 넣는다 */
+export type AptSiteContact = { name: string; phone: string; sms?: string };
+export const AptSiteContactCtx = React.createContext<AptSiteContact | null>(null);
+
+const PHONE_PATH = "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z";
+const BUBBLE_PATH = "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z";
+
+/** PC 문의 창 — 컴퓨터는 전화·문자가 안 되니 번호와 미리 쓴 문구를 보여 주고 복사 (2026-12-15) */
+function SiteContactPop({ contact, body, color, onClose }: { contact: AptSiteContact; body: string; color: string; onClose: () => void }) {
+  const [copied, setCopied] = useState("");
+  const copy = (k: string, t: string) => { void navigator.clipboard?.writeText(t).then(() => { setCopied(k); setTimeout(() => setCopied(""), 1500); }).catch(() => {}); };
+  const sms = contact.sms || contact.phone;
+  const btn: React.CSSProperties = { flexShrink: 0, height: 34, padding: "0 12px", border: `1px solid ${color}`, borderRadius: 8, background: "#fff", color, fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" };
+  return createPortal(
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.35)", zIndex: 9500, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: 380, maxWidth: "calc(100vw - 32px)", background: "#fff", borderRadius: 14, boxShadow: "0 16px 40px rgba(0,0,0,.25)", overflow: "hidden" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 18px", borderBottom: "1px solid #eef0f3" }}>
+          <b style={{ fontSize: 16, color: "#111827" }}>{contact.name} 문의</b>
+          <button onClick={onClose} aria-label="닫기" style={{ border: "none", background: "none", fontSize: 22, lineHeight: 1, color: "#9ca3af", cursor: "pointer" }}>×</button>
+        </div>
+        <div style={{ padding: 18, display: "flex", flexDirection: "column", gap: 16 }}>
+          {contact.phone && <div>
+            <div style={{ fontSize: 12.5, color: "#6b7280", fontWeight: 700, marginBottom: 6 }}>전화</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ flex: 1, fontSize: 24, fontWeight: 900, color }}>{contact.phone}</span>
+              <button style={btn} onClick={() => copy("phone", contact.phone)}>{copied === "phone" ? "복사됨" : "번호 복사"}</button>
+            </div>
+          </div>}
+          <div>
+            <div style={{ fontSize: 12.5, color: "#6b7280", fontWeight: 700, marginBottom: 6 }}>문자 문의{sms && sms !== contact.phone ? ` · ${sms}` : ""}</div>
+            <div style={{ background: "#f6f7f9", borderRadius: 10, padding: "12px 14px", fontSize: 14, lineHeight: 1.6, color: "#374151", whiteSpace: "pre-wrap" }}>{body}</div>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+              <button style={btn} onClick={() => copy("body", body)}>{copied === "body" ? "복사됨" : "문구 복사"}</button>
+            </div>
+          </div>
+          <div style={{ fontSize: 12, color: "#9ca3af", lineHeight: 1.5 }}>휴대폰으로 보시면 [전화하기]·[문자 문의]를 누르는 대로 바로 연결됩니다.</div>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function BottomActions({ detail, vacancyCount, onShowVacancies, onShowAuctions, onShowNews, siteMode = false, mode, label, mobile = false }: { detail: AptDetail; vacancyCount: number; onShowVacancies?: () => void; onShowAuctions?: () => void; onShowNews?: () => void; siteMode?: boolean; mode: Mode; label: string; mobile?: boolean }) {
+  const contact = React.useContext(AptSiteContactCtx);
+  const [pop, setPop] = useState(false);
   const auctionCount = (detail.auction_ids || []).length;
   const newsCount = (detail.news || []).length;
   const agencyCount = (detail.agencies || []).length;
@@ -635,6 +680,35 @@ function BottomActions({ detail, vacancyCount, onShowVacancies, onShowAuctions, 
     </button>
   );
   const bar = <span style={{ width: 1, alignSelf: "stretch", margin: "12px 0", background: "rgba(255,255,255,.35)" }} />;
+  // 홈페이지: [전화하기 | 문자 문의 | 공실 N] — 단지를 본 손님을 그 부동산으로 (2026-12-15 사장님 회의)
+  if (siteMode && contact && (contact.phone || contact.sms)) {
+    const tel = String(contact.phone || "").replace(/[^0-9+]/g, "");
+    const smsNo = String(contact.sms || contact.phone || "").replace(/[^0-9+]/g, "");
+    const body = `${detail.name}${label ? ` ${label}` : ""} ${mode === "sale" ? "매매" : "전월세"} 문의드립니다.\n(${contact.name} 홈페이지 보고 연락드려요)`;
+    const zero = !vacancyCount;
+    const ic = (d: string, fill: boolean) => <svg width="17" height="17" viewBox="0 0 24 24" fill={fill ? "currentColor" : "none"} stroke={fill ? "none" : "currentColor"} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+    const act: React.CSSProperties = { flex: 1, height: 52, border: "none", background: "transparent", cursor: "pointer", fontSize: 16, fontWeight: 800, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, textDecoration: "none", fontFamily: "inherit" };
+    const callEl = mobile && tel
+      ? <a href={`tel:${tel}`} style={act}>{ic(PHONE_PATH, true)}전화하기</a>
+      : <button onClick={() => setPop(true)} style={act}>{ic(PHONE_PATH, true)}전화하기</button>;
+    const smsEl = mobile && smsNo
+      ? <a href={`sms:${smsNo}?&body=${encodeURIComponent(body)}`} style={act}>{ic(BUBBLE_PATH, false)}문자 문의</a>
+      : <button onClick={() => setPop(true)} style={act}>{ic(BUBBLE_PATH, false)}문자 문의</button>;
+    return (
+      <div style={{ flexShrink: 0 }}>
+        {/* 공실이 없을 때 — 막다른 길 대신 "찾아 드릴게요" (2026-12-15 사장님) */}
+        {zero && <div style={{ background: "#fff", borderTop: "1px solid #eef0f3", padding: "10px 16px", textAlign: "center", fontSize: 14, fontWeight: 800, color: bg }}>이 단지 물건 찾아 드릴게요</div>}
+        <div style={{ background: bg, display: "flex", alignItems: "stretch" }}>
+          {callEl}{bar}{smsEl}{bar}
+          <button onClick={zero ? undefined : onShowVacancies} disabled={zero || !onShowVacancies}
+            style={{ flex: zero ? "0 0 84px" : 1, height: 52, border: "none", background: "transparent", cursor: zero ? "default" : "pointer", fontSize: zero ? 13 : 16, fontWeight: 800, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, opacity: zero ? 0.7 : 1, fontFamily: "inherit" }}>
+            공실<span style={{ fontSize: zero ? 14 : 19 }}>{vacancyCount}</span>
+          </button>
+        </div>
+        {pop && <SiteContactPop contact={contact} body={body} color={bg} onClose={() => setPop(false)} />}
+      </div>
+    );
+  }
   return (
     <div style={{ flexShrink: 0, background: bg, display: "flex", alignItems: "stretch" }}>
       {cell("공실", vacancyCount, vacancyCount ? onShowVacancies : undefined)}
@@ -1057,7 +1131,7 @@ export default function AptDetailPanel({ detail, onClose, vacancyCount = 0, onSh
       </div>
 
       {/* 맨 아래 고정 — [이 단지 공실 n개 보기] [무료 공실등록] (2026-11-02 사장님: 단지가 보이면 부동산에게 공실등록 유도) */}
-      {!flat && <BottomActions siteMode={siteMode} detail={detail} vacancyCount={vacancyCount} onShowVacancies={onShowVacancies} onShowAuctions={onShowAuctions} onShowNews={(detail.news || []).length ? onShowNews : undefined} />}
+      {!flat && <BottomActions siteMode={siteMode} mode={mode} label={label} mobile={mobile} detail={detail} vacancyCount={vacancyCount} onShowVacancies={onShowVacancies} onShowAuctions={onShowAuctions} onShowNews={(detail.news || []).length ? onShowNews : undefined} />}
 
       {/* 평형 고르기 — 머리 바로 아래로 펼친다 (2026-11-02 사장님: 아래에서 올라오는 창 말고) */}
       {sheet && (
