@@ -12,6 +12,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createClient } from '@/utils/supabase/client';
 import { isAdminRole } from '@/utils/permissionCheck';
 import SignupCompleteModal from '@/components/SignupCompleteModal';
@@ -65,6 +66,8 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
   const [info, setInfo] = useState('');
   const [confirmSignup, setConfirmSignup] = useState(false);
   const [complete, setComplete] = useState<{ email: string } | null>(null);
+  // "로그인 중입니다…" 화면 — 로그인을 누른 뒤 다음 화면이 뜰 때까지 (2026-12-14 사장님). 틀리거나 가입 마무리 창이 뜨면 닫힘
+  const [loggingIn, setLoggingIn] = useState(false);
 
   useEffect(() => {
     try {
@@ -74,7 +77,13 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
   }, []);
 
   const go = (m: Mode) => { setMode(m); setErr(''); setInfo(''); setConfirmSignup(false); setPw(''); setPw2(''); };
-  const finish = () => { window.location.href = returnTo || '/'; };
+  // 로그인이 너무 빨라 "로그인 중입니다…" 가 안 보이고 넘어가서 — 누른 뒤 최소 1.2초는 보이고 이동 (2026-12-14 사장님)
+  const coverSince = React.useRef(0);
+  const leave = (url: string) => {
+    const wait = Math.max(0, 1200 - (Date.now() - coverSince.current));
+    setTimeout(() => { window.location.href = url; }, wait);
+  };
+  const finish = () => { leave(returnTo || '/'); };
   /** 내 정보설정 주소 — 모바일은 /m, PC는 등급별 관리 화면 */
   const settingsPath = (role?: string | null) => {
     const mobile = window.location.pathname.startsWith('/m') || window.innerWidth <= 768;
@@ -91,7 +100,7 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { finish(); return; }
     const { data: m } = await supabase.from('members').select('signup_completed, role').eq('id', user.id).maybeSingle();
-    if (!m || m.signup_completed === false) { setComplete({ email: user.email || email.trim() }); return; }
+    if (!m || m.signup_completed === false) { setLoggingIn(false); setComplete({ email: user.email || email.trim() }); return; }
     // 임시 비밀번호로 들어왔으면 곧장 정보설정(회원수정)으로 — 비밀번호를 보거나 바꿀 수 있게 (2026-12-12 사장님)
     //  같은 임시 비밀번호로는 처음 한 번만 (안 바꾸고 계속 쓰면 다음부터는 가던 곳으로)
     if ((() => {
@@ -101,7 +110,7 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
       const mark = String(md.pw_reset_by_admin_at && (!r || Date.parse(md.pw_reset_by_admin_at) > Number(r)) ? md.pw_reset_by_admin_at : r);
       try { if (localStorage.getItem('gs_temp_pw_seen') === mark) return false; localStorage.setItem('gs_temp_pw_seen', mark); } catch {}
       return true;
-    })()) { window.location.href = settingsPath(m.role); return; }
+    })()) { leave(settingsPath(m.role)); return; }
     finish();
   };
 
@@ -112,14 +121,20 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
     if (!em) return setErr('이메일(아이디)을 넣어 주세요.');
     if (!pw) return setErr('비밀번호를 넣어 주세요.');
     setBusy(true);
+    setLoggingIn(true);
+    coverSince.current = Date.now();
     try {
       const { error } = await createClient().auth.signInWithPassword({ email: em, password: pw });
       if (error) {
+        setLoggingIn(false);
         setErr('이메일 또는 비밀번호가 맞지 않아요. 구글·카카오로 가입하셨다면 아래 간편 로그인을 누르시거나, [비밀번호 찾기]로 임시 비밀번호를 받으세요.');
         return;
       }
       try { if (saveId) localStorage.setItem(SAVED_KEY, em); else localStorage.removeItem(SAVED_KEY); } catch {}
       await afterLogin();
+    } catch {
+      setLoggingIn(false);
+      setErr('로그인하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
     } finally {
       setBusy(false);
     }
@@ -189,8 +204,21 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
     </>
   );
 
+  // 이메일 로그인 · 카카오·구글 간편 로그인 모두 — 화면 전체를 덮고 "로그인 중입니다…" (점 세 개가 차례로 깜빡임)
+  const loginCover = (loggingIn || !!oauthLoading) && typeof document !== 'undefined' ? createPortal(
+    <div role="status" aria-live="polite" style={{ position: 'fixed', inset: 0, zIndex: 2147483000, background: 'rgba(255,255,255,0.92)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+      <style>{`@keyframes gs-login-spin{to{transform:rotate(360deg)}}@keyframes gs-login-dot{0%,60%,100%{opacity:.2}30%{opacity:1}}.gs-login-dots span{animation:gs-login-dot 1.2s infinite}.gs-login-dots span:nth-child(2){animation-delay:.2s}.gs-login-dots span:nth-child(3){animation-delay:.4s}`}</style>
+      <div style={{ width: 40, height: 40, borderRadius: '50%', border: '4px solid #dbeafe', borderTopColor: BLUE, animation: 'gs-login-spin 0.9s linear infinite' }} />
+      <div style={{ fontSize: 18, fontWeight: 800, color: '#111827', letterSpacing: '-0.3px' }}>
+        로그인 중입니다<span className="gs-login-dots"><span>.</span><span>.</span><span>.</span></span>
+      </div>
+    </div>,
+    document.body,
+  ) : null;
+
   return (
     <div>
+      {loginCover}
       <div style={bare ? {} : { border: '1px solid #e2e8f0', borderRadius: 16, padding: '28px 24px 24px', background: '#fff' }}>
         {mode === 'login' && (
           <form onSubmit={doLogin} aria-label="공실뉴스 이메일 로그인" noValidate>
