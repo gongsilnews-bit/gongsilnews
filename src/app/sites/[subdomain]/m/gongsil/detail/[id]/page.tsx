@@ -99,7 +99,7 @@ export default async function SubdomainMobileGongsilDetailPage({ params }: PageP
       }
     >
       <MobileGongsilStandaloneDetail
-        siteContact={{ name: officeName, phone: siteCallNumber(siteRes.data) }} // 등록자정보 탭 빼고 연락은 홈페이지 주인에게 (2026-12-01)
+        siteContact={{ name: officeName, phone: siteCallNumber(siteRes.data), ownerId: siteOwnerId }} // 등록자정보 탭 빼고 연락은 홈페이지 주인에게 (2026-12-01)
         vacancy={vacancy}
         photos={(res as any)?.photos || []}
         agencyInfo={agencyInfo}

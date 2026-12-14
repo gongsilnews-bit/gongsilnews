@@ -1,5 +1,6 @@
 "use client";
 
+import SiteContactCard from "@/app/(map)/gongsil/SiteContactCard";
 import VacancyReportSheet from "@/components/common/VacancyReportSheet";
 import { useAreaUnit, AreaUnitToggle } from "@/utils/areaUnit";
 import React, { useState, useRef, useEffect } from "react";
@@ -19,7 +20,7 @@ import { getDongHosuText } from "@/app/(map)/gongsil/gongsilHelpers";
 interface MobileGongsilStandaloneDetailProps {
   vacancy: any;
   /** 중개사 홈페이지: [등록자정보] 탭 빼고 [연락하기]는 홈페이지 주인 번호 (2026-12-01 사장님). 포털에서는 주지 않음 */
-  siteContact?: { name: string; phone: string };
+  siteContact?: { name: string; phone: string; /** 홈페이지 주인 — 이 사람 물건이 아니면 [문의하기] 탭에 홈페이지 부동산 연락처 */ ownerId?: string };
   photos: any[];
   agencyInfo: any;
   ownerVacancies?: any[];
@@ -112,6 +113,7 @@ export default function MobileGongsilStandaloneDetail({
     ...vacancy,
     images,
   };
+  const siteNet = !!siteContact?.ownerId && String((selectedVacancy as any)?.owner_id || "") !== siteContact.ownerId; // 네트워크 물건 → [문의하기] 탭 (2026-12-14)
 
   const goBack = () => {
     if (window.history.length > 1) {
@@ -480,7 +482,7 @@ export default function MobileGongsilStandaloneDetail({
 {/* 홈페이지에도 등록자정보 탭 — 등록자 카드만 (2026-12-14 사장님) */}
                     {(
                     <button onClick={() => setDetailTab("realtor")} style={{ flex: 1, padding: "14px", fontSize: "15px", fontWeight: detailTab === "realtor" ? 800 : 500, color: detailTab === "realtor" ? "#111827" : "#6b7280", borderBottom: detailTab === "realtor" ? "3px solid #111827" : "3px solid transparent", background: "none", border: "none", cursor: "pointer" }}>
-            등록자정보
+            {siteNet ? "문의하기" : "등록자정보"}
           </button>
           )}
         </div>
@@ -841,6 +843,8 @@ export default function MobileGongsilStandaloneDetail({
             )}
 
           </div>
+        ) : siteNet && siteContact ? (
+          <SiteContactCard name={siteContact.name} phone={siteContact.phone} accent={accentColor} mobile />
         ) : (
           /* 탭 2: 등록자 정보 (공실) (기존 GongsilMobileDetailPanel.tsx 1378-1620줄 100% 동일) */
           <div style={{ background: "#fff" }}>

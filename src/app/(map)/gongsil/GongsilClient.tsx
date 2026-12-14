@@ -2835,7 +2835,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
           {((activeCategory === "wish" && wishDetailOn) || listOn) && showDetail && <div style={{ ...MY_DIM, position: "fixed", pointerEvents: "auto" }} onClick={() => setShowDetail(false)} />}
         <style>{".gs-wish-detail > *{pointer-events:auto}"}</style>
         <GongsilDetailPanel
-          siteContact={site?.contact}
+          siteContact={site ? { ...site.contact, ownerId: site.ownerId } : undefined}
           siteGate={site?.subdomain ? { subdomain: site.subdomain, accent: site.accent, phone: site.contact?.phone } : undefined}
           siteIntro={site ? (p: any) => siteVacancyIntro(site.commonIntro, p, p?.owner_id === site.ownerId, site.contact?.name || "부동산") : undefined}
           {...(site ? { accentColor: site.accent } : {})}

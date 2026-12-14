@@ -1,4 +1,5 @@
 import { complexRows } from "@/utils/complexRows";
+import SiteContactCard from "./SiteContactCard";
 import { useAreaUnit, AreaUnitToggle } from "@/utils/areaUnit";
 import React from "react";
 import VacancyReportSheet from "@/components/common/VacancyReportSheet";
@@ -87,7 +88,7 @@ interface GongsilDetailPanelProps {
    * 중개사 홈페이지에서 열 때 (2026-12-01 사장님): [등록자정보] 탭을 빼고, [연락처 보기]는 홈페이지 주인 번호를 보여 준다.
    * 포털(공실열람)에서는 주지 않으므로 지금 그대로.
    */
-  siteContact?: { name: string; phone: string };
+  siteContact?: { name: string; phone: string; /** 홈페이지 주인 — 이 사람 물건이 아니면 [문의하기] 탭에 홈페이지 부동산 연락처 */ ownerId?: string };
   /** 홈페이지: 부동산에게만 보이는 매물은 [물건열람신청] */
   siteGate?: { subdomain: string; accent: string; phone?: string };
   /** 홈페이지: 상세설명 자리에 보일 글 */
@@ -273,6 +274,8 @@ export default function GongsilDetailPanel({
   if (!baseProp) return null;
   const fullProp = fullDetailsMap[activeProperty] || {};
   const prop = { ...baseProp, ...fullProp }; // Lazy-loaded fields overlay
+  // 홈페이지에서 다른 부동산(네트워크) 물건 — 등록자정보 대신 [문의하기] 탭에 이 홈페이지 부동산 연락처 (2026-12-14 사장님)
+  const siteNet = !!siteContact?.ownerId && String((prop as any)?.owner_id || "") !== siteContact.ownerId;
 
   const m = prop.members || {};
   const agencyInfo = (Array.isArray(m.agencies) ? m.agencies[0] : m.agencies) || passedAgencyInfo;
@@ -865,7 +868,7 @@ export default function GongsilDetailPanel({
                   borderBottom: activeDetailTab === tab ? "2px solid #111" : "2px solid transparent",
                 }}
               >
-                {tab === "info" ? "공실광고정보" : "등록자정보"}
+                {tab === "info" ? "공실광고정보" : siteNet ? "문의하기" : "등록자정보"}
               </div>
             ))
           )}
@@ -2099,7 +2102,8 @@ const filteredFields = fields.filter(field => {
         )}
 
         {/* 등록자정보 탭 — 홈페이지(siteContact)에서는 등록자 카드만 (2026-12-14 사장님: 등록공실·물건 목록·댓글 없이) */}
-        {activeDetailTab === "realtor" && (
+        {activeDetailTab === "realtor" && siteNet && siteContact && <SiteContactCard name={siteContact.name} phone={siteContact.phone} accent={accentColor} />}
+        {activeDetailTab === "realtor" && !siteNet && (
           <>
             <div style={{ padding: "24px 20px", background: "#fff" }}>
               <div style={{ display: "flex", gap: 20, marginBottom: 16 }}>

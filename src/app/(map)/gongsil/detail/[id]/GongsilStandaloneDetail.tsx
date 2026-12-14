@@ -34,7 +34,7 @@ interface GongsilStandaloneDetailProps {
   /** 공유 카드에 붙는 이름. 비우면 "공실뉴스" */
   shareSiteName?: string;
   /** 중개사 홈페이지: 등록자정보 탭 빼고 연락처는 홈페이지 주인 (2026-12-01) */
-  siteContact?: { name: string; phone: string };
+  siteContact?: { name: string; phone: string; /** 홈페이지 주인 — 이 사람 물건이 아니면 [문의하기] 탭에 홈페이지 부동산 연락처 */ ownerId?: string };
 }
 
 export default function GongsilStandaloneDetail({
