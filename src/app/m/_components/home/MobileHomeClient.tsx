@@ -182,26 +182,59 @@ export default function MobileHomeClient(props: Props) {
     getSession();
   }, []);
 
-  // 홈 화면 스크롤 복원: 기사 클릭 후 뒤로가기 시 보던 위치로 즉시 복원 (깜빡임 제거)
-  useLayoutEffect(() => {
-    const savedScroll = sessionStorage.getItem('mobile_home_scroll');
-    if (savedScroll) {
-      const scrollY = parseInt(savedScroll, 10);
-      sessionStorage.removeItem('mobile_home_scroll');
-      window.scrollTo(0, scrollY);
-      const origScrollTo = window.scrollTo;
-      (window as any).scrollTo = function(...args: any[]) {
-        let targetY: number | undefined;
-        if (typeof args[0] === 'number') targetY = args[1] as number;
-        else if (args[0] && typeof args[0] === 'object') targetY = (args[0] as ScrollToOptions).top;
-        if (targetY === 0) return;
-        return origScrollTo.apply(window, args as any);
-      };
-      setTimeout(() => { (window as any).scrollTo = origScrollTo; }, 300);
-    }
-  }, []);
+  // 홈 화면 자리 되살리기 (2026-12-14): 누른 링크와 그 화면 속 높이를 기억했다가, 뒤로 오면 그 링크가 같은 높이에 올 때까지 맞춘다.
+  // 예전엔 숫자 한 번만 맞춰서, 지도·배너·사진이 늦게 뜨며 키가 바뀌면 자리가 어긋났음(됐다 안 됐다).
+  const homeRootRef = useRef<HTMLDivElement>(null);
+  const HOME_BACK_KEY = 'mobile_home_back';
+  const saveHomeBack = (e: React.MouseEvent) => {
+    const a = (e.target as HTMLElement)?.closest?.('a[href]') as HTMLAnchorElement | null;
+    const root = homeRootRef.current;
+    if (!a || !root || !root.contains(a)) return;
+    const href = a.getAttribute('href') || '';
+    if (!href.startsWith('/')) return;
+    const same = Array.from(root.querySelectorAll('a[href]')).filter((x) => x.getAttribute('href') === href);
+    const save = { href, idx: Math.max(0, same.indexOf(a)), top: a.getBoundingClientRect().top, y: window.scrollY, t: Date.now() };
+    try { sessionStorage.setItem(HOME_BACK_KEY, JSON.stringify(save)); } catch { /* 무시 */ }
+  };
+  const saveHomeScroll = () => { /* 맨 바깥 틀의 onClickCapture 가 저장함 */ };
 
-  const saveHomeScroll = () => sessionStorage.setItem('mobile_home_scroll', window.scrollY.toString());
+  useLayoutEffect(() => {
+    let b: { href: string; idx: number; top: number; y: number; t: number } | null = null;
+    try { b = JSON.parse(sessionStorage.getItem(HOME_BACK_KEY) || 'null'); } catch { b = null; }
+    if (!b || Date.now() - b.t > 30 * 60 * 1000) return;
+    const done = () => { try { sessionStorage.removeItem(HOME_BACK_KEY); } catch { /* 무시 */ } };
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, b.y);
+    let stop = false;
+    const off = () => { window.removeEventListener('touchstart', quit); window.removeEventListener('wheel', quit); };
+    const quit = () => { stop = true; done(); off(); };
+    window.addEventListener('touchstart', quit, { passive: true });
+    window.addEventListener('wheel', quit, { passive: true });
+    const started = Date.now();
+    let steadySince = 0;
+    let lastH = 0;
+    const tick = () => {
+      if (stop || !b) return;
+      const finish = () => { done(); off(); };
+      if (Date.now() - started > 10000) { finish(); return; }
+      const root = homeRootRef.current;
+      const el = root ? (Array.from(root.querySelectorAll('a[href]')).filter((x) => x.getAttribute('href') === b!.href)[b.idx] as HTMLElement | undefined) : undefined;
+      const h = document.documentElement.scrollHeight;
+      let moved = false;
+      if (el) {
+        const d = el.getBoundingClientRect().top - b.top;
+        if (Math.abs(d) > 2) { window.scrollBy(0, d); moved = true; }
+      } else if (Math.abs(window.scrollY - b.y) > 2) { window.scrollTo(0, b.y); moved = true; }
+      if (moved || h !== lastH) steadySince = 0;
+      else if (!steadySince) steadySince = Date.now();
+      else if (Date.now() - steadySince > 1500) { finish(); return; }
+      lastH = h;
+      setTimeout(tick, 120);
+    };
+    tick();
+    return () => { stop = true; off(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ── 헤드라인 자동 슬라이드 (3초마다) ──
   useEffect(() => {
@@ -220,6 +253,8 @@ export default function MobileHomeClient(props: Props) {
 
   return (
     <div
+      ref={homeRootRef}
+      onClickCapture={saveHomeBack}
       style={{ display: "flex", flexDirection: "column", width: "100%", background: "#F4F6F8", minHeight: "100vh", paddingBottom: "80px", letterSpacing: "-0.3px", overflow: "hidden" }}
     >
       {/* 네비게이션 메뉴 (네이버 모바일 스타일 가로 스와이프) */}
