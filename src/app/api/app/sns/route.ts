@@ -71,10 +71,28 @@ function trimTags(text: string) {
   }
   return t;
 }
+/** 해시태그를 다 빼도 500자를 넘으면 — 맨 앞 본문(AI 글)의 마지막 문장부터 줄인다 (2026-12-14 사장님: 504/500자)
+ *  매물 정보(· 줄)·링크(▶)·부동산 연락처 등 뒤쪽 고정 부분은 건드리지 않는다 */
+function trimBody(text: string) {
+  if (text.length <= THREADS_MAX) return text;
+  const cut = text.search(/\n(?:· |▶ )/);
+  if (cut <= 0) return text.slice(0, THREADS_MAX - 1) + "…";
+  let body = text.slice(0, cut).trimEnd();
+  const tail = text.slice(cut);
+  while (body.length + tail.length > THREADS_MAX) {
+    const parts = body.split(/(?<=[.!?。…다요])\s+/);
+    if (parts.length > 1) { parts.pop(); body = parts.join(" ").trimEnd(); continue; }
+    const room = THREADS_MAX - tail.length - 1;
+    body = room > 20 ? body.slice(0, room).trimEnd() + "…" : body;
+    break;
+  }
+  return (body + tail).slice(0, THREADS_MAX);
+}
+
 function oneThread(c: { posts?: string[]; text?: string }) {
   const joined = (Array.isArray(c.posts) && c.posts.length ? c.posts : [String(c.text || "")])
     .map((x) => String(x || "").replace(HOME_LINE, "").trim()).filter(Boolean).join("\n\n");
-  const all = trimTags(compactFacts(joined));
+  const all = trimBody(trimTags(compactFacts(joined)));
   return { posts: all ? [all] : [], text: all };
 }
 

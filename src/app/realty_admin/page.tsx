@@ -636,7 +636,7 @@ function RealtyAdminContent() {
             </div>
           )}
           {/* 물건접수홈페이지 · 고객관리 · 포토studio · 기사 작성은 PRO 전용 (2026-11-04 사장님 등급 회의) */}
-          {activeMenu === "homepage" && memberId && (studioPaid ? <IntakeStudio theme={theme} memberId={memberId} planType={planType} /> : <ProCover what="공실홈페이지" message="공실뉴스부동산이 되시면 내 부동산 홈페이지를 바로 열어 드립니다." onUpgrade={askUpgrade}><IntakeStudio theme={theme} memberId={memberId} planType={planType} /></ProCover>)}
+          {activeMenu === "homepage" && memberId && (studioPaid ? <IntakeStudio theme={theme} memberId={memberId} planType={planType} /> : <ProCover what="공실홈페이지!" message={<>내가 등록한 공실·기사가 자동으로 업데이트되는<br />공실뉴스부동산 홈페이지!</>} button="공실뉴스부동산 신청하기 >>" onUpgrade={askUpgrade}><IntakeStudio theme={theme} memberId={memberId} planType={planType} /></ProCover>)}
           {activeMenu === "inquiry_board" && memberId && <InquiryBoardSection theme={theme} memberId={memberId} replyAuthorId={memberId} replyAuthorName={userName} />}
           {activeMenu === "customer" && memberId && (() => { const cs = <CustomerSection theme={theme} role={userRole === "ADMIN" ? "admin" : userRole === "REALTOR" ? "realtor" : "user"} memberId={memberId} />;
             return studioPaid ? cs : <ProCover what="고객관리" message="공실뉴스부동산이 되시면 손님 연락처 · 찾는 물건 · 메모를 한곳에서 관리하실 수 있습니다." onUpgrade={askUpgrade}>{cs}</ProCover>; })()}

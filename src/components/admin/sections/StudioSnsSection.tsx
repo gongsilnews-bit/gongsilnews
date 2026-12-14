@@ -776,8 +776,13 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
             onListView={(on) => { if (on) { setFreeOpen(null); setSubDesk(false); } }} onDesk={setSubDesk} memberId={memberId} />
         )}
 
-        {category === "news" && !srcOpen && <StudioNewsSource theme={theme} memberId={memberId} onOpenWork={openSrcWork} />}
-        {category === "complex" && !srcOpen && <StudioComplexSource theme={theme} memberId={memberId} onOpenWork={openSrcWork} />}
+        {/* 공실뉴스 기사·단지시세정보도 무료 회원에게는 흰 막 + 안내 (2026-12-14 사장님) */}
+        {category === "news" && !srcOpen && (web && pro === false
+          ? <ProCover what="공실뉴스 기사!" message={<>공실뉴스 기사를 가져와 내 블로그·SNS 글로 바꾸는<br />공실뉴스부동산 전용 기능!</>} button="공실뉴스부동산 신청하기 >>" onUpgrade={askUp}><StudioNewsSource theme={theme} memberId={memberId} onOpenWork={() => {}} /></ProCover>
+          : <StudioNewsSource theme={theme} memberId={memberId} onOpenWork={openSrcWork} />)}
+        {category === "complex" && !srcOpen && (web && pro === false
+          ? <ProCover what="단지시세정보!" message={<>국토부 실거래로 우리 동네 단지 시세 글을 바로 쓰는<br />공실뉴스부동산 전용 기능!</>} button="공실뉴스부동산 신청하기 >>" onUpgrade={askUp}><StudioComplexSource theme={theme} memberId={memberId} onOpenWork={() => {}} /></ProCover>
+          : <StudioComplexSource theme={theme} memberId={memberId} onOpenWork={openSrcWork} />)}
         {srcCat && srcOpen && (
           <StudioColumnSource key={srcOpen} theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork} noArticle={category === "news" /* 공실뉴스 기사는 기사로 다시 쓰지 않는다 · 단지시세정보는 기사 씀 (2026-12-10 사장님) */}
             onListView={(on) => { if (on) { setSrcOpen(null); setSubDesk(false); } }} onDesk={setSubDesk} memberId={memberId} />
@@ -787,7 +792,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
 
         {/* 뉴스칼럼 — 무료 회원에게는 화면을 보이고 흰 막 + 안내 (2026-11-10 사장님: "반투명으로 보여줘") */}
         {category === "column" && pro === false && (
-          <ProCover what="뉴스칼럼" message="공실뉴스부동산이 되시면 내 공실뉴스 기사로 블로그·SNS·쇼츠 대본을 만드실 수 있습니다." onUpgrade={askUp}>
+          <ProCover what={web ? "내 기사!" : "뉴스칼럼"} message={web ? <>내가 쓴 공실뉴스 기사로 블로그·SNS·쇼츠 대본을 만드는<br />공실뉴스부동산 전용 기능!</> : "공실뉴스부동산이 되시면 내 공실뉴스 기사로 블로그·SNS·쇼츠 대본을 만드실 수 있습니다."} button="공실뉴스부동산 신청하기 >>" onUpgrade={askUp}>
             <StudioColumnSource theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork} onListView={setWideList} onDesk={setSubDesk} memberId={memberId} noArticle={web} noListing={web} />
           </ProCover>
         )}
@@ -802,7 +807,9 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
 
         {/* 경매·공매도 무료 회원에게 화면을 보이고 흰 막 + 안내 (2026-11-10 사장님: "반투명으로 보여줘") */}
         {(category === "gongsil" || category === "auction") && (<div style={{ position: "relative" }}>
-        {category === "auction" && web && pro === false && <ProCoverOverlay what="경매·공매" message="공실뉴스부동산이 되시면 온비드 공매 물건으로 블로그·SNS·쇼츠 대본을 만드실 수 있습니다." onUpgrade={askUp} />}
+        {category === "auction" && web && pro === false && <ProCoverOverlay what="경매·공매!" message={<>온비드 경매·공매 물건으로 블로그·SNS·쇼츠 대본을 바로 만드는<br />공실뉴스부동산 전용 기능!</>} button="공실뉴스부동산 신청하기 >>" onUpgrade={askUp} />}
+        {/* 네트워크공실도 무료 회원에게는 흰 막 + 안내 (2026-12-14 사장님) */}
+        {category === "gongsil" && owned === "network" && web && pro === false && <ProCoverOverlay what="네트워크공실!" message={<>다른 부동산 공실도 내 물건처럼 블로그·SNS로 홍보하는<br />공실뉴스부동산 전용 기능!</>} button="공실뉴스부동산 신청하기 >>" onUpgrade={askUp} />}
         {/* 작업 목록 — 처음 화면 (2026-10-29 사장님: 기사관리처럼, 카드는 공실관리 SNS홍보형 그대로)
             맨 앞 [+ 새로 만들기] → 공실 고르기 · 카드/채널을 누르면 이 자리에서 그 공실 작업 */}
         {mode === "list" && (

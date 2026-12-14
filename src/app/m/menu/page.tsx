@@ -10,7 +10,7 @@ import { getUserActivityCounts } from '@/app/actions/userActivity';
 import { listMyPresaleRequests } from '@/app/actions/presale';
 import { openKakaoChat } from '@/utils/kakaoChat';
 import { KakaoCenterLine } from '@/components/KakaoChannel';
-import { isAdminRole, getPlanLabel } from '@/utils/permissionCheck';
+import { isAdminRole, getPlanLabel, isStudioMember } from '@/utils/permissionCheck';
 
 // 선 아이콘 (2026-12-11 사장님: 피클처럼 — 회색 바탕 · 흰 카드 · 큰 글씨 · 회색 선 아이콘)
 const ICONS: Record<string, string> = {
@@ -80,7 +80,7 @@ export default function MenuPage() {
           setCurrentUser(user);
           // 프로필 + 중개사 상태만 빠르게 로드 → 즉시 화면 표시
           const [{ data }, { data: agencyData }] = await Promise.all([
-            supabase.from('members').select('name, email, role, profile_image_url, plan_type, signup_completed').eq('id', user.id).maybeSingle(),
+            supabase.from('members').select('name, email, role, profile_image_url, plan_type, plan_end_date, studio_end_date, signup_completed').eq('id', user.id).maybeSingle(),
             supabase.from('agencies').select('status').eq('owner_id', user.id).maybeSingle(),
           ]);
           if (data) {
@@ -146,17 +146,19 @@ export default function MenuPage() {
   };
 
   // 공실스터디 멤버십(유료) 부동산은 "공실스터디부동산" 녹색 배지로 (2026-10-12)
+  // 이용 기간이 끝난 회원은 무료로 — PC 위 띠와 같은 기준 (2026-12-14 사장님: 무료인데 공실뉴스부동산으로 나옴)
+  const paidAlive = () => isStudioMember({ role: memberData?.role, plan_type: memberData?.plan_type, plan_end_date: memberData?.plan_end_date, studio_end_date: memberData?.studio_end_date });
   const isStudyMember = (role?: string, planType?: string) =>
-    getPlanLabel({ role: role?.trim().toUpperCase() === 'REALTOR' ? 'REALTOR' : role, plan_type: planType }) === '공실뉴스부동산';
+    getPlanLabel({ role: role?.trim().toUpperCase() === 'REALTOR' ? 'REALTOR' : role, plan_type: planType }) === '공실뉴스부동산' && paidAlive();
 
   // 공실뉴스부동산(유료) — 주황 배지 (2026-10-23)
   const isNewsMember = (role?: string, planType?: string) =>
-    getPlanLabel({ role: role?.trim().toUpperCase() === 'REALTOR' ? 'REALTOR' : role, plan_type: planType }) === '공실뉴스부동산';
+    getPlanLabel({ role: role?.trim().toUpperCase() === 'REALTOR' ? 'REALTOR' : role, plan_type: planType }) === '공실뉴스부동산' && paidAlive();
 
   const getRoleLabel = (role?: string, agencyStatus?: string, planType?: string) => {
     const r = role?.trim().toUpperCase() || '';
     if (r === 'ADMIN' || r === '최고관리자' || r.includes('관리자')) return '최고관리자';
-    if ((r === 'REALTOR' || r === '부동산회원' || r === '부동산' || r.includes('REALTOR')) && agencyStatus === 'APPROVED') return isStudyMember(role, planType) ? '공실뉴스부동산' : isNewsMember(role, planType) ? '공실뉴스부동산' : '부동산회원';
+    if ((r === 'REALTOR' || r === '부동산회원' || r === '부동산' || r.includes('REALTOR')) && agencyStatus === 'APPROVED') return isStudyMember(role, planType) ? '공실뉴스부동산' : isNewsMember(role, planType) ? '공실뉴스부동산' : '부동산회원(무료)';
     return '일반회원';
   };
 
@@ -337,7 +339,7 @@ export default function MenuPage() {
           )}
 
           {/* 공실뉴스부동산이란? — 이미 회원·최고관리자에게만 (2026-10-26 가입 버튼은 없앰, 11-11 오렌지·모바일 소개 페이지) */}
-          {(() => { const joined = isAdminRole(memberData?.role) || getPlanLabel(memberData ? { role: memberData.role, plan_type: memberData.plan_type } : null) === '공실뉴스부동산'; if (!joined) return null; return (
+          {(() => { const joined = isAdminRole(memberData?.role) || getPlanLabel(memberData ? { role: memberData.role, plan_type: memberData.plan_type } : null) === '공실뉴스부동산' && paidAlive(); if (!joined) return null; return (
             <div style={{ padding: '10px 16px 0' }}>
               <Link href="/m/newsrealty" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '15px 0', background: '#fff', borderRadius: 16, color: '#c2410c', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}>
                 공실뉴스부동산이란? ›

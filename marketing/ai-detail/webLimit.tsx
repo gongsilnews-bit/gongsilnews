@@ -56,7 +56,7 @@ export const InstallAppModal: React.FC = () => {
           <button className="flex-1 rounded-xl border border-gray-300 py-3 text-sm font-bold text-gray-600 hover:bg-gray-50" onClick={() => setWhy(null)}>닫기</button>
           <button className="flex-[2] rounded-xl bg-orange-500 py-3 text-sm font-black text-white hover:bg-orange-600"
             onClick={() => { goPricing(); setWhy(null); }}>
-            공실뉴스부동산 금액안내 →
+            공실뉴스부동산 신청하기 &gt;&gt;
           </button>
         </div>
       </div>
@@ -77,7 +77,7 @@ export const WebLockCover: React.FC<{ layoutId: string }> = ({ layoutId }) => {
           공실뉴스부동산은 <b>모든 디자인</b>(사진형·추천 걸이판·반반 사진·색 바탕·테두리·사진 갤러리 등)을 쓸 수 있어요.
         </p>
         <button className="mt-6 w-full rounded-xl bg-orange-500 py-3 text-sm font-black text-white hover:bg-orange-600" onClick={() => goPricing()}>
-          공실뉴스부동산 금액안내 →
+          공실뉴스부동산 신청하기 &gt;&gt;
         </button>
       </div>
     </div>
