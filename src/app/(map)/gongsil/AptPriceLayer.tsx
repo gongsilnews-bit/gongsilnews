@@ -291,7 +291,7 @@ export default function AptPriceLayer({ siteMode = false, onlyKind, villaTab = f
     return () => window.removeEventListener("gs-apt-open", on);
   }, []);
   useEffect(() => {
-    if (!mapLoaded || mobile) return;
+    if (!mapLoaded) return; // 모바일도 — 카톡으로 받은 단지 링크를 폰에서 열면 그 단지 창 (2026-12-14 사장님)
     const id = aptReq || (aptParamDone.current ? null : new URLSearchParams(window.location.search).get("apt"));
     if (!id) return;
     if (!on) { setShow({ apt: true, offi: true, villa: true }); return; } // 어느 탭이든 실거래가를 켜고 다시
