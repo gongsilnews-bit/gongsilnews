@@ -19,21 +19,62 @@ const CHANNELS = ["instagram", "threads", "facebook"];
 const TONE = { instagram: "check", threads: "thread", facebook: "local", igEnd: "dm" };
 
 /* 앱 스레드는 글 1편 — 이어 쓰기 없이 한 번에 복사·붙여넣기 (2026-11-30 사장님, 웹·확장은 이어 쓰기 그대로)
-   스레드 글 하나는 500자까지. 끝에 붙는 물건 상세 링크 + 법정 표시(약 220자)가 같은 글에 들어가게 본문은 250자 이내,
+   스레드 글 하나는 500자까지. 끝에 붙는 매물 정보 + 물건 상세 링크 + 법정 표시(약 310자)가 같은 글에 들어가게 본문은 170자 이내 (12-14),
    "이 동네 다른 집 보기" 줄은 앱 스레드에서 뺀다 (본문 자리를 위해 — 법정 표시·상세 링크는 꼭 남김) */
 function oneThreadPrompt(prompt: string) {
   const first = /- posts 첫 글: 450자 이내[^\n]*/;
   const more = /- 이어 쓰기 글 0~2개[^\n]*\n?/;
-  if (!first.test(prompt)) return prompt + "\n\n[스레드 — 앱] posts 에는 글 하나만 넣고 250자 이내로 쓰십시오. 이어 쓰기 글은 쓰지 마십시오.";
+  if (!first.test(prompt)) return prompt + "\n\n[스레드 — 앱] posts 에는 글 하나만 넣고 170자 이내로 쓰십시오. 이어 쓰기 글은 쓰지 마십시오.";
   return prompt
-    .replace(first, "- posts 글 하나만: 250자 이내 (이어 쓰기 없이 한 번에 올립니다). 이것만 읽어도 무엇이 어디에 얼마로 나왔는지 알 수 있게")
+    .replace(first, "- posts 글 하나만: 170자 이내 (이어 쓰기 없이 한 번에 올립니다. 글 끝에 매물 정보·상세 링크·중개사무소 출처가 300자 넘게 붙어서 스레드 500자를 넘지 않게). 이것만 읽어도 무엇이 어디에 얼마로 나왔는지 알 수 있게")
     .replace(more, "- 이어 쓰기 글은 쓰지 마십시오. posts 에는 항목 하나만 넣습니다\n");
 }
 // 홈페이지 링크 줄(추천 매물 보기 · 이 동네 매물 더 보기 · 내 집 내놓기, 2026-12-03) — 예전 모양도 함께 뺀다
 const HOME_LINE = /\n*▶ (?:추천 매물 보기|이 동네 매물 더 보기|이 동네 다른 집 보기(?: · 내 집 내놓기)?|내 집 내놓기)\n\S+/g;
+/* 앱 스레드는 500자 한 편 — 매물 필수 정보(표시·광고)는 지키되 한두 줄로 (2026-12-14 사장님 회의: 579자로 넘쳐서)
+   "· 관리비: 없음" 처럼 한 줄에 하나씩 → "매매 · 58억 · 관리비 없음 · 115.7㎡ / 105.8㎡ · 5층/15층 · 방3 욕실2 …" 한 덩어리
+   항목은 하나도 빼지 않는다. 그래도 넘치면 해시태그를 뒤에서부터 뺀다. 상세 링크·중개사무소 출처(연락처)는 끝까지 남긴다 */
+const THREADS_MAX = 500;
+const FACT_LINE = /^· ([^:\n]{1,20}): (.+)$/;
+function factShort(label: string, value: string) {
+  const v = value.trim();
+  if (/^(소재지|매물종류|물건종류|거래형태|금액|가격|방향)$/.test(label) || /면적/.test(label)) return v;
+  if (/층/.test(label)) return v.replace(/\s*\/\s*/g, "/");
+  if (/방.*욕실|방.*화장실/.test(label)) {
+    const m = v.match(/(\d+)\D+(\d+)/);
+    return m ? `방${m[1]} 욕실${m[2]}` : `방/욕실 ${v}`;
+  }
+  if (/준공|사용승인/.test(label)) return /^\d{4}/.test(v) ? `${v} 준공` : `준공 ${v}`;
+  if (/주차/.test(label)) return `주차 ${v}`;
+  if (/입주/.test(label)) return `입주 ${v}`;
+  return `${label} ${v}`;
+}
+function compactFacts(text: string) {
+  const lines = text.split("\n");
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!FACT_LINE.test(lines[i])) { out.push(lines[i]); continue; }
+    let j = i;
+    while (j < lines.length && FACT_LINE.test(lines[j])) j++;
+    if (j - i < 2) { out.push(lines[i]); continue; } // 한 줄짜리 글머리는 매물 정보 덩어리가 아님
+    out.push(lines.slice(i, j).map((l) => { const m = l.match(FACT_LINE)!; return factShort(m[1], m[2]); }).join(" · "));
+    i = j - 1;
+  }
+  return out.join("\n");
+}
+function trimTags(text: string) {
+  let t = text;
+  while (t.length > THREADS_MAX) {
+    const m = t.match(/[ \t]*#[^\s#]+(?![\s\S]*#[^\s#]+)/); // 맨 뒤 해시태그 하나
+    if (!m || m.index == null) break;
+    t = (t.slice(0, m.index) + t.slice(m.index + m[0].length)).replace(/\n{3,}/g, "\n\n").trim();
+  }
+  return t;
+}
 function oneThread(c: { posts?: string[]; text?: string }) {
-  const all = (Array.isArray(c.posts) && c.posts.length ? c.posts : [String(c.text || "")])
+  const joined = (Array.isArray(c.posts) && c.posts.length ? c.posts : [String(c.text || "")])
     .map((x) => String(x || "").replace(HOME_LINE, "").trim()).filter(Boolean).join("\n\n");
+  const all = trimTags(compactFacts(joined));
   return { posts: all ? [all] : [], text: all };
 }
 
