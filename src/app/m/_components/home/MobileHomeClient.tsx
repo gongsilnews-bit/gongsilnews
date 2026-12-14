@@ -14,6 +14,7 @@ import { createClient } from "@/utils/supabase/client";
 import { SHOW_STUDY, SHOW_STUDY_MOBILE_TAB, SHOW_STUDY_HOME } from "@/utils/siteFlags";
 import VideoPlatformBadge, { videoKindOf, VideoCoverFallback } from "@/components/VideoPlatformBadge";
 import MainBrandedBanners from "@/components/home/MainBrandedBanners";
+import { cameByBack } from "../navTrack";
 function formatDate(d: string) {
   if (!d) return "";
   const dt = new Date(d);
@@ -201,7 +202,8 @@ export default function MobileHomeClient(props: Props) {
   useLayoutEffect(() => {
     let b: { href: string; idx: number; top: number; y: number; t: number } | null = null;
     try { b = JSON.parse(sessionStorage.getItem(HOME_BACK_KEY) || 'null'); } catch { b = null; }
-    if (!b || Date.now() - b.t > 30 * 60 * 1000) return;
+    // 뒤로 가기로 왔을 때만 (아래 [홈] 단추로 새로 오면 맨 위부터)
+    if (!b || Date.now() - b.t > 30 * 60 * 1000 || !cameByBack()) return;
     const done = () => { try { sessionStorage.removeItem(HOME_BACK_KEY); } catch { /* 무시 */ } };
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, b.y);

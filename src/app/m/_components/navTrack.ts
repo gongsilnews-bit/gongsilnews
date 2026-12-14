@@ -32,6 +32,13 @@ export function replacePath(p: string) {
   stack[idx] = p;
 }
 
+/** 방금 뒤로·앞으로 가기로 왔나 — 이 파일은 모든 모바일 화면에 처음부터 붙어 있어서, 화면 코드가 늦게 읽혀도 놓치지 않는다
+ *  (2026-12-14: 뉴스 화면이 자기 코드를 읽을 때 장치를 켜서, 새로 고친 기사에서 뒤로 오면 이미 지나간 뒤라 자리를 안 되살렸음) */
+export function cameByBack(ms = 3000) {
+  if (Date.now() - lastPop < ms) return true;
+  try { return (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "back_forward"; } catch { return false; }
+}
+
 /** 앞에 우리 사이트 화면이 있나 */
 export const canGoBackInSite = () => idx > 0;
 

@@ -11,7 +11,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { goBack, replacePath } from "./navTrack";
+import { goBack, replacePath, cameByBack } from "./navTrack";
 import { createClient } from "@/utils/supabase/client";
 import { getSection2Aliases, section2Label } from "@/utils/formatCategory";
 import VideoPlatformBadge, { videoKindOf } from "@/components/VideoPlatformBadge";
@@ -31,8 +31,6 @@ const PAGE = 20;
  *  뒤로 가기(popstate)로 왔을 때만 되살린다. 30분 지나면 버린다. */
 const BACK_KEY = "m_news_back";
 type BackSave = { view: string; href: string; idx: number; box?: string; top: number; t: number; list?: { rows: Row[]; page: number; end: boolean } };
-let lastPop = 0;
-if (typeof window !== "undefined") window.addEventListener("popstate", () => { lastPop = Date.now(); });
 let listSnap: BackSave["list"] | undefined; // 지금 보이는 최신 기사 목록 (SectionList 가 채움)
 /* 칸마다 받은 기사를 5분 기억 — 뒤로 오면 서버를 기다리지 않고 바로 그려서 보던 자리를 찾는다
  *  (2026-12-14 사장님: "3·4번은 잘 돌아오는데 그 이후 안 돌아오는 경우가 많네" — 응답이 늦으면 자리 맞추기 전에 끝나던 것) */
@@ -44,8 +42,7 @@ const memoSet = (k: string, v: unknown) => { MEMO.set(k, { t: Date.now(), v }); 
 const boxName = (el: Element | null | undefined) => el?.getAttribute("data-box") || el?.querySelector("h3")?.textContent || "";
 function readBack(view: string): BackSave | null {
   try {
-    const nav = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
-    if (Date.now() - lastPop > 3000 && nav !== "back_forward") return null;
+    if (!cameByBack()) return null;
     const b = JSON.parse(sessionStorage.getItem(BACK_KEY) || "null") as BackSave | null;
     if (!b || b.view !== view || Date.now() - b.t > 30 * 60 * 1000) return null;
     return b;
