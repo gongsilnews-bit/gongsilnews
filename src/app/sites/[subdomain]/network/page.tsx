@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { siteAgencyCard } from "../siteAgencyCard";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
@@ -66,7 +67,7 @@ export default async function SubdomainNetworkPage({ params }: PageProps) {
         site={{
           ownerId,
           accent: theme.primary,
-          contact: { name: officeName, phone: siteCallNumber(d) },
+          contact: { name: officeName, phone: siteCallNumber(d), ...siteAgencyCard(d) },
           start: center,
           title: `공실네트워크 | ${officeName}`,
           kindsOff: Array.isArray(cfg.network_kinds_off) ? cfg.network_kinds_off : [],

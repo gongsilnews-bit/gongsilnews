@@ -1,6 +1,5 @@
 "use client";
 
-import SiteContactCard from "@/app/(map)/gongsil/SiteContactCard";
 import VacancyReportSheet from "@/components/common/VacancyReportSheet";
 import { useAreaUnit, AreaUnitToggle } from "@/utils/areaUnit";
 import React, { useState, useRef, useEffect } from "react";
@@ -20,7 +19,7 @@ import { getDongHosuText } from "@/app/(map)/gongsil/gongsilHelpers";
 interface MobileGongsilStandaloneDetailProps {
   vacancy: any;
   /** 중개사 홈페이지: [등록자정보] 탭 빼고 [연락하기]는 홈페이지 주인 번호 (2026-12-01 사장님). 포털에서는 주지 않음 */
-  siteContact?: { name: string; phone: string; /** 홈페이지 주인 — 이 사람 물건이 아니면 [문의하기] 탭에 홈페이지 부동산 연락처 */ ownerId?: string };
+  siteContact?: { name: string; phone: string; /** 홈페이지 주인 — 이 사람 물건이 아니면 [문의하기] 탭에 홈페이지 부동산 카드 */ ownerId?: string; /** 홈페이지 부동산 사무소·주인 (등록자정보 카드와 같은 모양으로, 2026-12-14) */ agency?: any; member?: any };
   photos: any[];
   agencyInfo: any;
   ownerVacancies?: any[];
@@ -159,6 +158,7 @@ export default function MobileGongsilStandaloneDetail({
 
   const targetAgency = agencyInfo || (Array.isArray(selectedVacancy.members?.agencies) ? selectedVacancy.members.agencies[0] : selectedVacancy.members?.agencies);
   const targetPhone = targetAgency?.cell || targetAgency?.phone || selectedVacancy?.members?.phone || selectedVacancy?.client_phone || "";
+  const targetAgencyOwn = targetAgency, selectedVacancyOwn = selectedVacancy; // 카드에서 홈페이지 부동산으로 바꿔 끼울 때 (2026-12-14)
   const firstPhone = siteContact ? siteContact.phone : targetPhone.split(",")[0].trim();
 
   const itemMapRef = useRef<HTMLDivElement | null>(null);
@@ -843,10 +843,11 @@ export default function MobileGongsilStandaloneDetail({
             )}
 
           </div>
-        ) : siteNet && siteContact ? (
-          <SiteContactCard name={siteContact.name} phone={siteContact.phone} accent={accentColor} mobile />
-        ) : (
-          /* 탭 2: 등록자 정보 (공실) (기존 GongsilMobileDetailPanel.tsx 1378-1620줄 100% 동일) */
+        ) : (() => {
+          /* 탭 2: 등록자 정보 — 홈페이지 네트워크 물건이면 [문의하기] = 같은 카드에 홈페이지 부동산 (2026-12-14 사장님) */
+          const targetAgency = siteNet ? (siteContact?.agency || null) : targetAgencyOwn;
+          const selectedVacancy = siteNet ? { ...selectedVacancyOwn, owner_id: siteContact?.ownerId, members: siteContact?.member || { name: siteContact?.name, phone: siteContact?.phone }, client_name: siteContact?.name, client_phone: siteContact?.phone } as any : selectedVacancyOwn;
+          return (
           <div style={{ background: "#fff" }}>
             <div style={{ padding: "20px 16px", borderBottom: "8px solid #f3f4f6" }}>
               <div style={{ display: "flex", alignItems: "flex-start", gap: "16px", marginBottom: "20px" }}>
@@ -913,7 +914,8 @@ export default function MobileGongsilStandaloneDetail({
               )}
             </div>
           </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* ── 하단 CTA 버튼 (기존 GongsilMobileDetailPanel.tsx 1667-1681줄 100% 동일) ── */}

@@ -1,5 +1,4 @@
 import { complexRows } from "@/utils/complexRows";
-import SiteContactCard from "./SiteContactCard";
 import { useAreaUnit, AreaUnitToggle } from "@/utils/areaUnit";
 import React from "react";
 import VacancyReportSheet from "@/components/common/VacancyReportSheet";
@@ -88,7 +87,7 @@ interface GongsilDetailPanelProps {
    * 중개사 홈페이지에서 열 때 (2026-12-01 사장님): [등록자정보] 탭을 빼고, [연락처 보기]는 홈페이지 주인 번호를 보여 준다.
    * 포털(공실열람)에서는 주지 않으므로 지금 그대로.
    */
-  siteContact?: { name: string; phone: string; /** 홈페이지 주인 — 이 사람 물건이 아니면 [문의하기] 탭에 홈페이지 부동산 연락처 */ ownerId?: string };
+  siteContact?: { name: string; phone: string; /** 홈페이지 주인 — 이 사람 물건이 아니면 [문의하기] 탭에 홈페이지 부동산 카드 */ ownerId?: string; /** 홈페이지 부동산 사무소·주인 (등록자정보 카드와 같은 모양으로, 2026-12-14) */ agency?: any; member?: any };
   /** 홈페이지: 부동산에게만 보이는 매물은 [물건열람신청] */
   siteGate?: { subdomain: string; accent: string; phone?: string };
   /** 홈페이지: 상세설명 자리에 보일 글 */
@@ -276,9 +275,11 @@ export default function GongsilDetailPanel({
   const prop = { ...baseProp, ...fullProp }; // Lazy-loaded fields overlay
   // 홈페이지에서 다른 부동산(네트워크) 물건 — 등록자정보 대신 [문의하기] 탭에 이 홈페이지 부동산 연락처 (2026-12-14 사장님)
   const siteNet = !!siteContact?.ownerId && String((prop as any)?.owner_id || "") !== siteContact.ownerId;
+  const propOwn = prop; // 등록자정보 카드에서 홈페이지 부동산으로 바꿔 끼울 때 (2026-12-14)
 
   const m = prop.members || {};
   const agencyInfo = (Array.isArray(m.agencies) ? m.agencies[0] : m.agencies) || passedAgencyInfo;
+  const agencyInfoOwn = agencyInfo; // 등록자정보 카드에서 홈페이지 부동산으로 바꿔 끼울 때 (2026-12-14)
 
   const images = prop.images && prop.images.length > 0 ? prop.images : [""];
 
@@ -2102,8 +2103,11 @@ const filteredFields = fields.filter(field => {
         )}
 
         {/* 등록자정보 탭 — 홈페이지(siteContact)에서는 등록자 카드만 (2026-12-14 사장님: 등록공실·물건 목록·댓글 없이) */}
-        {activeDetailTab === "realtor" && siteNet && siteContact && <SiteContactCard name={siteContact.name} phone={siteContact.phone} accent={accentColor} />}
-        {activeDetailTab === "realtor" && !siteNet && (
+        {/* 등록자정보 · 홈페이지 네트워크 물건이면 [문의하기] = 같은 카드에 홈페이지 부동산 (2026-12-14 사장님) */}
+        {activeDetailTab === "realtor" && (() => {
+          const agencyInfo = siteNet ? (siteContact?.agency || null) : agencyInfoOwn;
+          const prop = siteNet ? { ...propOwn, owner_id: siteContact?.ownerId, members: siteContact?.member || { name: siteContact?.name, phone: siteContact?.phone }, client_name: siteContact?.name, client_phone: siteContact?.phone } : propOwn;
+          return (
           <>
             <div style={{ padding: "24px 20px", background: "#fff" }}>
               <div style={{ display: "flex", gap: 20, marginBottom: 16 }}>
@@ -2632,7 +2636,8 @@ const filteredFields = fields.filter(field => {
               />
             )}
           </>
-        )}
+          );
+        })()}
       </div>
 
       {/* 하단 고정 바 */}

@@ -597,6 +597,8 @@ export default function GongsilSidebar({
             const isMasked = prop.exposure_type === "부동산노출" &&
               (prop.trade_type === "경매" || prop.trade_type === "공매" ? userLevel < 1 : userLevel < 2) &&
               !isMyProperty;
+            // 홈페이지 공실네트워크: 다른 부동산 물건은 목록에서 번호만 보이고 나머지는 X, 사진은 흐리게 (2026-12-14 사장님) — 경매·공매는 그대로
+            const netMask = !!siteOwnerId && prop.owner_id !== siteOwnerId && prop.trade_type !== "경매" && prop.trade_type !== "공매";
             const showCommission = userLevel >= 2 && !siteOwnerId; // 중개보수는 부동산회원 이상만 · 홈페이지(손님용)에는 안 보임 (2026-12-02)
 
             return (
@@ -711,15 +713,15 @@ export default function GongsilSidebar({
                     style={{
                       fontSize: 15,
                       fontWeight: "bold",
-                      color: isMasked ? "#bbb" : "#111",
+                      color: isMasked || netMask ? "#bbb" : "#111",
                       marginBottom: 4,
                       whiteSpace: "nowrap",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
-                      letterSpacing: isMasked ? 1 : 0,
+                      letterSpacing: isMasked || netMask ? 1 : 0,
                     }}
                   >
-                    {isMasked ? (addrText || "주소 없음").replace(/[^\s]/g, "X") : addrText || "주소 없음"}
+                    {netMask ? "XXXX XXXX" : isMasked ? (addrText || "주소 없음").replace(/[^\s]/g, "X") : addrText || "주소 없음"}
                   </div>
                   {/* 가격, 면적, 옵션: 항상 정상 표시 */}
                   <div
@@ -735,6 +737,8 @@ export default function GongsilSidebar({
                         <span style={{ fontSize: 13, color: "#888", fontWeight: "normal", marginRight: 4 }}>감정가</span>
                         <span style={{ fontWeight: 800 }}>{formatAmount(appraisalPrice)}</span>
                       </>
+                    ) : netMask ? (
+                      <span style={{ color: "#bbb", letterSpacing: 1 }}>XXXX XXXX</span>
                     ) : (
                       priceText
                     )}
@@ -767,7 +771,9 @@ export default function GongsilSidebar({
                       textOverflow: "ellipsis",
                     }}
                   >
-                    {prop.trade_type === "경매" ? (
+                    {netMask ? (
+                      <span style={{ color: "#bbb", letterSpacing: 1 }}>XXXX <span style={{ color: "#ddd", margin: "0 4px" }}>|</span> XXXX</span>
+                    ) : prop.trade_type === "경매" ? (
                       (() => {
                         const info = getAuctionInfo(prop);
                         return (
@@ -801,7 +807,9 @@ export default function GongsilSidebar({
                       overflow: "hidden",
                     }}
                   >
-                    {prop.trade_type === "경매"
+                    {netMask
+                      ? <span style={{ color: "#bbb", letterSpacing: 1 }}>XXXX</span>
+                      : prop.trade_type === "경매"
                       ? [
                           (() => {
                             const av = meta.bldSqms || meta.landSqms || meta.ldSqms || meta.cltrAr || prop.exclusive_m2;
@@ -824,7 +832,7 @@ export default function GongsilSidebar({
                     <div style={{ width: isAuctionMode ? 130 : 110, height: isAuctionMode ? 100 : 110, borderRadius: 6, overflow: "hidden", background: "transparent" }}>
                       <img 
                         src={prop.images[0]} 
-                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", ...(netMask ? { filter: "blur(7px)", opacity: 0.35, transform: "scale(1.15)" } : {}) }}
                         onError={(e) => {
                           const wrapper = (e.currentTarget as HTMLImageElement).closest('[data-thumb-wrapper="true"]');
                           if (wrapper) wrapper.style.display = "none";
@@ -840,7 +848,7 @@ export default function GongsilSidebar({
                 )}
 
                 {/* 테마 키워드 (사진 밑 카드 전체 폭 1줄 활용 + 말줄임) */}
-                {prop.themes && prop.themes.length > 0 && (
+                {!netMask && prop.themes && prop.themes.length > 0 && (
                   <div style={{ flexBasis: "100%", width: "100%", display: "flex", alignItems: "center", gap: 6, marginTop: 10, overflow: "hidden", whiteSpace: "nowrap" }}>
                     {prop.themes.slice(0, 4).map((theme: string, idx: number) => (
                       <span

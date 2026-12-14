@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { siteAgencyCard } from "@/app/sites/[subdomain]/siteAgencyCard";
 import { getVacancyDetail, getAgencyInfo, isNetworkVacancy } from "@/app/actions/vacancy";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import GongsilStandaloneDetail from "@/app/(map)/gongsil/detail/[id]/GongsilStandaloneDetail";
@@ -113,7 +114,7 @@ export default async function SubdomainGongsilDetailPage({ params }: PageProps) 
       }
     >
       <GongsilStandaloneDetail
-        siteContact={{ name: officeName, phone: siteCallNumber(siteRes.data), ownerId: siteOwnerId }} // 등록자정보 탭 빼고 연락은 홈페이지 주인에게 (2026-12-01)
+        siteContact={{ name: officeName, phone: siteCallNumber(siteRes.data), ownerId: siteOwnerId, ...siteAgencyCard(siteRes.data) }} // 등록자정보 탭 빼고 연락은 홈페이지 주인에게 (2026-12-01)
         initialVacancy={vacancy}
         photos={(res as any)?.photos || []}
         flyer={(res as any)?.flyer || null}
