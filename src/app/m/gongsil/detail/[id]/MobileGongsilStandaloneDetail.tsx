@@ -477,14 +477,15 @@ export default function MobileGongsilStandaloneDetail({
           <button onClick={() => setDetailTab("info")} style={{ flex: 1, padding: "14px", fontSize: "15px", fontWeight: detailTab === "info" ? 800 : 500, color: detailTab === "info" ? "#111827" : "#6b7280", borderBottom: detailTab === "info" ? "3px solid #111827" : "3px solid transparent", background: "none", border: "none", cursor: "pointer" }}>
             공실광고정보
           </button>
-{!siteContact && (
+{/* 홈페이지에도 등록자정보 탭 — 등록자 카드만 (2026-12-14 사장님) */}
+                    {(
                     <button onClick={() => setDetailTab("realtor")} style={{ flex: 1, padding: "14px", fontSize: "15px", fontWeight: detailTab === "realtor" ? 800 : 500, color: detailTab === "realtor" ? "#111827" : "#6b7280", borderBottom: detailTab === "realtor" ? "3px solid #111827" : "3px solid transparent", background: "none", border: "none", cursor: "pointer" }}>
             등록자정보
           </button>
           )}
         </div>
 
-        {detailTab === "info" || siteContact ? (
+        {detailTab === "info" ? (
           <div>
             {/* 용도 / 기본 스펙 테이블 디자인 (PC 버전 100% 대응) */}
             <div style={{ display: "grid", gridTemplateColumns: "110px 1fr", borderBottom: "10px solid #f5f5f5" }}>
@@ -923,7 +924,7 @@ export default function MobileGongsilStandaloneDetail({
           }}
           style={{ width: "100%", height: "52px", borderRadius: "6px", background: accentColor || "#1a73e8", color: "#fff", fontSize: "18px", fontWeight: 800, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
         >
-          연락하기
+          {siteContact ? "문의하기" : "연락하기"}
         </button>
       </div>
       {/* ──── 모바일 전체화면 로드뷰 모달 (하단 슬라이드업) ──── */}

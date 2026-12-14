@@ -847,7 +847,7 @@ export default function GongsilDetailPanel({
               ))}
             </>
           ) : (
-            ((siteContact ? ["info"] : ["info", "realtor"]) as ("info" | "realtor")[]).map((tab) => (
+            (["info", "realtor"] as ("info" | "realtor")[]).map((tab) => (
               <div
                 key={tab}
                 onClick={() => setActiveDetailTab(tab)}
@@ -2095,8 +2095,8 @@ const filteredFields = fields.filter(field => {
           </div>
         )}
 
-        {/* 등록자정보 탭 — 홈페이지(siteContact)에서는 없음 */}
-        {activeDetailTab === "realtor" && !siteContact && (
+        {/* 등록자정보 탭 — 홈페이지(siteContact)에서는 등록자 카드만 (2026-12-14 사장님: 등록공실·물건 목록·댓글 없이) */}
+        {activeDetailTab === "realtor" && (
           <>
             <div style={{ padding: "24px 20px", background: "#fff" }}>
               <div style={{ display: "flex", gap: 20, marginBottom: 16 }}>
@@ -2435,7 +2435,7 @@ const filteredFields = fields.filter(field => {
                 )}
               </div>
 
-              {!isStandalone && (
+              {!isStandalone && !siteContact && (
                 <div>
                   <div
                     style={{
@@ -2502,7 +2502,7 @@ const filteredFields = fields.filter(field => {
             </div>
 
             {/* ──── 등록 물건 리스트 ──── */}
-            {!isStandalone && (
+            {!isStandalone && !siteContact && (
               <div style={{ borderTop: "10px solid #f5f5f5" }}>
                 {dbVacancies
                   .filter(
@@ -2610,7 +2610,7 @@ const filteredFields = fields.filter(field => {
             )}
 
             {/* ──── 댓글상담 (등록자정보 탭 하단) ──── */}
-            {!isStandalone && (
+            {!isStandalone && !siteContact && (
               <GongsilComments
                 targetProp={prop}
                 comments={comments}
@@ -2673,7 +2673,7 @@ const filteredFields = fields.filter(field => {
           ) : (
             <button onClick={() => setSiteContactOpen(true)}
               style={{ background: accentColor || "#1a73e8", color: "#fff", border: "none", padding: "10px 28px", borderRadius: 4, fontSize: 15, fontWeight: "bold", cursor: "pointer" }}>
-              연락처 보기
+              문의하기
             </button>
           )
         ) : (
