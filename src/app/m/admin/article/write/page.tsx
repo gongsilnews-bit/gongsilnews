@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { lookupArticleLot } from "@/app/actions/articleLot";
 import { saveArticle, getArticleDetail, getPhotoLibrary, togglePhotoFavorite, hidePhotoFromLibrary, getMyArticles, purgeReplacedArticlePhotos, saveVideoCover } from "@/app/actions/article";
-import { parseVideoUrl, VIDEO_PLATFORM_LABEL } from "@/components/admin/article_form/articleFormUtils";
+import { parseVideoUrl, normalizeVideoUrl, VIDEO_PLATFORM_LABEL } from "@/components/admin/article_form/articleFormUtils";
 import { FORE_COLORS, BACK_COLORS, EMPTY_FMT, type Fmt, readFmt, applyTextStyle, applyColor, grabRange, insertLink, removeLinkAt, videoBlockHtml } from "@/components/admin/article_form/editorFormat";
 import PhotoMosaicEditor from "@/components/admin/article_form/PhotoMosaicEditor";
 import ArticleStockModal, { type StockPick } from "@/components/admin/ArticleStockModal";
@@ -821,7 +821,7 @@ function MobileArticleWrite() {
 
   /* ── 영상 추가 — 유튜브·쇼츠·인스타 릴스·틱톡, 세로 영상은 자동으로 쇼츠 크기, 캡션 (2026-12-13 PC와 같이) ── */
   const handleAddVideo = () => {
-    const url = youtubeInput.trim();
+    let url = youtubeInput.trim();
     if (!url) return;
     const pv = parseVideoUrl(url);
     if (!pv) {
@@ -830,6 +830,7 @@ function MobileArticleWrite() {
     }
     const videoId = pv.id;
     const isShorts = isShortsCheck || pv.vertical;
+    url = normalizeVideoUrl(url); // 라이브 주소 등도 보통 모양으로 저장 (2026-12-14)
     const caption = videoCaptionInput.trim();
     setVideos(prev => {
       if (prev.some(v => v.videoId === videoId)) return prev;

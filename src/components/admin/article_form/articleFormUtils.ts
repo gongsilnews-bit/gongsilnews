@@ -46,7 +46,8 @@ export const compressToWebP = (file: File, maxWidth = 1920, quality = 0.82): Pro
 export const extractYoutubeId = (url: string): string | null => {
   const patterns = [
     /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{11})/,
-    /youtube\.com\/shorts\/([\w-]{11})/,
+    /youtube\.com\/(?:shorts|live)\/([\w-]{11})/, // 라이브 주소 youtube.com/live/… (2026-12-14)
+    /youtube\.com\/watch\?(?:[^#]*&)?v=([\w-]{11})/, // watch?feature=…&v=… 처럼 v= 가 뒤에 있는 주소
   ];
   for (const p of patterns) {
     const m = url.match(p);
@@ -70,10 +71,17 @@ export const getYoutubeThumbnail = (videoId: string): string => {
 export type VideoPlatform = "youtube" | "instagram" | "tiktok";
 export type ParsedVideo = { platform: VideoPlatform; id: string; embed: string; vertical: boolean };
 export const VIDEO_PLATFORM_LABEL: Record<VideoPlatform, string> = { youtube: "유튜브", instagram: "인스타 릴스", tiktok: "틱톡" };
+/** 유튜브 주소를 보통 모양으로 — 라이브·긴 주소도 저장할 땐 watch?v= / shorts/ 로 (다른 화면의 썸네일·재생이 알아보게) */
+export const normalizeVideoUrl = (url: string): string => {
+  const pv = parseVideoUrl(url);
+  if (!pv || pv.platform !== "youtube") return url.trim();
+  return pv.vertical ? `https://www.youtube.com/shorts/${pv.id}` : `https://www.youtube.com/watch?v=${pv.id}`;
+};
 export const parseVideoUrl = (url: string | null | undefined): ParsedVideo | null => {
   const u = String(url || "").trim();
   if (!u) return null;
-  const yt = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([\w-]{11})/);
+  // 라이브(youtube.com/live/…)·v= 가 뒤에 있는 주소도 (2026-12-14 사장님: "유튜브 주소 안 들어간다")
+  const yt = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([\w-]{11})/) || u.match(/youtube\.com\/watch\?(?:[^#]*&)?v=([\w-]{11})/);
   if (yt) return { platform: "youtube", id: yt[1], embed: `https://www.youtube.com/embed/${yt[1]}`, vertical: /\/shorts\//.test(u) };
   const ig = u.match(/instagram\.com\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/i);
   if (ig) { const kind = ig[1].toLowerCase() === "p" ? "p" : "reel"; return { platform: "instagram", id: ig[2], embed: `https://www.instagram.com/${kind}/${ig[2]}/embed/`, vertical: true }; }

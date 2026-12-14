@@ -82,7 +82,7 @@ const SEC1_ALIASES: Record<string, string[]> = {
 const sec1In = (sec: string) => SEC1_ALIASES[sec] || [sec];
 
 const youtubeId = (url?: string | null) => {
-  const m = String(url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+  const m = String(url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/);
   return m ? m[1] : null;
 };
 const thumbOf = (a: Row) => a.thumbnail_url || (youtubeId(a.youtube_url) ? `https://img.youtube.com/vi/${youtubeId(a.youtube_url)}/mqdefault.jpg` : null);

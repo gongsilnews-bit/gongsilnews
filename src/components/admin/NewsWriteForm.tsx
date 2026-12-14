@@ -19,7 +19,7 @@ import ArticleVacancySlot from "./article_form/ArticleVacancySlot";
 import { getAuthorEligibleVacancies, updateArticleAttachedVacancy } from "@/app/actions/articleVacancy";
 import ArticlePhotoLibraryDrawer from "./article_form/ArticlePhotoLibraryDrawer";
 import ArticlePhotoModals from "./article_form/ArticlePhotoModals";
-import { parseVideoUrl, VIDEO_PLATFORM_LABEL, type VideoPlatform } from "./article_form/articleFormUtils";
+import { parseVideoUrl, normalizeVideoUrl, VIDEO_PLATFORM_LABEL, type VideoPlatform } from "./article_form/articleFormUtils";
 import PhotoMosaicEditor from "./article_form/PhotoMosaicEditor";
 import ArticleStockModal, { type StockPick } from "./ArticleStockModal";
 import { pixelateCanvasRegion } from "@/utils/imageMosaic";
@@ -814,7 +814,8 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
   const extractYoutubeId = (url: string): string | null => {
     const patterns = [
       /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{11})/,
-      /youtube\.com\/shorts\/([\w-]{11})/,
+      /youtube\.com\/(?:shorts|live)\/([\w-]{11})/, // 라이브 주소도 (2026-12-14)
+      /youtube\.com\/watch\?(?:[^#]*&)?v=([\w-]{11})/,
     ];
     for (const p of patterns) {
       const m = url.match(p);
@@ -1567,7 +1568,7 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
     const pv = parseVideoUrl(youtubeUrl);
     if (!pv) { alert('유튜브 · 인스타 릴스 · 틱톡 영상 주소를 넣어 주세요.\n(틱톡 짧은 주소 vm.tiktok.com 은 열어서 나오는 긴 주소를 넣어 주세요)'); return; }
     // 사진처럼 추가 창을 열어 설명(캡션)을 넣고 넣는다 — 릴스·틱톡은 세로 영상이라 쇼츠 크기로
-    openVideoModal(youtubeUrl.trim(), isShortsRatio || pv.vertical);
+    openVideoModal(normalizeVideoUrl(youtubeUrl), isShortsRatio || pv.vertical);
     setYoutubeUrl('');
   };
 
@@ -2202,6 +2203,10 @@ export default function NewsWritePage({ initialIsMemberMode = false }: { initial
       if (coverVideo) {
         // YouTube 기본 고품질 썸네일 (maxresdefault는 없는 경우가 많아 hqdefault 사용)
         thumbnailUrl = `https://img.youtube.com/vi/${coverVideo.videoId}/hqdefault.jpg`;
+      } else if (!photoFiles.some(p => p.isCover)) {
+        // 대표를 안 골랐고 대표 사진도 없으면 — 첫 유튜브 영상(없으면 기사 영상 주소)으로 (2026-12-14: 목록에 회색 칸만 나오던 것)
+        const firstYt = videoItems.find(v => (v.platform || 'youtube') === 'youtube')?.videoId || extractYoutubeId(saveVideoUrl);
+        if (firstYt) thumbnailUrl = `https://img.youtube.com/vi/${firstYt}/hqdefault.jpg`;
       }
       // 사진 대표이면 업로드 후 URL 업데이트 (아래에서 처리)
 

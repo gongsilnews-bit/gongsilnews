@@ -383,6 +383,13 @@ export async function saveArticle(data: {
 }
 
 /* ── 캐싱된 기사 목록 조회 (기본) ── */
+// 표지가 비어 있고 유튜브 영상이 있으면 그 영상 사진으로 (2026-12-14: 목록에 회색 칸만 나오던 것)
+function ytThumbOf(url?: string | null): string | null {
+  if (!url) return null;
+  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed|shorts|live|v)\/)([\w-]{11})/) || url.match(/[?&]v=([\w-]{11})/);
+  return m ? `https://img.youtube.com/vi/${m[1]}/hqdefault.jpg` : null;
+}
+
 export async function getArticles(filters?: {
   status?: string;
   section1?: string;
@@ -506,6 +513,7 @@ export async function getArticles(filters?: {
       ...a,
       section1: formatSection1(a.section1),
       section2: formatSection2(a.section2),
+      thumbnail_url: a.thumbnail_url || ytThumbOf(a.youtube_url),
     }));
     return { success: true, data: normalizedData, count: count || 0 };
   };
