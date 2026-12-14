@@ -712,7 +712,18 @@ function MobileVacancyAdmin() {
                     <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
                       {/* [SNS 올리기] — 예전 [AI 물건보고서 만들기/수정] 자리 (2026-12-14 사장님: 앱 SNS 올리기와 같이 모바일에서도) */}
                       <button
-                        onClick={() => router.push(`/m/admin/vacancy/sns?id=${row.id}`)}
+                        onClick={() => {
+                          // 안드로이드: 앱이 있으면 앱의 그 매물 [SNS 올리기] 화면, 없으면 설치 안내 (2026-12-14 사장님: 웹 공유 창은 불편해서)
+                          //  아이폰·PC·우리 앱 안 웹 화면은 웹 [SNS 올리기] 그대로
+                          const ua = navigator.userAgent || "";
+                          const inApp = /GongsilNewsApp/.test(ua) || !!(window as unknown as { ReactNativeWebView?: unknown }).ReactNativeWebView;
+                          if (/Android/i.test(ua) && !inApp) {
+                            const install = `${window.location.origin}/m/admin/vacancy/sns?id=${row.id}&install=1`;
+                            window.location.href = `intent://sns/${row.id}#Intent;scheme=gongsilnews;package=com.gongsilnews.app;S.browser_fallback_url=${encodeURIComponent(install)};end`;
+                            return;
+                          }
+                          router.push(`/m/admin/vacancy/sns?id=${row.id}`);
+                        }}
                         style={{ flex: 1, height: 38, background: "linear-gradient(135deg, #dd2a7b, #8134af)", color: "#fff", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>

@@ -96,8 +96,31 @@ async function toJpegFiles(urls: string[]): Promise<File[]> {
   return out;
 }
 
+const STORE_URL = "https://play.google.com/store/apps/details?id=com.gongsilnews.app";
+
+/** 안드로이드에서 앱이 없을 때 — 공실관리 [SNS 올리기]가 여기로 보낸다 (2026-12-14 사장님: "앱이 없으면 앱을 설치하세요") */
+function InstallApp() {
+  return (
+    <Wrap>
+      <div style={{ margin: "40px 20px 0", padding: "28px 20px", borderRadius: 16, border: "1px solid #e5e7eb", textAlign: "center" }}>
+        <img src="/new_logo.png" alt="" style={{ width: 56, height: 56, objectFit: "contain", margin: "0 auto 14px", display: "block" }} />
+        <div style={{ fontSize: 18, fontWeight: 800, color: "#111827", marginBottom: 10 }}>SNS 올리기는 공실뉴스 앱에서 해요</div>
+        <div style={{ fontSize: 14.5, color: "#4b5563", lineHeight: 1.6, marginBottom: 22 }}>
+          인스타그램·스레드·페이스북으로<br />사진과 글이 바로 넘어갑니다.
+        </div>
+        <a href={STORE_URL} style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 50, borderRadius: 12, background: NAVY, color: "#fff", fontSize: 16, fontWeight: 800, textDecoration: "none" }}>앱 설치하기</a>
+      </div>
+    </Wrap>
+  );
+}
+
 function SnsInner() {
-  const id = useSearchParams().get("id") || "";
+  const sp = useSearchParams();
+  if (sp.get("install") === "1") return <InstallApp />;
+  return <SnsFlow id={sp.get("id") || ""} />;
+}
+
+function SnsFlow({ id }: { id: string }) {
   const [v, setV] = useState<Vacancy | null>(null);
   const [err, setErr] = useState("");
   const [on, setOn] = useState<Record<Ch, boolean>>({ instagram: true, threads: true, facebook: true });
