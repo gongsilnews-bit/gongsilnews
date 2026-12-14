@@ -512,31 +512,27 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
     const done = () => { try { sessionStorage.removeItem(BACK_KEY); } catch { /* 무시 */ } };
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     let stop = false;
-    const quit = () => { stop = true; done(); };
-    window.addEventListener("touchstart", quit, { passive: true });
-    window.addEventListener("wheel", quit, { passive: true });
-    // 기사가 늦게 떠도 최대 10초 기다리고, 자리가 맞은 채 1.5초 그대로면 끝 (예전엔 3초로 끊겨서 늦으면 맨 위에 남았음)
+    const quit = () => { stop = true; done(); off(); };
+    const QUIT = ["touchstart", "wheel", "mousedown", "keydown"] as const;
+    const off = () => QUIT.forEach((ev) => window.removeEventListener(ev, quit));
+    QUIT.forEach((ev) => window.addEventListener(ev, quit, { passive: true }));
+    // 기사가 늦게 떠도 10초 동안 계속 맞춘다 — 손으로 밀거나 누르면 그 자리에서 멈춤
+    // (2026-12-14 사장님: "됐다 안 됐다" — 예전엔 자리가 맞은 채 1.5초 그대로면 끝내서, 서버 응답이 그보다 늦으면 위 칸이 늦게 차며 밀려났음)
     const started = Date.now();
-    let steadySince = 0;
-    let lastH = 0;
     const tick = () => {
       if (stop) return;
-      const finish = () => { done(); window.removeEventListener("touchstart", quit); window.removeEventListener("wheel", quit); };
+      const finish = () => { done(); off(); };
       if (Date.now() - started > 10000) { finish(); return; }
       const root = b.box ? Array.from(document.querySelectorAll("[data-box], section")).find((x) => boxName(x) === b.box) : document;
       const el = root ? (root.querySelectorAll(`a[href="${b.href}"]`)[b.idx] as HTMLElement | undefined) : undefined;
-      const h = document.documentElement.scrollHeight;
       if (el) {
         const d = el.getBoundingClientRect().top - b.top;
-        if (Math.abs(d) > 2) { window.scrollBy(0, d); steadySince = 0; }
-        else if (h === lastH) { if (!steadySince) steadySince = Date.now(); else if (Date.now() - steadySince > 1500) { finish(); return; } }
-        else steadySince = 0;
+        if (Math.abs(d) > 2) window.scrollBy(0, d);
       }
-      lastH = h;
       setTimeout(tick, 120);
     };
     tick();
-    return () => { stop = true; window.removeEventListener("touchstart", quit); window.removeEventListener("wheel", quit); };
+    return () => { stop = true; off(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

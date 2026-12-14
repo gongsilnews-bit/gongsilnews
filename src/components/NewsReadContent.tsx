@@ -1387,9 +1387,10 @@ export default function NewsReadContent({
       )}
 
       {/* 커스텀 Confirm 모달 (귀엽고 깜찍한 블랙박스 팝업) */}
-      {confirmDialog?.isOpen && (
+      {/* 안내 창은 body 에 바로 그린다 — 모바일 기사는 미끄러지는 틀(transform) 안이라, 틀 안에 그리면 회색 덮개만 보이고 창은 긴 기사 한가운데(화면 밖)에 떴음 (2026-12-14) */}
+      {confirmDialog?.isOpen && typeof document !== "undefined" && createPortal(
         <div style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", background: "rgba(0,0,0,0.4)", zIndex: 999999, display: "flex", alignItems: "center", justifyContent: "center", animation: "fadeIn 0.2s ease" }}>
-          <div style={{ background: "#222", color: "#fff", padding: "24px 32px", borderRadius: 16, boxShadow: "0 10px 30px rgba(0,0,0,0.5)", textAlign: "center", minWidth: 320, animation: "popIn 0.2s ease" }}>
+          <div style={{ background: "#222", color: "#fff", padding: "24px 32px", borderRadius: 16, boxShadow: "0 10px 30px rgba(0,0,0,0.5)", textAlign: "center", minWidth: "min(320px, 88vw)", boxSizing: "border-box", animation: "popIn 0.2s ease" }}>
             <div style={{ fontSize: 16, fontWeight: "bold", marginBottom: 24, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
               {confirmDialog.message}
             </div>
@@ -1402,7 +1403,8 @@ export default function NewsReadContent({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 이미지 라이트박스 (확대 보기) */}

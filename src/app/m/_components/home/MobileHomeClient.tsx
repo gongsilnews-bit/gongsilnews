@@ -206,29 +206,22 @@ export default function MobileHomeClient(props: Props) {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, b.y);
     let stop = false;
-    const off = () => { window.removeEventListener('touchstart', quit); window.removeEventListener('wheel', quit); };
+    const QUIT = ['touchstart', 'wheel', 'mousedown', 'keydown'] as const;
+    const off = () => QUIT.forEach((ev) => window.removeEventListener(ev, quit));
     const quit = () => { stop = true; done(); off(); };
-    window.addEventListener('touchstart', quit, { passive: true });
-    window.addEventListener('wheel', quit, { passive: true });
+    QUIT.forEach((ev) => window.addEventListener(ev, quit, { passive: true }));
+    // 10초 동안 계속 맞춘다 (자리가 맞았다고 일찍 끝내면, 늦게 뜬 지도·배너에 밀려 어긋남) — 손대면 바로 멈춤
     const started = Date.now();
-    let steadySince = 0;
-    let lastH = 0;
     const tick = () => {
       if (stop || !b) return;
       const finish = () => { done(); off(); };
       if (Date.now() - started > 10000) { finish(); return; }
       const root = homeRootRef.current;
       const el = root ? (Array.from(root.querySelectorAll('a[href]')).filter((x) => x.getAttribute('href') === b!.href)[b.idx] as HTMLElement | undefined) : undefined;
-      const h = document.documentElement.scrollHeight;
-      let moved = false;
       if (el) {
         const d = el.getBoundingClientRect().top - b.top;
-        if (Math.abs(d) > 2) { window.scrollBy(0, d); moved = true; }
-      } else if (Math.abs(window.scrollY - b.y) > 2) { window.scrollTo(0, b.y); moved = true; }
-      if (moved || h !== lastH) steadySince = 0;
-      else if (!steadySince) steadySince = Date.now();
-      else if (Date.now() - steadySince > 1500) { finish(); return; }
-      lastH = h;
+        if (Math.abs(d) > 2) window.scrollBy(0, d);
+      } else if (Math.abs(window.scrollY - b.y) > 2) window.scrollTo(0, b.y);
       setTimeout(tick, 120);
     };
     tick();
