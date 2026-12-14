@@ -28,6 +28,8 @@ function MobileVacancyAdmin() {
   const [userRole, setUserRole] = useState<string | null>(null);
   const [shareTarget, setShareTarget] = useState<{ id: string; type: "report" | "flyer"; row: any } | null>(null);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
+  // [SNS 올리기] 안내창 — 안드로이드: 공실뉴스 앱으로 · 아이폰: PC에서 할 수 있다고만 (2026-12-14 사장님)
+  const [snsGuide, setSnsGuide] = useState<{ id: string; android: boolean } | null>(null);
   const [generatingType, setGeneratingType] = useState<"report" | "flyer" | null>(null);
   const [vacancyPage, setVacancyPage] = useState(1);
   const [vacancyTotal, setVacancyTotal] = useState(0);
@@ -713,15 +715,12 @@ function MobileVacancyAdmin() {
                       {/* [SNS 올리기] — 예전 [AI 물건보고서 만들기/수정] 자리 (2026-12-14 사장님: 앱 SNS 올리기와 같이 모바일에서도) */}
                       <button
                         onClick={() => {
-                          // 안드로이드: 앱이 있으면 앱의 그 매물 [SNS 올리기] 화면, 없으면 설치 안내 (2026-12-14 사장님: 웹 공유 창은 불편해서)
-                          //  아이폰·PC·우리 앱 안 웹 화면은 웹 [SNS 올리기] 그대로
                           const ua = navigator.userAgent || "";
                           const inApp = /GongsilNewsApp/.test(ua) || !!(window as unknown as { ReactNativeWebView?: unknown }).ReactNativeWebView;
-                          if (/Android/i.test(ua) && !inApp) {
-                            const install = `${window.location.origin}/m/admin/vacancy/sns?id=${row.id}&install=1`;
-                            window.location.href = `intent://sns/${row.id}#Intent;scheme=gongsilnews;package=com.gongsilnews.app;S.browser_fallback_url=${encodeURIComponent(install)};end`;
-                            return;
-                          }
+                          // 안드로이드 → 공실뉴스 앱 안내 · 아이폰 → PC에서 할 수 있다는 안내 · PC 와 우리 앱 안 웹 화면 → 웹 SNS 올리기 그대로 (2026-12-14 사장님: "아이폰만")
+                          const iphone = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+                          if (!inApp && /Android/i.test(ua)) { setSnsGuide({ id: row.id, android: true }); return; }
+                          if (!inApp && iphone) { setSnsGuide({ id: row.id, android: false }); return; }
                           router.push(`/m/admin/vacancy/sns?id=${row.id}`);
                         }}
                         style={{ flex: 1, height: 38, background: "linear-gradient(135deg, #dd2a7b, #8134af)", color: "#fff", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}
@@ -926,6 +925,35 @@ function MobileVacancyAdmin() {
           to { transform: rotate(360deg); }
         }
       `}</style>
+
+      {snsGuide && (
+        <div onClick={() => setSnsGuide(null)} style={{ position: "fixed", inset: 0, zIndex: 10000, background: "rgba(15,23,42,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 360, background: "#fff", borderRadius: 16, padding: "26px 20px 20px", textAlign: "center" }}>
+            {snsGuide.android ? (
+              <>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "#111827", marginBottom: 10 }}>SNS 올리기는 공실뉴스 앱에서 해요</div>
+                <div style={{ fontSize: 14.5, color: "#4b5563", lineHeight: 1.6, marginBottom: 20 }}>인스타그램·스레드·페이스북으로<br />사진과 글이 바로 넘어갑니다.</div>
+                <button
+                  onClick={() => {
+                    const store = "https://play.google.com/store/apps/details?id=com.gongsilnews.app";
+                    // 앱이 있으면 그 매물의 [SNS 올리기] 화면, 없으면 플레이 스토어
+                    window.location.href = `intent://sns/${snsGuide.id}#Intent;scheme=gongsilnews;package=com.gongsilnews.app;S.browser_fallback_url=${encodeURIComponent(store)};end`;
+                    setSnsGuide(null);
+                  }}
+                  style={{ width: "100%", height: 50, borderRadius: 12, border: "none", background: "#102c57", color: "#fff", fontSize: 16, fontWeight: 800, cursor: "pointer" }}
+                >앱에서 열기</button>
+                <button onClick={() => setSnsGuide(null)} style={{ width: "100%", height: 42, marginTop: 8, borderRadius: 12, border: "none", background: "none", color: "#6b7280", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>닫기</button>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "#111827", marginBottom: 10 }}>SNS 올리기는 PC에서 할 수 있어요</div>
+                <div style={{ fontSize: 14.5, color: "#4b5563", lineHeight: 1.6, marginBottom: 20 }}>PC에서 공실뉴스에 로그인한 뒤<br />관리 화면 › 뉴스·SNS자동화에서 올려 주세요.</div>
+                <button onClick={() => setSnsGuide(null)} style={{ width: "100%", height: 50, borderRadius: 12, border: "none", background: "#102c57", color: "#fff", fontSize: 16, fontWeight: 800, cursor: "pointer" }}>확인</button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
