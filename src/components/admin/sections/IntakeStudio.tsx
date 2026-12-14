@@ -1,6 +1,7 @@
 "use client";
 
 import HomepageLayoutPicker from "./HomepageLayoutPicker";
+import ThemeTilesEditor from "@/components/admin/homepage/ThemeTilesEditor";
 import React, { useState } from "react";
 import { usePathname } from "next/navigation";
 import SiteClient from "@/app/sites/[subdomain]/SiteClient";
@@ -75,6 +76,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
     member,
     agency,
     vacancies,
+    allVacancies,
     articles,
     subdomain,
     initialSubdomain,
@@ -373,6 +375,12 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                         <div style={group}>
                           <HomepageLayoutPicker intake={intake} setIntake={setIntake} border={border} sub={sub} text={text} label={label} dark={dark} />
                         </div>
+                        {intake.layout === "t2" && (
+                          <div style={group}>
+                            <label style={label}>테마 그림 칸 (THEME)</label>
+                            <ThemeTilesEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} vacancies={allVacancies} uploadImage={uploadImage} />
+                          </div>
+                        )}
                         <div style={group}>
                           <label style={label}>색상</label>
                           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>

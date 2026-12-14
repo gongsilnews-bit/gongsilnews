@@ -44,7 +44,7 @@ const VideoStudio = lazy(() => import("@/components/admin/studio-video/VideoStud
 
 /* ── 최고관리자 메뉴 — 세 부분 (2026-11-09 사장님 회의, docs/2026-11-09_superadmin_page_plan.md)
    메뉴 key 는 나중에 직원 권한(항목별·지역별)을 거는 이름표다. 바꾸지 말 것 ── */
-const MEMBER_SUBMENUS = [{ key: "members_list", label: "회원목록" }, { key: "dormant", label: "휴지통" }, { key: "policy", label: "등급별 한도 설정" }, { key: "realty_menu", label: "중개사 메뉴 기본값" }];
+const MEMBER_SUBMENUS = [{ key: "members_list", label: "회원목록" }, { key: "dormant", label: "휴지통" }, { key: "policy", label: "등급별 한도 설정" }, { key: "realty_menu", label: "중개사 메뉴 기본값" }, { key: "theme_tiles", label: "홈페이지 테마 그림" }];
 const MENU_GROUPS: AdminMenuGroup[] = [
   { items: [{ key: "dashboard", label: "홈", icon: <IconDashboard /> }] },
   {

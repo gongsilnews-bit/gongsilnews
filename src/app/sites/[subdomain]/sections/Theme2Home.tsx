@@ -7,6 +7,7 @@ import ViewRequestGate from "./ViewRequestGate";
 import OpenVeil from "./OpenVeil";
 import { openDetailWindow } from "./detailModal";
 import { usePreviewPhone, isPhoneNow } from "../previewDevice";
+import { getThemeTileDefaults, type ThemeTileDefault } from "@/app/actions/themeTileDefaults";
 
 /**
  * 공실홈페이지 테마 2 — 첫 화면 (2026-12-14 사장님: "우리의 기본틀은 가지면서 디자인 레이아웃을 바꾸는 거야")
@@ -36,8 +37,14 @@ interface Props {
   hrefFor: (path: string) => string;
   /** 추천물건 페이지 주소 — 없으면(미리보기) 검색이 움직이지 않는다 */
   listingsHref?: string;
+  /** 편집기 미리보기 — 목록 링크를 새 탭으로 열 주소 (저장된 홈페이지의 추천물건 페이지) */
+  previewListingsHref?: string;
+  /** 편집기 미리보기에서도 넓은 상세 팝업으로 열 때 쓰는 홈페이지 주소 */
+  wideSubdomain?: string;
   /** [물건 접수] 단추 (홈 칸 이동·창 열기는 테마 1과 같은 길) */
   intakeLink?: { href: string; onClick: (ev: React.MouseEvent) => void } | null;
+  /** 최고관리자 기본 그림 (테마 이름별). 없으면(편집기 미리보기) 여기서 불러온다 */
+  themeDefaults?: ThemeTileDefault[];
 }
 
 const kindOf = (v: any) => String(v?.sub_category || "").trim() || String(v?.property_type || "").split("·")[0].trim() || "기타";
@@ -98,20 +105,49 @@ export default function Theme2Home(p: Props) {
     }));
     return [...m.entries()].sort((a, b) => b[1].n - a[1].n);
   }, [vacancies]);
+  /*
+   * [THEME] 그림 칸 — 회원이 정한 칸(intake.theme_tiles: 테마·설명·이미지)이 먼저 (2026-12-14 사장님)
+   *  매물이 0개인 테마는 뺀다(눌러서 빈 목록이 나오지 않게). 정한 것이 없으면 공실 테마로 저절로
+   */
+  const [fetchedDefaults, setFetchedDefaults] = useState<ThemeTileDefault[] | null>(null);
+  React.useEffect(() => {
+    if (p.themeDefaults) return;
+    let alive = true;
+    getThemeTileDefaults().then((d) => { if (alive) setFetchedDefaults(d); }).catch(() => {});
+    return () => { alive = false; };
+  }, [p.themeDefaults]);
+  const defaultImg = useMemo(() => new Map((p.themeDefaults || fetchedDefaults || []).map((d) => [d.theme, d.image])), [p.themeDefaults, fetchedDefaults]);
+
+  // 그림 순서: 회원이 올린 그림 → 최고관리자 기본 그림 → 그 테마 매물 사진
+  const tiles = useMemo(() => {
+    const own: any[] = Array.isArray(p.cfg?.theme_tiles) ? p.cfg.theme_tiles : [];
+    const byName = new Map(themes);
+    if (own.length) {
+      return own
+        .map((t) => ({ theme: String(t?.theme || "").trim(), desc: String(t?.desc || "").trim(), image: t?.image || "" }))
+        .filter((t) => t.theme && (byName.get(t.theme)?.n || 0) > 0)
+        .map((t) => ({ ...t, image: t.image || defaultImg.get(t.theme) || "", n: byName.get(t.theme)!.n, photo: t.image || defaultImg.get(t.theme) || byName.get(t.theme)!.photo }))
+        .slice(0, 6);
+    }
+    return themes.slice(0, 6).map(([t, x]) => ({ theme: t, desc: "", image: defaultImg.get(t) || "", n: x.n, photo: defaultImg.get(t) || x.photo }));
+  }, [p.cfg?.theme_tiles, themes, defaultImg]);
 
   const [trade, setTrade] = useState("");
   const [kind, setKind] = useState("");
   const [q, setQ] = useState("");
-  const goList = (params: Record<string, string>) => {
-    if (!p.listingsHref) return; // 편집기 미리보기
-    const u = new URLSearchParams(Object.entries(params).filter(([, v]) => v));
-    const qs = u.toString();
-    window.location.assign(`${p.listingsHref}${qs ? `?${qs}` : ""}`);
-  };
+  // 편집기 미리보기에서는 목록을 새 탭으로 연다 (2026-12-14 사장님: 테마 누르면 상세가 뜨면 안 된다)
+  const listBase = p.listingsHref || p.previewListingsHref || "";
+  const newTab = !p.listingsHref && !!p.previewListingsHref;
+  const tabAttrs = newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
   const listHref = (params: Record<string, string>) => {
-    if (!p.listingsHref) return "#";
+    if (!listBase) return "#";
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
-    return `${p.listingsHref}${qs ? `?${qs}` : ""}`;
+    return `${listBase}${qs ? `?${qs}` : ""}`;
+  };
+  const goList = (params: Record<string, string>) => {
+    if (!listBase) return;
+    if (newTab) window.open(listHref(params), "_blank", "noopener,noreferrer");
+    else window.location.assign(listHref(params));
   };
 
   // ── 상세 열기 (테마 1 추천물건과 같은 길) ──
@@ -133,7 +169,8 @@ export default function Theme2Home(p: Props) {
       window.location.assign(p.hrefFor(`/m/gongsil/detail/${v.id}`));
       return;
     }
-    if (p.subdomain) void import("./WideDetailModal").then((m) => m.openWideDetail(p.subdomain!, String(v.id)));
+    const wide = p.subdomain || p.wideSubdomain;
+    if (wide) void import("./WideDetailModal").then((m) => m.openWideDetail(wide, String(v.id), theme));
     else openDetailWindow(p.hrefFor(`/gongsil/detail/${v.id}`), v.id);
   };
   const prefetch = (v: any) => {
@@ -151,7 +188,7 @@ export default function Theme2Home(p: Props) {
         <h2 style={{ margin: 0, fontSize: 26, fontWeight: 900, letterSpacing: "-0.6px", color: "#16202b" }}>{title}</h2>
         <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#6b7684" }}>{desc}</p>
       </div>
-      {more && <a href={more} style={{ flexShrink: 0, fontSize: 13.5, fontWeight: 700, color: "#4b5563", textDecoration: "none" }}>더보기 →</a>}
+      {more && <a href={more} {...tabAttrs} style={{ flexShrink: 0, fontSize: 13.5, fontWeight: 700, color: "#4b5563", textDecoration: "none" }}>더보기 →</a>}
     </div>
   );
 
@@ -250,7 +287,7 @@ export default function Theme2Home(p: Props) {
     </div>
   );
   const sideLink = (label: string, n: number, href: string) => (
-    <a key={label} href={href} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 14px", borderTop: "1px solid #f0f2f4", color: "#374151", fontSize: 13.5, textDecoration: "none" }}>
+    <a key={label} href={href} {...tabAttrs} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 14px", borderTop: "1px solid #f0f2f4", color: "#374151", fontSize: 13.5, textDecoration: "none" }}>
       <span>{label}</span>
       <span style={{ color: accent, fontWeight: 800, fontSize: 12.5 }}>{n} ›</span>
     </a>
@@ -357,24 +394,24 @@ export default function Theme2Home(p: Props) {
 
               {/* 가운데 */}
               <main style={{ minWidth: 0 }}>
-                {sectionHead("NEW 매물", `${officeName}에 새로 등록된 매물입니다.`, p.listingsHref)}
+                {sectionHead("NEW 매물", `${officeName}에 새로 등록된 매물입니다.`, listBase || undefined)}
                 <div className="gs2-grid3">{newList.map(photoCard)}</div>
 
-                {themes.length > 0 && (
+                {tiles.length > 0 && (
                   <div style={{ marginTop: 52 }}>
                     {sectionHead("THEME", "테마별로 매물을 확인하세요.")}
                     <div className="gs2-tiles">
-                      {themes.slice(0, 6).map(([t, x]) => (
-                        <a key={t} href={listHref({ theme: t })} className="gs2-card"
+                      {tiles.map(({ theme: t, ...x }) => (
+                        <a key={t} href={listHref({ theme: t })} {...tabAttrs} className="gs2-card"
                           style={{ position: "relative", display: "block", aspectRatio: "16/10", borderRadius: 4, overflow: "hidden", background: theme.dark, textDecoration: "none", color: "#fff" }}>
                           {x.photo && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={x.photo} alt="" loading="lazy" className="gs2-zoom" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(.35)" }} />
+                            <img src={x.photo} alt="" loading="lazy" className="gs2-zoom" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: x.image ? undefined : "grayscale(.35)" }} />
                           )}
                           <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.7))" }} />
                           <span style={{ position: "absolute", left: 14, bottom: 12 }}>
                             <b style={{ display: "block", fontSize: 17, fontWeight: 900 }}>{t}</b>
-                            <span style={{ fontSize: 12.5, opacity: 0.85 }}>매물 {x.n}개</span>
+                            <span style={{ fontSize: 12.5, opacity: 0.85 }}>{x.desc || `매물 ${x.n}개`}</span>
                           </span>
                         </a>
                       ))}
@@ -384,7 +421,7 @@ export default function Theme2Home(p: Props) {
 
                 {recentList.length > 0 && (
                   <div style={{ marginTop: 52 }}>
-                    {sectionHead("최근 등록 매물", `전체 ${p.total ?? vacancies.length}건`, p.listingsHref)}
+                    {sectionHead("최근 등록 매물", `전체 ${p.total ?? vacancies.length}건`, listBase || undefined)}
                     <div className="gs2-grid2">{recentList.map(wideCard)}</div>
                   </div>
                 )}

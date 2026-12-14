@@ -13,6 +13,7 @@ import WideDetail from "../gongsil/view/[id]/WideDetail";
 import { loadWideDetail, type WideProps } from "../gongsil/view/[id]/loadWideDetail";
 import { isSiteOwner, portalDetailUrl } from "./siteOwner";
 import { openDetailModal } from "./detailModal";
+import type { Theme } from "../theme";
 
 /**
  * 미리 받아 두기 (2026-12-02 사장님: "뜨는 속도가 너무 늦어")
@@ -36,7 +37,7 @@ export function prefetchWideDetail(subdomain: string, id: string) {
   });
 }
 
-function WideModal({ subdomain, id: firstId, onDone }: { subdomain: string; id: string; onDone: () => void }) {
+function WideModal({ subdomain, id: firstId, onDone, theme }: { subdomain: string; id: string; onDone: () => void; theme?: Theme }) {
   const [id, setId] = useState(firstId);
   const [data, setData] = useState<{ id: string; d: WideProps | null } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -67,7 +68,7 @@ function WideModal({ subdomain, id: firstId, onDone }: { subdomain: string; id: 
           {!ready ? (
             <div style={{ height: 520, display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 15 }}>매물 정보를 불러오는 중…</div>
           ) : data.d ? (
-            <WideDetail subdomain={subdomain} {...data.d} onClose={close} onOpen={setId} />
+            <WideDetail subdomain={subdomain} {...data.d} theme={theme || data.d.theme} onClose={close} onOpen={setId} />
           ) : (
             <div style={{ height: 360, display: "flex", flexDirection: "column", gap: 16, alignItems: "center", justifyContent: "center", color: "#475569", fontSize: 16 }}>
               이미 거래가 끝났거나 볼 수 없는 매물입니다.
@@ -83,7 +84,8 @@ function WideModal({ subdomain, id: firstId, onDone }: { subdomain: string; id: 
 let current: { root: Root; el: HTMLDivElement } | null = null;
 
 /** PC 에서 매물을 넓은 팝업으로 연다 */
-export function openWideDetail(subdomain: string, id: string) {
+/** theme — 지금 화면의 테마색 (편집기 미리보기에서 저장 전에 고른 색까지 상세 창에 맞춘다, 2026-12-14) */
+export function openWideDetail(subdomain: string, id: string, theme?: Theme) {
   if (typeof document === "undefined") return;
   // 홈페이지 주인(공실뉴스 로그인)이면 공실뉴스 상세를 — 등급 규칙대로 중개보수·등록자 연락처까지 (2026-12-09 사장님)
   if (isSiteOwner()) { openDetailModal(portalDetailUrl(id)); return; }
@@ -93,5 +95,5 @@ export function openWideDetail(subdomain: string, id: string) {
   const root = createRoot(el);
   const done = () => { root.unmount(); el.remove(); if (current?.el === el) current = null; };
   current = { root, el };
-  root.render(<WideModal subdomain={subdomain} id={id} onDone={done} />);
+  root.render(<WideModal subdomain={subdomain} id={id} onDone={done} theme={theme} />);
 }

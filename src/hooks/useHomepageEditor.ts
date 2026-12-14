@@ -61,6 +61,8 @@ export function useHomepageEditor(memberId: string) {
   const [agency, setAgency] = useState<any>(null);
   // 미리보기에도 실제 매물·기사를 넣는다. 빈 화면을 보고 "안 나온다"는 문의가 온다.
   const [vacancies, setVacancies] = useState<any[]>([]);
+  // 내 공실 전부 — 테마 2 [THEME] 칸의 테마별 매물 수 (미리보기는 12개만 쓴다, 2026-12-14)
+  const [allVacancies, setAllVacancies] = useState<any[]>([]);
   // 공실네트워크 매물 — 미리보기와 [공실네트워크] 칸의 종류별 수 (숨긴 종류도 다 받아 둔다)
   const [networkVacancies, setNetworkVacancies] = useState<any[]>([]);
   const [articles, setArticles] = useState<any[]>([]);
@@ -159,7 +161,7 @@ export function useHomepageEditor(memberId: string) {
         getNetworkVacancies(memberId, 500, { allKinds: true }),
       ]);
       if (netRes.success) setNetworkVacancies(netRes.data as any[]);
-      if (vacRes.success && vacRes.data) setVacancies((vacRes.data as any[]).slice(0, 12));
+      if (vacRes.success && vacRes.data) { setVacancies((vacRes.data as any[]).slice(0, 12)); setAllVacancies(vacRes.data as any[]); }
       if (artRes.success && artRes.data) {
         setArticles((artRes.data as any[]).filter((a: any) => a.status === "APPROVED").slice(0, 4));
       }
@@ -369,6 +371,7 @@ export function useHomepageEditor(memberId: string) {
     member,
     agency,
     vacancies,
+    allVacancies,
     networkVacancies,
     articles,
     subdomain,

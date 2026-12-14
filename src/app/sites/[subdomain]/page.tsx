@@ -5,6 +5,7 @@ import { getVacanciesByOwnerId, getNetworkVacancies } from "@/app/actions/vacanc
 import { groupOfVacancy } from "@/app/(map)/gongsil/gongsilHelpers";
 import { getSiteArticles } from "@/app/actions/siteArticles"; // 내 기사 + 가져온 공실뉴스 기사 (2026-12-10)
 import SiteClient from "./SiteClient";
+import { getThemeTileDefaults } from "@/app/actions/themeTileDefaults";
 import { siteMeta } from "./siteMeta";
 
 interface PageProps {
@@ -84,6 +85,7 @@ export default async function SubdomainPage({ params, searchParams }: PageProps)
   // 매물과 기사는 이미 공실등록·기사작성에 들어있는 것을 그대로 쓴다.
   // 홈페이지 때문에 같은 내용을 두 번 입력하게 만들면 두 곳 다 관리가 안 된다.
   // 한쪽이 실패해도 페이지는 떠야 하므로 각각 받아서 비워 둔다.
+  const themeDefaults = res.data.settings?.intake?.layout === "t2" || devLayout === "t2" ? await getThemeTileDefaults() : undefined; // 테마 2만
   const [vacRes, artRes, netRes] = await Promise.all([
     getVacanciesByOwnerId(ownerId, { includeHomepageOnly: true }), // 내 홈페이지 전용 공실도 (2026-11-04)
     getSiteArticles(ownerId),
@@ -113,6 +115,7 @@ export default async function SubdomainPage({ params, searchParams }: PageProps)
       vacancies={vacancies}
       vacancyTotal={allVac.length}
       mineKindCounts={mineKindCounts}
+      themeDefaults={themeDefaults}
       articles={articles}
       networkVacancies={netRes.success ? (netRes.data as any[]) : []}
     />

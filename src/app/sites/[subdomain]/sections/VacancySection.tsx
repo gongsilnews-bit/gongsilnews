@@ -33,6 +33,8 @@ interface Props {
   onPhoneOpen?: () => void;
   /** 홈페이지 주소 — 있으면 PC 에서 넓은 상세 팝업(openWideDetail), 없으면(편집기 미리보기) 새 창 (2026-12-01 사장님: 부기사처럼 넓게) */
   subdomain?: string;
+  /** 편집기 미리보기에서도 넓은 상세 팝업으로 열 때 쓰는 홈페이지 주소 (2026-12-14 사장님: 좁은 새 창 말고) */
+  wideSubdomain?: string;
 }
 
 /** 카드 스펙 칸에 쓰는 작은 아이콘. 글자만 늘어놓는 것보다 한눈에 구분된다. */
@@ -82,7 +84,7 @@ function SpecIcon({ kind }: { kind: "area" | "room" | "bath" | "floor" }) {
  * 주소는 카드에서 동까지만 쓴다. 상세주소 공개 여부는 매물마다 다르고,
  * 카드처럼 목록으로 깔리는 자리에서 정책을 어기기 가장 쉽다.
  */
-export default function VacancySection({ officeName, logoUrl, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid, subdomain , total, onPhoneOpen }: Props) {
+export default function VacancySection({ officeName, logoUrl, theme, vacancies, hrefFor, phone, anchor, moreHref, listGrid, subdomain , total, onPhoneOpen, wideSubdomain }: Props) {
   const forcedPhone = usePreviewPhone();
   const [filter, setFilter] = useState("전체");
   const lastCode = officeName.charCodeAt(officeName.length - 1);
@@ -194,7 +196,8 @@ export default function VacancySection({ officeName, logoUrl, theme, vacancies, 
     const list = shown.filter((x) => !isLocked(x));
     void list;
     // PC: 넓은 상세 팝업 (2026-12-01 사장님: 부기사처럼) — 여러 개 비교는 팝업 안 ↗ 새 창. 편집기 미리보기는 새 창
-    if (subdomain) void import("./WideDetailModal").then((m) => m.openWideDetail(subdomain, String(v.id)));
+    const wide = subdomain || wideSubdomain;
+    if (wide) void import("./WideDetailModal").then((m) => m.openWideDetail(wide, String(v.id), theme));
     else openDetailWindow(hrefFor(`/gongsil/detail/${v.id}`), v.id);
   };
 

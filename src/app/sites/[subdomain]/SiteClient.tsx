@@ -34,6 +34,8 @@ interface Props {
   vacancyTotal?: number;
   /** 내 매물 전체의 종류별 수 (공실네트워크 타일 숫자) */
   mineKindCounts?: Record<string, number>;
+  /** 테마 2 [THEME] 칸 최고관리자 기본 그림 (2026-12-14) */
+  themeDefaults?: import("@/app/actions/themeTileDefaults").ThemeTileDefault[];
   /** 편집기 미리보기에서 렌더할 때. 화면에 붙는 요소를 틀 안에 가둔다 */
   preview?: "pc" | "mobile" | null;
   /** 편집기 미리보기에서 첫 화면 글자를 마우스로 고칠 때 (2026-12-01) */
@@ -64,6 +66,7 @@ export default function SiteClient({
   networkVacancies = [],
   vacancyTotal,
   mineKindCounts,
+  themeDefaults,
   preview = null,
   onHeroStyle,
   onHeroText,
@@ -137,6 +140,8 @@ export default function SiteClient({
   const showContact = cfg.show_contact !== false;
   // 테마 2 (2026-12-14 사장님) — 큰 사진+추천물건 자리만 다른 배치, 나머지는 테마 1과 같다. 홈페이지 쓰는 회원 누구나
   const layout2 = cfg.layout === "t2";
+  // 편집기 미리보기에서도 매물은 넓은 상세 팝업으로 — 주소가 아직 없으면(preview) 예전처럼 새 창
+  const wideSubdomain = preview && subdomain && subdomain !== "preview" ? subdomain : undefined;
 
   const navItems = useMemo<NavItem[]>(() => {
     return siteNavItems(cfg, { vacancy: showVacancy, network: showNetwork || (cfg.show_network !== false && cfg.network_auction !== false), article: showArticle }) as NavItem[]; // 가져온 물건 또는 경매·공매 (2026-12-10)
@@ -379,13 +384,16 @@ export default function SiteClient({
           subdomain={preview ? undefined : subdomain}
           hrefFor={hrefFor}
           listingsHref={preview ? undefined : `${sitesBase}/listings`}
+          previewListingsHref={preview && typeof window !== "undefined" ? (/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) ? `/sites/${subdomain}/listings` : `https://${subdomain}.gongsilnews.com/listings`) : undefined}
           intakeLink={showIntake ? navAnchor("intake") : null}
+          themeDefaults={themeDefaults}
+          wideSubdomain={wideSubdomain}
         />
       )}
 
       {!layout2 && showHero &&<HeroSection officeName={officeName} address={address} listings={vacancies} theme={theme} cfg={cfg} anchor={anchor} hrefFor={hrefFor} maxSlides={maxSlides} allowVideo={allowHeroVideo} allowStyle={pro} onStyleEdit={preview ? onHeroStyle : undefined} onTextEdit={preview ? onHeroText : undefined} mobileView={preview ? preview === "mobile" : undefined} />}
 
-      {!layout2 && showVacancy && <VacancySection logoUrl={allowLogo ? settings?.logo_url : null} subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} total={vacancyTotal} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} />}
+      {!layout2 && showVacancy && <VacancySection logoUrl={allowLogo ? settings?.logo_url : null} subdomain={preview ? undefined : subdomain} officeName={officeName} theme={theme} vacancies={vacancies} total={vacancyTotal} hrefFor={hrefFor} phone={callNumber} anchor={anchor} moreHref={preview ? undefined : `${sitesBase}/listings`} wideSubdomain={wideSubdomain} />}
 
       {showNetwork && <NetworkMapSection officeName={officeName} theme={theme} address={address} mine={vacancies} network={netShown} tiles={{ off: cfg.network_kinds_off, photos: cfg.network_tile_photos, mineCounts: mineKindCounts }} kakaoKey={preview ? undefined : siteKakaoKey(cfg)} hrefFor={hrefFor} pageHref={preview ? "" : sitesBase} />}
 

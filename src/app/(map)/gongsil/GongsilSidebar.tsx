@@ -597,8 +597,10 @@ export default function GongsilSidebar({
             const isMasked = prop.exposure_type === "부동산노출" &&
               (prop.trade_type === "경매" || prop.trade_type === "공매" ? userLevel < 1 : userLevel < 2) &&
               !isMyProperty;
-            // 홈페이지 공실네트워크: 다른 부동산 물건은 목록에서 번호만 보이고 나머지는 X, 사진은 흐리게 (2026-12-14 사장님) — 경매·공매는 그대로
-            const netMask = !!siteOwnerId && prop.owner_id !== siteOwnerId && prop.trade_type !== "경매" && prop.trade_type !== "공매";
+            // 홈페이지 공실네트워크: 다른 부동산 물건 가리기(번호만·XXXX·사진 흐리게) — 2026-12-14 사장님 "원래대로 그냥 보이도록" 해서 끔.
+            //  다시 가리려면 NET_MASK_ON 을 true 로
+            const NET_MASK_ON = false;
+            const netMask = NET_MASK_ON && !!siteOwnerId && prop.owner_id !== siteOwnerId && prop.trade_type !== "경매" && prop.trade_type !== "공매";
             const showCommission = userLevel >= 2 && !siteOwnerId; // 중개보수는 부동산회원 이상만 · 홈페이지(손님용)에는 안 보임 (2026-12-02)
 
             return (

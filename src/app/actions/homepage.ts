@@ -120,6 +120,8 @@ export async function saveHomepageSettings(ownerId: string, inputData: {
     theme_color?: string;
     /** 첫 화면 배치 — 없으면 테마 1 (2026-12-14) */
     layout?: "t1" | "t2";
+    /** 테마 2 [THEME] 그림 칸 — 테마·설명·이미지 (최대 6) */
+    theme_tiles?: { theme: string; desc?: string; image?: string }[];
     brand_mode?: "text" | "logo" | "both";
     logo_size?: "small" | "medium" | "large";
     /** 첫 화면 슬라이드 (최대 3장). 사진이나 유튜브를 깔고 문구를 따로 얹는다 */

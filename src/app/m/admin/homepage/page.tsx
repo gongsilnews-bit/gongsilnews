@@ -6,6 +6,7 @@ import { createClient } from "@/utils/supabase/client";
 import { useHomepageEditor } from "@/hooks/useHomepageEditor";
 import HeroSlidesEditor from "@/components/admin/homepage/HeroSlidesEditor";
 import HomepageLayoutPicker from "@/components/admin/sections/HomepageLayoutPicker";
+import ThemeTilesEditor from "@/components/admin/homepage/ThemeTilesEditor";
 import NetworkKindsEditor from "@/components/admin/homepage/NetworkKindsEditor";
 import IntakeSectionEditor from "@/components/admin/homepage/IntakeSectionEditor";
 import AboutEditor from "@/components/admin/homepage/AboutEditor";
@@ -303,6 +304,12 @@ function Editor({ memberId }: { memberId: string }) {
                       <div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 18 }}>
                         {/* 테마 1·2 (2026-12-14 사장님) — 누구나 */}
                         <HomepageLayoutPicker intake={e.intake} setIntake={e.setIntake} border={border} sub={sub} text={text} label={label} />
+                        {e.intake.layout === "t2" && (
+                          <div>
+                            <label style={label}>테마 그림 칸 (THEME)</label>
+                            <ThemeTilesEditor skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} vacancies={e.allVacancies} uploadImage={e.uploadImage} />
+                          </div>
+                        )}
                         <div>
                           <label style={label}>색상</label>
                           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
