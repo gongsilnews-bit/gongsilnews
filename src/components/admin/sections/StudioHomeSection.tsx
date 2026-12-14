@@ -240,6 +240,15 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
           </button>
         )}
         </div>
+        {/* 공실이 마케팅 모습 — 배경 지운 움직이는 그림 (2026-12-14 사장님), 좁은 화면에선 아이콘과 겹쳐서 숨김 */}
+        <style>{"@media (max-width: 1650px) { [data-gs-mascot] { display: none !important } }"}</style>
+        <div data-gs-mascot aria-hidden style={{ position: "absolute", left: 28, bottom: 0, display: "flex", alignItems: "flex-start", gap: 0, pointerEvents: "none", userSelect: "none" }}>
+          <div style={{ position: "relative", marginTop: 28, marginRight: 6, padding: "11px 15px", borderRadius: 16, background: darkMode ? "#3f3129" : "#fff", color: darkMode ? "#ffd8a8" : "#5c3b2e", fontSize: 14, fontWeight: 800, lineHeight: 1.45, textAlign: "left", whiteSpace: "nowrap", boxShadow: "0 6px 18px rgba(92,59,46,0.14)" }}>
+            <TypingText text={"우리 함께\n마케팅을 시작해볼까요??"} />
+            <span style={{ position: "absolute", right: -7, top: 22, width: 14, height: 14, background: darkMode ? "#3f3129" : "#fff", transform: "rotate(45deg)", borderRadius: 2 }} />
+          </div>
+          <img src="/mascot/gongsi-marketing.webp" alt="" style={{ height: 200, width: "auto", display: "block" }} />
+        </div>
         <h1 style={{ margin: 0, fontSize: 32, fontWeight: 900, color: darkMode ? "#ffd8a8" : "#5c3b2e", letterSpacing: -0.5 }}>오늘은 어떤 공실을 SNS로 마케팅 할까요?</h1>
         <div style={{ maxWidth: 640, margin: "22px auto 0", display: "flex", alignItems: "center", gap: 10, padding: "0 18px", height: 52,
           background: cardBg, border: `1px solid ${border}`, borderRadius: 14, boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
@@ -343,5 +352,21 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
         sub={`${workMenu.c.kind === "video" ? "동영상" : workMenu.c.kind === "report" ? "매물보고서" : workMenu.c.kind === "flyer" ? "물건홍보지" : "이미지"} · ${ago(workMenu.c.at)} 편집함`}
         x={workMenu.x} y={workMenu.y} groups={menuGroups(workMenu.c)} onClose={() => setWorkMenu(null)} />}
     </div>
+  );
+}
+
+/** 말풍선 글 한 글자씩 — 다 쓰면 4초 쉬고 다시 (2026-12-14 사장님). 자리는 처음부터 다 잡아 말풍선 크기가 흔들리지 않게 */
+function TypingText({ text }: { text: string }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => setN(n >= text.length ? 0 : n + 1), n >= text.length ? 4000 : n === 0 ? 500 : 90);
+    return () => clearTimeout(t);
+  }, [n, text]);
+  const lines = (s: string) => s.split("\n").map((l, i, a) => <React.Fragment key={i}>{l}{i < a.length - 1 && <br />}</React.Fragment>);
+  return (
+    <span style={{ display: "grid" }}>
+      <span style={{ gridArea: "1/1", visibility: "hidden" }}>{lines(text)}</span>
+      <span style={{ gridArea: "1/1" }}>{lines(text.slice(0, n))}{n < text.length && <span style={{ opacity: 0.5 }}>|</span>}</span>
+    </span>
   );
 }
