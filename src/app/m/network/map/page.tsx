@@ -11,5 +11,5 @@ export default async function NetworkMapPage({ searchParams }: { searchParams: P
   const cat = toCatKey(sp.cat) || "apart"; // 예전 "biz" 는 사무실·지식산업센터로
   const lat = Number(sp.lat), lng = Number(sp.lng);
   const goto = sp.lat && sp.lng && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng, at: sp.at || "", sel: sp.sel || "", spot: sp.spot || "" } : null;
-  return <BrowseCat key={`${cat}:${sp.at || ""}`} cat={cat} goto={goto} />;
+  return <BrowseCat key={`${cat}:${sp.at || ""}`} cat={cat} goto={goto} aptId={sp.apt || undefined} />;
 }

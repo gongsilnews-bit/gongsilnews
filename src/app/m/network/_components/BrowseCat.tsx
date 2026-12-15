@@ -470,10 +470,12 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
   // SNS 단지시세정보 글의 링크(홈페이지 /network?apt=)로 왔으면 — 그 단지 창을 열고 지도도 그 단지로 (2026-12-10 사장님)
   const aptOnce = useRef(false);
   useEffect(() => {
-    if (!aptId || aptOnce.current) return;
+    // 목록에서 뒤로 돌아온 경우 화면이 예전 주소로 그려질 수 있어 — 지금 주소의 ?apt= 도 본다 (2026-12-15)
+    const want = aptId || new URLSearchParams(window.location.search).get("apt") || "";
+    if (!want || aptOnce.current) return;
     aptOnce.current = true;
     setAptLoading(true);
-    fetch(`/api/apt-prices?id=${encodeURIComponent(aptId)}`).then((r) => r.json()).catch(() => null).then((res) => {
+    fetch(`/api/apt-prices?id=${encodeURIComponent(want)}`).then((r) => r.json()).catch(() => null).then((res) => {
       setAptLoading(false);
       const c = res?.success ? (res.complex as AptDetail) : null;
       if (!c) return;
@@ -495,9 +497,16 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
     });
   };
   /** 단지 창의 [공실 N]·[경매 N] — 그 물건들을 받아 목록 화면으로 (앱 단지 화면과 같음) */
-  const openIds = async (ids: string[], title: string) => {
+  const openIds = async (ids: string[], title: string, keepAptId?: string) => {
     const uniq = [...new Set(ids)].slice(0, 300);
     if (!uniq.length) return;
+    // 목록 화면으로 넘어가면 이 지도 화면이 닫혀 단지 창도 잊힌다 — 지금 주소에 단지 번호(?apt=)를 적어 두어
+    //  뒤로가기로 돌아오면 같은 단지 창이 다시 열리게 (2026-12-15 사장님: "뒤로가기 하면 지도로 가네")
+    if (keepAptId) {
+      const u = new URL(window.location.href);
+      u.searchParams.set("apt", keepAptId);
+      window.history.replaceState({ ...(window.history.state || {}) }, "", u.pathname + u.search + u.hash);
+    }
     setLoading(true);
     const { data } = await supabase.from("vacancies").select(VACANCY_LIST_FIELDS).in("id", uniq).eq("status", "ACTIVE");
     setLoading(false);
@@ -682,8 +691,8 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
           detail={apt}
           onClose={() => { setApt(null); if (backArea.current) { setArea(backArea.current); backArea.current = null; } }}
           vacancyCount={new Set(aptVacIds(apt)).size}
-          onShowVacancies={() => openIds(aptVacIds(apt), apt.name)}
-          onShowAuctions={() => openIds(apt.auction_ids || [], `${apt.name} 경공매`)}
+          onShowVacancies={() => openIds(aptVacIds(apt), apt.name, apt.id)}
+          onShowAuctions={() => openIds(apt.auction_ids || [], `${apt.name} 경공매`, apt.id)}
           // [뉴스 N] — 여러 기사 목록 화면이 웹에 없어 가장 최근 기사 하나를 연다
           onShowNews={site ? undefined : () => { const n = [...(apt.news || [])].sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")))[0]; if (n) router.push(`/m/network/news/${n.id}`); }}
         />

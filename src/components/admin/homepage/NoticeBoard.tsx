@@ -46,6 +46,9 @@ export default function NoticeBoard({ ownerId, dark = false, startWrite = false,
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [liveUrl, setLiveUrl] = useState("");
+  // 맨 위로 — PC 관리 화면은 바깥이 아니라 게시판을 감싼 칸이 스크롤된다
+  const topRef = React.useRef<HTMLDivElement>(null);
+  const toTop = () => { requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: "start" })); };
 
   const vars = {
     ["--nb-text" as string]: dark ? "#f3f4f6" : "#111827",
@@ -60,16 +63,47 @@ export default function NoticeBoard({ ownerId, dark = false, startWrite = false,
     if (r.success) { setList(r.data || []); setErr(""); } else { setList([]); setErr(r.error || "불러오지 못했습니다."); }
   }, [ownerId]);
   useEffect(() => { void load(); }, [load]);
+
+  // ── 뒤로가기 = 글쓰기·수정 칸만 닫고 공지 목록으로 (2026-12-15 사장님: "글 쓰고 뒤로가기 하면 공지사항이 나와야지")
+  //  칸을 열 때 기록 한 칸(nbForm)을 남기고, 닫을 때 그 칸을 되돌린다
+  //  ?write=1·?edit=·?del= 로 들어왔으면 그 표시를 지운 주소(=목록)를 밑에 깔고 그 위에 칸을 연다
+  const listUrl = () => {
+    const u = new URL(window.location.href);
+    ["write", "edit", "del"].forEach((k) => u.searchParams.delete(k));
+    return u.pathname + u.search + u.hash;
+  };
+  const pushForm = () => {
+    if (!window.history.state?.nbForm) window.history.pushState({ ...(window.history.state || {}), nbForm: 1 }, "", listUrl());
+  };
+  const openForm = (f: Form) => { setErr(""); setForm(f); pushForm(); toTop(); };
+  const closeForm = () => { if (window.history.state?.nbForm) window.history.back(); else setForm(null); };
+  const goBack = () => {
+    if (form) { setErr(""); closeForm(); return; }
+    if (window.history.length > 1) window.history.back();
+    else if (backHref) window.location.href = backHref;
+  };
+  useEffect(() => {
+    const clean = listUrl();
+    if (clean !== window.location.pathname + window.location.search + window.location.hash) window.history.replaceState({ ...(window.history.state || {}), nbForm: undefined }, "", clean);
+    if (startWrite) pushForm();
+    const onPop = (e: PopStateEvent) => { if (!(e.state as { nbForm?: number } | null)?.nbForm) { setForm(null); setErr(""); } };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // 홈페이지 공지의 [수정]·[삭제]로 왔으면 그 글을 곧장 고치기 / 지우기 확인 (번호 또는 id)
   const jumped = React.useRef(false);
+  // 처음 들어올 때 값 — 주소의 ?edit=·?del= 은 곧 지우므로 (뒤로가기 정리) 먼저 붙잡아 둔다
+  const firstJump = React.useRef({ editId, deleteId });
   useEffect(() => {
+    const { editId, deleteId } = firstJump.current;
     if (jumped.current || !list || (!editId && !deleteId)) return;
     jumped.current = true;
     const pick = (v: string) => list.find((n) => n.id === v || String(n.notice_no) === v);
     if (editId) { const n = pick(editId); if (n) edit(n); }
     else if (deleteId) { const n = pick(deleteId); if (n) void remove(n); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list, editId, deleteId]);
+  }, [list]);
   useEffect(() => {
     void getHomepageSettings(ownerId).then((r: any) => {
       const sub = r?.data?.subdomain;
@@ -84,10 +118,10 @@ export default function NoticeBoard({ ownerId, dark = false, startWrite = false,
     const r = await saveNotice(ownerId, form);
     setBusy(false);
     if (!r.success) { setErr(r.error || "저장하지 못했습니다."); return; }
-    setForm(null);
     setErr("");
+    closeForm();
     await load();
-    window.scrollTo({ top: 0 });
+    toTop();
   };
   const remove = async (n: SiteNotice) => {
     if (!window.confirm(`"${n.title}" 공지를 지울까요?`)) return;
@@ -107,11 +141,13 @@ export default function NoticeBoard({ ownerId, dark = false, startWrite = false,
       else setErr(up.error || "사진을 올리지 못했습니다.");
     } finally { setUploading(false); }
   };
-  const edit = (n: SiteNotice) => { setErr(""); setForm({ id: n.id, title: n.title, content: n.content || "", image_url: n.image_url || "", is_pinned: n.is_pinned }); window.scrollTo({ top: 0 }); };
+  const edit = (n: SiteNotice) => openForm({ id: n.id, title: n.title, content: n.content || "", image_url: n.image_url || "", is_pinned: n.is_pinned });
 
   const heading = (title: string, desc: string, right?: React.ReactNode) => (
     <>
-    {backHref && <a href={backHref} style={{ display: "inline-block", marginBottom: 14, fontSize: 13.5, fontWeight: 700, color: "var(--nb-sub)", textDecoration: "none" }}>← 공실홈페이지로</a>}
+    {/* [← 뒤로] — 브라우저 뒤로가기와 같게 (2026-12-15 사장님: "홈페이지가 아니라 뒤로 가기가 되어야지")
+         글쓰기·수정 칸이면 목록으로, 목록이면 들어오기 전 화면으로 (기록이 없으면 공실홈페이지) */}
+    {(backHref || form) && <button type="button" onClick={goBack} style={{ display: "inline-block", marginBottom: 14, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13.5, fontWeight: 700, color: "var(--nb-sub)" }}>← 뒤로</button>}
     <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginBottom: 18, flexWrap: "wrap" }}>
       <div>
         <h2 style={{ margin: 0, fontSize: 22, fontWeight: 900, color: "var(--nb-text)", letterSpacing: "-0.4px" }}>{title}</h2>
@@ -124,7 +160,7 @@ export default function NoticeBoard({ ownerId, dark = false, startWrite = false,
 
   // ── 글쓰기·고치기 ──
   if (form) return (
-    <div className="nb-wrap" style={vars}>
+    <div className="nb-wrap" style={vars} ref={topRef}>
       <style>{CSS}</style>
       {heading(form.id ? "홈페이지 공지 고치기" : "홈페이지 공지 쓰기", "올리면 내 홈페이지 메뉴 [공지사항]에 바로 보입니다. 손님은 읽기만 합니다.")}
       <label style={{ display: "block", fontSize: 13.5, fontWeight: 700, color: "var(--nb-text)", marginBottom: 6 }}>제목</label>
@@ -152,7 +188,7 @@ export default function NoticeBoard({ ownerId, dark = false, startWrite = false,
       {err && <p style={{ margin: "14px 0 0", fontSize: 13.5, color: "#dc2626", fontWeight: 700 }}>{err}</p>}
       <div style={{ display: "flex", gap: 8, marginTop: 24, paddingTop: 20, borderTop: "1px solid var(--nb-border)" }}>
         <button type="button" className="nb-btn nb-green" style={{ opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={save}>{busy ? "저장 중…" : form.id ? "고친 내용 저장" : "올리기"}</button>
-        <button type="button" className="nb-btn" style={{ padding: "11px 18px", fontSize: 15 }} onClick={() => { setForm(null); setErr(""); }}>취소</button>
+        <button type="button" className="nb-btn" style={{ padding: "11px 18px", fontSize: 15 }} onClick={() => { setErr(""); closeForm(); }}>취소</button>
       </div>
     </div>
   );
@@ -160,19 +196,19 @@ export default function NoticeBoard({ ownerId, dark = false, startWrite = false,
   // ── 목록 ──
   const pin = <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: 999, background: GREEN, color: "#fff", fontSize: 11.5, fontWeight: 800 }}>공지</span>;
   return (
-    <div className="nb-wrap" style={vars}>
+    <div className="nb-wrap" style={vars} ref={topRef}>
       <style>{CSS}</style>
       {heading("홈페이지 공지사항", "공실뉴스 공지가 아니라, 내 공실홈페이지 메뉴 [공지사항]에 보이는 글입니다. 글이 하나라도 있으면 메뉴가 저절로 생깁니다.", (
         <div style={{ display: "flex", gap: 8 }}>
           {liveUrl && !!list?.length && <a className="nb-btn" style={{ padding: "11px 14px" }} href={`${liveUrl}/notice`} target="_blank" rel="noopener noreferrer">홈페이지에서 보기 ↗</a>}
-          <button type="button" className="nb-btn nb-green" onClick={() => { setErr(""); setForm({ ...EMPTY }); }}>✎ 글쓰기</button>
+          <button type="button" className="nb-btn nb-green" onClick={() => openForm({ ...EMPTY })}>✎ 글쓰기</button>
         </div>
       ))}
       {err && <p style={{ margin: "0 0 12px", fontSize: 13.5, color: "#dc2626", fontWeight: 700 }}>{err}</p>}
       {list === null ? <p style={{ fontSize: 14, color: "var(--nb-sub)", padding: "40px 0", textAlign: "center" }}>불러오는 중…</p> : !list.length ? (
         <div style={{ padding: "50px 0", textAlign: "center", border: "1px dashed var(--nb-border)", borderRadius: 10 }}>
           <p style={{ margin: "0 0 14px", fontSize: 15, color: "var(--nb-sub)" }}>아직 공지가 없습니다.</p>
-          <button type="button" className="nb-btn nb-green" onClick={() => setForm({ ...EMPTY })}>첫 공지 쓰기</button>
+          <button type="button" className="nb-btn nb-green" onClick={() => openForm({ ...EMPTY })}>첫 공지 쓰기</button>
         </div>
       ) : (
         <>
