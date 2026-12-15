@@ -56,6 +56,9 @@ const SITE_REWRITES = [
   { source: '/newsrealty/feature/:slug', destination: '/marketing/feature/:slug' },
   { source: '/newsrealty/guide/:id', destination: '/marketing/guide/:id' },
   { source: '/newsrealty/pro-apply', destination: '/marketing/apply' },
+  // 공실뉴스 MCP — AI 가 로그인 서버를 찾는 주소 (2026-12-15)
+  { source: '/.well-known/oauth-protected-resource', destination: '/api/mcp/meta' },
+  { source: '/.well-known/oauth-protected-resource/:path*', destination: '/api/mcp/meta' },
 ];
 
 function toolRewrites() {

@@ -188,6 +188,7 @@ export async function middleware(request: NextRequest) {
       !url.pathname.startsWith('/m') &&
       !url.pathname.startsWith('/sites/') && // 로컬에서 휴대폰으로 회원 홈페이지 보기 (/sites/{주소}, 2026-12-01) — 홈페이지는 폰 화면을 스스로 그린다
       !url.pathname.startsWith('/auth') &&
+      !url.pathname.startsWith('/oauth') && // AI 연결 허락 화면 (MCP, 2026-12-15) — 폰도 같은 화면
       !url.pathname.startsWith('/admin') &&
       !url.pathname.startsWith('/realty_admin') &&
       !url.pathname.startsWith('/user_admin') &&
