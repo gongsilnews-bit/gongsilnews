@@ -7,6 +7,7 @@ import { useHomepageEditor } from "@/hooks/useHomepageEditor";
 import HeroSlidesEditor from "@/components/admin/homepage/HeroSlidesEditor";
 import HomepageLayoutPicker from "@/components/admin/sections/HomepageLayoutPicker";
 import ThemeTilesEditor from "@/components/admin/homepage/ThemeTilesEditor";
+import PopupEditor from "@/components/admin/homepage/PopupEditor";
 import NetworkKindsEditor from "@/components/admin/homepage/NetworkKindsEditor";
 import IntakeSectionEditor from "@/components/admin/homepage/IntakeSectionEditor";
 import AboutEditor from "@/components/admin/homepage/AboutEditor";
@@ -386,6 +387,18 @@ function Editor({ memberId }: { memberId: string }) {
                         {toggle("show_article", "기사 · 칼럼", "승인된 기사 최신 4건을 보여줍니다")}
                         {toggle("show_intake", "물건 접수", "집주인이 물건을 맡기는 칸 · 머리줄 [물건 접수] 단추")}
                         {toggle("show_contact", "회사소개", "인사말 · 연락처 · 오시는 길 (바닥줄 법정 표시는 늘 나옵니다)")}
+                      </div>
+                    )}
+
+                    {/* 팝업 — 공실뉴스부동산(유료)만 (2026-12-15 사장님) */}
+                    {p.key === "popup" && (
+                      <div style={{ paddingTop: 10 }}>
+                        {e.pro
+                          ? <PopupEditor skin={{ field, label, border, text, sub }} intake={e.intake} setIntake={e.setIntake} vacancies={e.allVacancies} uploadImage={e.uploadImage} />
+                          : <div style={{ padding: "14px 16px", border: "1px dashed #c7d2fe", borderRadius: 10, background: "#eef2ff" }}>
+                              <div style={{ fontSize: 13.5, fontWeight: 800, color: "#3730a3" }}>🔒 팝업은 공실뉴스부동산부터</div>
+                              <div style={{ fontSize: 12.5, color: sub, marginTop: 5, lineHeight: 1.6 }}>홈페이지 첫 화면에 급매·분양·이전 안내 같은 알림 창을 하나 띄울 수 있어요. 공실뉴스부동산으로 바꾸면 바로 쓸 수 있습니다.</div>
+                            </div>}
                       </div>
                     )}
 

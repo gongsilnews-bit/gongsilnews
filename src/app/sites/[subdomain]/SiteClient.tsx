@@ -13,6 +13,7 @@ import Theme2Home from "./sections/Theme2Home";
 import SiteFooter from "./sections/SiteFooter";
 import MobileQuickActions from "./sections/MobileQuickActions";
 import IntakeModalHost from "./sections/IntakeModalHost";
+import SitePopup from "./sections/SitePopup";
 import { clampIntro, pickTheme, scrollToSection, siteNavItems, siteKakaoKey } from "./theme";
 import { networkKindShown } from "@/utils/networkKinds";
 import { PreviewPhoneCtx } from "./previewDevice";
@@ -438,6 +439,9 @@ export default function SiteClient({
       {!preview && !layout2 && <SiteQuickMenu theme={theme} nav={navAnchor} items={navItems} phone={callNumber} />}
       {/* PC 물건 접수는 페이지 이동 없이 창으로 (2026-12-06 사장님) */}
       {!preview && showIntake && <IntakeModalHost subdomain={subdomain} theme={theme} cfg={cfg} phone={callNumber} allowPhoto={allowIntakePhoto} />}
+
+      {/* 첫 화면 팝업 — 공실뉴스부동산(유료)만 · 편집기 미리보기에는 띄우지 않는다 (2026-12-15 사장님) */}
+      {!preview && pro && cfg.popup && <SitePopup cfg={cfg.popup} subdomain={subdomain} hrefFor={hrefFor} phone={callNumber} accent={theme.primary} />}
 
       {preview !== "pc" && (
         <MobileQuickActions

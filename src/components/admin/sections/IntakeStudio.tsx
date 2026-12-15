@@ -2,6 +2,7 @@
 
 import HomepageLayoutPicker from "./HomepageLayoutPicker";
 import ThemeTilesEditor from "@/components/admin/homepage/ThemeTilesEditor";
+import PopupEditor from "@/components/admin/homepage/PopupEditor";
 import React, { useState } from "react";
 import { usePathname } from "next/navigation";
 import SiteClient from "@/app/sites/[subdomain]/SiteClient";
@@ -488,6 +489,12 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                         {toggle("show_intake", "물건 접수", "집주인이 물건을 맡기는 칸 · 머리줄 [물건 접수] 단추")}
                         {toggle("show_contact", "회사소개", "인사말 · 연락처 · 오시는 길 (바닥줄 법정 표시는 늘 나옵니다)")}
                       </>
+                    )}
+
+                    {/* 팝업 — 공실뉴스부동산(유료)만 (2026-12-15 사장님) */}
+                    {p.key === "popup" && !pro && proLock("팝업은 공실뉴스부동산부터", "홈페이지 첫 화면에 급매·분양·이전 안내 같은 알림 창을 하나 띄울 수 있어요. 공실뉴스부동산으로 바꾸면 바로 쓸 수 있습니다.")}
+                    {p.key === "popup" && pro && (
+                      <PopupEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} vacancies={allVacancies} uploadImage={uploadImage} />
                     )}
 
                     {p.key === "kakao" && (
