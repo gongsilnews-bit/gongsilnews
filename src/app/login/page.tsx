@@ -300,7 +300,7 @@ function LoginClient() {
               <div style={{ textAlign: 'center', marginBottom: 24 }}>
                 <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0f172a', margin: 0, letterSpacing: '-0.5px' }}>공실뉴스 로그인</h2>
               </div>
-              {/* 이메일·비밀번호 먼저, 간편 로그인(카카오·구글)은 아래 — 네이버식 (2026-12-12 사장님) */}
+              {/* 카카오·구글 큰 단추 먼저, 이메일 로그인은 아래 (2026-12-15 사장님) */}
               <EmailLoginBox
                 returnTo={returnToParam}
                 onOAuth={(p) => handleOAuthLogin(p)}

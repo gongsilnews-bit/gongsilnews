@@ -4,7 +4,7 @@
  * 이메일·비밀번호 로그인 상자 — PC 로그인 · 모바일 로그인 · 로그인 팝업이 같이 쓴다 (2026-12-12 사장님)
  *
  *  네이버 로그인처럼 깔끔하게: 이름표 + 밑줄 칸 → [로그인] → 아이디 찾기 | 비밀번호 찾기 | 회원가입
- *  → 간편 로그인(카카오·구글, 추천) → 아래에 가입 안내 (개인 비서 앱이 읽고 따라 할 수 있게 글로 또박또박)
+ *  2026-12-15: 카카오·구글 큰 단추를 맨 위로 → 또는 이메일로 로그인 → 아래에 가입 안내 (개인 비서 앱이 읽고 따라 할 수 있게 글로 또박또박)
  *
  *  · 아이디 = 이메일. 가입할 때 인증번호 없음 (흔한 오타만 잡고, 주소 한 번 더 확인)
  *  · 가입·로그인 뒤 이름·휴대폰·약관은 기존 가입 마무리 창(SignupCompleteModal)
@@ -127,7 +127,7 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
       const { error } = await createClient().auth.signInWithPassword({ email: em, password: pw });
       if (error) {
         setLoggingIn(false);
-        setErr('이메일 또는 비밀번호가 맞지 않아요. 구글·카카오로 가입하셨다면 아래 간편 로그인을 누르시거나, [비밀번호 찾기]로 임시 비밀번호를 받으세요.');
+        setErr('이메일 또는 비밀번호가 맞지 않아요. 구글·카카오로 가입하셨다면 위 [구글로 시작하기]·[카카오로 시작하기]를 누르시거나, [비밀번호 찾기]로 임시 비밀번호를 받으세요.');
         return;
       }
       try { if (saveId) localStorage.setItem(SAVED_KEY, em); else localStorage.removeItem(SAVED_KEY); } catch {}
@@ -216,10 +216,37 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
     document.body,
   ) : null;
 
+  // 구글·카카오를 맨 위에 크게(구글이 먼저), 이메일 로그인은 그 아래 (2026-12-15 사장님: 12-12 순서를 거꾸로)
+  const bigBtn: React.CSSProperties = { width: '100%', height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 12, fontSize: 17, fontWeight: 800, cursor: oauthLoading ? 'default' : 'pointer', fontFamily: 'inherit', boxSizing: 'border-box', letterSpacing: '-0.3px' };
+  const socialTop = mode === 'login' && (
+    <div>
+      <div style={{ textAlign: 'center', fontSize: 14, color: '#64748b', marginBottom: 14 }}>구글·카카오로 3초 만에 시작하세요</div>
+      <button type="button" onClick={() => onOAuth('google')} disabled={!!oauthLoading} aria-label="구글로 시작하기" style={{ ...bigBtn, background: '#fff', color: '#1f2937', border: '1px solid #d4d4d8', marginBottom: 10, opacity: oauthLoading && oauthLoading !== 'google' ? 0.5 : 1 }}>
+        <svg width="20" height="20" viewBox="0 0 48 48">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        {oauthLoading === 'google' ? '연결 중…' : '구글로 시작하기'}
+      </button>
+      <button type="button" onClick={() => onOAuth('kakao')} disabled={!!oauthLoading} aria-label="카카오로 시작하기" style={{ ...bigBtn, background: '#FEE500', color: '#191919', border: 'none', opacity: oauthLoading && oauthLoading !== 'kakao' ? 0.5 : 1 }}>
+        <svg width="22" height="22" viewBox="0 0 24 24"><path fill="#191919" d="M12 3C6.48 3 2 6.36 2 10.44c0 2.62 1.75 4.93 4.38 6.24l-1.12 4.16c-.1.36.3.65.6.44l4.94-3.26c.39.04.79.06 1.2.06 5.52 0 10-3.36 10-7.64C22 6.36 17.52 3 12 3z"/></svg>
+        {oauthLoading === 'kakao' ? '연결 중…' : '카카오로 시작하기'}
+      </button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '26px 0 18px', color: '#94a3b8', fontSize: 13 }}>
+        <span style={{ flex: 1, height: 1, background: '#e2e8f0' }} />
+        또는 이메일로 로그인
+        <span style={{ flex: 1, height: 1, background: '#e2e8f0' }} />
+      </div>
+    </div>
+  );
+
   return (
     <div>
       {loginCover}
-      <div style={bare ? {} : { border: '1px solid #e2e8f0', borderRadius: 16, padding: '28px 24px 24px', background: '#fff' }}>
+      {socialTop}
+      <div style={bare || mode === 'login' ? {} : { border: '1px solid #e2e8f0', borderRadius: 16, padding: '28px 24px 24px', background: '#fff' }}>
         {mode === 'login' && (
           <form onSubmit={doLogin} aria-label="공실뉴스 이메일 로그인" noValidate>
             <div style={field}>
@@ -236,7 +263,7 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
               <input type="checkbox" checked={saveId} onChange={e => setSaveId(e.target.checked)} style={{ width: 16, height: 16, accentColor: BLUE }} />
               아이디 저장
             </label>
-            <button type="submit" disabled={busy} style={mainBtn}>{busy ? '확인 중…' : '로그인'}</button>
+            <button type="submit" disabled={busy} style={{ ...mainBtn, padding: '12px 0', fontSize: 15, background: '#334155' }}>{busy ? '확인 중…' : '이메일로 로그인'}</button>
           </form>
         )}
 
@@ -299,33 +326,7 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
         {sep}
         <button type="button" onClick={() => go('reset')} style={{ ...linkBtn, ...(mode === 'reset' ? { color: BLUE, fontWeight: 700 } : {}) }}>비밀번호 찾기</button>
         {sep}
-        <button type="button" onClick={() => go('signup')} style={{ ...linkBtn, color: BLUE, fontWeight: 700 }}>회원가입</button>
-      </div>
-
-      {/* 간편 로그인 — 카카오·구글 (추천) */}
-      <div style={{ marginTop: 26, paddingTop: 20, borderTop: '1px solid #f1f5f9', textAlign: 'center' }}>
-        <div style={{ fontSize: 13, color: '#475569', fontWeight: 700, marginBottom: 14 }}>
-          간편 로그인 <span style={{ background: BLUE, color: '#fff', fontSize: 10, fontWeight: 900, padding: '2px 7px', borderRadius: 10, marginLeft: 4, verticalAlign: 'middle' }}>추천</span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 28 }}>
-          <button type="button" onClick={() => onOAuth('kakao')} disabled={!!oauthLoading} aria-label="카카오 계정으로 로그인" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', opacity: oauthLoading && oauthLoading !== 'kakao' ? 0.5 : 1 }}>
-            <span style={{ width: 50, height: 50, borderRadius: '50%', background: '#FEE500', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 6px' }}>
-              <svg width="24" height="24" viewBox="0 0 24 24"><path fill="#3C1E1E" d="M12 3C6.48 3 2 6.36 2 10.44c0 2.62 1.75 4.93 4.38 6.24l-1.12 4.16c-.1.36.3.65.6.44l4.94-3.26c.39.04.79.06 1.2.06 5.52 0 10-3.36 10-7.64C22 6.36 17.52 3 12 3z"/></svg>
-            </span>
-            <span style={{ fontSize: 12, color: '#475569' }}>{oauthLoading === 'kakao' ? '연결 중…' : '카카오'}</span>
-          </button>
-          <button type="button" onClick={() => onOAuth('google')} disabled={!!oauthLoading} aria-label="구글 계정으로 로그인" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', opacity: oauthLoading && oauthLoading !== 'google' ? 0.5 : 1 }}>
-            <span style={{ width: 50, height: 50, borderRadius: '50%', background: '#fff', border: '1px solid #d4d4d8', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 6px', boxSizing: 'border-box' }}>
-              <svg width="22" height="22" viewBox="0 0 48 48">
-                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-              </svg>
-            </span>
-            <span style={{ fontSize: 12, color: '#475569' }}>{oauthLoading === 'google' ? '연결 중…' : '구글'}</span>
-          </button>
-        </div>
+        <button type="button" onClick={() => go('signup')} style={{ ...linkBtn, color: BLUE, fontWeight: 700 }}>이메일로 회원가입</button>
       </div>
 
       {/* 로그인이 안 될 때 — 한 줄만 작게 */}
@@ -341,7 +342,7 @@ export default function EmailLoginBox({ returnTo, onOAuth, oauthLoading, onFindI
         회원가입 안내: 1) [회원가입]을 누릅니다. 2) 이메일 주소(아이디), 비밀번호 6자 이상, 비밀번호 한 번 더를 넣고 [다음] → [맞아요, 가입하기]를 누릅니다. 인증번호는 없습니다.
         3) 이어서 나오는 창에 이름, 휴대폰 번호를 넣고 필수 약관 2개에 동의하면 가입이 끝납니다.
         비밀번호를 잊으면 [비밀번호 찾기] → 가입한 이메일로 임시 비밀번호가 옵니다. 이메일을 잊으면 [아이디 찾기] → 이름과 휴대폰 번호로 찾습니다.
-        구글·카카오 계정이 있으면 간편 로그인으로도 가입·로그인됩니다.
+        가장 쉬운 방법: 맨 위 [구글로 시작하기] 또는 [카카오로 시작하기]를 누르면 가입·로그인이 한 번에 됩니다.
       </section>
 
       {/* 닫힐 때 이동은 창이 직접 한다 — 축하 화면 → [부동산회원 전환 신청하기]는 정보설정, [다음에]는 새로고침(→ 가던 곳). 여기서 또 옮기면 서로 엉킨다 */}
