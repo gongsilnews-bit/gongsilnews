@@ -12,6 +12,42 @@ import React from "react";
 import type { Theme } from "../theme";
 import type { SiteNotice } from "@/app/actions/siteNotices";
 import { useSitesBase } from "./SitePageShell";
+import { useSiteOwner, portalOrigin } from "./siteOwner";
+
+/** 공실뉴스 게시판 화면 주소 — 주인 단추가 여기로 보낸다 (홈페이지 주소에서는 바로 저장할 수 없어서) */
+function manageUrl(q = ""): string {
+  const mobile = typeof window !== "undefined" && window.innerWidth <= 820;
+  const base = `${portalOrigin()}${mobile ? "/m/admin/notice" : "/realty_admin?menu=notice"}`;
+  return q ? `${base}${base.includes("?") ? "&" : "?"}${q}` : base;
+}
+const ownerBtn = (primary: string, filled: boolean, danger = false): React.CSSProperties => ({
+  display: "inline-block", padding: "8px 14px", borderRadius: 8, fontSize: 13.5, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap",
+  ...(filled ? { background: primary, color: "#fff", border: `1px solid ${primary}` } : { border: `1px solid ${danger ? "#fecaca" : "#d1d5db"}`, color: danger ? "#dc2626" : "#374151", background: "#fff" }),
+});
+
+/** 홈페이지 주인에게만 — [글쓰기] (2026-12-15 사장님). 손님에게는 안 보인다 */
+function OwnerWriteBar({ subdomain, theme }: { subdomain: string; theme: Theme }) {
+  const isOwner = useSiteOwner(subdomain);
+  if (!isOwner) return null;
+  return (
+    <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8, marginBottom: 12 }}>
+      <span style={{ fontSize: 12.5, color: "#9ca3af", marginRight: "auto" }}>글쓰기·수정·삭제는 주인에게만 보여요</span>
+      <a href={manageUrl("write=1")} style={{ ...ownerBtn(theme.primary, true), padding: "10px 18px", fontSize: 14.5 }}>✎ 글쓰기</a>
+    </div>
+  );
+}
+
+/** 글 한 건의 [수정]·[삭제] — 주인에게만 */
+function OwnerRowButtons({ subdomain, theme, no }: { subdomain: string; theme: Theme; no: number }) {
+  const isOwner = useSiteOwner(subdomain);
+  if (!isOwner) return null;
+  return (
+    <span style={{ display: "inline-flex", gap: 6, flexShrink: 0 }}>
+      <a href={manageUrl(`edit=${no}`)} style={ownerBtn(theme.primary, false)}>수정</a>
+      <a href={manageUrl(`del=${no}`)} style={ownerBtn(theme.primary, false, true)}>삭제</a>
+    </span>
+  );
+}
 
 const ymd = (s: string) => {
   const d = new Date(new Date(s).getTime() + 9 * 3600e3);
@@ -41,14 +77,15 @@ const CSS = `
 
 export function SiteNoticeList({ subdomain, theme, notices }: { subdomain: string; theme: Theme; notices: SiteNotice[] }) {
   const base = useSitesBase(subdomain);
-  if (!notices.length) return <p style={{ textAlign: "center", color: "#9ca3af", padding: "60px 0", fontSize: 15 }}>아직 올라온 공지가 없습니다.</p>;
+  if (!notices.length) return <><OwnerWriteBar subdomain={subdomain} theme={theme} /><p style={{ textAlign: "center", color: "#9ca3af", padding: "60px 0", fontSize: 15 }}>아직 올라온 공지가 없습니다.</p></>;
   return (
     <div style={{ ["--gsn-c" as string]: theme.primary }}>
+      <OwnerWriteBar subdomain={subdomain} theme={theme} />
       <style>{CSS}</style>
       <ul className="gsn-list">
         {notices.map((n) => (
-          <li key={n.id}>
-            <a className="gsn-row" href={`${base}/notice/${n.notice_no}`}>
+          <li key={n.id} style={{ display: "flex", alignItems: "center", gap: 8, borderBottom: "1px solid #eef0f3" }}>
+            <a className="gsn-row" style={{ flex: 1, minWidth: 0, borderBottom: "none" }} href={`${base}/notice/${n.notice_no}`}>
               <span className="gsn-no gsn-pc">{n.is_pinned ? <span className="gsn-pin">공지</span> : n.notice_no}</span>
               <span className="gsn-main">
                 <span className="gsn-t">{n.is_pinned && <span className="gsn-pin gsn-mo" style={{ marginRight: 6, verticalAlign: 2 }}>공지</span>}{n.title}</span>
@@ -57,6 +94,7 @@ export function SiteNoticeList({ subdomain, theme, notices }: { subdomain: strin
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {n.image_url && <img className="gsn-img" src={n.image_url} alt="" />}
             </a>
+            <OwnerRowButtons subdomain={subdomain} theme={theme} no={n.notice_no} />
           </li>
         ))}
       </ul>
@@ -78,7 +116,8 @@ export function SiteNoticeView({ subdomain, theme, notice }: { subdomain: string
         {notice.image_url && <img src={notice.image_url} alt="" style={{ display: "block", maxWidth: "100%", height: "auto", borderRadius: 10, margin: "0 auto 22px" }} />}
         {notice.content && <div style={{ fontSize: 16, lineHeight: 1.85, color: "#374151", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{notice.content}</div>}
       </div>
-      <div style={{ borderTop: "1px solid #eef0f3", paddingTop: 18, textAlign: "center" }}>
+      <div style={{ borderTop: "1px solid #eef0f3", paddingTop: 18, textAlign: "center", display: "flex", justifyContent: "center", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <OwnerRowButtons subdomain={subdomain} theme={theme} no={notice.notice_no} />
         <a href={`${base}/notice`} style={{ display: "inline-block", padding: "12px 28px", border: `1px solid ${theme.primary}`, borderRadius: 10, color: theme.primary, fontWeight: 800, fontSize: 15, textDecoration: "none" }}>목록으로</a>
       </div>
     </article>

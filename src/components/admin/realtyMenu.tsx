@@ -45,6 +45,7 @@ export const FACTORY_LAYOUT: MenuLayout = {
 const KEYS = new Set(REALTY_MENU_CATALOG.map((m) => m.key));
 export const menuItem = (key: string) => REALTY_MENU_CATALOG.find((m) => m.key === key)!;
 
+
 /**
  * 저장된 구성을 지금 메뉴 목록에 맞춘다.
  * 없어진 메뉴는 빼고, 새로 생긴 메뉴는 기준(fallback)에서 놓인 쪽 끝에 붙인다. 대시보드는 늘 업무에 둔다.

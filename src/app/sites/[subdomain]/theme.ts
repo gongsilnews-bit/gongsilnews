@@ -336,9 +336,9 @@ export function siteNavItems(cfg: any, has: { vacancy: boolean; network: boolean
   if (cfg?.show_vacancy !== false && has.vacancy) items.push({ id: "vacancy", label: "추천물건" });
   if (cfg?.show_network !== false && has.network) items.push({ id: "network", label: "공실네트워크" });
   if (cfg?.show_article !== false && has.article) items.push({ id: "article", label: "기사·칼럼" });
-  if (has.notice) items.push({ id: "notice", label: "공지사항" });
   if (cfg?.show_intake !== false) items.push({ id: "intake", label: "물건 접수" });
   if (cfg?.show_contact !== false) items.push({ id: "contact", label: "회사소개" }); // 2026-12-02 사장님: Contact Us → 회사소개
+  if (has.notice) items.push({ id: "notice", label: "공지사항" }); // 회사소개 뒤 (2026-12-15 사장님)
   return items;
 }
 

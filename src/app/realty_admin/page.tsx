@@ -32,6 +32,7 @@ const MemberArticleSection = lazy(() => import("@/components/admin/sections/Memb
 const MemberArticleAdSection = lazy(() => import("@/components/admin/sections/MemberArticleAdSection"));
 const MyPointSection = lazy(() => import("@/components/admin/sections/MyPointSection"));
 const IntakeStudio = lazy(() => import("@/components/admin/sections/IntakeStudio"));
+const NoticeBoard = lazy(() => import("@/components/admin/homepage/NoticeBoard"));
 const CustomerSection = lazy(() => import("@/components/admin/sections/CustomerSection"));
 const InquiryBoardSection = lazy(() => import("@/components/admin/sections/InquiryBoardSection"));
 const StudySection = lazy(() => import("@/components/admin/sections/StudySection"));
@@ -100,7 +101,7 @@ const HIDDEN_IN_APP: string[] = []; // 공실마케팅 공개 (2026-10-23 사장
 // 메뉴 옆 파일 표시(GSM·GSN·GSS·PSD)는 뺐다 (2026-10-27 사장님)
 const STUDIO_BADGES: Record<string, string> = {};
 /** 주소 ?menu= 로 열 수 있는 메뉴 (스튜디오 메뉴 포함) */
-const isMenuKey = (key: string | null) => !!key && (REALTY_MENU.some((m) => m.key === key) || key === "sns" || key === "write" || key === "video" || key === "photo" || key === "marketing" || key === "customer" || key === "article_ad");
+const isMenuKey = (key: string | null) => !!key && (REALTY_MENU.some((m) => m.key === key) || key === "sns" || key === "write" || key === "video" || key === "photo" || key === "marketing" || key === "customer" || key === "article_ad" || key === "notice"); // notice = 홈페이지 공지 게시판 — 왼쪽 메뉴엔 없고 편집기·홈페이지 단추로만 (2026-12-15 사장님)
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { getPlanLabel, isStudioMember, studioPlan, formatPlanEnd, isPlanEndingSoon, isNewsAdminButton, NEWS_ADMIN_BUTTON_ORANGE } from "@/utils/permissionCheck";
@@ -221,6 +222,7 @@ function RealtyAdminContent() {
     for (const k of WEB_KEYS) if (!main.includes(k) && !more.includes(k)) (WEB_MAIN_KEYS.includes(k) ? main : more).push(k);
     return { main, more };
   })();
+  const appLayout = menuLayout;
   const webSave = (draft: MenuLayout) => saveMenu({
     main: [...draft.main, ...menuLayout.main.filter((k) => !WEB_KEYS.includes(k))],
     more: [...draft.more, ...menuLayout.more.filter((k) => !WEB_KEYS.includes(k))],
@@ -505,8 +507,8 @@ function RealtyAdminContent() {
     <div style={{ display: "flex", height: "100vh", width: "100vw", fontFamily: "'Pretendard Variable', -apple-system, sans-serif", background: theme.bg, overflow: "hidden" }}>
       {useStudioMenu ? (
         <StudioSidebar
-          main={(studioApp.isApp ? menuLayout.main.filter(shown).map(menuItem) : webLayout.main.map(menuItem).map(webLabel))}
-          more={(studioApp.isApp ? menuLayout.more.filter(shown).map(menuItem) : webLayout.more.map(menuItem).map(webLabel))}
+          main={(studioApp.isApp ? appLayout.main.filter(shown).map(menuItem) : webLayout.main.map(menuItem).map(webLabel))}
+          more={(studioApp.isApp ? appLayout.more.filter(shown).map(menuItem) : webLayout.more.map(menuItem).map(webLabel))}
           onEditMenu={() => { setMenuError(""); setMenuDraft(studioApp.isApp ? menuLayout : webLayout); }}
           settings={STUDIO_SETTINGS_MENU}
           activeMenu={activeMenu}
@@ -637,6 +639,9 @@ function RealtyAdminContent() {
           )}
           {/* 물건접수홈페이지 · 고객관리 · 포토studio · 기사 작성은 PRO 전용 (2026-11-04 사장님 등급 회의) */}
           {activeMenu === "homepage" && memberId && (studioPaid ? <IntakeStudio theme={theme} memberId={memberId} planType={planType} /> : <ProCover what="공실홈페이지!" message={<>내가 등록한 공실·기사가 자동으로 업데이트되는<br />공실뉴스부동산 홈페이지!</>} button="공실뉴스부동산 신청하기 >>" onUpgrade={askUpgrade}><IntakeStudio theme={theme} memberId={memberId} planType={planType} /></ProCover>)}
+          {activeMenu === "notice" && memberId && (studioPaid
+            ? <NoticeBoard ownerId={memberId} dark={darkMode} startWrite={searchParams.get("write") === "1"} editId={searchParams.get("edit")} deleteId={searchParams.get("del")} backHref="/realty_admin?menu=homepage" />
+            : <ProCover what="공지사항" message={<>공실뉴스부동산이 되시면 내 홈페이지에<br />새 소식·휴무·이전 안내를 올리실 수 있습니다.</>} onUpgrade={askUpgrade}><NoticeBoard ownerId={memberId} dark={darkMode} /></ProCover>)}
           {activeMenu === "inquiry_board" && memberId && <InquiryBoardSection theme={theme} memberId={memberId} replyAuthorId={memberId} replyAuthorName={userName} />}
           {activeMenu === "customer" && memberId && (() => { const cs = <CustomerSection theme={theme} role={userRole === "ADMIN" ? "admin" : userRole === "REALTOR" ? "realtor" : "user"} memberId={memberId} />;
             return studioPaid ? cs : <ProCover what="고객관리" message="공실뉴스부동산이 되시면 손님 연락처 · 찾는 물건 · 메모를 한곳에서 관리하실 수 있습니다." onUpgrade={askUpgrade}>{cs}</ProCover>; })()}

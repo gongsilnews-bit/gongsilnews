@@ -501,7 +501,7 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                     {/* 공지사항 — 공실뉴스부동산(유료)만 (2026-12-15 사장님) */}
                     {p.key === "notice" && !pro && proLock("공지사항은 공실뉴스부동산부터", "홈페이지 메뉴에 [공지사항]을 만들어 새 소식·휴무·이전 안내를 올릴 수 있어요. 손님은 PC·휴대폰에서 읽기만 합니다.")}
                     {p.key === "notice" && pro && (
-                      <NoticesEditor skin={{ field, label, border, text, sub, dark }} ownerId={memberId} uploadImage={uploadImage} liveUrl={liveUrl} />
+                      <NoticesEditor skin={{ field, label, border, text, sub, dark }} ownerId={memberId} manageHref="/realty_admin?menu=notice" />
                     )}
 
                     {p.key === "kakao" && (

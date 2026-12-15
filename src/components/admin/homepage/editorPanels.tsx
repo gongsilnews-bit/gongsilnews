@@ -25,10 +25,10 @@ export const PANEL_GROUPS: { title: string; items: { key: PanelKey; label: strin
       { key: "sections", label: "섹션", desc: "칸 켜고 끄기", icon: P("M4 5h16M4 12h16M4 19h16") },
       { key: "hero", label: "첫 화면", desc: "사진·영상·문구", icon: P("M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6") },
       { key: "popup", label: "팝업", desc: "첫 화면 알림 창 · 공실뉴스부동산", icon: P("M4 4h16v12H4zM8 20h8M12 16v4") },
-      { key: "notice", label: "공지사항", desc: "홈페이지 소식 · 공실뉴스부동산", icon: P("M4 4h16v16H4zM8 9h8M8 13h8M8 17h5") },
       { key: "network", label: "공실네트워크", desc: "종류·사진·경매·매물 소개글", icon: P("M9.5 5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M2.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M16.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M10.8 7.2 6.2 15.8M13.2 7.2l4.6 8.6M7.5 18h9") },
       { key: "fields", label: "물건 접수", desc: "배경·문구·입력 칸", icon: P("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 18v-6M9 15h6") },
       { key: "company", label: "회사소개", desc: "인사말·연락처·사진", icon: P("M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6") },
+      { key: "notice", label: "공지사항", desc: "홈페이지 소식 · 공실뉴스부동산", icon: P("M4 4h16v16H4zM8 9h8M8 13h8M8 17h5") }, // 회사소개 뒤 (2026-12-15 사장님)
     ],
   },
   {
