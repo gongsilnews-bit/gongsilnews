@@ -43,7 +43,7 @@ export default function SiteNetworkHome() {
 
   // 홈페이지 머리줄·아래 메뉴가 여는 곳 — 메뉴마다 그 페이지, 공실네트워크는 지금 화면
   const hd = site?.header;
-  const PAGE: Record<string, string> = { top: "/", vacancy: "/listings", network: "/m/network", article: "/news", intake: "/intake", contact: "/contact" };
+  const PAGE: Record<string, string> = { top: "/", vacancy: "/listings", network: "/m/network", article: "/news", notice: "/notice", intake: "/intake", contact: "/contact" };
   const nav = (id: string) => ({ href: `${base}${PAGE[id] || "/"}`, onClick: () => {} });
 
   // 주인이 [공실네트워크]에서 숨긴 종류는 칸도 뺀다 (모바일 칸 이름 apart = 홈페이지 apt)

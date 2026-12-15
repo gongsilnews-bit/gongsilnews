@@ -14,7 +14,7 @@ import SiteFooter from "./sections/SiteFooter";
 import MobileQuickActions from "./sections/MobileQuickActions";
 import IntakeModalHost from "./sections/IntakeModalHost";
 import SitePopup from "./sections/SitePopup";
-import { clampIntro, pickTheme, scrollToSection, siteNavItems, siteKakaoKey } from "./theme";
+import { clampIntro, hasSiteNotice, pickTheme, scrollToSection, siteNavItems, siteKakaoKey } from "./theme";
 import { networkKindShown } from "@/utils/networkKinds";
 import { PreviewPhoneCtx } from "./previewDevice";
 import SiteQuickMenu from "./sections/SiteQuickMenu";
@@ -145,7 +145,7 @@ export default function SiteClient({
   const wideSubdomain = preview && subdomain && subdomain !== "preview" ? subdomain : undefined;
 
   const navItems = useMemo<NavItem[]>(() => {
-    return siteNavItems(cfg, { vacancy: showVacancy, network: showNetwork || (cfg.show_network !== false && cfg.network_auction !== false), article: showArticle }) as NavItem[]; // 가져온 물건 또는 경매·공매 (2026-12-10)
+    return siteNavItems(cfg, { vacancy: showVacancy, network: showNetwork || (cfg.show_network !== false && cfg.network_auction !== false), article: showArticle, notice: hasSiteNotice(cfg, pro) }) as NavItem[]; // 가져온 물건 또는 경매·공매 (2026-12-10)
   }, [showVacancy, showNetwork, showArticle, showIntake, showContact]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [activeId, setActiveId] = useState("top");
@@ -245,7 +245,7 @@ export default function SiteClient({
   // 머리줄 메뉴 — 추천물건·기사·칼럼·물건 접수·문의하기는 원페이지 이동이 아니라 각각의 페이지로 (2026-12-01 사장님)
   //  [홈]·로고는 지금처럼 맨 위로, 공실네트워크는 지도 페이지. 편집기 미리보기는 예전처럼 그 칸으로
   const navAnchor = useCallback((id: string) => {
-    const page: Record<string, string> = { vacancy: "/listings", article: "/news", intake: "/intake", contact: "/contact" };
+    const page: Record<string, string> = { vacancy: "/listings", article: "/news", notice: "/notice", intake: "/intake", contact: "/contact" };
     if (preview || !page[id]) return anchor(id);
     return { href: `${sitesBase}${page[id]}`, onClick: () => {} };
   }, [anchor, preview, sitesBase]);
@@ -353,7 +353,7 @@ export default function SiteClient({
 
       {/* 편집기 미리보기 — 메뉴를 누르면 그 칸으로 내려가고, 그 메뉴 페이지를 새 탭으로 여는 단추가 뜬다 (2026-12-02 사장님) */}
       {preview && activeId !== "top" && (() => {
-        const page: Record<string, string> = { vacancy: "/listings", network: preview === "mobile" ? "/m/network" : "/network", article: "/news", intake: "/intake", contact: "/contact" };
+        const page: Record<string, string> = { vacancy: "/listings", network: preview === "mobile" ? "/m/network" : "/network", article: "/news", notice: "/notice", intake: "/intake", contact: "/contact" };
         const path = page[activeId];
         const name = navItems.find((n) => n.id === activeId)?.label;
         if (!path || !name) return null;

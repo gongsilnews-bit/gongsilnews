@@ -60,6 +60,7 @@ export default function SitePopup({ cfg, subdomain, hrefFor, phone, accent }: {
   if (cfg.link === "intake") href = hrefFor("/intake");
   else if (cfg.link === "call" && tel) href = `tel:${tel}`;
   else if (cfg.link === "vacancy" && cfg.vacancy_id) href = hrefFor(`/gongsil/detail/${cfg.vacancy_id}`);
+  else if (cfg.link === "notice") href = hrefFor("/notice");
   else if (cfg.link === "url" && cfg.url) { href = /^https?:\/\//i.test(cfg.url) ? cfg.url : `https://${cfg.url}`; external = true; }
 
   const onImgClick = (e: React.MouseEvent<HTMLAnchorElement>) => {

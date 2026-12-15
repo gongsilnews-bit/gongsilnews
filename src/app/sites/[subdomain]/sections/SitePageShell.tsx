@@ -17,7 +17,7 @@ import type { Theme } from "../theme";
 const noop = () => () => {};
 
 /** 메뉴 id → 페이지 주소 (홈·개별 페이지가 같이 쓴다) */
-export const PAGE_OF: Record<string, string> = { top: "/", vacancy: "/listings", network: "/network", article: "/news", intake: "/intake", contact: "/contact" };
+export const PAGE_OF: Record<string, string> = { top: "/", vacancy: "/listings", network: "/network", article: "/news", notice: "/notice", intake: "/intake", contact: "/contact" };
 
 export function useSitesBase(subdomain: string) {
   return useSyncExternalStore(noop, () => (window.location.pathname.startsWith(`/sites/${subdomain}`) ? `/sites/${subdomain}` : ""), () => "");

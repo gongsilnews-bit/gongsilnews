@@ -143,7 +143,7 @@ export async function saveHomepageSettings(ownerId: string, inputData: {
     /** 폰 하단 [전화] 버튼이 어느 번호로 걸릴지. 기본은 휴대폰 */
     call_target?: "office" | "mobile";
     /** 첫 화면 팝업 하나 — 공실뉴스부동산만 (2026-12-15) */
-    popup?: { on?: boolean; image?: string; link?: "none" | "intake" | "call" | "vacancy" | "url"; vacancy_id?: string; url?: string; start?: string; end?: string };
+    popup?: { on?: boolean; image?: string; link?: "none" | "intake" | "call" | "vacancy" | "notice" | "url"; vacancy_id?: string; url?: string; start?: string; end?: string };
     /** 폰 아래 [카톡하기]가 여는 카카오톡 채널·오픈채팅 주소. 비우면 그 자리는 [문자하기] (2026-12-06 사장님) */
     kakao_chat_url?: string;
     /** 섹션 노출. 내용이 없으면 켜 두어도 화면에서 자동으로 빠진다 */
@@ -187,7 +187,8 @@ export async function saveHomepageSettings(ownerId: string, inputData: {
       subdomain: inputData.subdomain,
       design_settings: {
         ...ds,
-        intake: { ...(ds.intake || {}), ...(inputData.intake || {}) },
+        // notice_count 는 공지 저장 때 서버가 적는 값 — 편집기가 들고 있던 옛 값으로 덮지 않는다 (2026-12-15)
+        intake: { ...(ds.intake || {}), ...(inputData.intake || {}), ...(ds.intake?.notice_count !== undefined ? { notice_count: ds.intake.notice_count } : {}) },
       },
     };
     if (inputData.is_active !== undefined) payload.is_active = inputData.is_active;

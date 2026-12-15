@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getHomepageSettingsBySubdomain } from "@/app/actions/homepage";
 import { canUseHomepage, isPermissionAlive } from "@/utils/planCheck";
-import { clampIntro, pickTheme, siteCallNumber, siteNavItems } from "./theme";
+import { clampIntro, hasSiteNotice, pickTheme, siteCallNumber, siteNavItems } from "./theme";
 import { getVacanciesByOwnerId, getNetworkVacancies } from "@/app/actions/vacancy";
 import { getSiteArticles } from "@/app/actions/siteArticles"; // 내 기사 + 가져온 공실뉴스 기사 (2026-12-10)
 
@@ -28,10 +28,11 @@ export async function loadSiteInfo(subdomain: string, opts?: { withListings?: bo
   ]);
   const listings = vacRes.success && vacRes.data ? (vacRes.data as any[]) : [];
   const articles = artRes.success && artRes.data ? (artRes.data as any[]).filter((a: any) => a.status === "APPROVED") : [];
-  const navItems = siteNavItems(cfg, { vacancy: listings.length > 0, network: !!(netRes.success && (netRes.data as any[]).length) || cfg.network_auction !== false /* 가져온 물건 또는 경매·공매 (2026-12-10) */, article: articles.length > 0 });
+  const navItems = siteNavItems(cfg, { vacancy: listings.length > 0, network: !!(netRes.success && (netRes.data as any[]).length) || cfg.network_auction !== false /* 가져온 물건 또는 경매·공매 (2026-12-10) */, article: articles.length > 0, notice: hasSiteNotice(cfg, pro) });
   return {
     d,
     ownerId,
+    pro,
     navItems,
     listings: opts?.withListings ? listings : [],
     articles: opts?.withArticles ? articles : [],

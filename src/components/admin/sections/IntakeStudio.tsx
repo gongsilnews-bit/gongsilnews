@@ -3,6 +3,7 @@
 import HomepageLayoutPicker from "./HomepageLayoutPicker";
 import ThemeTilesEditor from "@/components/admin/homepage/ThemeTilesEditor";
 import PopupEditor from "@/components/admin/homepage/PopupEditor";
+import NoticesEditor from "@/components/admin/homepage/NoticesEditor";
 import React, { useState } from "react";
 import { usePathname } from "next/navigation";
 import SiteClient from "@/app/sites/[subdomain]/SiteClient";
@@ -495,6 +496,12 @@ export default function IntakeStudio({ theme, memberId }: Props) {
                     {p.key === "popup" && !pro && proLock("팝업은 공실뉴스부동산부터", "홈페이지 첫 화면에 급매·분양·이전 안내 같은 알림 창을 하나 띄울 수 있어요. 공실뉴스부동산으로 바꾸면 바로 쓸 수 있습니다.")}
                     {p.key === "popup" && pro && (
                       <PopupEditor skin={{ field, label, border, text, sub, dark }} intake={intake} setIntake={setIntake} vacancies={allVacancies} uploadImage={uploadImage} />
+                    )}
+
+                    {/* 공지사항 — 공실뉴스부동산(유료)만 (2026-12-15 사장님) */}
+                    {p.key === "notice" && !pro && proLock("공지사항은 공실뉴스부동산부터", "홈페이지 메뉴에 [공지사항]을 만들어 새 소식·휴무·이전 안내를 올릴 수 있어요. 손님은 PC·휴대폰에서 읽기만 합니다.")}
+                    {p.key === "notice" && pro && (
+                      <NoticesEditor skin={{ field, label, border, text, sub, dark }} ownerId={memberId} uploadImage={uploadImage} liveUrl={liveUrl} />
                     )}
 
                     {p.key === "kakao" && (

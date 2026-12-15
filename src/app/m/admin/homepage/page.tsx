@@ -8,6 +8,7 @@ import HeroSlidesEditor from "@/components/admin/homepage/HeroSlidesEditor";
 import HomepageLayoutPicker from "@/components/admin/sections/HomepageLayoutPicker";
 import ThemeTilesEditor from "@/components/admin/homepage/ThemeTilesEditor";
 import PopupEditor from "@/components/admin/homepage/PopupEditor";
+import NoticesEditor from "@/components/admin/homepage/NoticesEditor";
 import NetworkKindsEditor from "@/components/admin/homepage/NetworkKindsEditor";
 import IntakeSectionEditor from "@/components/admin/homepage/IntakeSectionEditor";
 import AboutEditor from "@/components/admin/homepage/AboutEditor";
@@ -398,6 +399,18 @@ function Editor({ memberId }: { memberId: string }) {
                           : <div style={{ padding: "14px 16px", border: "1px dashed #c7d2fe", borderRadius: 10, background: "#eef2ff" }}>
                               <div style={{ fontSize: 13.5, fontWeight: 800, color: "#3730a3" }}>🔒 팝업은 공실뉴스부동산부터</div>
                               <div style={{ fontSize: 12.5, color: sub, marginTop: 5, lineHeight: 1.6 }}>홈페이지 첫 화면에 급매·분양·이전 안내 같은 알림 창을 하나 띄울 수 있어요. 공실뉴스부동산으로 바꾸면 바로 쓸 수 있습니다.</div>
+                            </div>}
+                      </div>
+                    )}
+
+                    {/* 공지사항 — 공실뉴스부동산(유료)만 (2026-12-15 사장님) */}
+                    {p.key === "notice" && (
+                      <div style={{ paddingTop: 10 }}>
+                        {e.pro
+                          ? <NoticesEditor skin={{ field, label, border, text, sub }} ownerId={memberId} uploadImage={e.uploadImage} liveUrl={e.liveUrl} />
+                          : <div style={{ padding: "14px 16px", border: "1px dashed #c7d2fe", borderRadius: 10, background: "#eef2ff" }}>
+                              <div style={{ fontSize: 13.5, fontWeight: 800, color: "#3730a3" }}>🔒 공지사항은 공실뉴스부동산부터</div>
+                              <div style={{ fontSize: 12.5, color: sub, marginTop: 5, lineHeight: 1.6 }}>홈페이지 메뉴에 [공지사항]을 만들어 새 소식·휴무·이전 안내를 올릴 수 있어요. 손님은 PC·휴대폰에서 읽기만 합니다.</div>
                             </div>}
                       </div>
                     )}

@@ -8,7 +8,7 @@ import { getSiteArticles } from "@/app/actions/siteArticles"; // 내 기사 + �
 import { isPermissionAlive, canUseHomepage } from "@/utils/planCheck";
 import GongsilClient from "@/app/(map)/gongsil/GongsilClient";
 import NetworkSiteHeader from "./NetworkSiteHeader";
-import { pickTheme, siteCallNumber, siteNavItems, siteKakaoKey } from "../theme";
+import { pickTheme, siteCallNumber, siteNavItems, hasSiteNotice, siteKakaoKey } from "../theme";
 import { officeStart } from "../officeStart";
 
 /**
@@ -58,6 +58,7 @@ export default async function SubdomainNetworkPage({ params }: PageProps) {
     vacancy: !!(vacRes.success && (vacRes.data as any[])?.length),
     network: !!(netRes.success && (netRes.data as any[])?.length) || cfg.network_auction !== false, // 가져온 물건 또는 경매·공매 (2026-12-10)
     article: !!(artRes.success && (artRes.data as any[])?.some((a: any) => a.status === "APPROVED")),
+    notice: hasSiteNotice(cfg, pro),
   });
 
   return (

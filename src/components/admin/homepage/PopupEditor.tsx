@@ -15,7 +15,7 @@ export interface SitePopupCfg {
   on?: boolean;
   image?: string;
   /** 누르면 갈 곳 */
-  link?: "none" | "intake" | "call" | "vacancy" | "url";
+  link?: "none" | "intake" | "call" | "vacancy" | "notice" | "url";
   vacancy_id?: string;
   url?: string;
   /** YYYY-MM-DD — 비우면 바로 / 끝없이 */
@@ -28,6 +28,7 @@ export const POPUP_LINKS: { id: NonNullable<SitePopupCfg["link"]>; label: string
   { id: "intake", label: "물건 접수" },
   { id: "call", label: "전화 걸기" },
   { id: "vacancy", label: "내 매물" },
+  { id: "notice", label: "공지사항" },
   { id: "url", label: "다른 주소" },
 ];
 

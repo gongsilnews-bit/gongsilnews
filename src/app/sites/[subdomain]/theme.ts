@@ -331,11 +331,12 @@ export function siteKakaoKey(cfg: any): string {
  * 홈페이지 메뉴 — 홈 화면·메뉴 페이지·지도 페이지가 같은 기준을 쓴다.
  * 중개사가 [섹션]에서 끈 칸과 내용이 없는 칸은 빠진다 (2026-12-02 사장님: 섹션 다 고르게)
  */
-export function siteNavItems(cfg: any, has: { vacancy: boolean; network: boolean; article: boolean }): { id: string; label: string }[] {
+export function siteNavItems(cfg: any, has: { vacancy: boolean; network: boolean; article: boolean; /** 공지사항 — 유료 부동산이고 글이 있을 때 (2026-12-15) */ notice?: boolean }): { id: string; label: string }[] {
   const items = [{ id: "top", label: "홈" }];
   if (cfg?.show_vacancy !== false && has.vacancy) items.push({ id: "vacancy", label: "추천물건" });
   if (cfg?.show_network !== false && has.network) items.push({ id: "network", label: "공실네트워크" });
   if (cfg?.show_article !== false && has.article) items.push({ id: "article", label: "기사·칼럼" });
+  if (has.notice) items.push({ id: "notice", label: "공지사항" });
   if (cfg?.show_intake !== false) items.push({ id: "intake", label: "물건 접수" });
   if (cfg?.show_contact !== false) items.push({ id: "contact", label: "회사소개" }); // 2026-12-02 사장님: Contact Us → 회사소개
   return items;
@@ -524,3 +525,6 @@ export function siteCallNumber(data: any): string {
   const mobile = cfg.contact_mobile != null ? cfg.contact_mobile : cp.cell || member.phone || "";
   return String(cfg.call_target === "office" ? phone || mobile : mobile || phone).split(",")[0].trim();
 }
+
+/** 홈페이지 메뉴 [공지사항] — 공실뉴스부동산(유료)이고 공지 글이 있을 때만 (2026-12-15 사장님). 글 수는 공지 저장 때 cfg.notice_count 에 적힌다 */
+export const hasSiteNotice = (cfg: any, pro: boolean) => pro && Number(cfg?.notice_count || 0) > 0;

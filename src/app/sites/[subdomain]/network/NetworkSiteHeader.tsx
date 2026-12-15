@@ -43,7 +43,7 @@ export default function NetworkSiteHeader({ subdomain, officeName, logoUrl, bran
   }, [base]);
 
   // 메뉴마다 각각의 페이지 (2026-12-01 사장님)
-  const PAGE: Record<string, string> = { top: "/", vacancy: "/listings", network: "/network", article: "/news", intake: "/intake", contact: "/contact" };
+  const PAGE: Record<string, string> = { top: "/", vacancy: "/listings", network: "/network", article: "/news", notice: "/notice", intake: "/intake", contact: "/contact" };
   const hrefOf = (id: string) => `${base}${PAGE[id] || "/"}`;
   const showLogo = Boolean(logoUrl) && brandMode !== "text";
   const showText = brandMode !== "logo" || !logoUrl;
