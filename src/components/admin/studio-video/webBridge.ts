@@ -8,7 +8,7 @@
  *  - 웹에서 안 되는 것(AI 목소리·녹화·긴 영상 등)은 없는 기능으로 두거나 "앱에서" 안내
  *  계획: memory web-shorts-video-plan · 1분 내외 9:16·16:9
  */
-import type { Asset, LibItem, Project, Ratio, Method, Recent, VideoBridge } from "./types";
+import type { Asset, LibItem, Project, Ratio, Method, Recent, TrashItem, VideoBridge } from "./types";
 import { ymd } from "./types";
 import { getVideoVacancy } from "@/app/actions/videoWeb";
 import { renderWebMp4 } from "./webExport";
@@ -23,7 +23,7 @@ const SPEED_KEY = "gs-web-voice-speed";
 export const loadWebVoiceSpeed = () => { try { const v = Number(localStorage.getItem(SPEED_KEY)); return WEB_VOICE_SPEEDS.includes(v) ? v : WEB_VOICE_SPEED; } catch { return WEB_VOICE_SPEED; } };
 export const saveWebVoiceSpeed = (v: number) => { try { localStorage.setItem(SPEED_KEY, String(v)); } catch { /* */ } };
 
-export const WEB_ONLY_APP = "이 기능은 공실마케팅 앱에서 쓸 수 있어요. 웹에서는 공실 사진·내 사진으로 1분 내외 영상을 만들어요.";
+export const WEB_ONLY_APP = "이 기능은 PC 앱(공실뉴스 스튜디오)에서 쓸 수 있어요.";
 
 const DB = "gs-video-web";
 function idb(): Promise<IDBDatabase> {
@@ -345,8 +345,38 @@ export async function importProject(file: File): Promise<Project> {
   await run("projects", "readwrite", (st) => st.put(p));
   return relink(p);
 }
+/* 휴지통 (2026-12-17 사장님: 웹도 앱처럼) — 지우지 않고 trashedAt 표시만. 예전엔 바로 영구 삭제였다 */
+type Trashed = Project & { trashedAt?: string };
+async function allProjects(): Promise<Trashed[]> {
+  return run<Trashed[]>("projects", "readonly", (s) => s.getAll()).catch(() => [] as Trashed[]);
+}
+async function trashProject(dir: string): Promise<string> {
+  const p = await run<Trashed | undefined>("projects", "readonly", (s) => s.get(dir));
+  if (!p) throw new Error("프로젝트를 찾지 못했어요.");
+  p.trashedAt = new Date().toISOString();
+  await run("projects", "readwrite", (s) => s.put(p));
+  return dir;
+}
+async function trashList(): Promise<TrashItem[]> {
+  return (await allProjects())
+    .filter((p) => p.trashedAt)
+    .sort((a, b) => String(b.trashedAt).localeCompare(String(a.trashedAt)))
+    .map((p) => ({ id: p.dir, name: p.name, from: "이 브라우저", at: p.updatedAt, deletedAt: p.trashedAt!, thumb: p.thumb || "", ratio: p.ratio, duration: p.duration || 0 }));
+}
+async function restoreProject(id: string): Promise<string> {
+  const p = await run<Trashed | undefined>("projects", "readonly", (s) => s.get(id));
+  if (!p) throw new Error("휴지통에서 프로젝트를 찾지 못했어요.");
+  delete p.trashedAt;
+  await run("projects", "readwrite", (s) => s.put(p));
+  return id;
+}
+async function purgeProject(id: string | "all"): Promise<number> {
+  const ids = id === "all" ? (await trashList()).map((x) => x.id) : [id];
+  for (const d of ids) await run("projects", "readwrite", (s) => s.delete(d));
+  return ids.length;
+}
 async function recent(): Promise<Recent[]> {
-  const all = await run<Project[]>("projects", "readonly", (s) => s.getAll()).catch(() => [] as Project[]);
+  const all = (await allProjects()).filter((p) => !p.trashedAt);
   return all
     .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
     .map((p) => ({ dir: p.dir, name: p.name, ratio: p.ratio, method: p.method, updatedAt: p.updatedAt, thumb: p.thumb || "", duration: p.duration || 0 }) as Recent);
@@ -475,11 +505,11 @@ export function webVideoBridge(): VideoBridge {
       recent,
       addAsset,
       rename: async (dir: string, name: string) => { const p = await open(dir); p.name = name; await save(p); return dir; },
-      trash: async (dir: string) => { await run("projects", "readwrite", (s) => s.delete(dir)); return dir; },
-      trashList: async () => [],
+      trash: trashProject,
+      trashList,
       exportText: async () => { throw new Error(WEB_ONLY_APP); },
-      restore: async () => "",
-      purge: async () => 0,
+      restore: restoreProject,
+      purge: purgeProject,
       pickFolder: async () => null,
       folders: async () => ({ projectDir: "이 브라우저", recordDir: "", exportDir: "다운로드 · 저장 폴더", defaults: { projectDir: "이 브라우저", recordDir: "", exportDir: "" } }),
       setFolders: async () => ({ projectDir: "이 브라우저", recordDir: "", exportDir: "다운로드 · 저장 폴더", defaults: { projectDir: "이 브라우저", recordDir: "", exportDir: "" } }),

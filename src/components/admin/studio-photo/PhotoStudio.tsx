@@ -3,6 +3,7 @@
 // 공실마케팅 [이미지 편집] (포토랩) — PSD 를 열고 고치고 PSD 로 저장 (포토샵과 주고받기). 회의: docs/2026-10-19_photolab_meeting.md
 //  - 모든 일은 이 PC 안에서 (서버 없음) — 열기·그리기·저장이 바로바로
 //  - 화면: 처음 화면(새 파일·열기·최근 파일) → 문서 탭 · 그림판 · 오른쪽 속성 칸 · 레이어 목록
+import { askApp } from "../appOnly";
 import { useInnerHistory } from "@/utils/useInnerHistory";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Btn, C, FONT, Icon, Modal, input, useStudioTheme } from "@/components/admin/studio-video/ui";
@@ -963,7 +964,8 @@ export default function PhotoStudio({ menu, embed, aiLock }: { menu: React.React
   };
   const aiPicture = async (prompt: string, ratio: string, files: HTMLCanvasElement[]) => {
     const vb = videoBridge();
-    if (!vb || !b?.readFile || (files.length && !b.tempWrite)) throw new Error((bridge() ? "앱을 새로 받아 주세요" : "웹에서는 아직 안 돼요"));
+    if (!bridge()) { askApp("aiMedia"); throw new Error("PC 앱에서 되는 기능이에요"); } // 웹 — 자물쇠 안내 (appOnly.tsx, 2026-12-17)
+    if (!vb || !b?.readFile || (files.length && !b.tempWrite)) throw new Error("앱을 새로 받아 주세요");
     const paths: string[] = [];
     for (const c of files) {
       const r = await b.tempWrite!({ bytes: await pngBytes(c), ext: "png" });
@@ -1467,7 +1469,8 @@ export default function PhotoStudio({ menu, embed, aiLock }: { menu: React.React
     }
   };
   const saveMine = async (name: string) => {
-    if (!doc || !b?.tplWrite) return say((bridge() ? "앱을 새로 받아 주세요" : "웹에서는 아직 안 돼요"));
+    if (!bridge()) { askApp("photoTemplate"); return; } // 웹 — 자물쇠 안내 (2026-12-17)
+    if (!doc || !b?.tplWrite) return say("앱을 새로 받아 주세요");
     if (!hasSlots(doc)) say("칸이 정해진 레이어가 없어요 — 다른 공실을 넣을 땐 글이 바뀌지 않아요 (레이어 칸 위 [칸] 에서 정하세요)");
     // 저장 창에서 위치·이름을 고른다 — 처음엔 공실마케팅\04 이미지제작\내템플릿, 다음부터는 지난번에 고른 폴더 (고른 곳에 저장해도 내 템플릿 목록에 뜬다)
     const r = await b.tplWrite({ name: name || doc.name, bytes: savePsdBytes(doc), thumb: thumbOf(composite(doc)), w: doc.psd.width, h: doc.psd.height, ask: true });
@@ -2425,7 +2428,7 @@ export default function PhotoStudio({ menu, embed, aiLock }: { menu: React.React
       { t: "인쇄…", key: "Ctrl+P", go: openPrint, off: !doc },
       "-",
       { t: "AI 자동 디자인 (공실·기사 가져오기)…", go: openDesign },
-      ...(b?.tplWrite ? [{ t: "내 템플릿으로 저장…", go: () => doc && void saveMine(doc.name), off: !doc }] : []),
+      ...(b?.tplWrite || !bridge() ? [{ t: `내 템플릿으로 저장…${bridge() ? "" : " 🔒"}`, go: () => doc && void saveMine(doc.name), off: !doc }] : []), // 웹도 보이고 누르면 앱 안내 (2026-12-17)
       "-",
       { t: "사진 가져오기 (PC에서)…", go: () => void addImages(), off: !doc },
       { t: "내보내기 › PNG…", go: () => void exportAs("png"), off: !doc },

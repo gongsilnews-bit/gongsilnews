@@ -1,4 +1,5 @@
 "use client";
+import { askApp } from "../appOnly";
 
 // 처음 화면(새로 만들기 · 프로젝트 열기) · 새로 만들기 창(만들 방법 4가지) · 촬영 영상 편집 · 롱폼→숏폼 · 녹화
 import React, { useEffect, useRef, useState } from "react";
@@ -27,6 +28,8 @@ function FoldersDialog({ onClose }: { onClose: () => void }) {
   };
   const pick = async (k: "projectDir" | "recordDir" | "exportDir", title: string) => {
     if (!f) return;
+    // 웹 — 저장 폴더는 왼쪽 메뉴 아래 [저장 폴더]에서 하나로 고른다 (예전엔 [바꾸기]가 아무 일도 안 했다, 2026-12-17)
+    if ((b.project as { web?: boolean }).web || (b as { web?: boolean }).web) { alert("웹에서는 왼쪽 메뉴 맨 아래 [저장 폴더]에서 폴더를 고르시면 프로젝트·완성 영상이 그 폴더(05 동영상제작 · 06 완성영상)에 저장돼요."); return; }
     const cur = f[k] || f.defaults[k] || f.defaults.projectDir;
     const d = await b.project.pickFolder?.(title, cur);
     if (!d) return;
@@ -242,11 +245,11 @@ export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew:
       {foldersOpen && <FoldersDialog onClose={() => setFoldersOpen(false)} />}
       <div style={{ maxWidth: 980, margin: "0 auto", padding: "64px 24px" }}>
         <div style={{ display: "flex", justifyContent: "center", gap: 24 }}>
-          {/* 웹 — 쇼츠릴스studio (2026-11-05): 쇼츠 만들기 · PC 작업 파일(.gsw) 열기 */}
-          {web ? big("plus", "영상 만들기", "대본 넣고 · 화면 비율 · 테마 고르고 · 바로 편집", onNew, true) : big("plus", "새로 만들기", "원하는 방식으로 새 영상을 만들어요", onNew, true)}
-          {web ? big("open", "PC에서 열기", "저장해 둔 작업 파일(.gss)을 열어 이어서 편집해요", onOpenPick) : big("open", "프로젝트 열기", "저장한 프로젝트를 이어서 편집해요", onOpenPick)}
-          {canLink && big("link", "링크로 만들기", "뉴스·보도자료·블로그 주소만 넣으면 읽고 요약해 대본까지 써요", () => setLinkOpen(true))}
-          {b.project.importList && onImported && big("ai", "가져오기", "캡컷 프로젝트 · 프리미어·다빈치 XML 을 열어 마무리해요", () => setImportOpen(true))}
+          {/* 웹·앱 같은 카드 4개 (2026-12-17) — 웹에서 안 되는 링크·가져오기는 누르면 앱 안내 */}
+          {big("plus", "새로 만들기", "원하는 방식으로 새 영상을 만들어요", onNew, true)}
+          {big("open", "프로젝트 열기", "저장한 프로젝트를 이어서 편집해요", onOpenPick)}
+          {(canLink || web) && big("link", "링크로 만들기", "뉴스·보도자료·블로그 주소만 넣으면 읽고 요약해 대본까지 써요", () => { if (!askApp("videoLink")) setLinkOpen(true); })}
+          {(b.project.importList || web) && big("ai", "가져오기", "캡컷 프로젝트 · 프리미어·다빈치 XML 을 열어 마무리해요", () => { if (!askApp("videoImport") && onImported) setImportOpen(true); })}
         </div>
         {linkOpen && onLink && <LinkDialog onClose={() => setLinkOpen(false)} onGo={(u) => { setLinkOpen(false); onLink(u); }} />}
         {importOpen && onImported && <ImportDialog onClose={() => setImportOpen(false)} onDone={(p) => { setImportOpen(false); onImported(p); }} />}

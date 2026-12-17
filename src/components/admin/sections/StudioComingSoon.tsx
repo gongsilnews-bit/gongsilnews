@@ -46,7 +46,7 @@ export default function StudioComingSoon({ theme, kind, isApp, onGoGongsil }: Pr
         <div style={{ fontSize: 40, marginBottom: 12 }}>{c.icon}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
           <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: theme.textPrimary }}>{c.title}</h2>
-          <span style={{ fontSize: 12, fontWeight: 800, padding: "3px 8px", borderRadius: 999, background: "#fef3c7", color: "#b45309" }}>준비 중</span>
+          <span style={{ fontSize: 12, fontWeight: 800, padding: "3px 8px", borderRadius: 999, background: "#fef3c7", color: "#b45309" }}>{appOnly ? "🔒 PC 앱 전용" : "준비 중"}</span>
         </div>
         <p style={{ margin: "0 0 20px", fontSize: 15, lineHeight: 1.7, color: theme.textSecondary, wordBreak: "keep-all" }}>{c.lead}</p>
         <ul style={{ margin: "0 0 26px", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
@@ -60,7 +60,7 @@ export default function StudioComingSoon({ theme, kind, isApp, onGoGongsil }: Pr
 
         {appOnly ? (
           <div style={{ padding: "16px 18px", borderRadius: 10, background: "#eff6ff", border: "1px solid #bfdbfe", fontSize: 14, lineHeight: 1.7, color: "#1e3a8a", wordBreak: "keep-all" }}>
-            <b>공실마케팅(PC 앱)</b>에서 이용하는 기능입니다. 앱을 받아 설치해 주세요.
+            <b>공실뉴스 스튜디오(PC 앱)</b>에서 되는 기능이에요. 웹과 같은 화면이라 앱을 받아 이어서 쓰시면 돼요.
             <div style={{ marginTop: 12 }}><StudioAppDownload /></div>
           </div>
         ) : (

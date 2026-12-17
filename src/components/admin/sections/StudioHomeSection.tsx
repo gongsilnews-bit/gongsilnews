@@ -3,6 +3,7 @@
 // 공실마케팅 첫 화면 (2026-10-27 사장님 — 캔바식 뼈대 + "내 공실" 진행판)
 // 위에서 아래로: 인사말·찾기 → 만들기 아이콘 한 줄 → 작업 계속하기(PC 최근 파일) → 내 공실(무엇을 만들었나)
 import { openHelperStore } from "@/components/admin/studioLight";
+import { askApp } from "../appOnly";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminSectionProps } from "./types";
@@ -187,11 +188,12 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
     { label: "매물보고서", color: "#5c3b2e", icon: <IconReport />, go: () => openMarketing("report") },
     { label: "유리창홍보지", color: "#2f9e44", icon: <IconFlyer />, go: () => openMarketing("flyer") },
     { label: "포토studio", color: "#7048e8", icon: <IconImage />, go: () => onMenuChange("photo") },
-    { label: b ? "동영상studio" : "쇼츠릴스studio", color: "#c2255c", icon: <IconFilm />, go: () => onMenuChange("video") }, // 웹은 쇼츠릴스studio — 포토studio 옆 (2026-11-05 사장님)
+    { label: "동영상studio", color: "#c2255c", icon: <IconFilm />, go: () => onMenuChange("video") }, // 웹은 쇼츠릴스studio — 포토studio 옆 (2026-11-05 사장님)
     // 동영상제작 › 강의/영상녹화 (영상 녹화하기 창) — 앱에서만
     // 홈 위에서 바로 녹화 창 — 다 찍으면 동영상studio 편집으로 이어 간다 (2026-10-30 사장님)
-    { label: "강의영상녹화", color: "#f08c00", icon: <IconLecture />, hide: !b, go: () => setRecOpen(true) },
-    { label: "화면캡처", color: "#495057", icon: <IconSnap />, go: () => void b?.snap?.open(), hide: !b?.snap },
+    // 웹도 보이고, 누르면 자물쇠 안내 (2026-12-17 사장님: 웹·앱 하나로 · 안 되는 건 막자)
+    { label: "강의영상녹화", color: "#f08c00", icon: <IconLecture />, go: () => { if (!askApp("record")) setRecOpen(true); } },
+    { label: "화면캡처", color: "#495057", icon: <IconSnap />, go: () => { if (!askApp("snap")) void b?.snap?.open(); } },
   ];
 
   const kw = q.trim().toLowerCase();

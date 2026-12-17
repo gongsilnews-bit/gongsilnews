@@ -10,6 +10,7 @@ import WebAutoFlow from "./WebAutoFlow";
 import Editor from "./Editor";
 import TextWizard from "./TextWizard";
 import { AudioFlow, Home, LongformFlow, NewDialog, RecordFlow, VideoFlow, loadPrompter, savePrompter } from "./Flows";
+import { askApp } from "../appOnly";
 import { Btn, C, FONT, Icon, Modal, ModalPage, useStudioTheme } from "./ui";
 import VideoMenu, { type VideoView } from "./VideoMenu";
 import { MyVoicePane } from "./MyVoice";
@@ -34,7 +35,7 @@ export default function VideoStudio() {
   useInnerHistory("video-edit", Boolean(project), () => setProject(null), () => { if (lastProject) setProject(lastProject); },
     () => (window as unknown as { __gsvGuard?: (next: () => void) => void }).__gsvGuard);
   const [flow, setFlow] = useState<"" | "new" | "auto" | Method>("");
-  const goNew = () => setFlow(web ? "auto" : "new"); // 웹 [새로 만들기] = 공실로 자동 만들기
+  const goNew = () => setFlow("new"); // 웹·앱 같은 [새로 만들기] 창 (2026-12-17) — 웹 대본 쓰고 편집은 공실로 자동 만들기로
   const [recorded, setRecorded] = useState<LibItem | null>(null);
   const [recScript, setRecScript] = useState(""); // 녹화할 때 프롬프터로 읽은 대본 → 자막
   const [err, setErr] = useState("");
@@ -223,7 +224,7 @@ export default function VideoStudio() {
         </Modal>
       )}
       {err && <div style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", padding: "10px 16px", background: C.card, border: `1px solid ${C.danger}`, color: C.text, borderRadius: 6, fontFamily: FONT, fontSize: 14.5, zIndex: 2000 }} onClick={() => setErr("")}>{err}</div>}
-      {flow === "new" && <NewDialog onPick={(m) => setFlow(m)} onClose={() => setFlow("")} />}
+      {flow === "new" && <NewDialog onPick={(m) => { if (m === "audio" && askApp("videoAudio")) return setFlow(""); setFlow(web && m === "text" ? "auto" : m); }} onClose={() => setFlow("")} />}
       {flowEl && (project || !pageFlow) && <ModalPage.Provider value={false}>{flowEl}</ModalPage.Provider>}
       {flow === "record" && !recorded && <RecordFlow onCancel={() => setFlow("")} onRecorded={(item, script) => { setRecScript(script || ""); setRecorded(item); }} />}
     </div>

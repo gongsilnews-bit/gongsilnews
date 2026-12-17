@@ -38,8 +38,8 @@ export const REALTY_MENU_CATALOG: MenuItem[] = [
 // 목록에 없는 메뉴(예: SHOW_STUDY 가 꺼져 숨긴 특강관리)는 뺀다 — 빈 칸이 생기면 메뉴가 깨진다 (2026-10-26)
 const inCatalog = (k: string) => REALTY_MENU_CATALOG.some((m) => m.key === k);
 export const FACTORY_LAYOUT: MenuLayout = {
-  main: ["dashboard", "gongsil", "article", "marketing", "write", "sns", "photo", "video", "customer"].filter(inCatalog),
-  more: ["article_ad", "study", "inquiry_board", "point", "homepage", "manual"].filter(inCatalog),
+  main: ["dashboard", "gongsil", "article", "homepage", "marketing", "write", "sns", "photo", "video", "customer"].filter(inCatalog),
+  more: ["article_ad", "study", "inquiry_board", "point", "manual"].filter(inCatalog),
 };
 
 const KEYS = new Set(REALTY_MENU_CATALOG.map((m) => m.key));

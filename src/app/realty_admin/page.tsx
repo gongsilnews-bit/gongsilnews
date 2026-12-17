@@ -44,6 +44,7 @@ const StudioSnsSection = lazy(() => import("@/components/admin/sections/StudioSn
 const VideoStudio = lazy(() => import("@/components/admin/studio-video/VideoStudio"));
 const PhotoStudio = lazy(() => import("@/components/admin/studio-photo/PhotoStudio"));
 import StudioMark from "@/components/StudioMark";
+import { AppOnlyHost } from "@/components/admin/appOnly";
 import StudioPromoSection from "@/components/admin/sections/StudioPromoSection";
 
 /* ── 부동산관리자 메뉴 ── */
@@ -76,21 +77,19 @@ const REALTY_MENU: MenuItem[] = [
 // 2026-11-04 사장님: "웹메인을 앱과 같이 · 디자인을 똑같이 · 웹에 없는 기능은 넣지 마 (단추도)" — 웹도 이 메뉴. 앱은 앞으로 안 쓴다
 const STUDIO_MENU_ON_WEB = true;
 // 웹 메뉴 — 웹에서 되는 것만 (대본 작성·동영상studio·광고관리는 빼고), 순서 고정 · 메뉴 편집 없음 (편집기에 앱 메뉴가 섞여 있다)
-const WEB_MAIN_KEYS = ["dashboard", "gongsil", "article", "homepage", "marketing", "sns", "photo", "video", "customer"]; // 동영상studio 웹 체험판 (2026-11-05 사장님: 브루 웹처럼)
-/** 웹에서만 다른 메뉴 이름 */
-const webLabel = (m: MenuItem): MenuItem => (m.key === "video" ? { ...m, label: "쇼츠릴스studio" } : m);
-const WEB_MORE_KEYS = [...(SHOW_STUDY ? ["study"] : []), "inquiry_board", "point", "manual"];
+// 2026-12-17 사장님: 웹·앱 메뉴 하나로 — 둘 다 [중개사 메뉴 기본값](또는 회원 메뉴 편집) 한 벌을 따른다. 이름도 같게(동영상studio)
 const STUDIO_MAIN_MENU: MenuItem[] = [
   { key: "dashboard", label: "홈", icon: <IconDashboard /> },
   { key: "gongsil", label: "공실관리", icon: <IconBuilding /> },
   { key: "article", label: "기사관리", icon: <IconArticle /> },
+  { key: "homepage", label: "공실홈페이지", icon: <IconHomepage /> }, // 2026-12-17 사장님: 앱도 웹 관리자 메뉴처럼 기사관리 아래
   { key: "marketing", label: "보고서·홍보지", icon: <IconSend /> },
   { key: "sns", label: "뉴스·SNS자동화", icon: <IconSend /> },
   { key: "photo", label: "포토studio", icon: <IconImage /> },
   { key: "video", label: "동영상studio", icon: <IconFilm /> },
   { key: "customer", label: "고객관리", icon: <IconCustomer /> },
 ];
-const STUDIO_MORE_KEYS = ["article_ad", "study", "inquiry_board", "point", "homepage", "manual"];
+const STUDIO_MORE_KEYS = ["article_ad", "study", "inquiry_board", "point", "manual"];
 const STUDIO_ONLY_MENU: MenuItem[] = [{ key: "article_ad", label: "광고관리", icon: <IconAd /> }];
 // 순서는 STUDIO_MORE_KEYS 대로 — 웹 메뉴 순서를 바꿔도 앱 [더보기]는 그대로 (2026-11-04)
 const STUDIO_MORE_MENU = STUDIO_MORE_KEYS.map((k) => [...STUDIO_ONLY_MENU, ...REALTY_MENU].find((m) => m.key === k)).filter((m): m is MenuItem => Boolean(m));
@@ -212,21 +211,7 @@ function RealtyAdminContent() {
     setHasMine(Boolean(layout));
     setMenuDraft(null);
   };
-  // 웹 메뉴 편집 (2026-11-05 사장님: "앱에는 메뉴 편집이 있는데 웹에는 없네") — 웹에서 되는 메뉴만 보여 주고 옮긴다.
-  //  저장은 앱과 같은 한 벌 — 웹에 없는 메뉴(대본 작성·광고관리)는 원래 묶음 끝에 그대로 둔다
-  const WEB_KEYS = [...WEB_MAIN_KEYS, ...WEB_MORE_KEYS];
-  const webLayout: MenuLayout = (() => {
-    if (!hasMine) return { main: [...WEB_MAIN_KEYS], more: [...WEB_MORE_KEYS] };
-    const main = menuLayout.main.filter((k) => WEB_KEYS.includes(k));
-    const more = menuLayout.more.filter((k) => WEB_KEYS.includes(k));
-    for (const k of WEB_KEYS) if (!main.includes(k) && !more.includes(k)) (WEB_MAIN_KEYS.includes(k) ? main : more).push(k);
-    return { main, more };
-  })();
   const appLayout = menuLayout;
-  const webSave = (draft: MenuLayout) => saveMenu({
-    main: [...draft.main, ...menuLayout.main.filter((k) => !WEB_KEYS.includes(k))],
-    more: [...draft.more, ...menuLayout.more.filter((k) => !WEB_KEYS.includes(k))],
-  });
   // 2026-10-29 사장님: 웹은 공실마케팅 회원이라도 예전 아이콘 메뉴 — 바뀐 화면(심플한 글자 메뉴)은 공실마케팅 앱에서만
   const useStudioMenu = studioApp.isApp || STUDIO_MENU_ON_WEB;
   // 최고관리자는 앱에서도 숨긴 메뉴까지 모두 본다 — 숨긴 메뉴에는 [개발중] 표시 (2026-10-23 사장님)
@@ -507,9 +492,9 @@ function RealtyAdminContent() {
     <div style={{ display: "flex", height: "100vh", width: "100vw", fontFamily: "'Pretendard Variable', -apple-system, sans-serif", background: theme.bg, overflow: "hidden" }}>
       {useStudioMenu ? (
         <StudioSidebar
-          main={(studioApp.isApp ? appLayout.main.filter(shown).map(menuItem) : webLayout.main.map(menuItem).map(webLabel))}
-          more={(studioApp.isApp ? appLayout.more.filter(shown).map(menuItem) : webLayout.more.map(menuItem).map(webLabel))}
-          onEditMenu={() => { setMenuError(""); setMenuDraft(studioApp.isApp ? menuLayout : webLayout); }}
+          main={appLayout.main.filter(shown).map(menuItem)}
+          more={appLayout.more.filter(shown).map(menuItem)}
+          onEditMenu={() => { setMenuError(""); setMenuDraft(menuLayout); }}
           settings={STUDIO_SETTINGS_MENU}
           activeMenu={activeMenu}
           onSelect={selectMenu}
@@ -653,7 +638,7 @@ function RealtyAdminContent() {
           {/* 대본 작성 — 앱 전용 (회원 AI · 내 PC 저장, 2026-11-03) */}
           {activeMenu === "write" && studioApp.isApp && memberId && <ScriptSection />}
           {activeMenu === "marketing" && shown("marketing") && <StudioMarketingSection theme={theme} dev={isSuperAdmin} />}
-          {activeMenu === "video" && !studioApp.isApp && (studioPaid ? <VideoStudio /> : <ProCover what="쇼츠릴스studio" message="공실뉴스부동산이 되시면 쇼츠·릴스를 만드실 수 있습니다." onUpgrade={askUpgrade}><VideoStudio /></ProCover>)} {/* 웹 체험판 — 공실로 자동 만들기 · 1분 내외 (2026-11-05) */}
+          {activeMenu === "video" && !studioApp.isApp && (studioPaid ? <VideoStudio /> : <ProCover what="동영상studio" message="공실뉴스부동산이 되시면 영상을 만드실 수 있습니다." onUpgrade={askUpgrade}><VideoStudio /></ProCover>)} {/* 웹 체험판 — 공실로 자동 만들기 · 1분 내외 (2026-11-05) */}
           {activeMenu === "video" && studioApp.isApp && (studioPaid ? <VideoStudio /> : <StudioOnlyLock theme={theme} what="동영상studio" detail="영상 편집 · AI 성우 · 자동 자막은 공실뉴스부동산부터 쓸 수 있어요." onUpgrade={askUpgrade} />)}
           {activeMenu === "photo" && (studioPaid ? <PhotoStudio menu={null} /> : <ProCover what="포토studio" message="공실뉴스부동산이 되시면 공실 사진 편집 · 홍보 이미지 디자인 · AI 편집을 쓰실 수 있습니다." onUpgrade={askUpgrade}><PhotoStudio menu={null} /></ProCover>)}
           {activeMenu === "studio" && <StudioPromoSection theme={theme} onTryPhoto={() => selectMenu("photo")} />}
@@ -670,7 +655,7 @@ function RealtyAdminContent() {
               <p style={{ margin: "0 0 16px", fontSize: 13, color: theme.textSecondary, lineHeight: 1.6 }}>
                 끌어서 옮기거나 ▲▼·[업무로]/[더보기로] 버튼을 쓰세요. 웹과 PC 앱에 똑같이 적용됩니다. 정보설정은 늘 맨 아래에 있습니다.
               </p>
-              <MenuLayoutEditor theme={theme} value={menuDraft} onChange={setMenuDraft} labelOf={studioApp.isApp ? undefined : (k, l) => webLabel({ key: k, label: l } as MenuItem).label} />
+              <MenuLayoutEditor theme={theme} value={menuDraft} onChange={setMenuDraft} />
               {!canSaveMenu && <div style={{ marginTop: 12, fontSize: 13, color: "#b45309" }}>메뉴 저장 준비 중입니다. 지금 바꾼 구성은 저장되지 않습니다.</div>}
               {menuError && <div style={{ marginTop: 12, fontSize: 13, color: "#c53030" }}>{menuError}</div>}
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 18 }}>
@@ -683,7 +668,7 @@ function RealtyAdminContent() {
                     style={{ padding: "10px 16px", borderRadius: 8, border: `1px solid ${theme.border}`, background: "transparent", color: theme.textPrimary, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
                     취소
                   </button>
-                  <button onClick={() => (studioApp.isApp ? saveMenu(menuDraft) : webSave(menuDraft))} disabled={menuSaving || !canSaveMenu}
+                  <button onClick={() => saveMenu(menuDraft)} disabled={menuSaving || !canSaveMenu}
                     style={{ padding: "10px 18px", borderRadius: 8, border: 0, background: "#1a3a6b", color: "#fff", fontSize: 14, fontWeight: 800, cursor: "pointer", opacity: menuSaving || !canSaveMenu ? 0.6 : 1 }}>
                     {menuSaving ? "저장 중…" : "저장"}
                   </button>
@@ -692,6 +677,9 @@ function RealtyAdminContent() {
             </div>
           </div>
         )}
+
+        {/* 웹에서 PC 앱 전용 기능을 눌렀을 때 안내 (appOnly.tsx, 2026-12-17) */}
+        <AppOnlyHost />
 
         {/* 공실뉴스기자 멤버십 안내 모달 */}
         <ArticleAdUpgradeModal

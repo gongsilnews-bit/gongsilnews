@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import type { Method } from "./types";
 import { METHODS } from "./Flows";
 import { C, FONT, Icon, useStudioTheme } from "./ui";
+import { askApp, LockMark } from "../appOnly";
 
 type AiItem = { id: string; name: string; ready: boolean; ok: boolean };
 type AiBridge = { openAiConnect: () => Promise<void>; ai: { list: () => Promise<AiItem[]> } };
@@ -50,28 +51,22 @@ export default function VideoMenu({ view, onView, onMethod, web, onAuto }: { vie
   const head: React.CSSProperties = { fontSize: 12.5, fontWeight: 700, color: C.dim, margin: "14px 12px 4px" };
   return (
     <aside style={{ width: 220, flexShrink: 0, display: "flex", flexDirection: "column", gap: 4, padding: "22px 12px", background: C.panel, borderRight: `1px solid ${C.line}`, overflowY: "auto", fontFamily: FONT, color: C.text }}>
-      <h2 style={{ margin: "0 6px 10px", fontSize: 19, fontWeight: 800 }}>{web ? "쇼츠릴스studio" : "동영상studio"}</h2>
-      {web ? (
-        <>
-          <button type="button" onClick={() => onView("home")} style={item(view === "home")}><Icon name="folder" size={17} />내 프로젝트</button>
-          <button type="button" onClick={() => onAuto?.()} title="대본 넣고 · 화면 비율 · 목소리 고르고 · 바로 편집" style={{ ...item(false), color: C.accent, fontWeight: 800 }}><Icon name="plus" size={17} />영상 만들기</button>
-          {/* 쇼츠·릴스만 (2026-11-05 사장님: "그냥 쇼츠 릴스만 되게 · 긴 건 나중에") — 잠긴 앱 메뉴·앱 다운로드 안내는 뺌 */}
-          <div style={{ fontSize: 12, color: C.dim, margin: "12px 8px 0", lineHeight: 1.6 }}>쇼츠·릴스(세로)부터 유튜브(가로)·피드(정사각형)까지 만들어요. 길이 제한 없어요.</div>
-          {/* 강의녹화는 앱에서만 — 웹은 안내만 (2026-11-11 사장님 회의) */}
-          <div style={head}>스튜디오</div>
-          <button type="button" onClick={() => window.alert("강의녹화는 공실뉴스 스튜디오 앱에서 할 수 있어요.\n화면·카메라를 녹화하면 바로 편집 화면으로 이어져요.")} title="강의녹화는 공실뉴스 스튜디오 앱에서 할 수 있어요" style={{ ...item(false), opacity: 0.6 }}><Icon name="record" size={17} />강의/영상녹화<span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 800, color: C.dim, border: `1px solid ${C.line2}`, borderRadius: 4, padding: "0 5px" }}>앱</span></button>
-        </>
-      ) : <>
+      <h2 style={{ margin: "0 6px 10px", fontSize: 19, fontWeight: 800 }}>동영상studio</h2>
+      {/* 웹·앱 같은 메뉴 (2026-12-17 사장님: "하나로 통일 · 안 되는 건 막자") — 웹에서 안 되는 것은 🔒 누르면 앱 안내 (appOnly.tsx) */}
       <AiSettingsBox light={theme === "light"} />
       <button type="button" onClick={() => onView("home")} style={item(view === "home")}><Icon name="folder" size={17} />내 프로젝트</button>
       {METHODS.filter((m) => m.id !== "record").map((m) => (
-        <button key={m.id} type="button" onClick={() => onMethod(m.id)} title={m.desc} style={item(false)}><Icon name={m.icon} size={17} />{m.title.replace(/하기$/, "")}</button>
+        <button key={m.id} type="button" title={m.desc} style={item(false)}
+          onClick={() => {
+            if (m.id === "audio" && askApp("videoAudio")) return;
+            if (web && m.id === "text" && onAuto) return onAuto(); // 웹 대본 쓰고 편집 = 대본 → 목소리 → 테마 → 편집 (WebAutoFlow)
+            onMethod(m.id);
+          }}><Icon name={m.icon} size={17} />{m.title.replace(/하기$/, "")}{m.id === "audio" && <LockMark k="videoAudio" />}</button>
       ))}
       <div style={head}>스튜디오</div>
-      <button type="button" onClick={() => onMethod("record")} title="화면이나 카메라를 녹화하면 바로 편집 화면으로 가요" style={item(false)}><Icon name="record" size={17} />강의/영상녹화</button>
-      <button type="button" onClick={() => onView("aivoice")} title="글을 쓰면 AI 성우가 읽어서 MP3·WAV 로 저장해요" style={item(view === "aivoice")}><Icon name="music" size={17} />AI 보이스 녹음</button>
-      <button type="button" onClick={() => onView("myvoice")} style={item(view === "myvoice")}><Icon name="mic" size={17} />AI 내 목소리 만들기</button>
-      </>}
+      <button type="button" onClick={() => { if (!askApp("record")) onMethod("record"); }} title="화면이나 카메라를 녹화하면 바로 편집 화면으로 가요" style={item(false)}><Icon name="record" size={17} />강의/영상녹화<LockMark k="record" /></button>
+      <button type="button" onClick={() => { if (!askApp("voiceFile")) onView("aivoice"); }} title="글을 쓰면 AI 성우가 읽어서 MP3·WAV 로 저장해요" style={item(view === "aivoice")}><Icon name="music" size={17} />AI 보이스 녹음<LockMark k="voiceFile" /></button>
+      <button type="button" onClick={() => { if (!askApp("myVoice")) onView("myvoice"); }} style={item(view === "myvoice")}><Icon name="mic" size={17} />AI 내 목소리 만들기<LockMark k="myVoice" /></button>
     </aside>
   );
 }

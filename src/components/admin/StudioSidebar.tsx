@@ -235,8 +235,8 @@ export default function StudioSidebar({ main, more, settings, activeMenu, onSele
               {/* 로고 (2026-10-29 사장님): 동그란 재생 단추는 그대로, 이름은 앱 이름 공실마케팅 + 작게 공실뉴스 (by 없이) */}
               {/* "studio"는 글자 말고 주황 꼬리표로 — 공실마케팅 사이트 로고와 같게 (2026-11-03 사장님) */}
               <div style={{ color: "#fff", fontSize: 15, fontWeight: 800, letterSpacing: "-0.3px", whiteSpace: "nowrap" }}>
-                공실마케팅
-                <span style={{ display: "inline-block", marginLeft: 5, verticalAlign: "bottom", background: "#ea8a0c", color: "#fff", fontSize: 9.5, fontWeight: 800, letterSpacing: 0, lineHeight: 1, padding: "2px 4px 3px", borderRadius: 2 }}>studio</span>
+                공실뉴스
+                <span style={{ display: "inline-block", marginLeft: 5, verticalAlign: "bottom", background: "#ea8a0c", color: "#fff", fontSize: 9.5, fontWeight: 800, letterSpacing: 0, lineHeight: 1, padding: "2px 4px 3px", borderRadius: 2 }}>스튜디오</span>
               </div>
             </div>
           </div>
@@ -352,7 +352,7 @@ export default function StudioSidebar({ main, more, settings, activeMenu, onSele
               </>
             ) : (
               <>
-                <div style={{ color: "#fff", fontSize: 12, fontWeight: 700 }}>공실마케팅</div>
+                <div style={{ color: "#fff", fontSize: 12, fontWeight: 700 }}>공실뉴스 스튜디오</div>
                 <div style={{ marginTop: 3, color: "rgba(255,255,255,0.55)", fontSize: 11, lineHeight: 1.5 }}>PC 앱에서 SNS 자동 발행 · 영상 제작</div>
               </>
             )}

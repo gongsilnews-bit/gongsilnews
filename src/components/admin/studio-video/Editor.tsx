@@ -45,6 +45,7 @@ import { SHORTS_THEMES, loadBaseThemes, loadMyThemes, saveMyThemeAt, themeFromPr
 import WebEditTools from "./WebEditTools";
 import { canEditShortsThemes, saveShortsTheme } from "@/app/actions/shortsThemes";
 import { AnimPanel, type AnimBodyProps } from "./Anim";
+import { askApp, locked } from "../appOnly";
 import { TRANS_DEFAULT, TRANS_MAX, TRANS_MIN, TRANSITIONS, transLabel } from "./transitions";
 import { isSticker, isVideoLayer, layerIcon, layerName, LANE_W, zCan, zReorder, LayerPanel, LayerPopup, SourcePanel, VisualPanel, computeLanes, layerTitle } from "./Layers";
 
@@ -6060,7 +6061,7 @@ function ExportDialog({ project, selected, sceneOf, onClose }: { project: Projec
           <div style={{ ...label, marginBottom: 10 }}>내보낼 형식</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {radio(kind === "mp4", "영상 (MP4)", () => setKind("mp4"))}
-            {radio(kind === "mp3", "소리만 (MP3) — 목소리·음악 소리만", () => setKind("mp3"))}
+            {radio(kind === "mp3", `소리만 (MP3) — 목소리·음악 소리만${locked("exportAudio") ? " 🔒" : ""}`, () => { if (!askApp("exportAudio")) setKind("mp3"); })}
           </div>
         </div>
         <div>
@@ -6123,10 +6124,10 @@ function FormatsDialog({ project, onClose }: { project: Project; onClose: () => 
           if (r.skipped.length) alert(`프리미어·다빈치용 폴더를 만들었어요.\n\n옮기지 못한 것 (프리미어에서 다시 넣어 주세요):\n· ${r.skipped.join("\n· ")}\n\n자막은 같은 폴더의 .srt 를 프리미어로 가져오면 캡션으로 들어가요.`);
           return r;
         }, "프리미어·다빈치용 폴더를 만들었어요 (XML · 자막 · 자료)"))}
-        {row("sub", "자막 (.srt)", "유튜브에 자막으로 올릴 수 있어요", () => run(async () => { const f = await pick("srt"); return f === null ? null : b.project.exportText(project, "srt", f); }, "자막 파일을 저장했어요"))}
-        {row("file", "텍스트 (.txt)", "대본 글만", () => run(async () => { const f = await pick("txt"); return f === null ? null : b.project.exportText(project, "txt", f); }, "텍스트 파일을 저장했어요"))}
-        {row("music", "소리 (.mp3)", "목소리·음악 소리만", () => run(async () => { const f = await pick("mp3"); if (f === null) return null; const r = await b.exportAudio(project, "mp3", { outFile: f }); return b.showFile(typeof r === "string" ? r : r.file); }, "소리 파일을 저장했어요"))}
-        {row("music", "소리 (.wav)", "편집용 고음질 소리", () => run(async () => { const f = await pick("wav"); if (f === null) return null; const r = await b.exportAudio(project, "wav", { outFile: f }); return b.showFile(typeof r === "string" ? r : r.file); }, "소리 파일을 저장했어요"))}
+        {row("sub", `자막 (.srt)${locked("exportText") ? " 🔒" : ""}`, "유튜브에 자막으로 올릴 수 있어요", () => askApp("exportText") || run(async () => { const f = await pick("srt"); return f === null ? null : b.project.exportText(project, "srt", f); }, "자막 파일을 저장했어요"))}
+        {row("file", `텍스트 (.txt)${locked("exportText") ? " 🔒" : ""}`, "대본 글만", () => askApp("exportText") || run(async () => { const f = await pick("txt"); return f === null ? null : b.project.exportText(project, "txt", f); }, "텍스트 파일을 저장했어요"))}
+        {row("music", `소리 (.mp3)${locked("exportAudio") ? " 🔒" : ""}`, "목소리·음악 소리만", () => askApp("exportAudio") || run(async () => { const f = await pick("mp3"); if (f === null) return null; const r = await b.exportAudio(project, "mp3", { outFile: f }); return b.showFile(typeof r === "string" ? r : r.file); }, "소리 파일을 저장했어요"))}
+        {row("music", `소리 (.wav)${locked("exportAudio") ? " 🔒" : ""}`, "편집용 고음질 소리", () => askApp("exportAudio") || run(async () => { const f = await pick("wav"); if (f === null) return null; const r = await b.exportAudio(project, "wav", { outFile: f }); return b.showFile(typeof r === "string" ? r : r.file); }, "소리 파일을 저장했어요"))}
         {busy && <Working title="만드는 중…" />}
         {msg && <div style={{ fontSize: 14.5, color: C.sub, marginTop: 6 }}>{msg}</div>}
       </div>

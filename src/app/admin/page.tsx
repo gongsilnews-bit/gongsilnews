@@ -11,6 +11,7 @@ import AdminLoadingFallback from "@/components/admin/sections/AdminSkeletons";
 import MemberRegisterForm from "@/components/admin/MemberRegisterForm";
 import { isAdminRole } from "@/utils/permissionCheck";
 import SuperAdminSidebar, { type AdminMenuGroup } from "@/components/admin/SuperAdminSidebar";
+import { AppOnlyHost } from "@/components/admin/appOnly";
 import AdminTabs from "@/components/admin/sections/AdminTabs";
 import { getUnreadCountsByType, markAllNotificationsRead } from "@/app/actions/notification";
 
@@ -80,7 +81,7 @@ const MENU_GROUPS: AdminMenuGroup[] = [
       { key: "promo", label: "홍보 달력·현황", icon: <IconMegaphone /> },
       { key: "sns", label: "뉴스·SNS자동화", icon: <IconSend /> },
       { key: "photo", label: "포토studio", icon: <IconImage /> },
-      { key: "video", label: "쇼츠릴스studio", icon: <IconFilm /> },
+      { key: "video", label: "동영상studio", icon: <IconFilm /> },
     ],
   },
   {
@@ -365,6 +366,7 @@ function AdminContent() {
           {activeMenu === "sns" && adminUserId && <StudioSnsSection theme={theme} memberId={adminUserId} />}
           {activeMenu === "photo" && <PhotoStudio menu={null} />}
           {activeMenu === "video" && <VideoStudio />}
+          <AppOnlyHost />
 
           {/* ── 회원에게 연락 ── */}
           {activeMenu === "crm" && <CrmSection theme={theme} />}
