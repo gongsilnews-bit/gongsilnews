@@ -1883,7 +1883,7 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
                               l1: "해당층 / 총층", 
                               v1: v.current_floor ? (v.total_floor ? `${v.current_floor} / 총 ${v.total_floor}층` : `${v.current_floor}층`) : (v.floor ? `${v.floor}층` : "-"), 
                               l2: "월 관리비", 
-                              v2: v.maintenance_fee ? `${Math.round(v.maintenance_fee / 10000)}만원` : "없음 (0원)" 
+                              v2: v.maintenance_fee ? `${Math.round(v.maintenance_fee / 10000)}만원` : "-" 
                             },
                             { 
                               l1: "등록자 / 상호", 

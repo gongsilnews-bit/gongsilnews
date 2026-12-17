@@ -407,7 +407,7 @@ export default function VacancyDetailPanel({ vacancyId, onBack, onEdit }: Vacanc
     // 1-5. 관리비
     fields.push({
       label: "관리비",
-      value: v.maintenance_fee ? `${v.maintenance_fee / 10000}만원` : "없음"
+      value: v.maintenance_fee ? `${v.maintenance_fee / 10000}만원` : "-"
     });
 
     // 카테고리 분류

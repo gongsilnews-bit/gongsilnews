@@ -67,7 +67,7 @@ export function detailRows(v: Vacancy, masked: boolean): Row[] {
   rows.push({ label: "거래구분", value: v.trade_type || "-" });
   const monthly = v.monthly_rent ? Math.round(v.monthly_rent / 10000) : 0;
   rows.push({ label: "금액", value: v.trade_type === "매매" || v.trade_type === "전세" ? formatAmount(v.deposit) || "-" : `${formatAmount(v.deposit) || "0"}/${monthly > 0 ? `${monthly}만` : "0"}` });
-  if (!isLand) rows.push({ label: "관리비", value: v.maintenance_fee ? `${v.maintenance_fee / 10000}만원` : "없음" });
+  if (!isLand) rows.push({ label: "관리비", value: v.maintenance_fee ? `${v.maintenance_fee / 10000}만원` : "-" });
   const sup = areaWithPy(v.supply_m2), exc = areaWithPy(v.exclusive_m2);
   if (!isLand || sup || exc) rows.push({ label: "공급/전용면적", value: sup || exc ? [sup, exc].filter(Boolean).join(" / ") : "-" });
   if (m.land_share_m2) push("대지면적", areaWithPy(m.land_share_m2));

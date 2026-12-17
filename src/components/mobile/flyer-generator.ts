@@ -581,7 +581,7 @@ export function generateFlyerHtml(state: any): string {
             </div>
             <div class="text-left md:text-right">
                 <span class="text-gray-400 text-xs block mb-1">월 관리비</span>
-                <span class="text-xl font-bold text-gray-800">${info.managementFee || '없음'}</span>
+                <span class="text-xl font-bold text-gray-800">${info.managementFee || '-'}</span>
             </div>
         </div>
 

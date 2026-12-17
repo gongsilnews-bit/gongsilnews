@@ -100,7 +100,7 @@ export default function WideDetail({ subdomain, theme, vacancy: v, office, relat
     ["매물종류", v.kind],
     ["거래종류", v.trade],
     ["가격", v.price.replace(/^(매매|전세|월세|단기)\s*/, "")],
-    ["관리비", v.fee == null ? "" : v.fee === 0 ? "없음" : `${Math.round(v.fee / 10000).toLocaleString()}만원`],
+    ["관리비", !v.fee ? "-" : `${Math.round(v.fee / 10000).toLocaleString()}만원`],
     ["공급면적", area(v.supply)],
     ["전용면적", area(v.exclusive)],
     ["해당층/총층", v.floor || v.totalFloor ? `${v.floor || "-"}층 / ${v.totalFloor || "-"}층` : ""],

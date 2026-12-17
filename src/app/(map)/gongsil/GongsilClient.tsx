@@ -1349,7 +1349,7 @@ export default function GongsilClient({ initialVacancies, ownerId, site }: { ini
           formatMoveIn(prop.move_in_date) || "즉시입주(공실)"
         }</div></div>
         <div class="info-row"><div class="info-label">관리비</div><div class="info-value">${
-          prop.maintenance_fee ? prop.maintenance_fee / 10000 + "만원" : "없음"
+          prop.maintenance_fee ? prop.maintenance_fee / 10000 + "만원" : "-"
         }</div></div>
         ${
           prop.description
