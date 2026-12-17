@@ -423,7 +423,7 @@ async function fill(o, onProgress = () => {}) {
   throw new Error("아직 준비되지 않은 채널이에요.");
 }
 
-/* 유튜브 — 평소 크롬 + 공실마케팅 도우미 (2026-10-28 사장님: 전용 크롬 싫어)
+/* 유튜브 — 평소 크롬 + 공실뉴스 도우미 (2026-10-28 사장님: 전용 크롬 싫어)
    영상·썸네일 파일은 PC 안 창구로 내주고(helper-server addFile), 평소 크롬에 업로드 화면을 연다 →
    도우미(helper-youtube.js)가 받아 가서 영상·제목·설명·썸네일·아동용 아님·공개 범위까지 채운다. [게시]는 회원이.
    공실(또는 내 기사) 영상이면 업로드 창이 닫힐 때 주소를 받아, 공개됐는지 확인하고 홍보현황에 */
@@ -444,10 +444,10 @@ async function fillYoutubeByHelper(o, onProgress) {
   const meta = { ...(isVacancy ? { vacancyId: id } : articleNo ? { articleNo } : {}), channel: "youtube", file: o.file };
   const job = helper.addJob("youtube", { title: o.title, text: o.text, visibility: o.visibility || "public", video, thumb }, meta);
   void shell.openExternal(URLS.youtube.upload);
-  onProgress("평소 크롬에 유튜브 올리기 화면을 열었어요. 공실마케팅 도우미가 채우기를 기다리는 중…");
+  onProgress("평소 크롬에 유튜브 올리기 화면을 열었어요. 공실뉴스 도우미가 채우기를 기다리는 중…");
   if (!(await helper.wait(job, "taken", 45000))) {
     helper.cancel(job);
-    throw new Error("공실마케팅 도우미(크롬 확장)가 응답하지 않았어요. 평소 크롬에 도우미가 켜져 있고 유튜브에 로그인돼 있는지 확인해 주세요. 안 되면 [영상 폴더]·[글 복사]로 직접 올려 주세요.");
+    throw new Error("공실뉴스 도우미(크롬 확장)가 응답하지 않았어요. 평소 크롬에 도우미가 켜져 있고 유튜브에 로그인돼 있는지 확인해 주세요. 안 되면 [영상 폴더]·[글 복사]로 직접 올려 주세요.");
   }
   onProgress("도우미가 영상을 넣고 제목·설명을 채우는 중… (영상이 크면 1~2분)");
   const r = await helper.wait(job, "done", 10 * 60 * 1000);
@@ -457,7 +457,7 @@ async function fillYoutubeByHelper(o, onProgress) {
   return { ok: true, thumb: r.thumb, vis: r.vis, partial: r.partial };
 }
 
-/* 인스타그램 릴스 · 스레드 · 페이스북 영상 — 평소 크롬 + 공실마케팅 도우미 (2026-10-28 사장님: 전용 크롬 싫어)
+/* 인스타그램 릴스 · 스레드 · 페이스북 영상 — 평소 크롬 + 공실뉴스 도우미 (2026-10-28 사장님: 전용 크롬 싫어)
    영상은 PC 안 창구로 내주고 평소 크롬에 그 채널을 연다 → 도우미(helper-sns.js)가 사진 게시물과 같은 흐름으로 영상·글을 넣는다.
    [공유하기]·[게시]는 회원이. 공실(또는 내 기사) 영상이면 올린 글 주소를 홍보현황에 — 같은 채널에 예전 링크가 있으면 새 것으로 바뀐다 */
 const VIDEO_POST = {
@@ -478,10 +478,10 @@ async function fillVideoPostByHelper(o, onProgress) {
   const posts = Array.isArray(o.posts) && o.posts.length ? o.posts : [o.text];
   const job = helper.addJob(o.channel, { channel: o.channel, label: ch.label, text: o.text, posts, photos: [], video }, meta);
   void shell.openExternal(ch.home);
-  onProgress(`평소 크롬에 ${ch.name}을(를) 열었어요. 공실마케팅 도우미가 채우기를 기다리는 중…`);
+  onProgress(`평소 크롬에 ${ch.name}을(를) 열었어요. 공실뉴스 도우미가 채우기를 기다리는 중…`);
   if (!(await helper.wait(job, "taken", 45000))) {
     helper.cancel(job);
-    throw new Error(`공실마케팅 도우미(크롬 확장)가 응답하지 않았어요. 평소 크롬에 도우미가 켜져 있고 ${ch.name}에 로그인돼 있는지 확인해 주세요. 안 되면 [영상 폴더]·[글 복사]로 직접 올려 주세요.`);
+    throw new Error(`공실뉴스 도우미(크롬 확장)가 응답하지 않았어요. 평소 크롬에 도우미가 켜져 있고 ${ch.name}에 로그인돼 있는지 확인해 주세요. 안 되면 [영상 폴더]·[글 복사]로 직접 올려 주세요.`);
   }
   onProgress("도우미가 영상을 넣고 글을 채우는 중…");
   const r = await helper.wait(job, "done", 10 * 60 * 1000);

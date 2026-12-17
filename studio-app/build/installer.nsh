@@ -4,7 +4,7 @@
 ;      앱은 실행 인자의 .psd 를 받아 이미지제작에서 연다 (src/main.js findPsd / openPsd).
 
 !macro customInstall
-  WriteRegStr HKCU "Software\Classes\GongsilStudio.psd" "" "포토샵 파일 (공실마케팅studio 포토studio)"
+  WriteRegStr HKCU "Software\Classes\GongsilStudio.psd" "" "포토샵 파일 (공실뉴스 스튜디오 포토studio)"
   WriteRegStr HKCU "Software\Classes\GongsilStudio.psd\DefaultIcon" "" "$INSTDIR\resources\psd.ico"
   WriteRegStr HKCU "Software\Classes\GongsilStudio.psd\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
   ; 연결 프로그램 목록에는 늘
@@ -20,6 +20,9 @@
   Delete "$SMPROGRAMS\공실마케팅.lnk"
   Delete "$DESKTOP\공실마케팅App.lnk"
   Delete "$SMPROGRAMS\공실마케팅App.lnk"
+  ; 2026-12-17 이름을 "공실뉴스 스튜디오" 로 바꿨다 — 바로 앞 이름 바로가기도 지운다
+  Delete "$DESKTOP\공실마케팅studio.lnk"
+  Delete "$SMPROGRAMS\공실마케팅studio.lnk"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
 

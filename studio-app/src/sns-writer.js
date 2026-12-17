@@ -356,7 +356,7 @@ async function channelFiles({ vacancyId, channel }) {
   return { folder, files, total: list.length, text: web.composed.text, posts: web.composed.posts || [] };
 }
 
-/* [도우미로 채우기] — 평소 크롬에 그 채널을 열고, 공실마케팅 도우미 확장이 사진·글을 넣는다 ([공유하기]·[게시]는 회원이)
+/* [도우미로 채우기] — 평소 크롬에 그 채널을 열고, 공실뉴스 도우미 확장이 사진·글을 넣는다 ([공유하기]·[게시]는 회원이)
    30초 안에 도우미가 안 받아 가면 HELPER_NONE (화면이 [글 복사]·[사진·글 저장]을 안내) */
 const HOME = { instagram: "https://www.instagram.com/", threads: "https://www.threads.com/", facebook: "https://www.facebook.com/" };
 async function fillByHelper({ vacancyId, channel }, onProgress = () => {}) {
@@ -371,10 +371,10 @@ async function fillByHelper({ vacancyId, channel }, onProgress = () => {}) {
   const articleNo = isVacancy ? "" : require("./column-writer").articleOf(vacancyId); // 홈 "내 기사"로 쓴 글 (2026-10-28)
   const id = helper.addJob(channel, { channel, label: c.label, text: r.text, posts: r.posts, photos }, isVacancy ? { vacancyId, channel } : articleNo ? { articleNo, channel } : null);
   void shell.openExternal(HOME[channel]);
-  onProgress(`평소 크롬에 ${c.label}을(를) 열었어요. 공실마케팅 도우미가 채우기를 기다리는 중…`);
+  onProgress(`평소 크롬에 ${c.label}을(를) 열었어요. 공실뉴스 도우미가 채우기를 기다리는 중…`);
   if (!(await helper.wait(id, "taken", 45000))) {
     helper.cancel(id);
-    throw new Error(`HELPER_NONE: 공실마케팅 도우미(크롬 확장)가 응답하지 않았어요. [글 복사]·[사진·글 저장]으로 직접 올리거나, 도우미를 설치해 주세요.`);
+    throw new Error(`HELPER_NONE: 공실뉴스 도우미(크롬 확장)가 응답하지 않았어요. [글 복사]·[사진·글 저장]으로 직접 올리거나, 도우미를 설치해 주세요.`);
   }
   onProgress(`도우미가 ${c.label}에 사진 ${photos.length}장과 글을 넣는 중… (크롬 창을 닫지 마세요)`);
   const done = await helper.wait(id, "done", 180000);

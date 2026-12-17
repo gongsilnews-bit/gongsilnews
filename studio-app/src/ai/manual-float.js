@@ -6,7 +6,7 @@ const { BrowserWindow, screen } = require("electron");
 let float = null;
 let onAct = null;
 
-const mainWin = () => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w !== float && /공실마케팅/.test(w.getTitle()) && w.isVisible?.() !== false && w.getBounds().width > 600);
+const mainWin = () => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w !== float && /공실뉴스 스튜디오|공실마케팅/.test(w.getTitle()) && w.isVisible?.() !== false && w.getBounds().width > 600);
 
 /** 앱 창을 맨 앞으로 — 윈도우는 뒤에 있는 창이 앞으로 못 나오게 막아서, 잠깐 맨 위로 올렸다 푼다 */
 function bringAppFront() {
@@ -31,7 +31,7 @@ body{margin:0;background:#fff;color:#1f2937;border:1px solid #d9dde3;border-radi
 button{flex:1;height:30px;border-radius:5px;border:1px solid #d9dde3;background:#fff;color:#374151;font-size:12px;font-weight:700;cursor:pointer}
 button.p{background:#1e3a6e;border-color:#1e3a6e;color:#fff}
 </style></head><body>
-<div class="top"><span class="dots"><i></i><i></i><i></i></span>공실마케팅이 ${name} 답을 기다리는 중</div>
+<div class="top"><span class="dots"><i></i><i></i><i></i></span>공실뉴스 스튜디오가 ${name} 답을 기다리는 중</div>
 <div class="msg">${msg || "답이 다 나오면 답 아래 복사 단추를 누르세요 — 앱이 알아서 가져와요."}</div>
 <div class="row"><button class="p" onclick="document.title='act:paste'">복사한 답 가져오기</button><button onclick="document.title='act:app'">앱으로</button><button onclick="document.title='act:stop'">그만두기</button></div>
 </body></html>`;
@@ -45,7 +45,7 @@ function show(name, act) {
     float = new BrowserWindow({
       width: W, height: H, x: wa.x + wa.width - W - 16, y: wa.y + wa.height - H - 16,
       frame: false, resizable: false, minimizable: false, maximizable: false, skipTaskbar: true, alwaysOnTop: true, focusable: true,
-      transparent: false, backgroundColor: "#ffffff", title: "공실마케팅 AI 기다리는 중", show: false,
+      transparent: false, backgroundColor: "#ffffff", title: "공실뉴스 스튜디오 AI 기다리는 중", show: false,
       webPreferences: { sandbox: true },
     });
     float.setAlwaysOnTop(true, "floating");

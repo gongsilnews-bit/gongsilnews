@@ -85,7 +85,7 @@ function zipRead(file) {
   const b = fs.readFileSync(file);
   let e = -1;
   for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (b.readUInt32LE(i) === 0x06054b50) { e = i; break; }
-  if (e < 0) throw new Error("공실마케팅 영상 파일(.gss)이 아니거나 깨졌어요.");
+  if (e < 0) throw new Error("공실뉴스 스튜디오 영상 파일(.gss)이 아니거나 깨졌어요.");
   const n = b.readUInt16LE(e + 10);
   let p = b.readUInt32LE(e + 16);
   const out = [];

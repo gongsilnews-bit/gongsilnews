@@ -19,7 +19,7 @@ const ready = () => fs.existsSync(exe()) && fs.existsSync(path.join(dir(), MODEL
 //  "○○자막 by 누구" 는 지우지 않고 우리 이름으로 바꾼다 (사장님: 한글자막 by 공실마케팅studio) — 아래 CREDIT
 const HALLU = /(자막\s*제공|시청해\s*주셔서|구독|좋아요\s*(와|및)|MBC|KBS|SBS|뉴스\s*[가-힣]+입니다\.?$|^\s*by\s|번역\s*(by|:)|다음\s*영상에서\s*만나요)/i;
 const CREDIT = /^\s*(한글\s*)?자막\s*(by|제작|번역|:)?\s*[^\s]*\s*$/i;
-const CREDIT_TEXT = "한글자막 by 공실마케팅studio";
+const CREDIT_TEXT = "한글자막 by 공실뉴스 스튜디오";
 
 /* 부동산 영상에서 Whisper 가 자주 잘못 듣는 낱말 — 앞뒤 문맥이 맞을 때만 고친다 (예: "남양주"·"세계 여행"은 그대로).
    새로 발견하면 여기에 더한다 */
