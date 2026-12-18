@@ -1,4 +1,4 @@
-/** 새 studio 화면 느낌 — 클로드·챗GPT처럼 가볍고 조용하게 (계획서 2-6). 색은 하나(BRAND.color)만 */
+/** 새 studio 화면 느낌 — 클로드·챗GPT처럼 가볍고 조용하게 (계획서 2-6). 색은 하나(BRAND.color 남색)만 */
 import { BRAND } from "../brand";
 export const T = {
   bg: "#faf9f7",

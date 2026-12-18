@@ -4873,15 +4873,15 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     </div>
   );
   return (
-    <div className="sv-dark" style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, background: C.bg, color: C.text, fontFamily: FONT, colorScheme: "dark" }}>
+    <div className="sv-dark" style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, background: C.bg, color: C.text, fontFamily: FONT }}>
       {/* 다크 모드 스크롤바 — 진한 회색 (편집 화면 안과 그 위에 뜨는 창들) */}
       <style>{`
         .sv-dark ::-webkit-scrollbar, body:has(.sv-dark) ::-webkit-scrollbar { width: 10px; height: 10px; }
-        .sv-dark ::-webkit-scrollbar-track, body:has(.sv-dark) ::-webkit-scrollbar-track { background: #1b1d22; }
-        .sv-dark ::-webkit-scrollbar-thumb, body:has(.sv-dark) ::-webkit-scrollbar-thumb { background: #3a3e46; border-radius: 6px; border: 2px solid #1b1d22; }
-        .sv-dark ::-webkit-scrollbar-thumb:hover, body:has(.sv-dark) ::-webkit-scrollbar-thumb:hover { background: #4b505a; }
+        .sv-dark ::-webkit-scrollbar-track, body:has(.sv-dark) ::-webkit-scrollbar-track { background: ${C.bg}; }
+        .sv-dark ::-webkit-scrollbar-thumb, body:has(.sv-dark) ::-webkit-scrollbar-thumb { background: ${C.line2}; border-radius: 6px; border: 2px solid ${C.bg}; }
+        .sv-dark ::-webkit-scrollbar-thumb:hover, body:has(.sv-dark) ::-webkit-scrollbar-thumb:hover { background: ${C.dim}; }
         .sv-dark ::-webkit-scrollbar-thumb:active, body:has(.sv-dark) ::-webkit-scrollbar-thumb:active { background: ${C.accent}; }
-        .sv-dark ::-webkit-scrollbar-corner, body:has(.sv-dark) ::-webkit-scrollbar-corner { background: #1b1d22; }
+        .sv-dark ::-webkit-scrollbar-corner, body:has(.sv-dark) ::-webkit-scrollbar-corner { background: ${C.bg}; }
         .sv-dark ::-webkit-scrollbar-button, body:has(.sv-dark) ::-webkit-scrollbar-button { display: none; }
       `}</style>
       {mode === "text" && (<>

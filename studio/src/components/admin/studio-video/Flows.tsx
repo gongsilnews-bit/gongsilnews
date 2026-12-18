@@ -17,7 +17,7 @@ import { GFX_COLOR, GFX_COLORS, GFX_COL_ROWS, type ColKey, GFX_NAMES, drawNewsGf
 import { BG_PRESETS, COLOR_DEFAULT, COLOR_SWATCHES, NEWS_IMG_MAX, addNewsBgImageFile, backdropOf, backdropUrl, bgPresetThumb, colorStops, fxStream, getCamFx, getNewsBgImages, setCamFx, useCamFx, removeNewsBgImage } from "./camFx";
 import { CAM_PHOTO_MAX, addCamPhotoFile, camPhotoStream, getCamPhotos, isCamPhoto, isFileSrc, recFileOf, recFileStream, removeCamPhoto, type CamPhoto, type RecFile, type RecMotion } from "./recordFiles";
 import { listMyStudioVacancies } from "@/app/actions/studio";
-import { Btn, C, FONT, Hint, Icon, Modal, Toggle, VolumeControl, Working, input, label } from "./ui";
+import { Btn, C, DARK_VARS, FONT, Hint, Icon, Modal, Toggle, VolumeControl, Working, input, label } from "./ui";
 
 /* ── 저장 폴더 설정 (처음 화면 [저장 폴더]) — 프로젝트·녹화·내보낸 영상. 앞으로 새로 만드는 것부터 ── */
 function FoldersDialog({ onClose }: { onClose: () => void }) {
@@ -2934,12 +2934,14 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   }, [mini]);
 
   const miniView = mini && createPortal(
+    <div style={{ ...DARK_VARS, display: "contents" }}>
     <RecordMini mode={mode} setMode={setMode} stream={outVideo.current} sec={sec} levels={levels}
       micVol={micVol} micMuted={micMuted} setMicVol={setMicVol} setMicMuted={setMicMuted}
-      pcVol={pcVol} pcMuted={pcMuted} setPcVol={setPcVol} setPcMuted={setPcMuted} onStop={() => void stop()} onBig={goBig} onTiny={b.record.tiny ? goTiny : undefined} />,
+      pcVol={pcVol} pcMuted={pcMuted} setPcVol={setPcVol} setPcMuted={setPcMuted} onStop={() => void stop()} onBig={goBig} onTiny={b.record.tiny ? goTiny : undefined} />
+    </div>,
     mini.root,
   );
-  if (phase === "saving") return <Modal title=""><Working title="녹화 파일을 저장하는 중…" detail={dirShown ? `${dirShown} 폴더에 저장하고 바로 편집 화면으로 가요` : "PC에 저장하고 바로 편집 화면으로 가요"} /></Modal>;
+  if (phase === "saving") return <div style={{ ...DARK_VARS, display: "contents" }}><Modal title=""><Working title="녹화 파일을 저장하는 중…" detail={dirShown ? `${dirShown} 폴더에 저장하고 바로 편집 화면으로 가요` : "PC에 저장하고 바로 편집 화면으로 가요"} /></Modal></div>;
   const split = mode === "both" ? splitRects(camBox) : null; // 반반·뉴스 배치면 화면·카메라 칸
   const news = Boolean(split) && camBox.layout === "news";
   const newsR = `${((camBox.nr ?? 0) / 1920) * 100}cqw`; // 뉴스 창 둥글기 (미리보기 너비 비율)
@@ -3628,7 +3630,9 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     </Modal>
   );
   // 녹화 중 녹화하기 창이 따로 떠 있으면 그 창에, 아니면 앱 안에
-  return <>{miniView}{bigWin ? createPortal(dialog, bigWin.root) : dialog}</>;
+  // 녹화 창은 늘 어두운 화면 (2026-12-19 사장님)
+  const dark = (n: React.ReactNode) => <div style={{ ...DARK_VARS, display: "contents" }}>{n}</div>;
+  return <>{miniView}{bigWin ? createPortal(dark(dialog), bigWin.root) : dark(dialog)}</>;
 }
 
 /**
