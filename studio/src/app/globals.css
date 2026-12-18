@@ -1,0 +1,8 @@
+/* 새 studio — 기본 프리텐다드, 큰 제목만 마루부리 (계획서 2-6) */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@font-face { font-family: "MaruBuri"; src: url("/studio-fonts/MARU-Buri-Beta.ttf") format("truetype"); font-display: swap; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; background: #faf9f7; color: #2b2a28; font-family: "Pretendard Variable", Pretendard, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+button:disabled { opacity: 0.5; cursor: default !important; }
+textarea, input, select { font-family: inherit; }
+::selection { background: #dbe4f0; }

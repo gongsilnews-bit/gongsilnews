@@ -12,7 +12,7 @@ import { RecordMini, openMiniWindow } from "./RecordMini";
 import { InkSettings } from "./InkSettings";
 import { CamFxPanel } from "./CamFxPanel";
 import { ColorDots } from "./ColorDots";
-import { GFX_COLOR, GFX_COLORS, GFX_NAMES, clearNewsLogo, drawNewsGfx, gOn, gPos, capAt, gfxItems, mediaCueAt, scriptCapAt, scriptCues, scriptLines, hasNewsLogo, okGfx, scriptHeads, setNewsLogoFile, type GKey, type NewsGfx } from "./newsGfx";
+import { GFX_COLOR, GFX_COLORS, GFX_NAMES, clearNewsLogo, drawNewsGfx, gOn, gPos, capAt, gfxItems, mediaCueAt, scriptCapAt, headAt, hasHeadCues, scriptCues, scriptLines, hasNewsLogo, okGfx, scriptHeads, setNewsLogoFile, type GKey, type NewsGfx } from "./newsGfx";
 import { BG_PRESETS, COLOR_DEFAULT, COLOR_SWATCHES, NEWS_IMG_MAX, addNewsBgImageFile, backdropOf, backdropUrl, bgPresetThumb, colorStops, fxStream, getCamFx, getNewsBgImages, setCamFx, useCamFx, removeNewsBgImage } from "./camFx";
 import { CAM_PHOTO_MAX, addCamPhotoFile, camPhotoStream, getCamPhotos, isCamPhoto, isFileSrc, recFileOf, recFileStream, removeCamPhoto, type CamPhoto, type RecFile } from "./recordFiles";
 import { listMyStudioVacancies } from "@/app/actions/studio";
@@ -1423,6 +1423,20 @@ export function PrompterPanel({ value, onChange, disabled, rehearsing, onRehears
   );
 }
 
+/** [라이브대본] → 녹화 창으로 넘기는 것 (같은 창 안 메모리 — 파일은 저장소에 못 담는다) */
+/** 영상 칸의 지금 모습을 포스터로 — srcObject 를 바꾸면 첫 그림이 올 때까지 이것이 보인다 (검은 깜빡임 없음) */
+export function holdFrame(v: HTMLVideoElement) {
+  if (v.readyState < 2 || !v.videoWidth) return;
+  try {
+    const k = Math.min(1, 960 / v.videoWidth);
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(v.videoWidth * k);
+    cv.height = Math.round(v.videoHeight * k);
+    cv.getContext("2d")!.drawImage(v, 0, 0, cv.width, cv.height);
+    v.poster = cv.toDataURL("image/jpeg", 0.8);
+  } catch {}
+}
+export type LiveHandoff = { at: number; tpl: "news" | "pip" | "lr" | "cam"; files: { slot: number; file: File }[]; bg?: string };
 export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onRecorded: (item: LibItem, script?: string) => void }) {
   const b = videoBridge()!;
   const [pr, setPr] = useState<Prompter>(() => loadPrompter()); // 프롬프터 대본·글자·빠르기 (다음 녹화 때도 그대로)
@@ -1515,6 +1529,26 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   const [recFiles, setRecFiles] = useState<RecFile[]>([]);
   const recFilesRef = useRef(recFiles);
   recFilesRef.current = recFiles;
+  // [라이브대본] ④ 녹화하기로 열렸으면 — 그 화면구성·자료(번호 그대로)를 받는다 (2026-12-18)
+  useEffect(() => {
+    const G = globalThis as { __gsvLive?: LiveHandoff };
+    const L = G.__gsvLive;
+    delete G.__gsvLive;
+    if (!L || Date.now() - L.at > 10 * 60 * 1000) return;
+    if (L.tpl === "cam") setMode("camera");
+    else {
+      setMode("both");
+      const cb = camBoxRef.current;
+      setCamBox({ ...cb, layout: L.tpl, nw: L.tpl === "news" ? cb.nw : undefined, bd: L.bg ? L.bg : cb.bd, gfx: L.tpl === "news" ? okGfx({ ...(cb.gfx || {}), subMode: "script" }) : cb.gfx });
+    }
+    const fs: RecFile[] = [];
+    for (const x of L.files) {
+      const r = recFileOf(x.file);
+      if (r) fs.push({ ...r, slot: x.slot });
+    }
+    if (fs.length) setRecFiles(fs);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /** 새 자료에 번호 — 비어 있는 가장 작은 번호부터 (하나를 빼도 다른 번호는 그대로) */
   const withSlots = (old: RecFile[], add: RecFile[]) => {
     const used = new Set(old.map((f) => f.slot));
@@ -1992,7 +2026,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     if (!c || !gfxShow) return;
     const g = c.getContext("2d")!;
     g.clearRect(0, 0, 1920, 1080);
-    drawNewsGfx(g, camBox.gfx, pr.text, true, camBox.gfx?.subMode === "script" && prOpen ? capNow() : undefined); // 녹화 전엔 첫 문장, 미리 읽어 보기 중엔 흐르게
+    drawNewsGfx(g, camBox.gfx, pr.text, true, camBox.gfx?.subMode === "script" && prOpen ? capNow() : undefined, prOpen && hasHeadCues(pr.text) ? headAt(pr.text, posNow().line) : undefined); // 녹화 전엔 첫 문장, 미리 읽어 보기 중엔 흐르게
     if (hasNewsLogo() && !gfxItems(camBox.gfx, pr.text, false).some((i) => i.key === "logo") && gOn(camBox.gfx, "logo")) {
       const t = setTimeout(() => setLogoVer((v) => v + 1), 300); // 로고 그림 불러오는 중
       return () => clearTimeout(t);
@@ -2086,6 +2120,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
           st = await screenStream(liveTarget, 15, false);
         }
         if (dead) return st.getTracks().forEach((x) => x.stop());
+        if (liveVid.current) holdFrame(liveVid.current); // 새 화면이 들어올 때까지 앞 화면을 붙잡아 둔다 (바꿀 때 검게 깜빡이지 않게, 2026-12-18)
         stopLive();
         liveSt.current = st;
         if (liveVid.current) {
@@ -2439,6 +2474,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
       const cOk = Boolean(c.camera) && cv.readyState >= 2;
       // 바꾸는 중이라 아직 안 열린 것은 — 바로 앞 화면을 그대로 둔다 (검은 화면으로 깜빡이지 않게)
       if (m === "camera" ? !cOk : m === "screen" ? !sOk : !sOk && !cOk) return;
+      if (m === "both" && c.screen && !sOk) return; // 녹화할 화면을 바꾸는 중 — 카메라가 잠깐 꽉 차게 튀지 않게 (2026-12-18)
       g.fillStyle = "#000";
       g.fillRect(0, 0, 1920, 1080);
       if (m === "camera" || (m === "both" && !sOk)) return fit(cv, 0, 0, 1920, 1080, true);
@@ -2495,7 +2531,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
         }
         win(ws.win, () => fit(sv, ...ws.full, false));
         win(wc.win, () => fit(cv, ...wc.full, true));
-        drawNewsGfx(g, cb.gfx, prTextRef.current, false, cb.gfx?.subMode === "script" ? capNow() : undefined); // 로고·헤드라인·이름표·자막
+        drawNewsGfx(g, cb.gfx, prTextRef.current, false, cb.gfx?.subMode === "script" ? capNow() : undefined, hasHeadCues(prTextRef.current) ? headAt(prTextRef.current, posNow().line) : undefined); // 로고·헤드라인·이름표·자막
         return;
       }
       if (sp) {
@@ -2621,7 +2657,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     stopAll();
     try {
       const item = await b.record.stop(token.current);
-      onRecorded(item, prUse ? pr.text.trim() : ""); // 프롬프터 대본 → 편집 화면 자막 글
+      onRecorded(item, prUse ? pr.text.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n").trim() : ""); // 큐시트 줄(# ·## ·#01)은 빼고 읽은 글만 // 프롬프터 대본 → 편집 화면 자막 글
     } catch (e) {
       setErr(errText(e));
       setPhase("setup");

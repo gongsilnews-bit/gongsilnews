@@ -1,0 +1,1 @@
+{ "id": "claude-web", "name": "Claude (새 탭)", "kind": "newtab", "good": ["text"], "url": "https://claude.ai/new" }

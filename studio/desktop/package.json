@@ -1,0 +1,53 @@
+{
+  "name": "new-studio-desktop",
+  "productName": "공실뉴스studio",
+  "version": "0.1.0",
+  "description": "공실뉴스studio - 대본작성·큐시트·녹화·편집·SNS마케팅 (이름은 ../brand.json)",
+  "author": "(주)공실마케팅",
+  "private": true,
+  "main": "src/main-studio.js",
+  "scripts": {
+    "start": "electron .",
+    "link": "node scripts/link-modules.mjs",
+    "ffmpeg": "node scripts/fetch-ffmpeg.mjs",
+    "whisper": "node scripts/fetch-whisper.mjs",
+    "dist": "node scripts/fetch-ffmpeg.mjs && node scripts/fetch-whisper.mjs && electron-builder --win nsis"
+  },
+  "dependencies": {
+    "animejs": "^4.5.0",
+    "electron-log": "^5.4.3",
+    "lottie-web": "^5.13.0",
+    "playwright-core": "1.63",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^38.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.newstudio.app",
+    "productName": "공실뉴스studio",
+    "executableName": "NewStudio",
+    "artifactName": "NewStudio-Setup-${version}.${ext}",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["src/**/*", "!src/ext/**/*", "build/icon.png", "package.json"],
+    "extraMetadata": { "main": "src/main-studio.js" },
+    "extraResources": [
+      { "from": "vendor/ffmpeg", "to": "ffmpeg" },
+      { "from": "vendor/whisper", "to": "whisper" },
+      { "from": "../brand.json", "to": "brand.json" },
+      { "from": "../ai", "to": "ai", "filter": ["*.json"] }
+    ],
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "공실뉴스studio",
+      "language": "1042"
+    }
+  }
+}

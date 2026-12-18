@@ -111,9 +111,26 @@ export function scriptCapAt(text: string, line: number, ch: number): string {
 /** 녹화 전 미리보기 자막 — 첫 ## (없으면 첫 문장) */
 export const firstCap = (text: string) => scriptCues(text).find((c) => c.kind === "cap")?.t ?? capAt(text, 0);
 
-/** 헤드라인 — 대본의 첫 `# 제목` (아래 줄은 직접 쓰기) */
+/** 헤드라인 — 파란 선이 line 줄에 있을 때 마지막으로 지난 `# 제목` (바로 붙은 `#` 두 줄 = 두 줄 헤드라인). 없으면 null */
+export function headAt(text: string, line: number): [string, string] | null {
+  let g: string[] | null = null;
+  let prev = -9;
+  for (const c of scriptCues(text)) {
+    // 바로 붙은 둘째 줄은 선이 닿기 전이라도 함께 (두 줄이 한꺼번에 뜨게)
+    if (c.line > line && !(c.kind === "head" && g?.length === 1 && prev === c.line - 1)) break;
+    if (c.kind !== "head") continue;
+    if (g && prev === c.line - 1 && g.length < 2) g.push(c.t);
+    else g = [c.t];
+    prev = c.line;
+    if (c.line > line) break;
+  }
+  return g ? [g[0], g[1] || ""] : null;
+}
+export const hasHeadCues = (text: string) => scriptCues(text).some((c) => c.kind === "head");
+/** 녹화 전 헤드라인 — 대본의 첫 `# 제목` 묶음 */
 export function scriptHeads(text: string): [string, string] {
-  return [scriptCues(text).find((c) => c.kind === "head")?.t || "", ""];
+  const first = scriptCues(text).find((c) => c.kind === "head");
+  return (first && headAt(text, first.line + 1)) || ["", ""];
 }
 
 /* ── 대본 따라가기 자막 (2026-12-18 사장님) — 대본을 한 문장씩, 긴 문장은 한 줄(26자 안팎)씩.
@@ -247,7 +264,7 @@ const poly = (g: CanvasRenderingContext2D, pts: number[][]) => {
 export type GItem = { key: GKey; rect: Rect; draw: (g: CanvasRenderingContext2D) => void; empty: boolean };
 
 /** 켜진 그래픽 — 자리(rect)와 그리기. preview 면 빈 글 자리에 "두 번 눌러 쓰기" 안내를 그린다 (녹화엔 빈 것은 안 그림) */
-export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: boolean, capText?: string): GItem[] {
+export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: boolean, capText?: string, heads?: [string, string] | null): GItem[] {
   const col = gfx?.color || GFX_COLOR;
   const [s1, s2] = scriptHeads(script);
   const out: GItem[] = [];
@@ -281,7 +298,7 @@ export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: bool
 
   if (gOn(gfx, "head")) {
     const p = gPos(gfx, "head"), s = p.s;
-    const t1 = gfx?.h1 ?? s1, t2 = gfx?.h2 ?? s2;
+    const t1 = heads ? heads[0] : gfx?.h1 ?? s1, t2 = heads ? heads[1] : gfx?.h2 ?? s2; // 읽는 중엔 대본 # 줄이 이긴다
     const h1 = 50 * s, h2 = 46 * s, sl = 26 * s, pad = 34 * s;
     const f1 = `800 ${35.5 * s}px ${FONT}`, f2 = `700 ${33.5 * s}px ${FONT}`;
     const W = Math.max(500 * s, tw(f1, t1) + pad * 2 + sl, tw(f2, t2) + pad * 2 + sl);
@@ -410,8 +427,8 @@ export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: bool
 }
 
 /** 뒤에서부터 (자막 띠·이름표가 화면 창 위에, 로고·헤드라인이 맨 위) */
-export function drawNewsGfx(g: CanvasRenderingContext2D, gfx: NewsGfx | undefined, script: string, preview = false, capText?: string) {
-  const its = gfxItems(gfx, script, preview, capText);
+export function drawNewsGfx(g: CanvasRenderingContext2D, gfx: NewsGfx | undefined, script: string, preview = false, capText?: string, heads?: [string, string] | null) {
+  const its = gfxItems(gfx, script, preview, capText, heads);
   const order: GKey[] = ["sub", "name", "head", "logo"];
   for (const k of order) its.find((i) => i.key === k)?.draw(g);
 }

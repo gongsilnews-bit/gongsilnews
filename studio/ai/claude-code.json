@@ -1,0 +1,20 @@
+{
+  "id": "claude-code", "name": "Claude Code", "kind": "cli", "good": ["text", "image-read", "web"],
+  "command": ["claude", "-p"],
+  "stream": ["--output-format", "stream-json", "--verbose", "--include-partial-messages"],
+  "events": "claude",
+  "detect": ["claude", "--version"],
+  "where": [
+    "%USERPROFILE%\\.local\\bin\\claude.exe",
+    "%APPDATA%\\npm\\claude.cmd",
+    "%APPDATA%\\Claude\\claude-code\\*\\claude.exe",
+    "%LOCALAPPDATA%\\AnthropicClaude\\*\\claude.exe"
+  ],
+  "best": ["--model", "opus", "--effort", "high"],
+  "safe": ["--allowedTools", "WebSearch,WebFetch,Read,Glob,Grep"],
+  "full": ["--dangerously-skip-permissions"],
+  "folder": ["--add-dir", "{folder}"],
+  "login": "Claude Code 에 로그인되어 있지 않아요. 명령창에서 claude 를 한 번 실행해 로그인하거나, Claude 앱에서 로그인한 뒤 다시 눌러 주세요.",
+  "install": "https://claude.com/claude-code",
+  "note": "회원 본인 클로드 구독. 데스크톱 앱에서만. 지시문은 stdin."
+}

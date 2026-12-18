@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { MenuItem } from "@/components/admin/sections/types";
-import { IconDashboard, IconBuilding, IconArticle, IconAd, IconStudy, IconCustomer, IconManual, IconPoint, IconHomepage, IconSend, IconFilm, IconImage, IconMegaphone, IconPen } from "@/components/admin/sections/AdminIcons";
+import { IconDashboard, IconBuilding, IconArticle, IconAd, IconStudy, IconCustomer, IconManual, IconPoint, IconHomepage, IconSend, IconFilm, IconImage, IconMegaphone, IconPen, IconMic } from "@/components/admin/sections/AdminIcons";
 import { SHOW_STUDY } from "@/utils/siteFlags";
 
 /**
@@ -22,6 +22,7 @@ export const REALTY_MENU_CATALOG: MenuItem[] = [
   // 대본 작성 — 유튜브 대본만 쓰는 곳 (2026-11-03 사장님). 뉴스·SNS자동화 바로 위
   { key: "sns", label: "뉴스·SNS자동화", icon: <IconSend /> },
   { key: "write", label: "대본 작성", icon: <IconPen /> }, // 뉴스·SNS자동화 다음 (2026-11-03 사장님)
+  { key: "live", label: "라이브대본", icon: <IconMic /> }, // 말하며 녹화할 대본 — 대본→화면구성→큐시트→녹화→편집 (2026-12-18 사장님), 대본 작성 아래
   { key: "photo", label: "포토studio", icon: <IconImage /> },
   { key: "video", label: "동영상studio", icon: <IconFilm /> },
   { key: "customer", label: "고객관리", icon: <IconCustomer /> },
@@ -38,7 +39,7 @@ export const REALTY_MENU_CATALOG: MenuItem[] = [
 // 목록에 없는 메뉴(예: SHOW_STUDY 가 꺼져 숨긴 특강관리)는 뺀다 — 빈 칸이 생기면 메뉴가 깨진다 (2026-10-26)
 const inCatalog = (k: string) => REALTY_MENU_CATALOG.some((m) => m.key === k);
 export const FACTORY_LAYOUT: MenuLayout = {
-  main: ["dashboard", "gongsil", "article", "homepage", "marketing", "write", "sns", "photo", "video", "customer"].filter(inCatalog),
+  main: ["dashboard", "gongsil", "article", "homepage", "marketing", "write", "live", "sns", "photo", "video", "customer"].filter(inCatalog),
   more: ["article_ad", "study", "inquiry_board", "point", "manual"].filter(inCatalog),
 };
 

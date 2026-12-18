@@ -1,0 +1,277 @@
+/**
+ * 프로젝트 = 영상 하나 (2026-12-18 계획서 2-5). ① 대본 ② 큐시트 ③ 녹화 ④ 편집 ⑤ SNS 를 한 곳에.
+ * 글·고른 것은 이 PC 브라우저(localStorage), 사진·동영상은 IndexedDB. 데스크톱 앱에선 나중에 작업 파일 하나로.
+ */
+export type Layout = "news" | "pip" | "lr" | "cam";
+export type CueRow = { media?: number | null; cap?: string; head?: string; want?: string }; // media: 없음=그대로 · 0=모니터 · N=자료 N번 · want=AI가 제안한 화면 자료
+/** 큐시트 장면 하나 — see: 보이는 화면(설명) · say: 읽을 글(대본의 그 부분, 빈칸=말 없는 장면) · sec: 길이(비우면 글자 수로) · src: 화면을 구할 곳 · media: 넣은 자료 번호(0=모니터 화면) */
+export type SceneSrc = "mine" | "ai-image" | "ai-video" | "stock" | "capture" | "screen";
+export type Scene = { id: string; see?: string; say: string; head?: string; img?: string; motion?: string; sec?: number; src?: SceneSrc; media?: number | null; /** 녹화 때 자료 사진 움직임 — "줌인"·"줌아웃"·"오른쪽으로"·"왼쪽으로"·"아래로"·"멈춤" (없으면 자동, 2026-12-18) */ move?: string };
+export const SRC_KO: Record<SceneSrc, string> = { mine: "내 자료", "ai-image": "AI 그림", "ai-video": "AI 영상", stock: "무료 영상", capture: "웹 캡처", screen: "모니터 화면" };
+export type FileMeta = { slot: number; name: string; kind: "image" | "video" };
+export type Sns = { youtubeTitle?: string; youtubeDesc?: string; tags?: string; insta?: string; short?: string };
+export type Project = {
+  id: string;
+  title: string;
+  /** 녹화 뒤 [편집 시작]으로 만든 동영상studio 편집 파일(.gss) 폴더 — ④ 편집에서 이어서 연다 (2026-12-18) */
+  video?: string;
+  recipe: string; // 레시피 id (MD)
+  topic: string; // 첫 화면에 적은 주제
+  step: number; // 지금 단계 1~5
+  done: number[]; // 끝낸 단계
+  script: string;
+  layout: Layout | "";
+  rows: CueRow[];
+  scenes?: Scene[]; // 큐시트 장면 (있으면 이것이 기준 — 읽을 글을 이으면 대본)
+  files: FileMeta[];
+  sns: Sns;
+  recorded?: boolean;
+  autoAi?: boolean; // 첫 화면 [시작] — 대본 화면이 열리면 AI 가 바로 씀 (한 번 쓰면 지움)
+  refs?: string[]; // 큐시트 ① 자료 넣기 — 참고 영상 주소 (쓰는 방식은 회의 뒤에)
+  scriptNote?: string; // 대본 요청 사항 — AI 로 쓰거나 다듬을 때 지시문에 그대로
+  aiStyle?: string; // 큐시트 AI 이미지 스타일 id (없음·"auto" = AI 가 맞춤) · 고른 스타일 (AI 가 고른 것은 aiStyleBy)
+  aiStyleBy?: string;
+  cueNote?: string; // 큐시트 ② 요청 사항 — AI 로 만들 때 지시문에 그대로
+  cueMode?: "ai" | "self"; // 큐시트 ② — AI 로 만들기 · 직접 만들기 (고르면 ③ 큐시트 표가 보인다)
+  chain?: boolean; // [시작] 자동 만들기 중 — 대본이 끝나면 큐시트까지 이어 간다 (파일에 남겨 화면이 새로 그려져도 끊기지 않게)
+  autoCue?: boolean; // [시작] 자동 만들기 2/2 — 대본이 끝나면 큐시트 화면에서 AI 가 바로 채움 (한 번 쓰면 지움)
+  length?: string; // 영상 길이 — 빈칸 = 자동(내용에 맞게), 아니면 "3분" 처럼 회원이 고른 것
+  folder?: string; // 이 영상의 자료 폴더 (데스크톱 앱) — AI 가 그 안의 사진·문서·음악을 살려 쓴다
+  sources?: { name: string; url?: string }[]; // 대본을 쓸 때 AI 가 참고한 곳
+  music?: string; // AI 가 고른 배경 음악 (자료 폴더 안 파일 이름)
+  dir?: string; // 데스크톱 앱: 이 프로젝트의 PC 폴더 (저장 위치\프로젝트\날짜 제목) — 기본 자료 폴더
+  createdAt: number;
+  updatedAt: number;
+};
+const KEY = "ns:projects";
+const listeners = new Set<() => void>();
+export const onProjects = (fn: () => void) => (listeners.add(fn), () => void listeners.delete(fn));
+const emit = () => listeners.forEach((f) => f());
+
+/* ── 저장하는 곳 ──
+ * 데스크톱 앱: 내 PC 폴더 (저장 위치\프로젝트\날짜 제목\project.json + 자료 파일) — 철저하게 로컬, 인터넷으로 보내지 않음
+ * 웹: 이 브라우저(localStorage·IndexedDB) */
+type Store = {
+  info: () => Promise<{ root: string; projects: string; isDefault: boolean; oneDrive: boolean; freeGB: number }>;
+  list: () => Promise<Project[]>; save: (p: Project) => Promise<string>; remove: (id: string) => Promise<void>;
+  putFile: (id: string, name: string, bytes: Uint8Array) => Promise<string>; getFile: (id: string, name: string) => Promise<Uint8Array>; delFile: (id: string, name: string) => Promise<void>;
+  open: (id?: string) => Promise<void>; choose: () => Promise<{ ok: boolean; root?: string; error?: string }>;
+};
+export const pcStore = (): Store | null => (typeof window !== "undefined" ? ((window as unknown as { newStudio?: { store?: Store } }).newStudio?.store ?? null) : null);
+// 개발 중 코드가 새로 불려도(HMR) 목록이 사라지지 않게 globalThis 에 둔다 — 사라지면 사진을 PC 대신 웹 저장소에서 찾아 빈 칸이 됐다 (2026-12-18)
+const MG = globalThis as { __nsMem?: Project[] | null };
+let mem: Project[] | null = MG.__nsMem ?? null; // 데스크톱: PC 폴더에서 읽어 둔 목록
+
+/** 앱을 켤 때 한 번 — 데스크톱이면 PC 폴더에서 읽고, 예전에 브라우저에 저장된 프로젝트가 있으면 PC 폴더로 옮긴다 */
+export async function initProjects() {
+  const st = pcStore();
+  if (!st) return;
+  MG.__nsMem = mem = await st.list();
+  const old = localStorage.getItem(KEY);
+  if (old && old !== "[]") {
+    let list: Project[] = [];
+    try { list = JSON.parse(old); } catch {}
+    for (const p of list) {
+      if (mem.some((x) => x.id === p.id)) continue;
+      const dir = await st.save(p).catch(() => "");
+      if (!dir) continue;
+      const files: FileMeta[] = [];
+      for (const f of p.files || []) {
+        const blob = await idbGet(p.id, f.slot).catch(() => null);
+        if (!blob) continue;
+        const name = await st.putFile(p.id, f.name, new Uint8Array(await blob.arrayBuffer())).catch(() => "");
+        if (name) files.push({ ...f, name });
+      }
+      const n = { ...p, files, dir };
+      await st.save(n).catch(() => {});
+      mem.push(n);
+    }
+    localStorage.setItem(`${KEY}:옮긴것`, old); // 혹시 몰라 남겨 둠 (PC 폴더로 옮긴 뒤)
+    localStorage.removeItem(KEY);
+  }
+  emit();
+}
+
+export function listProjects(): Project[] {
+  if (mem) return [...mem].sort((a, b) => b.updatedAt - a.updatedAt);
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return Array.isArray(v) ? (v as Project[]).sort((a, b) => b.updatedAt - a.updatedAt) : [];
+  } catch {
+    return [];
+  }
+}
+function saveAll(list: Project[]) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(list));
+  } catch {}
+  emit();
+}
+/** 데스크톱: 메모리 목록을 바꾸고 PC 폴더에 쓴다 (폴더 경로를 받아 dir 에 넣음) */
+function putPc(p: Project) {
+  const st = pcStore()!;
+  MG.__nsMem = mem = [p, ...(mem || []).filter((x) => x.id !== p.id)];
+  emit();
+  void st.save(p).then((dir) => {
+    const cur = mem?.find((x) => x.id === p.id);
+    if (cur && cur.dir !== dir) { cur.dir = dir; emit(); }
+  }).catch((e) => console.warn("[프로젝트 저장 실패]", e));
+}
+export const getProject = (id: string) => listProjects().find((p) => p.id === id) || null;
+export function newProject(o: Partial<Project> = {}): Project {
+  const p: Project = { id: Math.random().toString(36).slice(2, 10), title: "", recipe: "", topic: "", step: 1, done: [], script: "", layout: "", rows: [], files: [], sns: {}, createdAt: Date.now(), updatedAt: Date.now(), ...o };
+  if (mem) putPc(p);
+  else saveAll([p, ...listProjects()]);
+  return p;
+}
+export function saveProject(p: Project) {
+  const n = { ...p, updatedAt: Date.now(), dir: p.dir || mem?.find((x) => x.id === p.id)?.dir };
+  if (mem) putPc(n);
+  else saveAll([n, ...listProjects().filter((x) => x.id !== p.id)]);
+  return n;
+}
+export function deleteProject(id: string) {
+  if (mem) {
+    MG.__nsMem = mem = mem.filter((x) => x.id !== id);
+    emit();
+    void pcStore()!.remove(id).catch(() => {}); // 휴지통으로
+    return;
+  }
+  const p = getProject(id);
+  p?.files.forEach((f) => void delFile(id, f.slot).catch(() => {}));
+  saveAll(listProjects().filter((x) => x.id !== id));
+}
+/** 제목 — 없으면 대본 첫 줄·주제 */
+export const titleOf = (p: Project) => p.title.trim() || p.topic.trim().slice(0, 30) || p.script.trim().split("\n")[0]?.slice(0, 30) || "제목 없는 영상";
+
+/** 대본 → 문단 (빈 줄로 나눔) — 큐시트 한 줄 = 문단 하나 */
+export const paras = (s: string) => s.replace(/\r/g, "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+export const two = (n: number) => String(n).padStart(2, "0");
+
+/* ── 큐시트 장면 ── 장면의 읽을 글을 차례로 이으면 대본. 대본을 ① 에서 고쳐 어긋나면 글이 같은 장면은 살려서 다시 맞춘다 */
+export const sceneId = () => Math.random().toString(36).slice(2, 9);
+export const scriptOf = (sc: Scene[]) => sc.map((x) => x.say.trim()).filter(Boolean).join("\n\n");
+const flat = (t: string) => t.replace(/\s+/g, "");
+export function scenesOf(p: Project): Scene[] {
+  const ps = paras(p.script);
+  if (p.scenes?.length && flat(scriptOf(p.scenes)) === flat(ps.join(""))) return p.scenes;
+  // 처음이거나 대본이 바뀜 — 예전 줄(화면 번호·필요한 화면)은 그대로 옮기고, 같은 글의 장면은 살린다. 말 없는 장면은 앞 장면 뒤에
+  const old = p.scenes || [];
+  const used = new Set<string>();
+  const out: Scene[] = [];
+  const silentAfter = new Map<string, Scene[]>(); // 앞 장면 글 → 그 뒤의 말 없는 장면들
+  let prev = "";
+  for (const x of old) { if (x.say.trim()) prev = x.say.trim(); else silentAfter.set(prev, [...(silentAfter.get(prev) || []), x]); }
+  out.push(...(silentAfter.get("") || []));
+  ps.forEach((t, i) => {
+    const hit = old.find((x) => x.say.trim() === t && !used.has(x.id));
+    if (hit) used.add(hit.id);
+    const r = p.rows[i] || {};
+    out.push(hit || { id: sceneId(), say: t, see: r.want, head: r.head, media: r.media ?? undefined, src: typeof r.media === "number" ? (r.media === 0 ? "screen" : "mine") : undefined });
+    out.push(...(silentAfter.get(t) || []));
+  });
+  return out;
+}
+/** 장면 길이(초) — 정한 값, 없으면 읽을 글 1초에 5자(1분 300자), 말 없는 장면은 3초 */
+export const secOf = (x: Scene) => x.sec ?? (x.say.trim() ? Math.max(2, Math.round(flat(x.say).length / 5)) : 3);
+export const LAYOUTS: { id: Layout; name: string; desc: string; media: boolean; cap: boolean; head: boolean }[] = [
+  { id: "news", name: "뉴스형", desc: "자료 큰 창 + 카메라 창 + 로고·헤드라인·이름표·자막", media: true, cap: true, head: true },
+  { id: "pip", name: "자료 꽉 + 작은 카메라", desc: "자료가 화면 가득, 카메라는 구석에 작게 + 자막", media: true, cap: true, head: false },
+  { id: "lr", name: "좌우 반반", desc: "자료와 카메라가 반씩 + 자막", media: true, cap: true, head: false },
+  { id: "cam", name: "카메라만", desc: "얼굴만 — 자막은 편집에서 대본으로", media: false, cap: false, head: false },
+];
+/** 큐시트 → 프롬프터 대본 (# 제목 · #01 자료 · ## 자막) — 녹화 창이 이 기호로 화면·자막·헤드라인을 바꾼다 */
+export function compileCue(p: Project): string {
+  const t = LAYOUTS.find((x) => x.id === p.layout) || LAYOUTS[0];
+  if (p.scenes?.length) {
+    // 장면 — 말 없는 장면의 화면은 다음 말하는 장면 앞에 (프롬프터는 읽을 글 기준이라)
+    let pend: number | undefined;
+    let pendMove = "";
+    let pendHead = "", lastHead = "";
+    const out: string[] = [];
+    for (const x of scenesOf(p)) {
+      if (typeof x.media === "number") { pend = x.media; pendMove = x.move || ""; }
+      if (x.head?.trim()) pendHead = x.head.trim();
+      if (!x.say.trim()) continue;
+      // clip 자막 = 아래 큰 자막 띠 (`## 글`, 2026-12-18 사장님 — 위 헤드라인 아님). 빈 clip = 자막 없음 (`## -`)
+      const capT = pendHead.split("/").map((h) => h.trim()).filter(Boolean).join(" ");
+      const heads = !t.cap ? [] : capT ? (capT !== lastHead ? [`## ${capT}`] : []) : lastHead ? ["## -"] : [];
+      if (heads.length) lastHead = capT;
+      out.push([...heads, t.media && pend !== undefined ? `#${two(pend)}${pendMove ? ` ${pendMove}` : ""}` : "", x.say.trim()].filter(Boolean).join("\n"));
+      pend = undefined;
+      pendMove = "";
+      pendHead = "";
+    }
+    return out.join("\n\n");
+  }
+  let lastHead = "", lastCap = "";
+  return paras(p.script).map((txt, i) => {
+    const r = p.rows[i] || {};
+    const out: string[] = [];
+    const head = (r.head || "").trim();
+    if (t.head && head && head !== lastHead) {
+      out.push(...head.split("/").map((h) => h.trim()).filter(Boolean).slice(0, 2).map((h) => `# ${h}`));
+      lastHead = head;
+    }
+    if (t.media && typeof r.media === "number") out.push(`#${two(r.media)}`);
+    const cap = (r.cap || "").trim();
+    if (t.cap && cap && cap !== lastCap) {
+      out.push(`## ${cap}`);
+      lastCap = cap;
+    }
+    out.push(txt);
+    return out.join("\n");
+  }).join("\n\n");
+}
+
+/* ── 사진·동영상 — 데스크톱: 프로젝트 폴더의 파일 / 웹: IndexedDB. 프로젝트마다 번호(1, 2, 3…) ── */
+const idb = () => new Promise<IDBDatabase>((ok, no) => {
+  const r = indexedDB.open("ns-files", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("files");
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => no(r.error);
+});
+async function idbGet(pid: string, slot: number): Promise<Blob | null> {
+  const db = await idb();
+  return new Promise((ok) => {
+    const q = db.transaction("files").objectStore("files").get(`${pid}:${slot}`);
+    q.onsuccess = () => ok((q.result as Blob) || null);
+    q.onerror = () => ok(null);
+  });
+}
+const MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", bmp: "image/bmp", avif: "image/avif", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv: "video/x-matroska", avi: "video/x-msvideo", mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4" };
+export const mimeOf = (name: string) => MIME[name.split(".").pop()!.toLowerCase()] || "application/octet-stream";
+/** 자료 넣기 — 데스크톱은 프로젝트 폴더에 파일로 저장하고 실제 파일 이름을 돌려준다 (같은 이름이면 (2)) */
+export async function putFile(pid: string, slot: number, f: Blob): Promise<string> {
+  const name = (f as File).name || `자료 ${slot}`;
+  const st = pcStore();
+  if (st && mem) return st.putFile(pid, name, new Uint8Array(await f.arrayBuffer()));
+  const db = await idb();
+  await new Promise<void>((ok, no) => {
+    const t = db.transaction("files", "readwrite");
+    t.objectStore("files").put(f, `${pid}:${slot}`);
+    t.oncomplete = () => ok();
+    t.onerror = () => no(t.error);
+  });
+  return name;
+}
+export async function getFile(pid: string, slot: number): Promise<Blob | null> {
+  const st = pcStore();
+  if (st && mem) {
+    const f = getProject(pid)?.files.find((x) => x.slot === slot);
+    if (!f) return null;
+    const b = await st.getFile(pid, f.name);
+    return new Blob([b as BlobPart], { type: mimeOf(f.name) });
+  }
+  return idbGet(pid, slot);
+}
+export async function delFile(pid: string, slot: number, name?: string) {
+  const st = pcStore();
+  if (st && mem) {
+    const n = name || getProject(pid)?.files.find((x) => x.slot === slot)?.name;
+    if (n) await st.delFile(pid, n); // 휴지통으로
+    return;
+  }
+  const db = await idb();
+  db.transaction("files", "readwrite").objectStore("files").delete(`${pid}:${slot}`);
+}

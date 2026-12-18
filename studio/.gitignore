@@ -1,0 +1,19 @@
+# 새 studio
+.next/
+node_modules/
+next-env.d.ts
+tsconfig.tsbuildinfo
+.env*
+# 공실뉴스 public 에서 복사해 오는 자료 (npm run assets) — 저장소에 두 번 넣지 않는다
+public/mediapipe/
+public/studio-fonts/
+public/studio-sfx/
+public/studio-voices/
+public/studio-video/
+public/studio-styles/
+public/studio-samples/
+public/studio-brands/
+public/studio-cam-logo.png
+desktop/node_modules
+desktop/dist
+desktop/vendor

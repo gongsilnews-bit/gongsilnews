@@ -1,0 +1,22 @@
+{
+  "id": "codex", "name": "Codex", "kind": "cli", "good": ["text", "image-read", "web"],
+  "command": ["codex", "exec", "--skip-git-repo-check"],
+  "stream": ["--json"],
+  "events": "codex",
+  "lock": ["--disable", "computer_use", "--disable", "browser_use", "--disable", "browser_use_external", "--disable", "in_app_browser", "--disable", "plugins", "--disable", "apps"],
+  "detect": ["codex", "--version"],
+  "where": [
+    "%LOCALAPPDATA%\\OpenAI\\Codex\\bin\\*\\codex.exe",
+    "%APPDATA%\\npm\\codex.cmd",
+    "%USERPROFILE%\\.codex\\.sandbox-bin\\codex.exe",
+    "%USERPROFILE%\\.codex\\plugins\\.plugin-appserver\\codex.exe"
+  ],
+  "best": ["-c", "model_reasoning_effort=\"high\""],
+  "safe": ["-s", "read-only", "-c", "web_search=\"live\""],
+  "full": ["--dangerously-bypass-approvals-and-sandbox", "-c", "web_search=\"live\""],
+  "folder": ["--add-dir", "{folder}"],
+  "tail": ["-"],
+  "login": "Codex 에 로그인되어 있지 않아요. Codex 앱을 열어 ChatGPT 계정으로 로그인한 뒤 다시 눌러 주세요.",
+  "install": "https://github.com/openai/codex",
+  "note": "회원 본인 ChatGPT 계정. lock: 회원 PC 화면·브라우저를 조작하는 기능은 늘 끈다(웹 검색만). Codex 앱 bin 폴더의 codex.exe 를 먼저 — 웹 검색에 필요한 파일(code-mode-host)이 옆에 있다. 데스크톱 앱에서만. Codex 데스크톱 앱(스토어판)은 명령 이름이 없어 where 에서 찾는다. 지시문은 stdin."
+}

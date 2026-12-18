@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 새 studio 는 따로 검사한다 (studio/ — 2026-12-18)
+    "studio/**",
   ]),
 ]);
 

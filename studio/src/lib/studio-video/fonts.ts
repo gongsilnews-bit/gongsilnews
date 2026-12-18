@@ -1,0 +1,73 @@
+import { findPcFont } from "@/lib/pcFonts";
+// 영상 편집기 글꼴 목록 — 앱 studio-app/src/video/fonts.js 와 같은 차례·이름 (family = 글꼴 파일 안의 이름)
+// 사장님: Pretendard·나눔고딕·지마켓산스·배민체를 맨 앞에. 모두 무료·상업 이용 가능.
+export const STUDIO_FONTS: { family: string; label: string }[] = [
+  { family: "Pretendard", label: "Pretendard" },
+  { family: "NanumGothic", label: "나눔고딕" },
+  { family: "GmarketSans", label: "지마켓 산스" },
+  { family: "Do Hyeon", label: "배민 도현" },
+  { family: "Jua", label: "배민 주아" },
+  { family: "Yeon Sung", label: "배민 연성" },
+  { family: "Malgun Gothic", label: "맑은 고딕" },
+  { family: "NanumMyeongjo", label: "나눔명조" },
+  { family: "Black Han Sans", label: "검은고딕" },
+  { family: "Gowun Dodum", label: "고운돋움" },
+  { family: "Nanum Pen", label: "나눔손글씨 펜" },
+  { family: "Song Myung", label: "송명" },
+  // 예능 자막 글꼴 (2026-10-19 사장님 — 예능자막 160종에 쓰인 글꼴). 궁서·바탕은 윈도우 기본 글꼴
+  { family: "Gungsuh", label: "궁서" },
+  { family: "Batang", label: "바탕" },
+  { family: "CookieRunOTF", label: "쿠키런" },
+  { family: "NEXON Lv1 Gothic", label: "넥슨 Lv1 고딕" },
+  { family: "KOTRA_BOLD", label: "코트라 볼드" },
+  { family: "Maplestory", label: "메이플스토리" },
+  { family: "ELAND Nice", label: "이랜드 나이스" },
+  { family: "Cafe24 Danjunghae", label: "카페24 단정해" },
+  { family: "Gong Gothic Bold", label: "공체 Bold" },
+  { family: "AndongKaturiOTF", label: "안동 엄마까투리" },
+  { family: "tvN Enjoystories", label: "tvN 즐거운이야기" },
+  { family: "777Starlandmoon", label: "777 별나라달님" },
+  { family: "VITRO PRIDE OTF", label: "비트로 프라이드" },
+  { family: "Cafe24 Dangdanghae", label: "카페24 당당해" },
+  { family: "Wandohope", label: "완도 희망체" },
+  { family: "RixYeoljeongdo", label: "Rix 열정도" },
+  { family: "NEXON Lv2 Gothic", label: "넥슨 Lv2 고딕" },
+  { family: "VITRO CORE OTF", label: "비트로 코어" },
+  { family: "Gong Gothic Medium", label: "공체 Medium" },
+  { family: "Cafe24 Oneprettynight", label: "카페24 고운밤" },
+  { family: "Binggrae II", label: "빙그레체Ⅱ" },
+  { family: "MapoBackpacking", label: "마포 배낭여행" },
+  { family: "BM EULJIRO TTF", label: "배민 을지로체" },
+  { family: "MapoHongdaeFreedom", label: "마포 홍대프리덤" },
+  { family: "Binggrae Melona", label: "빙그레 메로나" },
+  { family: "MapoDPP", label: "마포 당인리발전소" },
+  { family: "MARU Buri Beta", label: "마루 부리" },
+  { family: "fromdami M", label: "프롬다미" },
+  { family: "DAON_C_MYUNGSUNGCHE(B)", label: "다온 명성황후 B" },
+  { family: "JejuHallasan", label: "제주 한라산" },
+  { family: "DAON_C_MYUNGSUNGCHE(M)", label: "다온 명성황후 M" },
+  { family: "ChosunilboNM", label: "조선일보명조" },
+  { family: "Cafe24 Shiningstar", label: "카페24 빛나는별" },
+  { family: "BM HANNA Air", label: "배민 한나 Air" },
+  { family: "WemakepriceOTF", label: "위메프체" },
+  { family: "Binggrae Samanco Bold", label: "빙그레 싸만코 Bold" },
+  { family: "ELAND Choice", label: "이랜드 초이스" },
+  { family: "MapoPeacefull", label: "마포 한아름" },
+  { family: "Binggrae Samanco Regular", label: "빙그레 싸만코" },
+  { family: "BM Euljiro 10 years later", label: "배민 을지로10년후" },
+  { family: "BR B", label: "배스킨라빈스체" },
+  { family: "Cafe24 Ohsquare", label: "카페24 아네모네" },
+  { family: "Jalnan OTF", label: "여기어때 잘난체" },
+  { family: "NanumMyeongjo Regular", label: "나눔명조 보통" },
+  { family: "NanumSquareRound", label: "나눔스퀘어라운드" },
+  { family: "NEXON Lv1 Gothic Low OTF", label: "넥슨 Lv1 고딕 Low" },
+  { family: "Yanolja Yache", label: "야놀자 야체" },
+  { family: "YANGJIN", label: "양진체" },
+];
+export const DEFAULT_FONT = "Malgun Gothic";
+/** 글꼴 이름표 — 공실뉴스 글꼴 → 내 PC 글꼴(한글 이름) → 글꼴 이름 그대로 */
+export const fontLabel = (family?: string) => STUDIO_FONTS.find((f) => f.family === family)?.label || (family && family !== DEFAULT_FONT ? findPcFont(family)?.label || family : "맑은 고딕");
+export const isStudioFont = (family?: string) => !family || family === DEFAULT_FONT || STUDIO_FONTS.some((f) => f.family === family);
+/** 맑은 고딕만 굵은 글꼴이 따로 있어 굵게(700), 나머지는 받은 파일 굵기 그대로 (render.js assBold 와 같음) */
+export const fontWeight = (family?: string, bold = true) => (!family || family === DEFAULT_FONT || !STUDIO_FONTS.some((f) => f.family === family) ? (bold ? 700 : 400) : 400);
+export const fontCss = (family?: string) => `'${family || DEFAULT_FONT}', 'Malgun Gothic', sans-serif`;

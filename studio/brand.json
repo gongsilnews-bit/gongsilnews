@@ -1,0 +1,10 @@
+{
+  "_설명": "새 studio 이름은 여기 한 곳에서만 바꾼다 (2026-12-18 사장님: 이름은 바뀔 수 있음). 화면·창 제목·앱 껍데기가 모두 이 값을 읽는다",
+  "name": "공실뉴스studio",
+  "nameEn": "Gongsilnews Studio",
+  "short": "스튜디오",
+  "appId": "com.newstudio.app",
+  "fileExt": "nsp",
+  "pcFolder": "gongsilnews studio",
+  "color": "#3a5a8c"
+}
