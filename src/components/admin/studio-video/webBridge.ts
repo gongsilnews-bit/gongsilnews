@@ -14,7 +14,9 @@ import { getVideoVacancy } from "@/app/actions/videoWeb";
 import { renderWebMp4 } from "./webExport";
 import { FONT_URLS } from "@/lib/studio-video/fontUrls";
 import { audioDuration, elevenApi, keyApi, sayBlob, spreadWords } from "./webVoice";
-import { downloadWithHandle } from "@/components/admin/studio-web/core";
+import { api, downloadWithHandle } from "@/components/admin/studio-web/core";
+import { webAsk } from "@/components/admin/studio-web/ai-ask";
+import { saveToFolder } from "@/components/admin/studio-web/folder";
 
 /** 웹 AI 목소리 빠르기 — 처음 값 1.2배, 회원이 바꿀 수 있다 (2026-11-10 사장님: "1.2로 기본세팅하지만 조절도 할 수 있게") */
 export const WEB_VOICE_SPEED = 1.2;
@@ -111,6 +113,70 @@ async function addFile(f: File): Promise<LibItem> {
   await run("lib", "readwrite", (s) => s.put({ id, item: { ...item, url: "", thumb: "" }, blob: f } as LibRow));
   mem.set(id, item);
   return item;
+}
+
+/* ── 유튜브 장면 캡쳐 받기 (2026-12-17 사장님: 내 자료 › 캡쳐) ──
+ *  도우미(크롬 확장)가 유튜브 재생바 [캡쳐]로 모아 둔 장면을 받아 내 자료에 넣는다 (출처 붙임). 도우미가 없으면 아무 일 없음 */
+let takingCaps: Promise<void> | null = null;
+function askHelper<T>(msg: Record<string, unknown>, ms = 1500): Promise<T | null> {
+  return new Promise((resolve) => {
+    const id = `yt-${Date.now()}-${Math.random()}`;
+    const h = (e: MessageEvent) => { if (e.source === window && e.data?.gsHelperRes && e.data.id === id) { window.removeEventListener("message", h); resolve(e.data.res as T); } };
+    window.addEventListener("message", h);
+    window.postMessage({ gsHelperReq: true, id, msg }, location.origin);
+    setTimeout(() => { window.removeEventListener("message", h); resolve(null); }, ms);
+  });
+}
+/** 유튜브 캡쳐·녹화를 저장 폴더(공실뉴스\07 녹화파일\화면캡쳐·화면녹화)에도 — 앱 이름 짓기와 같이 (2026-12-17 사장님: "녹화하면 공실뉴스 화면녹화로") */
+const fileSafe = (x: string) => x.replace(/[\\/:*?"<>|]/g, "_").replace(/\s+/g, " ").trim();
+async function toFolder(sub: "화면캡쳐" | "화면녹화", name: string, blob: Blob) {
+  try { await saveToFolder("capture", [sub], `${ymd()} ${fileSafe(name)}`, blob); } catch { /* 폴더를 안 정했거나 허락이 없다 — 내 자료에만 */ }
+}
+/** 공실뉴스 화면 어디서든 — 도우미가 맡아 둔 유튜브 캡쳐·녹화를 받아 온다 (realty_admin 이 열릴 때·도우미 알림 때) */
+export const pullYtInbox = () => takeYtCaptures();
+function takeYtCaptures(): Promise<void> {
+  if (takingCaps) return takingCaps;
+  takingCaps = (async () => {
+    const r = await askHelper<{ items?: { dataUrl: string; meta?: { title?: string; channel?: string; time?: string }; at?: number; app?: boolean }[] }>({ op: "takeYtCaptures" });
+    for (const c of r?.items || []) {
+      try {
+        const blob = await (await fetch(c.dataUrl)).blob();
+        const m = c.meta || {};
+        const name = `유튜브캡쳐 ${(m.title || "장면").slice(0, 30)} ${(m.time || "").replace(/:/g, "-")}.jpg`;
+        if (!c.app) await toFolder("화면캡쳐", name, blob); // 앱이 받았으면 앱이 이미 저장했다
+        const item = await addFile(new File([blob], name, { type: blob.type || "image/jpeg" }));
+        const fixed: LibItem = { ...item, source: "capture", credit: `출처: ${m.channel || "유튜브"} (유튜브) · ${m.time || ""}`, addedAt: c.at || item.addedAt };
+        await run("lib", "readwrite", (s) => s.put({ id: fixed.id, item: { ...fixed, url: "", thumb: "" }, blob } as LibRow));
+        mem.set(fixed.id, fixed);
+      } catch { /* 한 장 실패 — 다음 장 */ }
+    }
+    // 유튜브 [녹화]본 (2026-12-17) — 도우미가 4MB 조각으로 보관 중. 다 받으면 도우미 쪽은 지운다 → 내 자료 › 녹화
+    const list = await askHelper<{ items?: { id: string; n: number; meta?: { title?: string; channel?: string; time?: string; mime?: string }; at?: number }[] }>({ op: "ytRecList" });
+    for (const r of list?.items || []) {
+      try {
+        const parts: BlobPart[] = [];
+        for (let i = 0; i < r.n; i++) {
+          const p = await askHelper<{ b64?: string }>({ op: "ytRecGet", id: r.id, i }, 30000);
+          if (!p?.b64) throw new Error("조각 없음");
+          const bin = atob(p.b64);
+          const u8 = new Uint8Array(bin.length);
+          for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+          parts.push(u8);
+        }
+        const m = r.meta || {};
+        const type = m.mime || "video/webm";
+        const blob = new Blob(parts, { type });
+        const name = `유튜브녹화 ${(m.title || "영상").slice(0, 30)}.${/mp4/.test(type) ? "mp4" : "webm"}`;
+        await toFolder("화면녹화", name, blob);
+        const item = await addFile(new File([blob], name, { type }));
+        const fixed: LibItem = { ...item, source: "record", credit: `출처: ${m.channel || "유튜브"} (유튜브) · ${m.time || ""}부터`, addedAt: r.at || item.addedAt };
+        await run("lib", "readwrite", (s) => s.put({ id: fixed.id, item: { ...fixed, url: "", thumb: "" }, blob } as LibRow));
+        mem.set(fixed.id, fixed);
+        await askHelper({ op: "ytRecDel", id: r.id, n: r.n }, 5000);
+      } catch { /* 이 녹화본은 다음에 다시 */ }
+    }
+  })().finally(() => { takingCaps = null; });
+  return takingCaps;
 }
 
 /* ── 프로젝트 ── */
@@ -345,6 +411,18 @@ export async function importProject(file: File): Promise<Project> {
   await run("projects", "readwrite", (st) => st.put(p));
   return relink(p);
 }
+/* 영상 대본 — 서버가 앱과 같은 질문을 만들고(writer.ts videoScriptPrompt), 회원 AI 새 탭에서 받은 답을 서버가 읽는다 */
+async function webScript(opts: Record<string, unknown>) {
+  const { ai: _ai, ...o } = opts || {};
+  void _ai;
+  const { prompt } = await api("videoScriptPrompt", { opts: o });
+  return webAsk(prompt, "대본을 쓰고 있습니다", async (text: string) => {
+    const r = await api("videoScriptParse", { text });
+    if (!r.ok) throw new Error(r.error || "AI 대본을 읽지 못했어요.");
+    return { ...r.value, chatUrl: "" };
+  });
+}
+
 /* 휴지통 (2026-12-17 사장님: 웹도 앱처럼) — 지우지 않고 trashedAt 표시만. 예전엔 바로 영구 삭제였다 */
 type Trashed = Project & { trashedAt?: string };
 async function allProjects(): Promise<Trashed[]> {
@@ -379,7 +457,7 @@ async function recent(): Promise<Recent[]> {
   const all = (await allProjects()).filter((p) => !p.trashedAt);
   return all
     .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
-    .map((p) => ({ dir: p.dir, name: p.name, ratio: p.ratio, method: p.method, updatedAt: p.updatedAt, thumb: p.thumb || "", duration: p.duration || 0 }) as Recent);
+    .map((p) => ({ dir: p.dir, name: p.name, ratio: p.ratio, method: p.method, updatedAt: p.updatedAt, thumb: p.thumb || "", duration: p.duration || 0, draft: (p as { draft?: { step?: number } }).draft ? Number((p as { draft?: { step?: number } }).draft!.step) || 1 : 0 }) as Recent); // 작성 중 대본 — 앱 project.js 와 같게 (2026-12-17)
 }
 
 async function addAsset(libId: string): Promise<Asset> {
@@ -438,11 +516,14 @@ export function webVideoBridge(): VideoBridge {
   const b: any = {
     web: true,
     lib: {
-      list: async (o?: { kind?: string }) => {
+      list: async (o?: { kind?: string; source?: string }) => {
+        await takeYtCaptures(); // 도우미가 모아 둔 유튜브 장면 캡쳐를 먼저 받아 둔다 (2026-12-17)
         const rows = await run<LibRow[]>("lib", "readonly", (s) => s.getAll()).catch(() => [] as LibRow[]);
-        const items = rows.filter((r) => r.item.source !== "voice").map(withUrl).sort((a, z) => (z.addedAt || 0) - (a.addedAt || 0));
+        let items = rows.filter((r) => r.item.source !== "voice").map(withUrl).sort((a, z) => (z.addedAt || 0) - (a.addedAt || 0));
         for (const it of items) mem.set(it.id, it);
-        return o?.kind ? items.filter((x) => x.kind === o.kind) : items;
+        if (o?.source === "capture") items = items.filter((x) => x.source === "capture"); // [캡쳐] 칸
+        if (o?.source === "record") items = items.filter((x) => x.source === "record" || /녹화/.test(x.name || "")); // [녹화] 칸
+        return o?.kind === "all" ? items.filter((x) => x.kind !== "audio") : o?.kind ? items.filter((x) => x.kind === o.kind) : items; // all = 사진·영상 (앱과 같이)
       },
       pick: async (o?: { kinds?: "media" | "audio" | "any" }) => {
         const accept = o?.kinds === "audio" ? "audio/*" : o?.kinds === "any" ? "image/*,video/*,audio/*" : "image/*,video/*";
@@ -581,7 +662,8 @@ export function webVideoBridge(): VideoBridge {
       },
     },
     // AI 이미지·영상·편집·대본 — 웹은 서버 AI 를 안 쓴다 (앱에서, 회원 AI 연결)
-    ai: new Proxy({}, { get: (_t, k) => (k === "then" ? undefined : async () => { throw new Error("AI 기능은 공실마케팅 앱에서 쓸 수 있어요."); }) }),
+    // 대본 쓰기만 웹에서도 — 앱과 같은 질문을 회원 AI(새 탭)로 (2026-12-17 사장님: [대본 작성] 웹·앱 하나로). 나머지는 앱에서
+    ai: new Proxy({ script: webScript } as Record<string, unknown>, { get: (t, k) => (k in t ? t[k as string] : k === "then" ? undefined : async () => { throw new Error(WEB_ONLY_APP); }) }),
     capturePage: async () => { throw new Error("화면 캡처는 공실마케팅 앱에서 쓸 수 있어요."); },
     /** 내 목소리 녹음 → 이 브라우저 안 (WebRecordPane) */
     saveRecording: async (blob: Blob, text: string) => {

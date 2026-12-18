@@ -22,8 +22,8 @@ import { PRO_ORANGE } from "@/utils/tier";
 
 /** 뉴스·SNS자동화 [네트워크공실] 메뉴 — 2026-12-14 사장님 "안 보이게" (홈페이지는 네트워크 물건이 다 보이게 바뀌어 가져오기가 필요 없음). 다시 쓰려면 true */
 const SHOW_NETWORK_MENU = false;
-/** [공실뉴스 기사] 메뉴도 숨김 (2026-12-14 사장님, 경매·공매는 남김). 다시 쓰려면 지우기 */
-const HIDDEN_SNS_MENUS: string[] = ["news"];
+/** [공실뉴스 기사] 메뉴도 숨김 (2026-12-14 사장님) · [경매·공매]도 숨김 (2026-12-17 사장님: "경매 공매 양쪽에서 다 없애줘" — 앱은 HIDDEN_CATEGORIES). 다시 쓰려면 지우기 */
+const HIDDEN_SNS_MENUS: string[] = ["news", "auction"];
 
 /**
  * SNS뉴스발행 (공실마케팅 앱 전용)
@@ -86,11 +86,16 @@ function priceText(v: MyVacancy) {
 
 const bridge = (): StudioBridge | null => studioBridge<StudioBridge>(); // 웹이면 웹 대역 (2026-11-03)
 
-const HIDDEN_CATEGORIES = ["interior", "remodel"];
+// "free"(블로그·SNS 글쓰기) · "myvideo"(내 영상 홍보) · "auction"(경매·공매) — 앱에서도 숨김 (2026-12-17 사장님: "블로그 SNS글쓰기 없애줘" · "내영상홍보도 없애줘" · "경매 공매 양쪽에서 다 없애줘"). 코드·쓴 글은 그대로
+const HIDDEN_CATEGORIES = ["interior", "remodel", "free", "myvideo", "auction"];
 /* 뉴스 카테고리 (2026-10-15 회의: 구성만 먼저, 공실뉴스부터) */
 const NEWS_CATEGORIES = [
-  { id: "gongsil", label: "공실뉴스", lead: "공실 하나로 공실뉴스 기사·네이버 블로그·SNS 글을 소장님 AI가 씁니다. 등록·발행은 소장님이 누릅니다." },
-  { id: "column", label: "뉴스칼럼", lead: "뉴스나 주제 하나로 공실뉴스 기사·네이버 블로그·SNS 글을 소장님 AI가 씁니다. 원문 문장은 옮기지 않고 사실만 살려 새로 씁니다." },
+  // 2026-12-17 사장님: 앱도 웹처럼 "내 물건" (전: 공실뉴스)
+  { id: "gongsil", label: "내 물건", lead: "공실 하나로 공실뉴스 기사·네이버 블로그·SNS 글을 소장님 AI가 씁니다. 등록·발행은 소장님이 누릅니다." },
+  // 2026-12-17 사장님: 앱도 웹처럼 "내 기사" (전: 뉴스칼럼)
+  { id: "column", label: "내 기사", lead: "뉴스나 주제 하나로 공실뉴스 기사·네이버 블로그·SNS 글을 소장님 AI가 씁니다. 원문 문장은 옮기지 않고 사실만 살려 새로 씁니다." },
+  // 단지시세정보 — 앱에도 (2026-12-17 사장님: "단지 시세정보 어플에도 넣어줘"), 내 기사 밑 · 웹과 같은 화면(StudioComplexSource)
+  { id: "complex", label: "단지시세정보", lead: "단지 하나의 국토부 실거래·단지 정보로 블로그·SNS 글을 씁니다. 출처·기준일을 붙이고 동·호수는 쓰지 않습니다." },
   // 자유 글쓰기 — 뉴스칼럼 밑 (2026-11-05 사장님): 공실 없이 제목·본문만 쓰고 블로그·SNS·대본, 원하면 뉴스 기사로
   { id: "free", label: "블로그·SNS 글쓰기", lead: "기사 등록 없이 블로그·SNS·쇼츠릴스 대본만 쓰는 곳이에요. 내 PC에 저장해서 건수 제한이 없고, 기사 4건에서도 빠지지 않아요." },
   // 편집이 끝난 영상 파일을 그대로 SNS에 (2026-10-29 사장님 — 뉴스칼럼과 인테리어뉴스 사이)
@@ -152,6 +157,8 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
   // 채널 탭 (회의 결정: 공통 ①②를 한 번 하고, 채널마다 탭)
   const [tab, setTab] = useState("article"); // 공실뉴스 기사가 맨 앞
   const [category, setCategoryState] = useState("gongsil"); // 왼쪽 뉴스 카테고리
+  // 숨긴 메뉴(경매·공매 등) 화면에 머물러 있으면 내 물건으로 (2026-12-17 — 메뉴를 없앤 뒤에도 그 화면이 남지 않게)
+  useEffect(() => { if (HIDDEN_CATEGORIES.includes(category) || HIDDEN_SNS_MENUS.includes(category)) setCategoryState("gongsil"); }, [category]);
   // 뉴스칼럼의 채널 탭 — 홈 "내 기사"에서 고른 채널이 있으면 그 탭으로 한 번 연다 (2026-10-28)
   const [columnTab, setColumnTab] = useState(() => {
     try {
@@ -670,7 +677,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
                   fontWeight: on ? 700 : 500, color: on ? (theme.darkMode ? "#ffffff" : "#1a3a6b") : theme.textSecondary, background: on ? (theme.darkMode ? "rgba(255,255,255,0.10)" : "rgba(26,58,107,0.08)") : "transparent",
                   boxShadow: on ? `inset 3px 0 0 ${(theme.darkMode ? "#ffffff" : "#1a3a6b")}` : "none" }}>
                 {/* 공실뉴스부동산(유료) 전용 — NEWS 딱지 대신 왼쪽 메뉴처럼 글자 오른쪽 위 주황 점, 모든 회원에게 (2026-11-10 사장님: "뉴스칼럼 자유글쓰기 경매공매는 유료 회원전용 · news 대신 점으로") */}
-                <span style={{ flex: 1, whiteSpace: "nowrap" }}>{c.label}{(c.id === "column" || c.id === "free" || c.id === "auction") && (
+                <span style={{ flex: 1, whiteSpace: "nowrap" }}>{c.label}{(c.id === "column" || c.id === "free" || c.id === "auction" || c.id === "complex") && (
                   <span aria-label="공실뉴스부동산 전용" title="공실뉴스부동산 전용" style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: PRO_ORANGE, marginLeft: 3, verticalAlign: "top", position: "relative", top: 1 }} />
                 )}</span>
                 {(c.id === "interior" || c.id === "remodel") && (
@@ -785,7 +792,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
         {category === "news" && !srcOpen && (web && pro === false
           ? <ProCover what="공실뉴스 기사!" message={<>공실뉴스 기사를 가져와 내 블로그·SNS 글로 바꾸는<br />공실뉴스부동산 전용 기능!</>} button="공실뉴스부동산 신청하기 >>" onUpgrade={askUp}><StudioNewsSource theme={theme} memberId={memberId} onOpenWork={() => {}} /></ProCover>
           : <StudioNewsSource theme={theme} memberId={memberId} onOpenWork={openSrcWork} />)}
-        {category === "complex" && !srcOpen && (web && pro === false
+        {category === "complex" && !srcOpen && (pro === false /* 앱도 같은 안내 막 (2026-12-17) */
           ? <ProCover what="단지시세정보!" message={<>국토부 실거래로 우리 동네 단지 시세 글을 바로 쓰는<br />공실뉴스부동산 전용 기능!</>} button="공실뉴스부동산 신청하기 >>" onUpgrade={askUp}><StudioComplexSource theme={theme} memberId={memberId} onOpenWork={() => {}} /></ProCover>
           : <StudioComplexSource theme={theme} memberId={memberId} onOpenWork={openSrcWork} />)}
         {srcCat && srcOpen && (

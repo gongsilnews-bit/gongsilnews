@@ -304,7 +304,8 @@ export function WizardDeco({ fill = "cover", bgs = [], ratio, firstLine, subOn, 
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [ends, setEnds] = useState<Record<string, string>>({});
   const titleText = deco.titleText || "영상 제목";
-  const chText = deco.channelText || agency?.name || "";
+  // 로고를 넣으면 사무소 이름 글자는 뺀다 — 칸에 직접 쓴 글만 로고 옆에 (2026-12-17 사장님: "로고를 넣으면 텍스트가 없어져야")
+  const chText = deco.logo ? (deco.channelText || "").trim() : deco.channelText || agency?.name || "";
   useEffect(() => {
     let live = true;
     (async () => {
@@ -689,7 +690,7 @@ export function WizardDeco({ fill = "cover", bgs = [], ratio, firstLine, subOn, 
         {tab === "channel" && (
           <>
             <div style={{ display: "flex", gap: 6, marginBottom: 10, alignItems: "center" }}>
-              <input value={deco.channelText} onChange={(e) => set({ channelText: e.target.value })} onKeyDown={(e) => e.stopPropagation()} placeholder={agency?.name ? `비워 두면 "${agency.name}"` : "채널명 (중개사무소 정보가 없어요)"} style={{ ...input, flex: 1, height: 36 }} />
+              <input value={deco.channelText} onChange={(e) => set({ channelText: e.target.value })} onKeyDown={(e) => e.stopPropagation()} placeholder={deco.logo ? "로고만 나와요 · 글도 함께 넣으려면 여기에 쓰세요" : agency?.name ? `비워 두면 "${agency.name}"` : "채널명 (중개사무소 정보가 없어요)"} style={{ ...input, flex: 1, height: 36 }} />
             </div>
             {/* 없음 옆 — 로고 이미지 첨부 칸 (JPG·PNG, 2026-10-22 사장님) */}
             {grid(SW, [none(deco.channel === "none", () => set({ channel: "none" })),

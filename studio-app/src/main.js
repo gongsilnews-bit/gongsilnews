@@ -664,7 +664,7 @@ ipcMain.handle("studio:sim-proj-list", (_e, kind) => simWriter.projList(kind));
 ipcMain.handle("studio:sim-proj-save", (_e, opts) => simWriter.projSave(opts));
 ipcMain.handle("studio:sim-proj-add-space", (_e, opts) => simWriter.projAddSpace(opts));
 ipcMain.handle("studio:sim-proj-text", (e, id) => simWriter.projText({ id }, (text) => e.sender.send("studio:sim-progress", text)));
-// 공실마케팅 AI 채우기 (매물보고서·유리창홍보지 — 도구가 앱 화면 안에서 부른다)
+// 공실마케팅 AI 채우기 (매물보고서·온라인전단지 — 도구가 앱 화면 안에서 부른다)
 // 홍보지·매물보고서 [이미지 내보내기] — 저장 창 없이 문서\공실마케팅\02 공실마케팅\<AI홍보지|AI매물보고서>\날짜\ 에 (out-folder.js)
 ipcMain.handle("studio:save-file", (_e, opts) => require("./out-folder").saveFile(opts));
 ipcMain.handle("studio:open-out-folder", () => require("./out-folder").openRoot());

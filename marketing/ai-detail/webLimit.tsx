@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 
 /**
- * 웹(크롬)에서 여는 유리창홍보지는 "숫자 크게"·"사진형" 두 디자인만 (2026-10-29 사장님) — 나머지 디자인은 공실마케팅 앱에서
+ * 웹(크롬)에서 여는 온라인전단지는 "숫자 크게"·"사진형" 두 디자인만 (2026-10-29 사장님) — 나머지 디자인은 공실마케팅 앱에서
  * 매물보고서(marketing/report/webLimit.tsx)와 같은 방식: 흰 막 + 앱 안내. 앱 안에서는 틀(iframe) 바깥 창에 gongsilStudio 가 있다.
  */
 export const inStudioApp = (): boolean => {
@@ -14,7 +14,7 @@ export const inStudioApp = (): boolean => {
 /** 웹(크롬)에서 열었는지 — 공유하기만 웹에서 숨긴다 (2026-11-04 사장님: 보고서·홍보지는 이미지로 보낸다) */
 export const IS_WEB = typeof window !== 'undefined' && !inStudioApp();
 /**
- * 무료 잠금 — 2026-11-04 사장님 등급 회의: 공실뉴스부동산(무료)은 매물보고서 표지·개요만 · 유리창홍보지 "숫자 크게"만, PRO 는 모두
+ * 무료 잠금 — 2026-11-04 사장님 등급 회의: 공실뉴스부동산(무료)은 매물보고서 표지·개요만 · 온라인전단지 "숫자 크게"만, PRO 는 모두
  * 관리자 화면(바깥 창)이 window.__gsTierPro 를 알려 준다 (realty_admin). 아직 모르면(불러오는 중) 막지 않는다.
  * 앱 안에서는 예전처럼 막지 않는다.
  */

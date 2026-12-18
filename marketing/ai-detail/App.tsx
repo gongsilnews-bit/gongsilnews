@@ -938,7 +938,7 @@ function App() {
      웹에서는 false — 예전처럼 브라우저 다운로드. */
   const saveToStudio = async (fileName: string, dataUrl: string): Promise<boolean> => {
     const id = new URLSearchParams(window.location.search).get("vacancy_id");
-    if (!id || !studioMarketing?.saveFile) return saveToWebFolder(fileName, dataUrl); // 웹 — 저장 폴더(공실뉴스\03 물건홍보지)
+    if (!id || !studioMarketing?.saveFile) return saveToWebFolder(fileName, dataUrl); // 웹 — 저장 폴더(공실뉴스\02 공실마케팅\AI홍보지)
     try {
       await studioMarketing.saveFile({ id, sub: '홍보지', fileName, dataUrl, hint: vacancyMetaRef.current });
       return true;
@@ -1121,7 +1121,7 @@ function App() {
     return c.toDataURL('image/jpeg', 0.8);
   };
 
-  const fileBaseName = () => `유리창홍보지_${(state.info.address || '매물').replace(/[\\/:*?"<>|\s]+/g, '_')}`;
+  const fileBaseName = () => `온라인전단지_${(state.info.address || '매물').replace(/[\\/:*?"<>|\s]+/g, '_')}`;
 
   // ── 이미지 내보내기: 보이는 한 장 그대로 JPG ──
   const handleExportImage = async () => {
@@ -1209,7 +1209,7 @@ function App() {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(title)}</title>
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="공실뉴스 유리창 홍보지">
+<meta property="og:site_name" content="공실뉴스 온라인전단지">
 <meta property="og:title" content="${esc(state.info.address || '매물 홍보지')}">
 <meta property="og:description" content="${esc(state.info.promotionText || state.info.subTitle || '')}">
 <meta property="og:image" content="${esc(state.mainImage || 'https://www.gongsilnews.com/logo.png')}">
@@ -1261,11 +1261,11 @@ function App() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.249-8.25-3.286zm0 13.036h.008v.008H12v-.008z" />
             </svg>
           </div>
-          <h2 className="text-2xl font-black mb-3 text-slate-100 tracking-tight">유리창 홍보지 접근 제한</h2>
+          <h2 className="text-2xl font-black mb-3 text-slate-100 tracking-tight">온라인전단지 접근 제한</h2>
           <p className="text-slate-400 text-sm leading-relaxed mb-8">
             {authError === "unauthorized" 
               ? "이 서비스를 이용하시려면 로그인이 필요합니다." 
-              : "유리창 홍보지 서비스는 공실뉴스 [부동산 회원] 및 [최고 관리자]만 이용하실 수 있습니다. 일반 회원은 이용이 불가능합니다."}
+              : "온라인전단지 서비스는 공실뉴스 [부동산 회원] 및 [최고 관리자]만 이용하실 수 있습니다. 일반 회원은 이용이 불가능합니다."}
           </p>
           <button 
             onClick={() => window.location.href = "/"}
@@ -1366,7 +1366,7 @@ function App() {
         <div className="fixed inset-0 bg-slate-900/80 z-[200] flex flex-col items-center justify-center text-white backdrop-blur-sm">
           <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-amber-500 mb-6"></div>
           <h2 className="text-xl font-bold mb-2">🪄 공실 데이터 가져오는 중...</h2>
-          <p className="text-sm text-slate-400">매물 정보로 유리창 홍보지를 구성하고 있습니다.</p>
+          <p className="text-sm text-slate-400">매물 정보로 온라인전단지를 구성하고 있습니다.</p>
         </div>
       )}
       
@@ -1382,7 +1382,7 @@ function App() {
             </div>
             
             <h3 className="text-lg font-black text-gray-900 mb-2">
-              유리창 홍보지 편집을 종료하시겠습니까?
+              온라인전단지 편집을 종료하시겠습니까?
             </h3>
             <p className="text-sm text-gray-600 mb-6 leading-relaxed">
               아직 저장되지 않은 수정사항이 있습니다.<br />
@@ -1454,7 +1454,7 @@ function App() {
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-3">
                     <h1 className="text-base sm:text-lg font-black text-gray-900 tracking-tight">
-                      유리창 홍보지
+                      온라인전단지
                     </h1>
                   </div>
                 </div>
@@ -1656,7 +1656,7 @@ function App() {
           )}
         </button>
 
-        {/* [📁] 내보낸 파일 보기 — 저장 폴더(03 물건홍보지)에서 파일 고르기 창 → 새 탭 (2026-11-06 사장님) */}
+        {/* [📁] 내보낸 파일 보기 — 저장 폴더(02 공실마케팅\AI홍보지)에서 파일 고르기 창 → 새 탭 (2026-11-06 사장님) */}
         <FolderOpenButton />
 
 

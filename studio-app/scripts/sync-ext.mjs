@@ -28,7 +28,7 @@ const GROUPS = {
     dir: join(extRoot, "remodeling10", "shared"),
     files: ["remodel-spec.js", "remodel-cost.js", "prompt.js", "remodel-prompt.js", "article-json.js", "blog-prompt.js", "naver-blog.js", "youtube-prompt.js", "youtube-json.js", "sns-prompt.js", "remodel-sheet.js"],
   },
-  // 공실마케팅 AI 채우기 (AI 매물보고서 · AI 유리창홍보지) — 확장이 아니라 저장소 marketing/shared
+  // 공실마케팅 AI 채우기 (AI 매물보고서 · AI 온라인전단지) — 확장이 아니라 저장소 marketing/shared
   marketing: {
     dir: join(root, "..", "marketing", "shared"),
     files: ["marketing-prompt.js", "sim-report-prompt.js"],

@@ -28,13 +28,13 @@ export const PRESETS: { id: string; label: string; icon: string; desc: string; i
     { name: "링크 공유 이미지", w: 1200, h: 630, note: "페이스북·카카오톡 링크 미리보기" },
     { name: "스레드", w: 1080, h: 1350 },
   ] },
-  { id: "realty", label: "부동산마케팅", icon: "image", desc: "명함 · X배너 · 유리창 홍보지 · 전단 · 현수막", items: [
+  { id: "realty", label: "부동산마케팅", icon: "image", desc: "명함 · X배너 · 온라인전단지 · 전단 · 현수막", items: [
     // 명함은 하나로 (2026-10-30 사장님) · 인쇄소(성원애드피아) 규격 — 작업 92×52mm(사방 1mm 여유) · 재단 90×50mm.
     // 안내선: 재단선(1mm) · 안전선(재단선 안쪽 2mm, 글자·로고는 이 안에) · 가운데
     { name: "부동산 명함", w: 1087, h: 614, ppi: 300, note: "작업 92×52mm · 재단 90×50mm (안내선)",
       guides: [v(11.8), v(1075.2), hz(11.8), hz(602.2), v(35.4), v(1051.6), hz(35.4), hz(578.6), v(543.5), hz(307)] },
     { name: "X배너", w: 3543, h: 10630, ppi: 150, note: "600 × 1800 mm" },
-    { name: "유리창 홍보지 A4", w: 2480, h: 3508, ppi: 300, note: "210 × 297 mm" },
+    { name: "온라인전단지 A4", w: 2480, h: 3508, ppi: 300, note: "210 × 297 mm" },
     { name: "전단지 A4", w: 2480, h: 3508, ppi: 300, note: "210 × 297 mm" },
     { name: "현수막", w: 19685, h: 3543, ppi: 100, note: "5000 × 900 mm" },
   ] },

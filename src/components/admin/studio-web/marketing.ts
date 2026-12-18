@@ -27,7 +27,7 @@ async function fill(o: Opts) {
   say("질문을 만드는 중…");
   const { prompt } = await api("marketingPrompt", { kind: o.kind, vacancy: d.data, fields: o.fields, publicFacts: o.publicFacts || "", request: o.request || "" });
   say(`${webAi().name} 답을 기다리는 중…`);
-  const out = await webAsk(prompt, o.kind === "flyer" ? "홍보지 글을 쓰고 있습니다" : "매물보고서 글을 쓰고 있습니다", async (text) => {
+  const out = await webAsk(prompt, o.kind === "flyer" ? "온라인전단지 글을 쓰고 있습니다" : "매물보고서 글을 쓰고 있습니다", async (text) => {
     const x = await api("marketingParse", { text, fields: o.fields });
     if (!x.ok) throw new Error(x.error);
     return x.fields as Record<string, any>;

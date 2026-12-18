@@ -91,13 +91,13 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
   useEffect(() => {
     const g = bridge();
     const toVac = (kind: "report" | "flyer") => (rows: { id: string; title: string; updatedAt: string; thumb?: string }[]): Card[] => rows.map((r) => ({
-      key: (kind === "report" ? "r:" : "f:") + r.id, kind, ref: r.id, name: r.title || (kind === "report" ? "매물보고서" : "물건홍보지"), thumb: r.thumb || "", at: Date.parse(r.updatedAt) || 0,
+      key: (kind === "report" ? "r:" : "f:") + r.id, kind, ref: r.id, name: r.title || (kind === "report" ? "매물보고서" : "온라인전단지"), thumb: r.thumb || "", at: Date.parse(r.updatedAt) || 0,
       open: () => {
         try { localStorage.setItem("studio_marketing_category", kind); localStorage.setItem("studio_marketing_vacancy", r.id); } catch {}
         onMenuChange("marketing");
       },
     }));
-    // 매물보고서 · 물건홍보지 — 내 공실로 저장한 것 (서버, 표지 그림만 받는다)
+    // 매물보고서 · 온라인전단지 — 내 공실로 저장한 것 (서버, 표지 그림만 받는다)
     listMyStudioReports().then((r) => put("report", toVac("report")(r.success ? r.data : []))).catch(() => put("report", []));
     listMyStudioReports("flyer").then((r) => put("flyer", toVac("flyer")(r.success ? r.data : []))).catch(() => put("flyer", []));
     if (!g) return; // 웹 — 포토studio·동영상studio 줄은 PC 파일이라 없다 (보고서·홍보지는 위에서 서버로)
@@ -130,14 +130,14 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
     const g = bridge();
     const fav: MenuItem = { label: favs.includes(c.key) ? "즐겨찾기 해제" : "즐겨찾기", icon: <IconStar />, go: () => toggleFav(c.key) };
     const vacMenu = (other: "report" | "flyer"): MenuItem[] => [
-      { label: other === "flyer" ? "이 공실로 물건홍보지 만들기" : "이 공실로 매물보고서 만들기", icon: other === "flyer" ? <IconFlyer /> : <IconReport />, go: () => {
+      { label: other === "flyer" ? "이 공실로 온라인전단지 만들기" : "이 공실로 매물보고서 만들기", icon: other === "flyer" ? <IconFlyer /> : <IconReport />, go: () => {
         try { localStorage.setItem("studio_marketing_category", other); localStorage.setItem("studio_marketing_vacancy", c.ref); } catch {}
         onMenuChange("marketing");
       } },
       { label: "공실 정보 보기", icon: <IconOut />, go: () => router.push(`?menu=gongsil&action=detail&id=${encodeURIComponent(c.ref)}`, { scroll: false }) },
     ];
     if (c.kind === "report" || c.kind === "flyer") {
-      const what = c.kind === "report" ? "매물보고서" : "물건홍보지";
+      const what = c.kind === "report" ? "매물보고서" : "온라인전단지";
       // 손님에게 보내는 주소 — 저장할 때 만들어지는 공개 페이지
       const url = `https://www.gongsilnews.com/${c.kind === "report" ? "report" : "flyer"}/${c.ref}.html`;
       // 그 화면을 열고, 다 그려지면 내보내기를 한 번 실행 (보고서·홍보지 화면이 gs-auto-action 을 읽는다)
@@ -152,7 +152,7 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
         [
           ...(c.kind === "report" ? [{ label: "PDF 내보내기", icon: <IconReport />, note: "열고 바로", go: () => run("pdf") }] : [{ label: "인쇄 · PDF", icon: <IconReport />, note: "열고 바로", go: () => run("print") }]),
           { label: "이미지 내보내기", icon: <IconImg />, note: "열고 바로", go: () => run("image") },
-          ...(!g ? [] : [{ label: "카카오톡으로 보내기", icon: <IconOut />, go: () => void kakaoShare({ title: c.name, description: c.kind === "report" ? "매물보고서" : "물건홍보지", url, button: c.kind === "report" ? "보고서 보기" : "홍보지 보기" }).catch(() => window.alert("카카오톡을 열지 못했어요.")) },
+          ...(!g ? [] : [{ label: "카카오톡으로 보내기", icon: <IconOut />, go: () => void kakaoShare({ title: c.name, description: c.kind === "report" ? "매물보고서" : "온라인전단지", url, button: c.kind === "report" ? "보고서 보기" : "전단지 보기" }).catch(() => window.alert("카카오톡을 열지 못했어요.")) },
           { label: "링크 복사", icon: <IconLink />, go: async () => { try { await navigator.clipboard.writeText(url); window.alert("링크를 복사했어요. 문자·카톡에 붙여넣으세요."); } catch { window.prompt("이 링크를 복사하세요", url); } } }]), // 웹은 공유 안 함 — 이미지로 보낸다
         ],
         [{ label: `${what} 삭제`, icon: <IconTrash />, danger: true, note: "공실은 그대로", go: async () => {
@@ -174,7 +174,7 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
     ];
   };
 
-  // 아이콘 순서 (2026-10-29 사장님): 공실관리 · 기사관리 · 물건접수홈페이지 · 뉴스·SNS · 매물보고서 · 유리창홍보지 · 이미지제작 · 동영상제작 · 강의영상녹화 · 화면캡처 (블로그는 뺌)
+  // 아이콘 순서 (2026-10-29 사장님): 공실관리 · 기사관리 · 물건접수홈페이지 · 뉴스·SNS · 매물보고서 · 온라인전단지 · 이미지제작 · 동영상제작 · 강의영상녹화 · 화면캡처 (블로그는 뺌)
   const openMarketing = (cat: "report" | "flyer") => {
     try { localStorage.setItem("studio_marketing_category", cat); } catch {}
     onMenuChange("marketing");
@@ -186,7 +186,7 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
     { label: "공실홈페이지", color: "#d6336c", icon: <IconHomepage />, go: () => onMenuChange("homepage") },
     { label: "뉴스·SNS", color: "#1971c2", icon: <IconSend />, go: () => onMenuChange("sns") },
     { label: "매물보고서", color: "#5c3b2e", icon: <IconReport />, go: () => openMarketing("report") },
-    { label: "유리창홍보지", color: "#2f9e44", icon: <IconFlyer />, go: () => openMarketing("flyer") },
+    { label: "온라인전단지", color: "#2f9e44", icon: <IconFlyer />, go: () => openMarketing("flyer") },
     { label: "포토studio", color: "#7048e8", icon: <IconImage />, go: () => onMenuChange("photo") },
     { label: "동영상studio", color: "#c2255c", icon: <IconFilm />, go: () => onMenuChange("video") }, // 웹은 쇼츠릴스studio — 포토studio 옆 (2026-11-05 사장님)
     // 동영상제작 › 강의/영상녹화 (영상 녹화하기 창) — 앱에서만
@@ -287,13 +287,13 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
       {/* 작업 카드 ☆ 상자 · (공실 카드와 같은 모양) · 기사 사진 위 채널 아이콘 */}
       <CardHoverStyle darkMode={darkMode} />
 
-      {/* 작업 줄 — 매물보고서 · 물건홍보지 · 포토studio · 동영상studio, 한 줄씩 (2026-10-30 사장님) */}
+      {/* 작업 줄 — 매물보고서 · 온라인전단지 · 포토studio · 동영상studio, 한 줄씩 (2026-10-30 사장님) */}
       {(() => {
         const secs: { kind: Card["kind"]; title: string; desc: string; go: () => void; none: string; add: { label: string; color: string; go: () => void } }[] = [
           { kind: "report", title: "매물보고서", desc: "공실로 만든 매물 소개 보고서 — 누르면 이어서 고쳐요", go: () => openMarketing("report"), none: "아직 만든 매물보고서가 없어요.",
             add: { label: "매물보고서 작성", color: "#5c3b2e", go: () => openMarketing("report") } },
-          { kind: "flyer", title: "물건홍보지", desc: "유리창·온라인에 붙이는 홍보지 — 누르면 이어서 고쳐요", go: () => openMarketing("flyer"), none: "아직 만든 물건홍보지가 없어요.",
-            add: { label: "물건홍보지 작성", color: "#2f9e44", go: () => openMarketing("flyer") } },
+          { kind: "flyer", title: "온라인전단지", desc: "유리창·온라인에 쓰는 전단지 — 누르면 이어서 고쳐요", go: () => openMarketing("flyer"), none: "아직 만든 온라인전단지가 없어요.",
+            add: { label: "온라인전단지 작성", color: "#2f9e44", go: () => openMarketing("flyer") } },
           { kind: "photo", title: "포토studio", desc: "저장한 이미지(PSD) — 누르면 포토studio에서 열려요", go: () => onMenuChange("photo"), none: "아직 저장한 이미지가 없어요.",
             add: { label: "이미지 만들기", color: "#7048e8", go: () => { try { sessionStorage.setItem("gs-photo-new", "1"); } catch {} onMenuChange("photo"); } } },
           { kind: "video", title: "동영상studio", desc: "저장한 영상 작업 — 누르면 동영상studio에서 열려요", go: () => onMenuChange("video"), none: "아직 저장한 영상이 없어요.",
@@ -331,7 +331,7 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
                           : (c.kind === "video" ? <IconFilm width={34} height={34} stroke={textSecondary} /> : c.kind === "report" ? <IconReport width={34} height={34} stroke={textSecondary} /> : c.kind === "flyer" ? <IconFlyer width={34} height={34} stroke={textSecondary} /> : <IconImage width={34} height={34} stroke={textSecondary} />)}
                       </div>
                       <div style={{ marginTop: 8, fontSize: 14, fontWeight: 700, color: textPrimary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</div>
-                      <div style={{ marginTop: 2, fontSize: 12, color: textSecondary }}>{c.kind === "video" ? "동영상" : c.kind === "report" ? "매물보고서" : c.kind === "flyer" ? "물건홍보지" : "이미지"} · {ago(c.at)} 편집함</div>
+                      <div style={{ marginTop: 2, fontSize: 12, color: textSecondary }}>{c.kind === "video" ? "동영상" : c.kind === "report" ? "매물보고서" : c.kind === "flyer" ? "온라인전단지" : "이미지"} · {ago(c.at)} 편집함</div>
                     </button>
                     </div>
                   ))}
@@ -351,7 +351,7 @@ export default function StudioHomeSection({ theme, memberId, onMenuChange }: Adm
         </React.Suspense>
       )}
       {workMenu && <CardMenu theme={theme} title={workMenu.c.name}
-        sub={`${workMenu.c.kind === "video" ? "동영상" : workMenu.c.kind === "report" ? "매물보고서" : workMenu.c.kind === "flyer" ? "물건홍보지" : "이미지"} · ${ago(workMenu.c.at)} 편집함`}
+        sub={`${workMenu.c.kind === "video" ? "동영상" : workMenu.c.kind === "report" ? "매물보고서" : workMenu.c.kind === "flyer" ? "온라인전단지" : "이미지"} · ${ago(workMenu.c.at)} 편집함`}
         x={workMenu.x} y={workMenu.y} groups={menuGroups(workMenu.c)} onClose={() => setWorkMenu(null)} />}
     </div>
   );

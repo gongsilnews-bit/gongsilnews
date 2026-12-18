@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: res.error }, { status: 500 });
   }
 
-  // 유리창 홍보지 QR 이 열 매물 페이지 — 중개사 홈페이지가 켜져 있으면 그 주소, 아니면 공실뉴스 주소
+  // 온라인전단지 QR 이 열 매물 페이지 — 중개사 홈페이지가 켜져 있으면 그 주소, 아니면 공실뉴스 주소
   let qrUrl = `https://www.gongsilnews.com/gongsil/detail/${id}`;
   const ownerId = (res.data as { owner_id?: string } | null)?.owner_id;
   if (ownerId) {

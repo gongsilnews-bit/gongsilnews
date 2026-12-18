@@ -40,8 +40,8 @@ export default function StudyVacancyRegisterClient() {
     },
     {
       step: "03",
-      title: "유리창 홍보지",
-      desc: "지나가는 고객의 시선을 사로잡는 쇼윈도 유리창 홍보지를 1초 만에 인쇄합니다.",
+      title: "온라인전단지",
+      desc: "공실 하나로 온라인전단지를 1초 만에 만듭니다.",
       tag: "쇼윈도 마케팅",
     },
     {
@@ -166,7 +166,7 @@ export default function StudyVacancyRegisterClient() {
               >
                 공실등록 20건!<br />
                 <span style={{ color: "#059669" }}>
-                  AI매매보고서, 유리창홍보지, 웹페이지 무료
+                  AI매매보고서, 온라인전단지, 웹페이지 무료
                 </span>
               </h1>
 
@@ -180,7 +180,7 @@ export default function StudyVacancyRegisterClient() {
                   wordBreak: "keep-all",
                 }}
               >
-                공실만 등록하면, AI 매물보고서, 유리창 홍보지, 나만의 접수 웹페이지까지 원클릭으로 자동 완성됩니다.
+                공실만 등록하면, AI 매물보고서, 온라인전단지, 나만의 접수 웹페이지까지 원클릭으로 자동 완성됩니다.
               </p>
 
             </div>
@@ -234,7 +234,7 @@ export default function StudyVacancyRegisterClient() {
                 쇼윈도 워크인 마케팅
               </div>
               <div style={{ fontSize: 24, fontWeight: 900, color: "#241d19", letterSpacing: "-0.5px" }}>
-                유리창 홍보지
+                온라인전단지
               </div>
               <div style={{ fontSize: 13, color: "#64748b", marginTop: 4 }}>
                 수십가지 디자인을 내맘대로 선택
@@ -292,7 +292,7 @@ export default function StudyVacancyRegisterClient() {
             </h2>
             <p style={{ fontSize: "16px", color: "#64748b", margin: 0, lineHeight: 1.6 }}>
               교육만 듣고 끝나는 일반 강의와 다릅니다. 배우면서 바로 내 공실을 올리고,
-              AI 매매보고서와 유리창 홍보지, 나만의 웹페이지까지 즉시 운영합니다.
+              AI 매매보고서와 온라인전단지, 나만의 웹페이지까지 즉시 운영합니다.
             </p>
           </div>
 
@@ -499,7 +499,7 @@ export default function StudyVacancyRegisterClient() {
                 boxShadow: "0 6px 20px rgba(251, 146, 60, 0.06)",
               }}
             >
-              {/* 유리창 홍보지 실사 이미지 */}
+              {/* 온라인전단지 실사 이미지 */}
               <div
                 style={{
                   position: "relative",
@@ -552,7 +552,7 @@ export default function StudyVacancyRegisterClient() {
                     marginBottom: 16,
                   }}
                 >
-                  혜택 03 · 1층 유리창 홍보지
+                  혜택 03 · 온라인전단지
                 </div>
                 <h3
                   style={{
@@ -825,7 +825,7 @@ export default function StudyVacancyRegisterClient() {
                 margin: "0 0 16px 0",
               }}
             >
-              공실등록 20건 · AI 매매보고서 · 유리창 홍보지<br />
+              공실등록 20건 · AI 매매보고서 · 온라인전단지<br />
               나만의 웹페이지까지 공실마케팅 월 3만원으로 시작하세요
             </h3>
 

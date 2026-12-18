@@ -340,12 +340,62 @@ export const ModalPage = React.createContext(false);
  * 공용 창. controls 면 오른쪽 위에 윈도우처럼 [— 작게][□ 크게][✕ 닫기].
  *  작게: 창을 숨기고 아래에 작은 막대만 (안의 내용은 그대로 살아 있다 — 카메라 미리보기 등). onMinimize 를 주면 그걸 대신 한다
  */
-export function Modal({ title, onClose, children, width = 760, footer, steps, step, controls, onMinimize, minNote, win, dock }: { /** 오른쪽에 붙여 띄우기 — 뒤를 어둡게 하지 않고 뒤 화면을 그대로 누르고 끌 수 있게. right = 오른쪽에서 띄울 거리 (2026-10-25 사장님) */ dock?: { right: number; top?: number }; title?: React.ReactNode; onClose?: () => void; children: React.ReactNode; width?: number; footer?: React.ReactNode; steps?: string[]; step?: number; controls?: boolean; onMinimize?: () => void; minNote?: React.ReactNode; /** 혼자 떠 있는 창 안 — 창 전체를 채우고, 위 줄 끌기·크게는 그 윈도우 창을 */ win?: { drag: (e: React.PointerEvent<HTMLDivElement>) => void; max: () => void; big: boolean } }) {
+export function Modal({ title, onClose, children, width = 760, footer, steps, step, controls, onMinimize, minNote, win, dock, resizable }: { /** 오른쪽·아래 가장자리와 모서리를 끌어 창 크기 바꾸기 — 이 이름으로 크기를 기억한다 (녹화 창, 2026-12-18 사장님) */ resizable?: string; /** 오른쪽에 붙여 띄우기 — 뒤를 어둡게 하지 않고 뒤 화면을 그대로 누르고 끌 수 있게. right = 오른쪽에서 띄울 거리 (2026-10-25 사장님) */ dock?: { right: number; top?: number }; title?: React.ReactNode; onClose?: () => void; children: React.ReactNode; width?: number; footer?: React.ReactNode; steps?: string[]; step?: number; controls?: boolean; onMinimize?: () => void; minNote?: React.ReactNode; /** 혼자 떠 있는 창 안 — 창 전체를 채우고, 위 줄 끌기·크게는 그 윈도우 창을 */ win?: { drag: (e: React.PointerEvent<HTMLDivElement>) => void; max: () => void; big: boolean } }) {
   const [mini, setMini] = React.useState(false);
   const [big, setBig] = React.useState(false);
   // 제목 줄을 잡고 끌면 창이 옮겨진다 (뒤 화면을 보려고 — 녹화 창 등). 제목 줄은 화면 밖으로 나가지 않게
   const [pos, setPos] = React.useState({ x: 0, y: 0 });
   const box = React.useRef<HTMLDivElement>(null);
+  // 창 크기 (끌어서 바꾼 것) — 다음에 열 때도 그대로
+  const sizeKey = resizable ? `gsv:modalSize:${resizable}` : "";
+  const [size, setSize] = React.useState<{ w: number; h: number } | null>(() => {
+    if (!sizeKey || typeof window === "undefined") return null;
+    try {
+      const v = JSON.parse(localStorage.getItem(sizeKey) || "null");
+      return v && typeof v.w === "number" && typeof v.h === "number" ? v : null;
+    } catch {
+      return null;
+    }
+  });
+  const resizeIn = (e: React.PointerEvent<HTMLDivElement>, dir: "r" | "b" | "rb") => {
+    if (e.button !== 0) return;
+    const r = box.current?.getBoundingClientRect();
+    if (!r) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const sx = e.clientX, sy = e.clientY;
+    const base = { w: r.width, h: r.height };
+    // 창은 가운데 맞춤이라 커진 만큼의 반을 옮겨서 왼쪽·위 가장자리는 그 자리에 둔다
+    const maxW = window.innerWidth - Math.max(8, r.left) - 8, maxH = window.innerHeight - Math.max(8, r.top) - 8;
+    let last = { w: base.w, h: base.h, x: pos.x, y: pos.y }, raf = 0;
+    const move = (ev: PointerEvent) => {
+      const w = dir === "b" ? base.w : Math.round(Math.min(maxW, Math.max(640, base.w + ev.clientX - sx)));
+      const h = dir === "r" ? base.h : Math.round(Math.min(maxH, Math.max(420, base.h + ev.clientY - sy)));
+      last = { w, h, x: pos.x + (w - base.w) / 2, y: pos.y + (h - base.h) / 2 };
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const el = box.current;
+        if (!el) return;
+        el.style.width = `${last.w}px`;
+        el.style.height = `${last.h}px`;
+        el.style.maxWidth = el.style.maxHeight = "none";
+        el.style.transform = `translate(${last.x}px, ${last.y}px)`;
+      });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (raf) cancelAnimationFrame(raf);
+      setSize({ w: last.w, h: last.h });
+      setPos({ x: last.x, y: last.y });
+      try {
+        localStorage.setItem(sizeKey, JSON.stringify({ w: last.w, h: last.h }));
+      } catch {}
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   const dragIn = (e: React.PointerEvent<HTMLDivElement>) => {
     if (big || e.button !== 0 || (e.target as HTMLElement).closest("button, input, select, a")) return;
     const r = box.current?.getBoundingClientRect();
@@ -439,7 +489,7 @@ export function Modal({ title, onClose, children, width = 760, footer, steps, st
           {onClose && <Btn onClick={onClose}><Icon name="close" size={16} />닫기</Btn>}
         </div>
       )}
-      <div ref={box} data-gsv-modal="" style={win ? { width: "100vw", height: "100vh", display: "flex", flexDirection: "column", background: C.panel, color: C.text } : { width: big ? "calc(100vw - 24px)" : width, maxWidth: big ? undefined : "94vw", height: big ? "calc(100vh - 24px)" : undefined, maxHeight: big ? undefined : dock?.top !== undefined ? `calc(100vh - ${dock.top + 12}px)` : "92vh", display: mini ? "none" : "flex", flexDirection: "column", pointerEvents: dock ? "auto" : undefined, background: C.panel, border: `1px solid ${dock ? C.line2 : C.line}`, borderRadius: big ? 6 : 10, boxShadow: "0 20px 60px rgba(0,0,0,0.5)", color: C.text, transform: !big && (pos.x || pos.y) ? `translate(${pos.x}px, ${pos.y}px)` : undefined }}>
+      <div ref={box} data-gsv-modal="" style={win ? { width: "100vw", height: "100vh", display: "flex", flexDirection: "column", background: C.panel, color: C.text } : { position: "relative", width: big ? "calc(100vw - 24px)" : size ? size.w : width, maxWidth: big ? undefined : size ? "calc(100vw - 16px)" : "94vw", height: big ? "calc(100vh - 24px)" : size ? size.h : undefined, maxHeight: big ? undefined : size ? "calc(100vh - 16px)" : dock?.top !== undefined ? `calc(100vh - ${dock.top + 12}px)` : "92vh", display: mini ? "none" : "flex", flexDirection: "column", pointerEvents: dock ? "auto" : undefined, background: C.panel, border: `1px solid ${dock ? C.line2 : C.line}`, borderRadius: big ? 6 : 10, boxShadow: "0 20px 60px rgba(0,0,0,0.5)", color: C.text, transform: !big && (pos.x || pos.y) ? `translate(${pos.x}px, ${pos.y}px)` : undefined }}>
         <div onPointerDown={drag} onDoubleClick={(e) => !(e.target as HTMLElement).closest("button") && (controls ? toggleBig() : setPos({ x: 0, y: 0 }))} title={isBig ? "두 번 누르면 원래 크기로" : controls ? "끌어서 창을 옮길 수 있어요 (두 번 누르면 크게)" : "끌어서 창을 옮길 수 있어요 (두 번 누르면 가운데로)"}
           style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px 20px", borderBottom: `1px solid ${C.line}`, cursor: isBig && win ? "default" : "move", userSelect: "none" }}>
           {steps ? (
@@ -471,6 +521,22 @@ export function Modal({ title, onClose, children, width = 760, footer, steps, st
         </div>
         <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>{children}</div>
         {footer && <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, padding: "14px 20px", borderTop: `1px solid ${C.line}` }}>{footer}</div>}
+        {resizable && !win && !big && (
+          <>
+            {/* 크기 바꾸기 — 오른쪽 가장자리 · 아래 가장자리 · 오른쪽 아래 모서리(보이는 손잡이). 모서리를 두 번 누르면 처음 크기 */}
+            <div onPointerDown={(e) => resizeIn(e, "r")} style={{ position: "absolute", top: 12, right: -4, bottom: 12, width: 8, cursor: "ew-resize" }} />
+            <div onPointerDown={(e) => resizeIn(e, "b")} style={{ position: "absolute", left: 12, right: 12, bottom: -4, height: 8, cursor: "ns-resize" }} />
+            <div onPointerDown={(e) => resizeIn(e, "rb")} title="끌어서 창 크기 바꾸기 (두 번 누르면 처음 크기)"
+              onDoubleClick={() => {
+                setSize(null);
+                setPos({ x: 0, y: 0 });
+                try {
+                  localStorage.removeItem(sizeKey);
+                } catch {}
+              }}
+              style={{ position: "absolute", right: 0, bottom: 0, width: 18, height: 18, cursor: "nwse-resize", background: `linear-gradient(135deg, transparent 0 55%, ${C.sub} 55% 62%, transparent 62% 72%, ${C.sub} 72% 79%, transparent 79%)`, borderBottomRightRadius: 10, opacity: 0.8 }} />
+          </>
+        )}
       </div>
     </div>
   );

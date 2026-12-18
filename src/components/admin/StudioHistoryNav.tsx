@@ -43,7 +43,7 @@ function reload() {
 }
 
 // onHome — [⌂] 홈 (2026-10-28 사장님: 뒤로가기 옆에) · atHome 이면 흐리게
-export default function StudioHistoryNav({ onHome, atHome }: { onHome?: () => void; atHome?: boolean }) {
+export default function StudioHistoryNav({ onHome, atHome, light = false }: { onHome?: () => void; atHome?: boolean; /** 앱 흰 틀 — 검은 아이콘 (2026-12-17) */ light?: boolean }) {
   const [tick, setTick] = useState(0); // 0 = 아직 서버 그림 (기록은 브라우저에서만 안다)
   useEffect(() => {
     // 주소가 바뀌는 순간(Next 가 화면을 바꾸는 중)에 바로 다시 그리면 React 가 막는다 → 한 박자 뒤에 (2026-10-30 화면 전환 막힘)
@@ -79,10 +79,10 @@ export default function StudioHistoryNav({ onHome, atHome }: { onHome?: () => vo
   const fwd = tick > 0 && canGo(1);
   const btn = (on: boolean): React.CSSProperties => ({
     width: 34, height: 34, borderRadius: 8, border: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center",
-    background: "transparent", color: "#fff", opacity: on ? 1 : 0.3, cursor: on ? "pointer" : "default", flexShrink: 0,
+    background: "transparent", color: light ? "#0d0d0d" : "#fff", opacity: on ? 1 : 0.3, cursor: on ? "pointer" : "default", flexShrink: 0,
   });
   const hover = (on: boolean) => ({
-    onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => { if (on) e.currentTarget.style.background = "rgba(255,255,255,0.12)"; },
+    onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => { if (on) e.currentTarget.style.background = light ? "#f0f0f0" : "rgba(255,255,255,0.12)"; },
     onMouseLeave: (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = "transparent"; },
   });
   const arrow = (d: string) => (

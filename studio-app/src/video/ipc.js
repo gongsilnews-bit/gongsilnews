@@ -1288,6 +1288,9 @@ function register(base) {
   ipcMain.on("prompter:prefs", (_e, o) => {
     if (prompterOwner && !prompterOwner.isDestroyed()) prompterOwner.send("video:prompter-prefs", o);
   });
+  ipcMain.on("prompter:pos", (_e, o) => {
+    if (prompterOwner && !prompterOwner.isDestroyed()) prompterOwner.send("video:prompter-pos", o);
+  });
   let dragFrom = null;
   ipcMain.on("prompter:drag-start", () => (dragFrom = prompter && !prompter.isDestroyed() && !prompter.isMaximized() ? prompter.getPosition() : null));
   ipcMain.on("prompter:drag", (_e, dx, dy) => {

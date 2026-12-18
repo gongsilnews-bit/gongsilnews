@@ -106,7 +106,7 @@ function folderFor(id, sub = "", hint = {}) {
 
 /* 공실마케팅에서 만든 결과 — 문서\공실마케팅\02 공실마케팅\<AI매물보고서|AI인테리어|AI리모델링>\20261023\ (2026-10-23 사장님)
    매물·칼럼 폴더가 아니라 기능별 · 날짜별로 모은다 (sub = 도구가 보내는 이름) */
-const MARKETING = { 매물보고서: "AI매물보고서", "인테리어 예측 보고서": "AI인테리어", "리모델링 예측 보고서": "AI리모델링", 홍보지: "AI홍보지" }; // 홍보지 = 공실등록 목록 [유리창홍보지]
+const MARKETING = { 매물보고서: "AI매물보고서", "인테리어 예측 보고서": "AI인테리어", "리모델링 예측 보고서": "AI리모델링", 홍보지: "AI홍보지" }; // 홍보지 = 공실등록 목록 [온라인전단지]
 function marketingFolder(sub) {
   const kind = MARKETING[sub];
   if (!kind) return "";

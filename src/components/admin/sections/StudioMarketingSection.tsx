@@ -14,7 +14,7 @@ const SimReportSection = lazy(() => import("@/components/admin/studio-sim/SimRep
  *  - AI 매물보고서   : /marketing/report?vacancy_id=…      (공실등록 목록의 [AI물건보고서]와 같은 도구)
  *  - 문서편집        : 워드·한글 문서 편집기 (src/components/admin/studio-doc — 2026-10-22, 공실을 고르지 않는다)
  *  - 인테리어·리모델링 예측 시뮬레이션 : 사진+조건 → 예측 이미지 + 예상 견적서 보고서 (src/components/admin/studio-sim — 2026-10-22, 유료 전용)
- *  - (AI 유리창홍보지는 2026-10-22 사장님 요청으로 이 메뉴에서 뺐다 — 이미지 편집 · 공실등록 목록 [유리창홍보지]로)
+ *  - (AI 온라인전단지는 2026-10-22 사장님 요청으로 이 메뉴에서 뺐다 — 이미지 편집 · 공실등록 목록 [온라인전단지]로)
  * 공실을 고르면 그 도구를 이 화면 안에 띄운다. [새 창으로 열기]로 넓게 볼 수도 있다.
  * AI 매물보고서는 공실 없이도 만든다 (2026-10-23, docs/2026-10-23_report_without_vacancy_plan.md) —
  *   [+ 공실 없이 새로 만들기] → 매물 글 붙여넣기·사진 → 앱이 PC에 저장(rpt-…). 앱 안 · 공실스터디 멤버십 전용. 공유 링크 없음
@@ -23,8 +23,8 @@ const SimReportSection = lazy(() => import("@/components/admin/studio-sim/SimRep
 
 const CATEGORIES = [
   { id: "report", label: "AI 매물보고서", path: "/marketing/report", lead: "공실 하나로 매물 소개 보고서를 AI가 만듭니다. 손님에게 보내거나 인쇄해 쓰세요." },
-  // 물건홍보지 — 2026-10-22 에 뺐다가 다시 (2026-10-28 사장님: 우리 물건홍보지 보이게). 공실등록 목록 [유리창홍보지]와 같은 도구
-  { id: "flyer", label: "물건홍보지", path: "/marketing/ai-detail", lead: "공실 하나로 사무실 유리창·온라인에 붙일 물건홍보지(전단지)를 AI가 만듭니다." },
+  // 온라인전단지 — 2026-10-22 에 뺐다가 다시 (2026-10-28 사장님: 우리 온라인전단지 보이게). 공실등록 목록 [온라인전단지]와 같은 도구
+  { id: "flyer", label: "온라인전단지", path: "/marketing/ai-detail", lead: "공실 하나로 사무실 유리창·온라인에 쓸 온라인전단지를 AI가 만듭니다." },
   { id: "doc", label: "문서편집", path: "", lead: "워드(.docx)·한글(.hwpx·.hwp) 문서를 열고, 고치고, 그대로 저장합니다. PDF·그림으로도 저장돼요." },
   { id: "interior_sim", label: "인테리어 예측 시뮬레이션", path: "", lead: "실내 사진과 조건을 넣으면 AI 예측 이미지와 예상 견적서가 든 보고서를 만듭니다. 고객에게 보내거나 인쇄해 쓰세요. (유료회원 전용)" },
   { id: "remodel_sim", label: "리모델링 예측 시뮬레이션", path: "", lead: "건물 외관 사진과 조건을 넣으면 AI 예측 이미지와 예상 견적서가 든 보고서를 만듭니다. 고객에게 보내거나 인쇄해 쓰세요. (유료회원 전용)" },
@@ -181,7 +181,7 @@ export default function StudioMarketingSection({ theme, dev = false }: { theme: 
     <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
       {/* 왼쪽: 2차 카테고리 (뉴스·SNS발행과 같은 모양) */}
       <aside style={{ width: 210, flexShrink: 0, background: theme.cardBg, borderRight: `1px solid ${theme.border}`, padding: "22px 14px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
-        <h2 style={{ margin: "0 4px", fontSize: 19, fontWeight: 800, color: theme.textPrimary }}>보고서·홍보지</h2>
+        <h2 style={{ margin: "0 4px", fontSize: 19, fontWeight: 800, color: theme.textPrimary }}>보고서·전단지</h2>
         {ai && (
           <button onClick={() => aiBridge()?.openAiConnect()} title="내 AI 연결"
             style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "9px 12px", borderRadius: 10, cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit",

@@ -207,8 +207,11 @@ async function list({ kind = "all", fav = false, q = "", source = "", tag = "", 
   const fo = require("./folders");
   const recDirs = [fo.recordDir(), ...fo.OLD_RECORD()].map((x) => x.toLowerCase() + path.sep);
   const isRec = (it) => it.source === "record" || (it.path && recDirs.some((r) => it.path.toLowerCase().startsWith(r)));
+  // [캡쳐] — 유튜브 장면 캡쳐 + 화면캡처 막대·기사 화면 캡쳐 (07 녹화파일\화면캡쳐 · 캡쳐, 2026-12-17 사장님)
+  const capDirs = [require("../studio-root").dir("rec", "화면캡쳐"), require("../studio-root").dir("rec", "캡쳐")].map((x) => x.toLowerCase() + path.sep);
+  const isCap = (it) => it.source === "capture" || (it.path && capDirs.some((r) => it.path.toLowerCase().startsWith(r)));
   // 내 효과음(source sfx)은 내 음악에 섞지 않는다 (2026-10-21 사장님)
-  const srcOk = (it) => (!source ? !(kind === "audio" && it.source === "sfx") : source === "record" ? isRec(it) : it.source === source);
+  const srcOk = (it) => (!source ? !(kind === "audio" && it.source === "sfx") : source === "record" ? isRec(it) : source === "capture" ? isCap(it) : it.source === source);
   let items = Object.values(d.items).filter((it) => (source === "sticker" || !sticker(it)) && (kind === "all" ? it.kind !== "audio" : it.kind === kind) && (!fav || it.fav) && srcOk(it) && (!q || it.name.toLowerCase().includes(q.toLowerCase())) && (!tag || (it.tags || []).includes(tag)));
   // 음악은 즐겨찾기 먼저, 그다음 최근에 넣은 것
   if (kind === "audio") items.sort((a, b) => Number(b.fav) - Number(a.fav) || (b.addedAt || 0) - (a.addedAt || 0));

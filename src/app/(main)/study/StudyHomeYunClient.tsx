@@ -400,7 +400,7 @@ export default function StudyHomeYunClient() {
                         </svg>
                       </span>
                       <span className={styles.freeOfferCheckText}>
-                        <strong className={styles.freeOfferCheckStrong}>유리창 홍보지</strong> 1초 자동 출력
+                        <strong className={styles.freeOfferCheckStrong}>온라인전단지</strong> 1초 자동 출력
                       </span>
                     </li>
                     <li className={styles.freeOfferCheckItem}>

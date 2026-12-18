@@ -83,6 +83,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   const [kind, setKind] = useState<"all" | "image" | "video">("all");
   const [fav, setFav] = useState(false);
   const [rec, setRec] = useState(false); // [녹화] — 녹화한 영상만 (2026-10-20 사장님)
+  const [cap, setCap] = useState(false); // [캡쳐] — 유튜브 장면·화면 캡쳐만 (2026-12-17 사장님)
   const [aiOnly, setAiOnly] = useState(false); // [AI 그림] — 만든 AI 그림만 (문서공실마케팅AI그림, 2026-10-21 사장님)
   // 고르기 — 여러 개 골라 목록에서 빼기 (PC 파일은 그대로, 다시 불러오면 다시 보인다)
   const [selMode, setSelMode] = useState(false);
@@ -196,7 +197,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
     if (!b) return;
     setItems(null);
     try {
-      setItems(await b.lib.list({ kind, fav: fav || tab === "fav", q, source: tab === "ai" || aiOnly ? "ai" : rec ? "record" : "", ...(tag ? { tag } : {}) } as Parameters<typeof b.lib.list>[0]));
+      setItems(await b.lib.list({ kind, fav: fav || tab === "fav", q, source: tab === "ai" || aiOnly ? "ai" : rec ? "record" : cap ? "capture" : "", ...(tag ? { tag } : {}) } as Parameters<typeof b.lib.list>[0]));
       void loadTags();
     } catch (e) {
       setMsg(errText(e));
@@ -206,7 +207,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   useEffect(() => {
     if (((tab === "mine" || tab === "fav") && !vacOn) || tab === "ai") load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, kind, fav, rec, vacOn, aiOnly, tag]);
+  }, [tab, kind, fav, rec, cap, vacOn, aiOnly, tag]);
   useEffect(() => {
     if (!vacOn || vacs) return;
     listMyStudioVacancies().then((r) => {
@@ -836,9 +837,10 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
             </div>
             <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
               {(["all", "image", "video"] as const).map((k) => <button key={k} type="button" onClick={() => { setKind(k); setVacOn(false); }} style={chip(kind === k && !vacOn)}>{k === "all" ? "전체" : k === "image" ? "사진" : "영상"}</button>)}
-              {tab === "mine" && only !== "proj" && <button type="button" onClick={() => { setVacOn(!vacOn); setRec(false); setAiOnly(false); }} style={chip(vacOn)} title="내 공실의 등록 사진 · 공실열람 검증·지도·로드뷰 화면">공실 사진</button>}
-              {tab === "mine" && <button type="button" onClick={() => { setRec(vacOn ? true : !rec); setAiOnly(false); setVacOn(false); }} style={chip(rec && !vacOn)} title="강의·화면·카메라로 녹화한 영상만 (공실마케팅\07 녹화파일\강의영상)">녹화</button>}
-              {tab === "mine" && <button type="button" onClick={() => { setAiOnly(vacOn ? true : !aiOnly); setRec(false); setVacOn(false); }} style={chip(aiOnly && !vacOn)} title="만든 AI 그림만 (문서\공실마케팅\08 AI생성물\AI이미지)">AI 그림</button>}
+              {tab === "mine" && only !== "proj" && <button type="button" onClick={() => { setVacOn(!vacOn); setRec(false); setCap(false); setAiOnly(false); }} style={chip(vacOn)} title="내 공실의 등록 사진 · 공실열람 검증·지도·로드뷰 화면">공실 사진</button>}
+              {tab === "mine" && <button type="button" onClick={() => { setRec(vacOn ? true : !rec); setCap(false); setAiOnly(false); setVacOn(false); }} style={chip(rec && !vacOn)} title="강의·화면·카메라로 녹화한 영상만 (공실마케팅\07 녹화파일\강의영상)">녹화</button>}
+              {tab === "mine" && <button type="button" onClick={() => { setCap(vacOn ? true : !cap); setRec(false); setAiOnly(false); setVacOn(false); }} style={chip(cap && !vacOn)} title="유튜브에서 [캡쳐]한 장면 · 화면캡처 사진 (07 녹화파일\화면캡쳐) — 출처가 함께 붙어요">캡쳐</button>}
+              {tab === "mine" && <button type="button" onClick={() => { setAiOnly(vacOn ? true : !aiOnly); setRec(false); setCap(false); setVacOn(false); }} style={chip(aiOnly && !vacOn)} title="만든 AI 그림만 (문서\공실마케팅\08 AI생성물\AI이미지)">AI 그림</button>}
               <span style={{ flex: 1 }} />
               <button type="button" onClick={() => { setSelMode(!selMode); setChk([]); setPicked(null); }} style={chip(selMode)} title="여러 개 골라 목록에서 빼기">{selMode ? "선택 끝" : "선택"}</button>
               {(binMode ? projOn : FOLDERS && tab === "mine" && b?.lib.tagAdd) && (

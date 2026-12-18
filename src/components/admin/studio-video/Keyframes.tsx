@@ -191,7 +191,7 @@ export function KeyframeBox({ what, keys, tau, dur, base, onKeys, onSeek, sizeNa
  * 색 보정·필터 칸 (캡컷 [필터]·[조정]) — thumb: 이 클립 그림 (필터 견본에 쓴다)
  *  onAll: 모든 클립에 똑같이
  */
-export function AdjustBox({ adj, thumb, onChange, onAll }: { adj?: Adjust; thumb?: string; onChange: (a: Adjust | undefined, first: boolean) => void; onAll?: () => void }) {
+export function AdjustBox({ adj, thumb, onChange, onAll, bare }: { adj?: Adjust; thumb?: string; onChange: (a: Adjust | undefined, first: boolean) => void; onAll?: () => void; /** 머리줄 없이 늘 펼쳐서 (녹화 [카메라 보정]) */ bare?: boolean }) {
   const a = adj || {};
   const put = (patch: Partial<Adjust>, first = true) => {
     const n: Adjust = { ...a, ...patch };
@@ -199,18 +199,19 @@ export function AdjustBox({ adj, thumb, onChange, onAll }: { adj?: Adjust; thumb
     if (!n.f) delete n.fi;
     onChange(Object.keys(n).length ? n : undefined, first);
   };
-  const [open, setOpen] = React.useState(Boolean(adj));
+  const [opened, setOpen] = React.useState(Boolean(adj));
+  const open = bare || opened;
   const pct = (v?: number) => Math.round((v || 0) * 100);
   return (
-    <div style={row}>
-      <button type="button" onClick={() => setOpen(!open)}
+    <div style={bare ? undefined : row}>
+      {!bare && <button type="button" onClick={() => setOpen(!open)}
         style={{ width: "100%", height: 28, padding: 0, border: 0, background: "transparent", color: C.text, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
         <Icon name="adjust" size={17} />
         <span style={{ ...label, flex: 1, textAlign: "left" }}>필터 · 색 보정 <span style={{ color: C.sub, fontWeight: 600, fontSize: 13 }}>{adjMatrix(adj) ? "· 바꿈" : "· 밝기·색감"}</span></span>
         <span style={{ display: "flex", transform: open ? "rotate(90deg)" : undefined, color: C.sub }}><Icon name="chevron" size={14} /></span>
-      </button>
+      </button>}
       {open && (
-        <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ marginTop: bare ? 0 : 10, display: "flex", flexDirection: "column", gap: 12 }}>
           {/* 필터 견본 — 이 클립 그림에 필터를 씌워서 */}
           <svg width="0" height="0" aria-hidden style={{ position: "absolute" }}>
             <defs>

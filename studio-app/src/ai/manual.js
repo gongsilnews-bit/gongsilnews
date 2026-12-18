@@ -4,11 +4,40 @@
 //  - 시작하면 질문을 클립보드에 넣고 AI 사이트를 연다 (평소 크롬 · 회원이 로그인해 둔 그 계정)
 //  - 클립보드를 1초마다 본다: 질문과 다른 글이 들어왔고 형식(isComplete)이 맞으면 그 글로 끝
 //  - [질문 다시 복사하고 열기] · [복사한 답 가져오기] 단추 · Esc 로 그만두기
-const { clipboard, shell } = require("electron");
+const { clipboard, shell, screen, BrowserWindow } = require("electron");
 const crypto = require("crypto");
 const log = require("electron-log/main");
 const busy = require("../ai-busy");
 const float = require("./manual-float"); // 크롬이 앱을 덮어도 보이는 작은 "답 기다리는 중" 창 (2026-11-03)
+
+/**
+ * AI 창 자리 (2026-12-17 사장님: "원모니터 부동산은 불편 — 웹처럼 한쪽에", 설정 없이 자동)
+ *  · 모니터 1개 — 앱 창 오른쪽 절반쯤(결과 칸 자리)에 작은 창으로. 왼쪽 진행 화면은 그대로 보인다
+ *  · 모니터 2개 이상 — 앱이 없는 다른 모니터에 크게
+ *  앱은 회원 크롬 창을 직접 못 옮긴다 — 주소 끝 #gs-dock=x,y,w,h 를 도우미 확장(helper/ai-copy.js)이 읽어 그 탭을 그 자리 창으로 옮긴다.
+ *  확장이 없으면 그 표시는 아무 일도 안 하고 예전처럼 평소 크롬에 열린다
+ */
+function dockUrl(url) {
+  try {
+    const wins = BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w.isVisible());
+    const main = BrowserWindow.getFocusedWindow() && BrowserWindow.getFocusedWindow().getBounds().width > 700 ? BrowserWindow.getFocusedWindow()
+      : wins.sort((a, b) => b.getBounds().width * b.getBounds().height - a.getBounds().width * a.getBounds().height)[0];
+    const b = main ? (main.isMaximized() ? screen.getDisplayMatching(main.getBounds()).workArea : main.getBounds()) : screen.getPrimaryDisplay().workArea;
+    const here = screen.getDisplayMatching(b);
+    const other = screen.getAllDisplays().find((d) => d.id !== here.id);
+    let r;
+    if (other) r = other.workArea; // 다른 모니터 전체
+    else {
+      const top = 96; // 앱 제목 줄·머리 줄 아래부터
+      const w = Math.max(640, Math.round(b.width * 0.52));
+      r = { x: b.x + b.width - w, y: b.y + top, width: w, height: Math.max(500, b.height - top) };
+    }
+    return `${url}#gs-dock=${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)}`;
+  } catch (e) {
+    log.warn("[AI 수동] 창 자리 계산 실패", e.message);
+    return url;
+  }
+}
 
 const SITE = {
   chatgpt: { name: "ChatGPT", url: "https://chatgpt.com/" },
@@ -41,7 +70,7 @@ async function ask(id, prompt, opts = {}) {
   };
   const open = () => {
     clipboard.writeText(q);
-    void shell.openExternal(site.url);
+    void shell.openExternal(dockUrl(site.url));
   };
   let start = "";
   try { start = clipboard.readText(); } catch {}
@@ -117,7 +146,7 @@ async function askImage(id, prompt, opts = {}) {
   const files = (Array.isArray(opts.files) ? opts.files : []).filter((f) => f && require("fs").existsSync(f));
   const open = () => {
     clipboard.writeText(q);
-    void shell.openExternal(site.url);
+    void shell.openExternal(dockUrl(site.url));
   };
   let start = "";
   try { start = imgKey(clipboard.readImage()); } catch {}

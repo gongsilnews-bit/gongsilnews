@@ -37,7 +37,6 @@ const CustomerSection = lazy(() => import("@/components/admin/sections/CustomerS
 const InquiryBoardSection = lazy(() => import("@/components/admin/sections/InquiryBoardSection"));
 const StudySection = lazy(() => import("@/components/admin/sections/StudySection"));
 const ManualFrame = lazy(() => import("@/components/admin/sections/ManualFrame"));
-const StudioComingSoon = lazy(() => import("@/components/admin/sections/StudioComingSoon"));
 const ScriptSection = lazy(() => import("@/components/admin/writing/ScriptSection"));
 const StudioMarketingSection = lazy(() => import("@/components/admin/sections/StudioMarketingSection"));
 const StudioSnsSection = lazy(() => import("@/components/admin/sections/StudioSnsSection"));
@@ -54,7 +53,7 @@ const REALTY_MENU: MenuItem[] = [
   { key: "article", label: "기사관리", icon: <IconArticle /> },
   { key: "homepage", label: "공실홈페이지", icon: <IconHomepage /> },
   // 보고서·홍보지(매물보고서·홍보지) — 웹에서도 (2026-11-04 사장님)
-  { key: "marketing", label: "보고서·홍보지", icon: <IconSend /> },
+  { key: "marketing", label: "보고서·전단지", icon: <IconSend /> },
   // 뉴스·SNS자동화 — 앱의 공실뉴스 부분을 웹에서도 (2026-11-03 사장님: 기사관리 아래). 회원 AI 복사·붙여넣기 · 작업은 이 브라우저에
   { key: "sns", label: "뉴스·SNS자동화", icon: <IconSend /> },
   // 포토studio — 웹에서도 (2026-11-04 사장님). 앱과 같은 화면, 메뉴를 열 때만 불러온다(lazy). AI·PC 저장·전용 글꼴은 앱
@@ -83,7 +82,7 @@ const STUDIO_MAIN_MENU: MenuItem[] = [
   { key: "gongsil", label: "공실관리", icon: <IconBuilding /> },
   { key: "article", label: "기사관리", icon: <IconArticle /> },
   { key: "homepage", label: "공실홈페이지", icon: <IconHomepage /> }, // 2026-12-17 사장님: 앱도 웹 관리자 메뉴처럼 기사관리 아래
-  { key: "marketing", label: "보고서·홍보지", icon: <IconSend /> },
+  { key: "marketing", label: "보고서·전단지", icon: <IconSend /> },
   { key: "sns", label: "뉴스·SNS자동화", icon: <IconSend /> },
   { key: "photo", label: "포토studio", icon: <IconImage /> },
   { key: "video", label: "동영상studio", icon: <IconFilm /> },
@@ -230,7 +229,19 @@ function RealtyAdminContent() {
     if (!userRole) return;
     w.__gsTierPro = isAdminRole(userRole) || (userRole !== "BIZ" && isStudioMember({ role: userRole, plan_type: planType, plan_end_date: planEndDate, studio_end_date: studioEndDate })); // 비즈니스회원은 빠짐 (2026-11-11)
     w.__gsAskUpgrade = () => setUpgradeOpen(true);
+    // 도우미 확장에 등급 알리기 — 유튜브 [캡쳐]·[녹화]는 공실뉴스부동산(유료)만 (2026-12-17 사장님)
+    window.postMessage({ gsHelperReq: true, id: `plan-${Date.now()}`, msg: { op: "setPlan", paid: Boolean(w.__gsTierPro) } }, location.origin);
   }, [userRole, planType, planEndDate, studioEndDate]);
+
+  // 도우미가 맡아 둔 유튜브 캡쳐·녹화 받기 → 저장 폴더(07 녹화파일)·동영상studio 내 자료 (2026-12-17 사장님: "녹화하면 공실뉴스 화면녹화로")
+  useEffect(() => {
+    if (studioApp.isApp) return; // 앱은 앱 창구가 바로 받는다
+    const pull = () => { import("@/components/admin/studio-video/webBridge").then((m) => m.pullYtInbox()).catch(() => {}); };
+    const t = setTimeout(pull, 2000);
+    const onMsg = (e: MessageEvent) => { if (e.source === window && e.data?.gsYtInbox) pull(); };
+    window.addEventListener("message", onMsg);
+    return () => { clearTimeout(t); window.removeEventListener("message", onMsg); };
+  }, [studioApp.isApp]);
 
   // 공실뉴스기자(유료회원/최고관리자) 자격 판별
   // 2026-11-04: PRO(이용 기간 안)·비즈니스·최고관리자 — 예전엔 등급 값(plan_type)만 봐서 기간이 끝나도 열렸다
@@ -397,7 +408,12 @@ function RealtyAdminContent() {
 
   const theme = computeTheme(darkMode);
   // 메뉴 바·위쪽 바 색 — 최고관리자는 검정 (사이트 관리자 화면 /admin 과 같게, 2026-10-23 사장님), 회원은 파랑
-  const sidebarBg = isSuperAdmin ? "#111827" : darkMode ? "#1e2a42" : "#1a3a6b";
+  // 앱 밝은 화면은 ChatGPT 처럼 흰 틀 (2026-12-17 사장님: "어플은 GPT와 같이 깔끔한 흰색" — PC 웹과 헛갈리지 않게, 웹은 남색 그대로)
+  const appLight = studioApp.isApp && !darkMode;
+  const sidebarBg = appLight ? "#171717" /* 왼쪽 메뉴 = 위 막대와 같은 검정 (2026-12-17 사장님: "위 막대와 같은 검정으로") */ : isSuperAdmin ? "#111827" : darkMode ? "#1e2a42" : "#1a3a6b";
+  /** 위 막대 — 앱 밝은 화면은 검정 바탕 (2026-12-17 사장님: "위에는 검정색"), 글씨는 늘 흰색 */
+  const topBg = appLight ? "#171717" : sidebarBg;
+  const H = { fg: "#ffffff", sub: "rgba(255,255,255,0.7)", hover: "rgba(255,255,255,0.10)", line: "rgba(255,255,255,0.35)", chip: "rgba(255,255,255,0.16)", chipFg: "#ffffff", btnBg: "rgba(255,255,255,0.12)" };
 
   // 🔐 인증 확인 전까지 빈 화면 (깜빡임 방지)
   if (!authChecked) {
@@ -422,10 +438,10 @@ function RealtyAdminContent() {
   const userBlock = (
   <div style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "6px 12px", borderRadius: 6, transition: "background 0.2s", minWidth: 0, flexShrink: 1, overflow: "hidden", whiteSpace: "nowrap" }}
     onClick={() => { setActiveMenu("settings"); router.push('?menu=settings'); }}
-    onMouseEnter={(e) => { e.currentTarget.style.background = useStudioMenu ? "rgba(255,255,255,0.10)" : darkMode ? "#2c2d31" : "#f3f4f6"; }}
+    onMouseEnter={(e) => { e.currentTarget.style.background = useStudioMenu ? H.hover : darkMode ? "#2c2d31" : "#f3f4f6"; }}
     onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
-    <span style={{ fontWeight: 800, fontSize: 17, color: useStudioMenu ? "#fff" : theme.textPrimary, flexShrink: 0 }}>{userName}</span>
-    <span style={{ fontSize: 14, color: useStudioMenu ? "rgba(255,255,255,0.7)" : darkMode ? "#aaa" : "#666", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{userEmail || "로딩중..."}</span>
+    <span style={{ fontWeight: 800, fontSize: 17, color: useStudioMenu ? H.fg : theme.textPrimary, flexShrink: 0 }}>{userName}</span>
+    <span style={{ fontSize: 14, color: useStudioMenu ? H.sub : darkMode ? "#aaa" : "#666", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{userEmail || "로딩중..."}</span>
     {useStudioMenu ? (
       /* 앱 머리줄 — 캔바처럼 지금 등급 + [업그레이드하기] (2026-10-30 사장님) */
       userRole === 'ADMIN' ? (
@@ -433,7 +449,7 @@ function RealtyAdminContent() {
       ) : (() => {
         const until = formatPlanEnd(userRole === 'BIZ' ? planEndDate : studioEndDate);
         // 공실뉴스부동산 · 공실뉴스부동산 PRO(주황 딱지) · 비즈니스회원 (2026-11-04 사장님)
-        const tone: Record<Tier, { bg: string; fg: string }> = { free: { bg: "rgba(255,255,255,0.16)", fg: "#fff" }, pro: { bg: "rgba(255,255,255,0.16)", fg: "#fff" }, studio: { bg: "rgba(255,255,255,0.16)", fg: "#fff" }, corp: { bg: "rgba(255,255,255,0.16)", fg: "#fff" }, biz: { bg: "#7c3aed", fg: "#fff" } };
+        const tone: Record<Tier, { bg: string; fg: string }> = { free: { bg: H.chip, fg: H.chipFg }, pro: { bg: H.chip, fg: H.chipFg }, studio: { bg: H.chip, fg: H.chipFg }, corp: { bg: H.chip, fg: H.chipFg }, biz: { bg: "#7c3aed", fg: "#fff" } };
         const proOn = myTier === "pro" || myTier === "studio" || myTier === "corp";
         return (
           <span title={myTier !== "free" && until ? `이용 기간 ~${until}` : undefined}
@@ -500,6 +516,8 @@ function RealtyAdminContent() {
           onSelect={selectMenu}
           onHover={handleMenuHover}
           background={sidebarBg}
+          light={false} /* 왼쪽 메뉴는 위 막대와 같은 검정이라 흰 글씨 (2026-12-17) */
+          topBg={topBg}
           isApp={studioApp.isApp}
           appVersion={studioApp.version}
           // 무료 회원 — PRO 전용 메뉴에 주황 PRO 딱지 (2026-11-04)
@@ -545,7 +563,7 @@ function RealtyAdminContent() {
 
       {/* ===== 우측 메인 영역 ===== */}
       <main style={{ flex: 1, display: "flex", flexDirection: "column", background: theme.bg, overflow: "hidden" }}>
-        <header data-admin-head style={{ height: 64, background: useStudioMenu ? sidebarBg : theme.headerBg, borderBottom: useStudioMenu ? "1px solid rgba(255,255,255,0.12)" : `1px solid ${theme.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 32px", boxShadow: "0 1px 3px rgba(0,0,0,0.02)", flexShrink: 0, zIndex: 5, ...(railGone ? { display: "none" } : {}) /* 왼쪽 메뉴를 완전히 숨기면 위 머리줄도 함께 (2026-10-24 사장님) */ }}>
+        <header data-admin-head style={{ height: 64, background: useStudioMenu ? topBg : theme.headerBg, borderBottom: useStudioMenu ? "1px solid rgba(255,255,255,0.12)" : `1px solid ${theme.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 32px", boxShadow: "0 1px 3px rgba(0,0,0,0.02)", flexShrink: 0, zIndex: 5, ...(railGone ? { display: "none" } : {}) /* 왼쪽 메뉴를 완전히 숨기면 위 머리줄도 함께 (2026-10-24 사장님) */ }}>
           {/* 뒤로·앞으로 (2026-10-28 사장님 — 앱엔 뒤로가기가 없다) + 이름·등급 */}
           <div style={{ display: "flex", alignItems: "center", minWidth: 0, flexShrink: 1 }}>
           {useStudioMenu && <StudioHistoryNav onHome={() => selectMenu("dashboard")} atHome={activeMenu === "dashboard" && !searchParams.get("action")} />}
@@ -575,14 +593,14 @@ function RealtyAdminContent() {
             {/* 무료는 위 흰 [금액안내]가 있으니 이 단추는 숨긴다 — 같은 단추 두 개가 되지 않게 (2026-11-04) */}
             {useStudioMenu && !(userRole !== 'ADMIN' && myTier === "free") && (
               <button type="button" onClick={() => setUpgradeOpen(true)}
-                style={{ display: "flex", alignItems: "center", gap: 6, height: 36, padding: "0 14px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#fff", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>
+                style={{ display: "flex", alignItems: "center", gap: 6, height: 36, padding: "0 14px", borderRadius: 999, border: `1px solid ${H.line}`, background: "transparent", color: H.fg, fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M8 9.5h8M8 13h8M12 9.5V18" /></svg>
                 금액안내
               </button>
             )}
             <NotificationBell color={useStudioMenu ? "#ffffff" : darkMode ? "#e1e4e8" : "#333"} />
             {!useStudioMenu && <button onClick={() => setDarkMode(!darkMode)} style={{ background: useStudioMenu ? "rgba(255,255,255,0.08)" : darkMode ? "#2c2d31" : "none", border: `1px solid ${useStudioMenu ? "rgba(255,255,255,0.25)" : darkMode ? "#444" : "#e5e7eb"}`, borderRadius: 8, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: 18, color: darkMode ? "#e1e4e8" : "#555" }} title="다크모드 전환">{darkMode ? "☀️" : "🌙"}</button>}
-            <button onClick={async () => { const supabase = createClient(); await supabase.auth.signOut({ scope: "local" }); window.location.href = "/"; }} style={{ padding: "8px 16px", fontSize: 13, fontWeight: 600, color: "#fff", border: useStudioMenu ? "1px solid rgba(255,255,255,0.25)" : "none", borderRadius: 6, background: useStudioMenu ? "rgba(255,255,255,0.12)" : darkMode ? "#374151" : "#4b5563", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>로그아웃</button>
+            <button onClick={async () => { const supabase = createClient(); await supabase.auth.signOut({ scope: "local" }); window.location.href = "/"; }} style={{ padding: "8px 16px", fontSize: 13, fontWeight: 600, color: "#fff", border: useStudioMenu ? "1px solid rgba(255,255,255,0.25)" : "none", borderRadius: 6, background: useStudioMenu ? H.btnBg : darkMode ? "#374151" : "#4b5563", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>로그아웃</button>
           </div>
         </header>
 
@@ -636,15 +654,12 @@ function RealtyAdminContent() {
           {/* 뉴스·SNS자동화 — 웹도 (2026-11-03 사장님: 앱의 공실뉴스 부분, 회원 AI 복사·붙여넣기 · 도우미로 채우기) */}
           {activeMenu === "sns" && memberId && <StudioSnsSection theme={theme} memberId={memberId} />}
           {/* 대본 작성 — 앱 전용 (회원 AI · 내 PC 저장, 2026-11-03) */}
-          {activeMenu === "write" && studioApp.isApp && memberId && <ScriptSection />}
+          {activeMenu === "write" && memberId && <ScriptSection />} {/* 웹도 같은 화면 — AI 는 회원 AI 새 탭 (2026-12-17) */}
           {activeMenu === "marketing" && shown("marketing") && <StudioMarketingSection theme={theme} dev={isSuperAdmin} />}
           {activeMenu === "video" && !studioApp.isApp && (studioPaid ? <VideoStudio /> : <ProCover what="동영상studio" message="공실뉴스부동산이 되시면 영상을 만드실 수 있습니다." onUpgrade={askUpgrade}><VideoStudio /></ProCover>)} {/* 웹 체험판 — 공실로 자동 만들기 · 1분 내외 (2026-11-05) */}
           {activeMenu === "video" && studioApp.isApp && (studioPaid ? <VideoStudio /> : <StudioOnlyLock theme={theme} what="동영상studio" detail="영상 편집 · AI 성우 · 자동 자막은 공실뉴스부동산부터 쓸 수 있어요." onUpgrade={askUpgrade} />)}
           {activeMenu === "photo" && (studioPaid ? <PhotoStudio menu={null} /> : <ProCover what="포토studio" message="공실뉴스부동산이 되시면 공실 사진 편집 · 홍보 이미지 디자인 · AI 편집을 쓰실 수 있습니다." onUpgrade={askUpgrade}><PhotoStudio menu={null} /></ProCover>)}
           {activeMenu === "studio" && <StudioPromoSection theme={theme} onTryPhoto={() => selectMenu("photo")} />}
-          {activeMenu === "write" && !studioApp.isApp && (
-            <StudioComingSoon theme={theme} kind={activeMenu} isApp={studioApp.isApp} onGoGongsil={() => selectMenu("gongsil")} />
-          )}
         </Suspense>
 
         {/* 메뉴 편집: 업무·더보기와 순서 (회원 각자) */}

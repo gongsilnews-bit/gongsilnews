@@ -3,7 +3,7 @@ import { createClient } from "@/utils/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 
 /*
- * 유리창홍보지 "내 디자인" 3칸 — 회원 계정(members.flyer_presets)에 저장·불러오기.
+ * 온라인전단지 "내 디자인" 3칸 — 회원 계정(members.flyer_presets)에 저장·불러오기.
  * 본인 것만 읽고 쓴다. 칸 하나는 홍보지 배치(디자인·색·방향·요소 위치/크기/색/폰트·넣은 글자/이미지)이고
  * 매물마다 다른 값(금액·면적 등)은 담지 않는다 — 불러오면 그 매물의 실제 값으로 채워진다.
  */

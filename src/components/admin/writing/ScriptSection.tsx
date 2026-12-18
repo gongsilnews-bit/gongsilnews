@@ -10,13 +10,18 @@ import { useEffect, useState } from "react";
 import type { Project } from "@/components/admin/studio-video/types";
 import TextWizard from "@/components/admin/studio-video/TextWizard";
 import { ModalPage, C, LIGHT } from "@/components/admin/studio-video/ui";
+import { appVideoBridge, setWebVideo, videoBridge } from "@/components/admin/studio-video/types";
 
 export default function ScriptSection() {
   const router = useRouter();
+  // 웹도 같은 화면 (2026-12-17 사장님: [대본 작성] 웹·앱 하나로) — 앱이 아니면 웹 통로(이 브라우저 저장 · 회원 AI 새 탭)를 켠다
+  const web = typeof window !== "undefined" && !appVideoBridge();
+  if (web) setWebVideo(true);
+  useEffect(() => { if (web) setWebVideo(true); return () => { if (web) setWebVideo(false); }; }, [web]);
   const [k, setK] = useState(0);
   // [불러오기] — 쓰던 대본(작성 중 초안 .gss)을 다시 연다 (2026-11-03 사장님: "내가 쓰던 대본은 어디에? 불러올 수가 없네")
   type Recent = { dir: string; name: string; updatedAt?: string; method?: string; draft?: number };
-  const vb = () => (window as unknown as { gongsilStudio?: { video?: { project?: { recent?: () => Promise<Recent[]>; open?: (dir: string, choice?: string) => Promise<unknown> } } } }).gongsilStudio?.video?.project;
+  const vb = () => videoBridge()?.project as { recent?: () => Promise<Recent[]>; open?: (dir: string, choice?: string) => Promise<unknown> } | undefined;
   const [list, setList] = useState<Recent[] | null>(null);
   const [resume, setResume] = useState<Project | undefined>(undefined);
   const [err, setErr] = useState("");

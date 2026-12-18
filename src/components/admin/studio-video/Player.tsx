@@ -945,6 +945,8 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
       onPointerDown={(e) => { if (!(e.target as HTMLElement).closest?.("[data-layer]")) { setPick(""); if (visualOpen) onVisualLock?.(); } }}
       onDoubleClick={(e) => { if (clip && visual && !(e.target as HTMLElement).closest?.("[data-layer]")) onVisualOpen?.(clip.id); }}
       onContextMenu={(e) => { if (!onPreviewMenu || !clip) return; e.preventDefault(); const t = (e.target as HTMLElement).closest?.<HTMLElement>("[data-layer]")?.dataset.layer || ""; onPreviewMenu({ x: e.clientX, y: e.clientY, target: t, clipId: clip.id }); }}>
+      {/* 화면보다 크게 키운 사진·영상이 웹 기본 규칙(max-width:100%)에 가로만 눌려 찌그러지던 것 (2026-12-17 사장님: "비율조정을 하면 찌그러지게") */}
+      <style>{"[data-preview] img,[data-preview] video{max-width:none!important;max-height:none!important}"}</style>
       {/* 지금 클립 화면 — 화면전환 중이면 효과대로 움직인다 */}
       <div style={{ position: "absolute", inset: 0, overflow: "hidden", zIndex: mainZ, ...(trLook ? (tr!.live === "from" ? trLook.from : trLook.to) : {}) }}>
         {visual?.kind === "image" ? (

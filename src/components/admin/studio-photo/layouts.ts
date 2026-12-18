@@ -33,7 +33,7 @@ export const CAT_SIZES: Record<Cat, CatSize[]> = {
   blog: [{ name: "대표 이미지 (정사각)", w: 1080, h: 1080 }, { name: "블로그 타이틀", w: 966, h: 300 }, { name: "블로그 로고 (프로필)", w: 500, h: 500 }, { name: "블로그 스킨", w: 1920, h: 1080 }],
   sns: [{ name: "인스타 피드 정사각", w: 1080, h: 1080 }, { name: "인스타 카드뉴스", w: 1080, h: 1350 }, { name: "스토리 · 릴스", w: 1080, h: 1920 }, { name: "링크 공유 이미지", w: 1200, h: 630 }],
   realty: [
-    { name: "전단지 A4", w: 2480, h: 3508, ppi: 300 }, { name: "유리창 홍보지 A4", w: 2480, h: 3508, ppi: 300 },
+    { name: "전단지 A4", w: 2480, h: 3508, ppi: 300 }, { name: "온라인전단지 A4", w: 2480, h: 3508, ppi: 300 },
     { name: "X배너", w: 3543, h: 10630, ppi: 150 }, { name: "현수막", w: 19685, h: 3543, ppi: 100 }, { name: "부동산 명함", w: 1087, h: 614, ppi: 300 },
   ],
   basic: [{ name: "웹 큰 화면", w: 1920, h: 1080 }, { name: "웹 HD", w: 1280, h: 720 }, { name: "A4", w: 2480, h: 3508, ppi: 300 }, { name: "A3", w: 3508, h: 4961, ppi: 300 }],
@@ -54,9 +54,9 @@ export type Layout = { id: string; name: string; aspect: ("wide" | "square" | "t
 
 const W1 = "#FFFFFF", Y = "#FFD400", INK = "#111111";
 /** 인쇄 틀이 맞는 크기 이름 (처음 화면 · 새로운 문서의 크기 이름과 같다) */
-// 유리창 홍보지는 홍보지 자동 생성기와 같은 전용 디자인만 (2026-10-30 사장님) — 전단·A4 샘플을 섞지 않는다
+// 온라인전단지는 홍보지 자동 생성기와 같은 전용 디자인만 (2026-10-30 사장님) — 전단·A4 샘플을 섞지 않는다
 const PRINT = ["A4", "A3", "전단지 A4"];
-const WINDOW = "유리창 홍보지 A4";
+const WINDOW = "온라인전단지 A4";
 const TEAL = "#00788C", TEAL_LIGHT = "#7FE3EC";
 const GOLD = "#B39A6B", NAVY2 = "#1F2240", GREEN2 = "#0E3B36";
 // 명함은 "부동산 명함" 하나로 (2026-10-30 사장님) — 예전 이름으로 저장한 크기도 같은 샘플이 보이게 남긴다
@@ -68,7 +68,7 @@ const ONLY_OWN = [CH_BANNER, END_SCREEN, SHORTS, CH_LOGO, BLOG_TITLE, BLOG_LOGO,
 /** 전용 크기인가 — 내 템플릿도 비율이 아니라 같은 크기로 저장한 것만 보인다 (썸네일 템플릿이 채널 배너에 섞이지 않게) */
 export const isOwnSize = (name?: string) => Boolean(name && ONLY_OWN.includes(name));
 const shadow: TextLook = { shadow: 0.06, shadowColor: "#000000", shadowAlpha: 0.45 };
-/** 유리창 홍보지 아래 연락 띠 — 전화 크게 · 상호 · 대표·등록번호 (생성기의 연락 띠와 같게) */
+/** 온라인전단지 아래 연락 띠 — 전화 크게 · 상호 · 대표·등록번호 (생성기의 연락 띠와 같게) */
 const CALL_BAND: TextSlot[] = [
   { slot: "phone", x: 0.06, y: 0.865, w: 0.66, size: 0.042, align: "left", vc: true, oneLine: true, look: { color: W1, font: "Black Han Sans" }, icon: "phone" },
   { slot: "office", x: 0.06, y: 0.915, w: 0.66, size: 0.018, align: "left", vc: true, oneLine: true, look: { color: W1 } },
@@ -382,7 +382,7 @@ export const LAYOUTS: Layout[] = [
     ],
   },
   {
-    id: "window", name: "유리창 홍보지 — 멀리서도 보이게", aspect: ["tall"], kind: ["vacancy"], cats: ["realty", "basic"], sizes: ["A4", "A3", "전단지 A4"], bg: { x: 0, y: 0.17, w: 1, h: 0.4 },
+    id: "window", name: "온라인전단지 — 멀리서도 보이게", aspect: ["tall"], kind: ["vacancy"], cats: ["realty", "basic"], sizes: ["A4", "A3", "전단지 A4"], bg: { x: 0, y: 0.17, w: 1, h: 0.4 },
     boxes: [{ slot: "panel", x: 0, y: 0, w: 1, h: 0.17, color: "#E11D48", alpha: 1 }, { slot: "card", x: 0, y: 0.57, w: 1, h: 0.43, color: "#FFFFFF", alpha: 1 }],
     texts: [
       { slot: "title", x: 0.5, y: 0.085, w: 0.92, size: 0.11, align: "center", vc: true, look: { color: W1, font: "Black Han Sans" } },
@@ -455,7 +455,7 @@ export const LAYOUTS: Layout[] = [
       { slot: "source", x: 0.06, y: 0.93, w: 0.88, size: 0.024, align: "left", look: { color: "#9CA3AF", bold: false } },
     ],
   },
-  /* 전단지 · 유리창 홍보지 · A4 · A3 */
+  /* 전단지 · 온라인전단지 · A4 · A3 */
   {
     id: "flyer_c", name: "전단지 — 아래 남색 정보판", aspect: ["tall"], kind: ["vacancy"], cats: ["realty", "basic"], sizes: PRINT, bg: { x: 0, y: 0, w: 1, h: 0.5 },
     boxes: [{ slot: "panel", x: 0, y: 0.5, w: 1, h: 0.4, color: "#0F1F3D", alpha: 1 }, { slot: "panel", x: 0, y: 0.9, w: 1, h: 0.1, color: Y, alpha: 1 }],
@@ -483,7 +483,7 @@ export const LAYOUTS: Layout[] = [
     ],
   },
   {
-    id: "window_b", name: "유리창 홍보지 — 흰 바탕 · 빨간 띠", aspect: ["tall"], kind: ["vacancy"], cats: ["realty", "basic"], sizes: PRINT, bg: { x: 0.06, y: 0.27, w: 0.88, h: 0.36 },
+    id: "window_b", name: "온라인전단지 — 흰 바탕 · 빨간 띠", aspect: ["tall"], kind: ["vacancy"], cats: ["realty", "basic"], sizes: PRINT, bg: { x: 0.06, y: 0.27, w: 0.88, h: 0.36 },
     boxes: [{ slot: "card", x: 0, y: 0, w: 1, h: 1, color: "#FFFFFF", alpha: 1 }, { slot: "panel", x: 0, y: 0, w: 1, h: 0.08, color: INK, alpha: 1 }, { slot: "panel", x: 0, y: 0.9, w: 1, h: 0.1, color: "#E11D48", alpha: 1 }],
     texts: [
       { slot: "badge", x: 0.5, y: 0.04, w: 0.8, size: 0.035, align: "center", vc: true, look: { color: Y } },
@@ -877,10 +877,10 @@ export const LAYOUTS: Layout[] = [
     ],
     qr: { x: 0.14, y: 0.92, size: 0.1, color: GREEN2 }, sns: { x: 0.25, y: 0.92, w: 0.24, size: 0.01, color: W1, align: "left" },
   },
-  /* ── 유리창 홍보지 A4 — 우리 사이트 홍보지 자동 생성기(/marketing/ai-detail)와 같은 디자인 (2026-10-30 사장님) ──
+  /* ── 온라인전단지 A4 — 우리 사이트 홍보지 자동 생성기(/marketing/ai-detail)와 같은 디자인 (2026-10-30 사장님) ──
      대표색은 생성기 기본(청록). 아래 연락 띠 = 전화 크게 + 상호·대표·등록번호 + QR(그 공실 상세 화면) */
   {
-    id: "win_big", name: "유리창 홍보지 — 숫자 크게", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 1, h: 1 },
+    id: "win_big", name: "온라인전단지 — 숫자 크게", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 1, h: 1 },
     boxes: [
       { slot: "panel", x: 0, y: 0, w: 1, h: 1, color: "#FFFFFF", alpha: 1 },
       { slot: "panel", x: 0, y: 0, w: 1, h: 0.1, color: TEAL, alpha: 1 },
@@ -898,7 +898,7 @@ export const LAYOUTS: Layout[] = [
     qr: { x: 0.87, y: 0.91, size: 0.19, color: "#111827" },
   },
   {
-    id: "win_photo", name: "유리창 홍보지 — 사진형", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 1, h: 0.42 },
+    id: "win_photo", name: "온라인전단지 — 사진형", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 1, h: 0.42 },
     boxes: [
       { slot: "panel", x: 0, y: 0.42, w: 1, h: 0.4, color: "#FFFFFF", alpha: 1 },
       { slot: "panel", x: 0, y: 0.82, w: 1, h: 0.18, color: "#111827", alpha: 1 },
@@ -914,7 +914,7 @@ export const LAYOUTS: Layout[] = [
     qr: { x: 0.87, y: 0.91, size: 0.19, color: "#111827" },
   },
   {
-    id: "win_board", name: "유리창 홍보지 — 추천 걸이판", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 1, h: 1 },
+    id: "win_board", name: "온라인전단지 — 추천 걸이판", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 1, h: 1 },
     boxes: [
       { slot: "panel", x: 0, y: 0, w: 1, h: 1, color: TEAL, alpha: 1 },
       { slot: "card", x: 0.09, y: 0.06, w: 0.82, h: 0.075, color: "#FFFFFF", alpha: 1, radius: 60 },
@@ -939,7 +939,7 @@ export const LAYOUTS: Layout[] = [
     qr: { x: 0.87, y: 0.905, size: 0.17, color: "#003845" },
   },
   {
-    id: "win_split", name: "유리창 홍보지 — 반반 사진", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 0.44, h: 0.86 },
+    id: "win_split", name: "온라인전단지 — 반반 사진", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 0.44, h: 0.86 },
     boxes: [
       { slot: "panel", x: 0.44, y: 0, w: 0.56, h: 0.86, color: "#F6F2EC", alpha: 1 },
       { slot: "panel", x: 0, y: 0.86, w: 1, h: 0.14, color: TEAL, alpha: 1 },
@@ -959,7 +959,7 @@ export const LAYOUTS: Layout[] = [
     qr: { x: 0.88, y: 0.93, size: 0.15, color: "#003845" },
   },
   {
-    id: "win_color", name: "유리창 홍보지 — 색 바탕", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 1, h: 1 },
+    id: "win_color", name: "온라인전단지 — 색 바탕", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 1, h: 1 },
     boxes: [
       { slot: "panel", x: 0, y: 0, w: 1, h: 1, color: TEAL, alpha: 1 },
       { slot: "panel", x: 0, y: 0.82, w: 1, h: 0.18, color: "#111827", alpha: 1 },
@@ -976,7 +976,7 @@ export const LAYOUTS: Layout[] = [
     qr: { x: 0.87, y: 0.91, size: 0.19, color: "#111827" },
   },
   {
-    id: "win_frame", name: "유리창 홍보지 — 테두리", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 1, h: 1 },
+    id: "win_frame", name: "온라인전단지 — 테두리", aspect: ["tall"], kind: ["vacancy"], cats: ["realty"], sizes: [WINDOW], bg: { x: 0, y: 0, w: 1, h: 1 },
     boxes: [
       { slot: "panel", x: 0, y: 0, w: 1, h: 1, color: "#FFFFFF", alpha: 1 },
       { slot: "panel", x: 0.03, y: 0.02, w: 0.94, h: 0.016, color: TEAL, alpha: 1 },

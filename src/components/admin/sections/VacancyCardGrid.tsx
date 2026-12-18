@@ -275,7 +275,7 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
     return () => { window.removeEventListener("focus", again); window.removeEventListener("gs-promo-saved", again); off?.(); };
   }, []);
 
-  // 공실마케팅의 매물보고서·물건홍보지를 그 공실을 고른 채로 (StudioMarketingSection 이 기억을 읽어 연다)
+  // 공실마케팅의 매물보고서·온라인전단지를 그 공실을 고른 채로 (StudioMarketingSection 이 기억을 읽어 연다)
   const openMarketing = (vacancyId: string, cat: "report" | "flyer") => {
     try {
       localStorage.setItem("studio_marketing_category", cat);
@@ -382,7 +382,7 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
       { label: "블로그 만들기", icon: <IconBlog />, go: () => openStep(v, "blog") },
       { label: "동영상 만들기", icon: <IconFilm />, note: "대본부터", go: () => openStep(v, "youtube") },
       { label: "매물보고서 만들기", icon: <IconReport />, go: () => openMarketing(v.id, "report") },
-      { label: "물건홍보지 만들기", icon: <IconImage />, go: () => openMarketing(v.id, "flyer") },
+      { label: "온라인전단지 만들기", icon: <IconImage />, go: () => openMarketing(v.id, "flyer") },
     ],
     [
       { label: "카카오톡으로 보내기", icon: <IconSend />, note: homepage ? "내 홈페이지 링크" : "친구·단톡방", go: () => shareKakao(v) },
@@ -502,9 +502,9 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
                   {v.thumb ? <img src={v.thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <IconBuilding width={32} height={32} stroke={textSecondary} />}
                 </div>
               </div>
-              {/* 매물보고서 · 물건홍보지 (2026-10-28 사장님) — 네트워크공실은 아직 내 물건만 받아서 뺀다 (2026-12-03) */}
+              {/* 매물보고서 · 온라인전단지 (2026-10-28 사장님) — 네트워크공실은 아직 내 물건만 받아서 뺀다 (2026-12-03) */}
               {!network && <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginTop: 8 }}>
-                {([["report", "매물보고서"], ["flyer", "물건홍보지"]] as const).map(([k, l]) => (
+                {([["report", "매물보고서"], ["flyer", "온라인전단지"]] as const).map(([k, l]) => (
                   <button key={k} onClick={() => openMarketing(v.id, k)}
                     style={{ height: 26, padding: "0 10px", borderRadius: 999, border: `1px solid ${border}`, background: "transparent", color: textPrimary, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
                     {l}

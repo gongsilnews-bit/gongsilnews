@@ -389,6 +389,12 @@ if (allowed) {
           ipcRenderer.on("video:prompter-prefs", h);
           return () => ipcRenderer.removeListener("video:prompter-prefs", h);
         },
+        // 프롬프터가 지금 읽는 줄 (뉴스 자막 [대본 따라가기], 2026-12-18)
+        onPrompterPos: (fn) => {
+          const h = (_e, o) => fn(o);
+          ipcRenderer.on("video:prompter-pos", h);
+          return () => ipcRenderer.removeListener("video:prompter-pos", h);
+        },
         onMiniStop: (fn) => {
           const h = () => fn();
           ipcRenderer.on("video:record-mini-stop", h);

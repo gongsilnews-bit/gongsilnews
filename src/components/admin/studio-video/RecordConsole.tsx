@@ -9,17 +9,18 @@ import type { InkPrefs, LibItem } from "./types";
 import { errText, fmtTime, videoBridge, ymd } from "./types";
 import { Btn, C, FONT, Icon, Modal, Toggle, VolumeControl, Working, input, label } from "./ui";
 import { InkSettings } from "./InkSettings";
+import { CamFxPanel } from "./CamFxPanel";
+import { fxStream } from "./camFx";
 import type { CamBox, Prompter, Rect } from "./Flows";
-import { CAM_COLORS, CAM_DEFAULT, MicMeter, PrompterPanel, SettingsBtn, SettingsNote, camPath, clampCps, clampSize, fitCamBox, loadPrompter, savePrompter, splitRects } from "./Flows";
+import { CAM_COLORS, CAM_DEFAULT, MicMeter, PrompterPanel, SettingsBtn, SettingsNote, camPath, clampCps, splitPos, clampSize, fitCamBox, loadPrompter, savePrompter, splitRects } from "./Flows";
 
 type Mode = "screen" | "camera" | "both";
-type Lay = "br" | "bl" | "lr" | "tb"; // 원(사각형) 오른쪽 아래 · 왼쪽 아래 · 좌우 반반 · 상하 반반
+type Lay = "br" | "bl" | "lr"; // 원(사각형) 오른쪽 아래 · 왼쪽 아래 · 좌우 반반 (상하 반반은 없앰 — 2026-12-18)
 type Shot = { mode: Mode; lay: Lay };
 const LAYS: { id: Lay; name: string }[] = [
   { id: "br", name: "작은 카메라 · 오른쪽 아래" },
   { id: "bl", name: "작은 카메라 · 왼쪽 아래" },
   { id: "lr", name: "좌우 반반" },
-  { id: "tb", name: "상하 반반" },
 ];
 const MODES: { id: Mode; name: string; icon: string }[] = [
   { id: "screen", name: "화면", icon: "screen" },
@@ -31,7 +32,7 @@ const shotName = (s: Shot) => (s.mode === "both" ? `화면 + 카메라 · ${LAYS
 
 /** 레이아웃 → 카메라 자리 (크기·모양·테두리·자리 바꾸기는 style 그대로) */
 function boxOf(style: CamBox, lay: Lay): CamBox {
-  if (lay === "lr" || lay === "tb") return { ...style, layout: lay };
+  if (lay === "lr") return { ...style, layout: lay };
   const m = 48;
   return { ...style, layout: "pip", cx: lay === "bl" ? style.r + m : 1920 - style.r - m, cy: 1080 - style.r - m };
 }
@@ -65,8 +66,7 @@ function drawShot(g: CanvasRenderingContext2D, W: number, shot: Shot, style: Cam
       fit(cv, sp.cam, true);
       if (cb.line > 0) {
         g.fillStyle = cb.color;
-        if (cb.layout === "lr") g.fillRect(960 - cb.line / 2, 0, cb.line, 1080);
-        else g.fillRect(0, 540 - cb.line / 2, 1920, cb.line);
+        g.fillRect(splitPos(cb) - cb.line / 2, 0, cb.line, 1080);
       }
     } else {
       fit(sv, FULL, false);
@@ -99,7 +99,6 @@ function LayIcon({ shot, on }: { shot: Shot; on: boolean }) {
       {shot.mode === "camera" && <span style={box({ inset: 3, background: cam })} />}
       {shot.mode === "both" && (shot.lay === "br" || shot.lay === "bl") && <><span style={box({ inset: 3, background: scr })} /><span style={box({ [shot.lay === "br" ? "right" : "left"]: 6, bottom: 6, width: "24%", aspectRatio: "1", borderRadius: "50%", background: cam })} /></>}
       {shot.mode === "both" && shot.lay === "lr" && <><span style={box({ left: 3, top: 3, bottom: 3, width: "calc(50% - 4px)", background: scr })} /><span style={box({ right: 3, top: 3, bottom: 3, width: "calc(50% - 4px)", background: cam })} /></>}
-      {shot.mode === "both" && shot.lay === "tb" && <><span style={box({ left: 3, right: 3, top: 3, height: "calc(50% - 4px)", background: scr })} /><span style={box({ left: 3, right: 3, bottom: 3, height: "calc(50% - 4px)", background: cam })} /></>}
     </span>
   );
 }
@@ -117,7 +116,9 @@ const saveJSON = (k: string, v: unknown) => {
     localStorage.setItem(k, JSON.stringify(v));
   } catch {}
 };
-const okShot = (s: unknown): s is Shot => Boolean(s && ["screen", "camera", "both"].includes((s as Shot).mode) && ["br", "bl", "lr", "tb"].includes((s as Shot).lay));
+const okShot = (s: unknown): s is Shot => Boolean(s && ["screen", "camera", "both"].includes((s as Shot).mode) && ["br", "bl", "lr"].includes((s as Shot).lay));
+/** 예전에 저장된 상하 반반은 좌우 반반으로 */
+const oldShot = (v: unknown) => (v && (v as { lay?: string }).lay === "tb" ? { ...(v as object), lay: "lr" } : v);
 
 export function RecordConsole({ onCancel, onRecorded }: { onCancel: () => void; onRecorded: (item: LibItem, script?: string) => void }) {
   const b = videoBridge()!;
@@ -125,7 +126,7 @@ export function RecordConsole({ onCancel, onRecorded }: { onCancel: () => void; 
 
   /* ── 장면: 프리뷰(다음) · 프로그램(지금 녹화) ── */
   const [pv, setPvState] = useState<Shot>(() => {
-    const v = loadJSON<unknown>("gsv:recShot", null);
+    const v = oldShot(loadJSON<unknown>("gsv:recShot", null));
     return okShot(v) ? v : { mode: "screen", lay: "br" };
   });
   const [pg, setPgState] = useState<Shot>(pv);
@@ -263,7 +264,7 @@ export function RecordConsole({ onCancel, onRecorded }: { onCancel: () => void; 
         s.camera?.getTracks().forEach((t) => t.stop());
         s.camera = null;
         try {
-          const nc = await navigator.mediaDevices.getUserMedia({ video: cam ? { deviceId: { exact: cam }, width: 1280, height: 720 } : { width: 1280, height: 720 }, audio: false });
+          const nc = fxStream(await navigator.mediaDevices.getUserMedia({ video: cam ? { deviceId: { exact: cam }, width: 1280, height: 720 } : { width: 1280, height: 720 }, audio: false })); // 카메라 보정을 거쳐서
           s.camera = nc;
           s.camId = cam;
           media.cv.srcObject = nc;
@@ -623,6 +624,7 @@ export function RecordConsole({ onCancel, onRecorded }: { onCancel: () => void; 
           </select>
           <SettingsBtn what="camera" onOpen={setSetOpened} />
         </div>
+        <CamFxPanel />
         {setOpened === "camera" && <SettingsNote what="camera" />}
         {camErr && needCam && devErr("camera", camErr)}
       </div>

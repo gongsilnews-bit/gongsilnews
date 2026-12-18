@@ -6080,7 +6080,7 @@ function ExportDialog({ project, selected, sceneOf, onClose }: { project: Projec
             <option value={480}>480p (카톡으로 보내기 좋아요)</option>
           </select>
         </div>}
-        <div style={{ fontSize: 14, color: C.sub }}>{(b as { web?: boolean }).web ? "저장 위치: 공실뉴스\\05 동영상studio (저장 폴더를 정하지 않았으면 다운로드 폴더)" : b.exportPick ? "[내보내기]를 누르면 저장할 폴더와 파일 이름을 고르는 창이 떠요." : "저장 위치: 저장 폴더 설정의 내보내기 폴더 (앱을 업데이트하면 직접 고를 수 있어요)"}</div>
+        <div style={{ fontSize: 14, color: C.sub }}>{(b as { web?: boolean }).web ? "저장 위치: 공실뉴스\\06 완성영상 (저장 폴더를 정하지 않았으면 다운로드 폴더)" : b.exportPick ? "[내보내기]를 누르면 저장할 폴더와 파일 이름을 고르는 창이 떠요." : "저장 위치: 저장 폴더 설정의 내보내기 폴더 (앱을 업데이트하면 직접 고를 수 있어요)"}</div>
         {err && <div style={{ fontSize: 14.5, color: C.danger, lineHeight: 1.6 }}>{err}</div>}
       </div>
     </Modal>

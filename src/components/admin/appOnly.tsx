@@ -11,7 +11,6 @@ import React, { useEffect, useState } from "react";
 import StudioAppDownload from "./sections/StudioAppDownload";
 
 export const APP_ONLY = {
-  write: { title: "대본 작성", why: "내 ChatGPT·Gemini·Claude 계정을 앱이 직접 불러 대본을 쓰고, 내 PC에 저장해요." },
   record: { title: "강의/영상녹화", why: "화면·카메라를 녹화하고 프롬프터·전환을 쓰는 녹화 조정실은 PC 앱에 있어요." },
   snap: { title: "화면캡처·녹화", why: "화면 위에 떠 있는 캡처 막대는 PC 앱에서 열려요." },
   videoAudio: { title: "녹음한 음성으로 편집", why: "말소리를 글로 바꾸는 받아쓰기(Whisper)가 내 PC에서 돌아가요." },

@@ -8,7 +8,8 @@ contextBridge.exposeInMainWorld("prompter", {
   resize: (dw, dh) => ipcRenderer.send("prompter:resize", dw, dh), // 크기 조절 손잡이
   min: () => ipcRenderer.send("prompter:min"),
   max: () => ipcRenderer.invoke("prompter:max"), // 크게/원래대로 → 지금 크게인지
-  prefs: (o) => ipcRenderer.send("prompter:prefs", o), // 바꾼 빠르기·글자 크기·내 빠르기 → 녹화 창이 기억
+  prefs: (o) => ipcRenderer.send("prompter:prefs", o),
+  pos: (o) => ipcRenderer.send("prompter:pos", o), // 지금 읽는 줄 → 녹화 창 (뉴스 자막이 따라감) // 바꾼 빠르기·글자 크기·내 빠르기 → 녹화 창이 기억
   dragStart: () => ipcRenderer.send("prompter:drag-start"),
   drag: (dx, dy) => ipcRenderer.send("prompter:drag", dx, dy),
 });

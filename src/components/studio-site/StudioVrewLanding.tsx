@@ -807,7 +807,7 @@ const ART = {
 
 const MORE = [ // 공실뉴스부동산 혜택 (2026-11-05 사장님) — 쇼츠·릴스 편집기 더해 6가지
   { t: "공실등록 20건 · 뉴스 월 4건", d: "광고 공실 20건을 올리고\n내 지역 소식을 공실뉴스 기사로 냅니다.", a: ART.news },
-  { t: "AI 매물보고서 · 유리창 홍보지", d: "공실 하나로 손님에게 보낼 보고서와\n사무소 유리창 홍보지를 만듭니다.", a: ART.flyer },
+  { t: "AI 매물보고서 · 온라인전단지", d: "공실 하나로 손님에게 보낼 보고서와\n온라인전단지를 만듭니다.", a: ART.flyer },
   { t: "공실홈페이지", d: "임대인이 물건을 맡기는\n나만의 홈페이지를 엽니다.", a: ART.intake },
   { t: "부동산 디자인 편집 프로그램", d: "포토샵 파일(PSD)까지 여는 편집기로\n홍보 이미지를 직접 만듭니다.", a: ART.design },
   { t: "쇼츠·릴스 편집기", d: "공실 하나로 60초 쇼츠를 만들고\n유튜브·인스타그램에 바로 올립니다.", a: ART.video },
@@ -938,7 +938,7 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
             </div>
             <div className="row">
               <span className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M9 12h6M9 16h4" /></svg></span>
-              <span><b>AI 매물보고서 · 유리창 홍보지</b><br />공실 하나로 바로 만듭니다</span>
+              <span><b>AI 매물보고서 · 온라인전단지</b><br />공실 하나로 바로 만듭니다</span>
             </div>
             <div className="row">
               <span className="ic"><span className="bd">PSD</span></span>
@@ -1477,7 +1477,7 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
           <Link href="/study" className="c a">
             <h3>부동산 마케팅 강의</h3>
             <p>블로그 · SNS · 뉴스로<br />내 사무소와 공실을 알리는 법</p>
-            <div className="tags"><span>네이버 블로그</span><span>인스타그램</span><span>스레드 · 페이스북</span><span>공실뉴스 기사</span><span>매물보고서 · 홍보지</span></div>
+            <div className="tags"><span>네이버 블로그</span><span>인스타그램</span><span>스레드 · 페이스북</span><span>공실뉴스 기사</span><span>매물보고서 · 온라인전단지</span></div>
             <div className="art" aria-hidden><span><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4c" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4c" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r=".6" /></svg></span><span className="on"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4z" /><path d="M22 2 11 13" /></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4c" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 8h10M7 12h10M7 16h6" /></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4c" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4c" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m3 11 9-7 9 7" /><path d="M5 10v10h14V10" /></svg></span></div>
             <div className="go"><i>→</i></div>
           </Link>
@@ -1614,12 +1614,12 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
         </section>
       </div>
 
-      {/* AI 매물보고서 · 유리창 홍보지 */}
+      {/* AI 매물보고서 · 온라인전단지 */}
       <div className="sv-zz-band gray">
         <section className="sv-zz">
           <div>
             <div className="sv-lbl">부동산마케팅 03</div>
-            {/* 2026-12-08 사장님 (전: AI 매물보고서 / 유리창 홍보지) */}
+            {/* 2026-12-08 사장님 (전: AI 매물보고서 / 온라인전단지) */}
             <h2 className="sv-h2">부동산 중개<br />AI 실무 마케팅</h2>
             {/* 2026-12-08 사장님 (전: 다양한 디자인 · 컬러를 골라 온라인 · 오프라인 매물보고서를 만듭니다. 건축물대장 · 시세현황까지 AI가 자동으로 작성합니다. 사무소 유리창에 붙일 매물 홍보지도 공실 하나로 바로 만듭니다.) */}
             <p className="sv-p"><b>매매보고서 · 전단지 · 홍보지 · 명함</b> 등<br />부동산 마케팅 실무에 필요한 작업을 함께 배웁니다.</p>
@@ -1655,7 +1655,7 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
             <div className="sv-lbl">활용 프로그램 01</div>
             {/* 2026-12-08 사장님 (전: 부동산마케팅 05 · 부동산에 꼭 맞춘 디자인 편집 프로그램) */}
             <h2 className="sv-h2">포토스페이스 (PSD)</h2>
-            <p className="sv-p"><b>유튜브 썸네일 · 인스타 카드 · 명함 · 유리창 홍보지</b>까지.<br />포토샵(PSD) 파일과도 호환됩니다. 실무에 꼭 필요한 <b>소스 · 템플릿</b>도 저작권 걱정 없이 한번에.</p>
+            <p className="sv-p"><b>유튜브 썸네일 · 인스타 카드 · 명함 · 온라인전단지</b>까지.<br />포토샵(PSD) 파일과도 호환됩니다. 실무에 꼭 필요한 <b>소스 · 템플릿</b>도 저작권 걱정 없이 한번에.</p>
             <ul className="sv-src-list">
               {SOURCES.map((x, i) => (
                 <li key={x.t}><button type="button" className={i === src ? "on" : ""} onClick={() => setSrc(i)}>{ico(x.i)}{x.t}</button></li>

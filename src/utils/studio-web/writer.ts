@@ -318,6 +318,21 @@ function marketingParse(b: any) {
   const r = mk().gwParseMarketing(String(b.text || ""), b.fields || {});
   return r.ok ? { ok: true, fields: r.fields } : { ok: false, error: r.reason || "AI 답을 읽지 못했어요." };
 }
+/* 영상 대본 (앱 studio-app/src/video/ai.js script 와 같은 질문, 2026-12-17 사장님: [대본 작성] 웹·앱 하나로) */
+const vs = () => run(["video/video-script.js"]);
+function videoScriptPrompt(b: any) {
+  const o = b && typeof b.opts === "object" && b.opts ? b.opts : {};
+  return { prompt: vs().gwVideoScriptPrompt(o) };
+}
+const endMark = (t: string) => (!t || /[.?!]["'」』)]*$/.test(t) ? t : t.replace(/[\s,~…·]+$/, "") + ".");
+function videoScriptParse(b: any) {
+  const j = vs().gwVideoParse(String(b.text || ""));
+  if (!j || !Array.isArray(j.scenes) || !j.scenes.length) return { ok: false, error: "AI 대본을 읽지 못했어요. 답이 다 나온 뒤 [복사]해 주세요." };
+  j.scenes = j.scenes
+    .map((s: any) => ({ title: String(s.title || ""), lines: (s.lines || []).map((l: any) => ({ text: endMark(String(l.text || "").trim()), desc: String(l.desc || ""), keywords: String(l.keywords || ""), kind: l.kind === "image" ? "image" : "video" })).filter((l: any) => l.text) }))
+    .filter((s: any) => s.lines.length);
+  return { ok: true, value: j };
+}
 /* 뉴스칼럼인지 — 화면이 칼럼 소재(source)를 함께 보낸다 */
 const colOf = (b: any) => (b && b.source && typeof b.source === "object" ? b.source : null);
 
@@ -970,6 +985,8 @@ export function studioWebOp(op: string, b: any): Record<string, unknown> {
     case "allPrompt": return allPrompt(b);
     case "marketingPrompt": return marketingPrompt(b);
     case "marketingParse": return marketingParse(b);
+    case "videoScriptPrompt": return videoScriptPrompt(b);
+    case "videoScriptParse": return videoScriptParse(b);
     case "allParse": return allParse(b);
     case "layout": return { media: layout(Array.isArray(b.media) ? b.media : [], Number(b.paragraphCount) || 0) };
     case "revisePrompt": return { prompt: revisePrompt(b) };

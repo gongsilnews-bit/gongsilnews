@@ -5,8 +5,8 @@
  *  회원이 [저장 폴더 정하기]로 문서\공실뉴스 를 한 번 고르면, 웹에서 만든 것을 그 폴더에 쓴다.
  *  - 크롬·엣지(showDirectoryPicker)만. 안 되는 브라우저는 지금처럼 다운로드 폴더로 내려받는다
  *  - 고른 폴더는 이 브라우저에 기억 (IndexedDB 에 폴더 손잡이). 크롬을 새로 켜면 처음 한 번 "허락"을 다시 묻기도 한다
- *  - 안쪽 폴더는 웹 메뉴 이름 (2026-11-04 사장님: "우리 웹과 맞춰서"): 01 뉴스SNS발행 · 02 매물보고서 · 03 물건홍보지 · 04 포토studio (2026-11-06 사장님: 보고서·홍보지 폴더 따로) (글쓰기 폴더는 웹에선 안 둠, 2026-11-04 사장님)
- *    처음 저장할 때 생긴다 (빈 폴더를 미리 만들지 않는다). 보고서·홍보지(marketing/report·ai-detail 의 webFolder.ts)도 같은 이름을 쓴다
+ *  - 안쪽 폴더는 앱과 똑같이 (2026-12-17 사장님, 아래 F) (글쓰기 폴더는 웹에선 안 둠, 2026-11-04 사장님)
+ *    처음 저장할 때 생긴다 (빈 폴더를 미리 만들지 않는다)
  *  - 고른 폴더 이름이 "공실뉴스"가 아니면 그 안에 "공실뉴스" 폴더를 만들어 쓴다 (문서를 골라도 문서\공실뉴스)
  *  작업(브라우저 안 IndexedDB)은 그대로 두고, 이 폴더는 백업 겸 다른 브라우저(엣지↔크롬)·다른 PC로 옮기는 길
  */
@@ -14,8 +14,11 @@
 export const ROOT_NAME = "공실뉴스";
 /** 앱(공실마케팅 스튜디오 = 확장판)의 저장 폴더 이름 — 이 폴더를 고르면 그대로 쓴다 (2026-11-11 사장님: "폴더 정리도 서로 호환되게") */
 export const APP_ROOT_NAME = "공실마케팅";
-// video·done — 앱과 같은 자리 (2026-11-11): 작업 파일 05 동영상제작\프로젝트\*.gss · 완성 영상 06 완성영상\년월일\ (예전 웹은 05 동영상studio)
-export const F = { sns: "01 뉴스SNS발행", mkt: "02 매물보고서", flyer: "03 물건홍보지", photo: "04 포토studio", video: "05 동영상제작", done: "06 완성영상", videoOld: "05 동영상studio", capture: "07 화면캡쳐" } as const; // capture — 웹 화면캡처 막대 (2026-11-05)
+// 앱과 똑같은 폴더 (2026-12-17 사장님: "웹과 앱 하위폴더 서로 맞춰줘" — 앱 studio-app/src/studio-root.js F 와 같이 고칠 것)
+//  01 뉴스SNS발행 · 02 공실마케팅\AI매물보고서·AI홍보지 · 04 포토studio · 05 동영상제작\프로젝트 · 06 완성영상\년월일 · 07 녹화파일\화면캡쳐·화면녹화 (날짜 폴더 없이)
+//  (예전 웹 02 매물보고서 · 03 물건홍보지 · 07 화면캡쳐 는 더 쓰지 않는다 — 예전 것은 상관없음)
+//  값 안의 \ 는 하위 폴더 (dirOf 가 나눠서 만든다)
+export const F = { sns: "01 뉴스SNS발행", mkt: "02 공실마케팅\\AI매물보고서", flyer: "02 공실마케팅\\AI홍보지", photo: "04 포토studio", video: "05 동영상제작", done: "06 완성영상", capture: "07 녹화파일" } as const; // capture — 웹 화면캡처 막대 (2026-11-05), 안에 화면캡쳐·화면녹화
 export type FolderKey = keyof typeof F;
 
 type Dir = any; // FileSystemDirectoryHandle (브라우저마다 타입이 달라 any)
@@ -100,7 +103,7 @@ async function root(): Promise<Dir | null> {
 async function dirOf(key: FolderKey, parts: string[], create = true): Promise<Dir | null> {
   let d = await root();
   if (!d) return null;
-  for (const p of [F[key], ...parts]) d = await d.getDirectoryHandle(p, { create });
+  for (const p of [...F[key].split("\\"), ...parts]) d = await d.getDirectoryHandle(p, { create });
   return d;
 }
 
@@ -111,7 +114,7 @@ export async function menuDir(key: FolderKey): Promise<Dir | null> {
   return d;
 }
 
-/** 메뉴 폴더에서 파일 고르기 창 (2026-11-06 사장님: 쇼츠 [PC에서 열기]는 05 동영상studio 에서)
+/** 메뉴 폴더에서 파일 고르기 창 (2026-11-06 사장님: 쇼츠 [PC에서 열기]는 동영상 폴더에서 — 지금 05 동영상제작\프로젝트)
  *  고른 파일 · 닫았으면 null · 폴더를 안 정했거나 이 창을 못 열면 undefined (부르는 쪽이 보통 파일 고르기로) */
 export async function pickFromFolder(key: FolderKey, ext: string, description: string, parts: string[] = []): Promise<File | null | undefined> {
   if (typeof window === "undefined" || !("showOpenFilePicker" in window)) return undefined;

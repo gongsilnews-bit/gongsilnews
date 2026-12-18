@@ -255,6 +255,28 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
   const [selMenu, setSelMenu] = useState<{ x: number; y: number; a: number; b: number } | null>(null);
   const [selReq, setSelReq] = useState("");
   const [topic, setTopic] = useState("");
+  const [genre, setGenre] = useState(""); // [자유 주제] 영상 종류 (2026-12-17 사장님) — 고르면 문체·첫 3초·길이를 그 종류에 맞게 채운다
+  const pickGenre = (id: string) => {
+    if (genre === id) { setGenre(""); return; }
+    const g = GENRES.find((x) => x.id === id); if (!g) return;
+    setGenre(id); setTone(g.tone); setHook(g.hook); setUseChars(true); setChars(g.chars);
+    setTrend(null);
+  };
+  /* 🔥 요즘 뜨는 주제 (2026-12-17 사장님: "회원들이 지금 가장 핫한 영상주제를 찾게") — 서버가 6시간마다 유튜브 조회수 높은 영상을 주제로 묶어 둔 것 */
+  type TrendVid = { id: string; title: string; channel: string; views: number; publishedAt: string; thumb: string };
+  type Trend = { topic: string; why: string; views: number; videos: TrendVid[] };
+  const [trend, setTrend] = useState<{ topics: Trend[] | null; at?: string; error?: string; days: 7 | 30; form: "shorts" | "long"; open?: number } | null>(null);
+  const loadTrend = async (days: 7 | 30, form: "shorts" | "long") => {
+    if (!genre) return;
+    setTrend({ topics: null, days, form });
+    try {
+      const r = await fetch(`/api/studio/trend-topics?genre=${genre}&days=${days}&form=${form}`).then((x) => x.json());
+      setTrend({ topics: r.topics || [], at: r.at, error: r.error, days, form });
+    } catch { setTrend({ topics: [], error: "불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.", days, form }); }
+  };
+  const autoTopic = useRef(false);
+  const useTrend = (t: Trend) => { autoTopic.current = true; setTopic(t.topic); };
+  useEffect(() => { if (autoTopic.current && topic) { autoTopic.current = false; void write(); } }, [topic]); // eslint-disable-line react-hooks/exhaustive-deps
   const [request, setRequest] = useState("");
   const [useChars, setUseChars] = useState(true);
   const [chars, setChars] = useState(500);
@@ -588,7 +610,8 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
       if (n && !topic.trim()) setTopic(n.title);
       // 화면 캡쳐 — 남의 언론사 기사(네이버)는 제목 부분 1장 + 출처, 공실뉴스 기사·보도자료는 제목부터 몇 장
       setCaps([]);
-      if (n?.url && b.capturePage) {
+      // 유튜브는 남의 영상 화면이라 캡쳐하지 않는다 (2026-12-17) — 화면은 내 사진·오픈자료로
+      if (n?.url && b.capturePage && !/youtube\.com|youtu\.be/i.test(n.url)) {
         const from = how === "article" || /gongsilnews\.com/i.test(n.url) ? "gongsil" : newsFrom;
         setCapping(true);
         b.capturePage(n.url, {
@@ -639,6 +662,14 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
     setWriting("");
   };
 
+  // [자유 주제] 칸에 링크를 붙여 넣으면 — 그 주소를 읽고 대본까지 저절로 (2026-12-17 사장님: "링크를 넣으면 자동으로 만들어지게")
+  const goLink = (u: string) => {
+    setSrc("news");
+    setNewsFrom(/gongsilnews\.com\/news\//i.test(u) ? "gongsil" : /\.(go|or)\.kr\//i.test(u) ? "press" : "naver");
+    setNewsUrl(u);
+    linkWrite.current = true;
+    void takeNews("url", u).then(() => setTimeout(() => { if (!newsRef.current) linkWrite.current = false; }, 0));
+  };
   // [링크로 만들기] — 기사가 읽히면 바로 대본 쓰기
   useEffect(() => {
     if (!news || !linkWrite.current) return;
@@ -685,7 +716,8 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
           ? `위 [참고 글]은 이 공실의 유튜브 대본이에요. 사실(가격·면적·위치)은 그대로 두고, 아래 용도에 맞게 길이와 구성을 바꿔 다시 써 주세요.${request.trim() ? `\n${request.trim()}` : ""}`
           : request;
       // 공실로 쓰기는 고른 용도가 스타일보다 우선 (기타는 스타일·요청 그대로)
-      const st = pp && pp.prompt ? `${pp.name} — ${pp.prompt}` : style ? `${style.name} — ${style.prompt}` : "";
+      const gn = !revise && src === "topic" ? GENRES.find((x) => x.id === genre) : undefined;
+      const st = gn ? `${gn.name} — ${gn.style}` : pp && pp.prompt ? `${pp.name} — ${pp.prompt}` : style ? `${style.name} — ${style.prompt}` : "";
       // 에피소드 자료 — 매물은 등록된 공실 정보, 기사는 공실뉴스 기사 본문 (적힌 것만 쓰게)
       const epList = !revise && src === "episodes" ? episodes.filter(epReady) : [];
       const epMat: string[] = [];
@@ -718,7 +750,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
           if (!c) throw new Error("뉴스 주소 가져오기는 공실마케팅 앱에서 돼요.");
           const n = await c.fetchNews(e.ref.trim());
           const pub = n.publisher || siteName(n.url) || "원문 기사";
-          if (b.capturePage && n.url && e.capRef !== e.ref) {
+          if (b.capturePage && n.url && e.capRef !== e.ref && !/youtube\.com|youtu\.be/i.test(n.url)) {
             await step(`에피소드 ${i + 1} · 뉴스 화면을 캡쳐하는 중…`);
             const caps2 = await b.capturePage(n.url, { mode: "head", title: n.title, credit: `출처: ${pub}` }).catch(() => [] as LibItem[]);
             e.media = [...(e.media || []), ...caps2]; e.capRef = e.ref; const m2 = e.media;
@@ -766,7 +798,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
         : "";
       const tn = TONES.find((t) => t.id === tone), hk = HOOKS.find((h) => h.id === hook);
       const toneLine = [tn ? `[문체] ${tn.name} — ${tn.prompt}` : "", hk ? `[첫 3초] ${hk.name} — ${hk.prompt}` : ""].filter(Boolean).join("\n");
-      const r = fixLines(await b.ai.script({ topic: src === "news" && news ? news.title : src === "market" && !revise ? `${mkt.d?.complexName || mkt.d?.target.name || mktQ} 실거래 시세` : src === "episodes" && !revise ? `${newsNameNow} — ${eps.join(" / ")}` : topic, style: src === "episodes" && !revise ? "뉴스 영상 — 서론 · 에피소드 · 맺음말, 짧은 단락으로 소식을 전하는 정기 뉴스" : src === "market" && !revise ? "단지 시세 소개 영상 — 첫 문장에 단지와 가장 눈에 띄는 숫자, 평형별 최근 거래·전세, 흐름 한 줄로 정리" : st, request: `${[epReq || rq, mktRule, toneLine, ownLine].filter(Boolean).join("\n")}\n${NAME_RULE}`, chars: useChars ? epChars || chars : 0, vacancy: src === "vacancy" ? vacInfo?.vacancy : null, ...(source ? { source } : {}), ai: aiUse }), mktDongs);
+      const r = fixLines(await b.ai.script({ topic: src === "news" && news ? news.title : src === "market" && !revise ? `${mkt.d?.complexName || mkt.d?.target.name || mktQ} 실거래 시세` : src === "episodes" && !revise ? `${newsNameNow} — ${eps.join(" / ")}` : topic, style: src === "episodes" && !revise ? "뉴스 영상 — 서론 · 에피소드 · 맺음말, 짧은 단락으로 소식을 전하는 정기 뉴스" : src === "market" && !revise ? "단지 시세 소개 영상 — 첫 문장에 단지와 가장 눈에 띄는 숫자, 평형별 최근 거래·전세, 흐름 한 줄로 정리" : st, request: `${[epReq || rq, gn ? `[${gn.name} — 꼭 지키세요] ${gn.rules}` : "", mktRule, toneLine, ownLine].filter(Boolean).join("\n")}\n${NAME_RULE}`, chars: useChars ? epChars || chars : 0, vacancy: src === "vacancy" ? vacInfo?.vacancy : null, ...(source ? { source } : {}), ai: aiUse }), mktDongs);
       pushHistory();
       hints.current = {};
       sceneTitles.current = {};
@@ -1292,7 +1324,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
           }
         } else if (tS && tText && first && last) p.layers.push({ id: uid(), type: "text", name: "제목", from: first, to: last, text: tText.slice(0, 30), pos: "top", align: tall ? "center" : "left", size: tall ? 80 : 55, bold: true, font: "Pretendard", ...tS.look } as Layer);
         const cS = deco.chOv ? undefined : CHANNEL_STYLES.find((x) => x.id === deco.channel);
-        const cText = (deco.channelText.trim() || agency?.name || "").slice(0, 24);
+        const cText = (deco.logo ? deco.channelText.trim() : deco.channelText.trim() || agency?.name || "").slice(0, 24); // 로고가 있으면 직접 쓴 글만 (2026-12-17)
         // 채널명 — 오른쪽 위 (로고가 있으면 그 왼쪽에 글)
         let logoAid = "";
         if (cS && deco.logo && b.lib.saveImage && first && last) {
@@ -1593,7 +1625,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
       {scriptOnly && step === 1 && (<>
         <Btn onClick={async () => { try { await navigator.clipboard.writeText(script); setErr(""); setTextSaved("복사했어요"); } catch { setErr("복사하지 못했어요."); } }} disabled={!script.trim()}><Icon name="copy" size={15} />복사</Btn>
         <Btn primary disabled={!script.trim()} title="이 대본을 동영상studio에서 열어 AI 보이스로 만들거나 직접 녹화해요"
-          onClick={async () => { await saveNow(); const f = (draftRef.current as unknown as { file?: string } | null)?.file; if (f && onContinue) onContinue(f); else setErr("먼저 저장이 되어야 해요. 잠시 뒤 다시 눌러 주세요."); }}
+          onClick={async () => { await saveNow(); const f = (draftRef.current as unknown as { file?: string } | null)?.file || (draftRef.current?.dir?.startsWith("web:") ? draftRef.current.dir : ""); /* 웹 초안은 파일 대신 이 브라우저 자리(dir) — 2026-12-17 */ if (f && onContinue) onContinue(f); else setErr("먼저 저장이 되어야 해요. 잠시 뒤 다시 눌러 주세요."); }}
           style={{ height: 46, padding: "0 22px", fontSize: 15.5 }}>
           <Icon name="video" size={17} />동영상studio에서 이어서 (AI 보이스·녹화) <Icon name="chevron" size={16} />
         </Btn>
@@ -1797,7 +1829,8 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
               <button type="button" onClick={() => { setSrc("news"); setNewsPurpose(newsPurpose); if (!arts) void loadArts(""); }} style={chip(src === "news")}>뉴스 기사</button>
               <button type="button" onClick={() => setSrc("topic")} style={chip(src === "topic")}>자유 주제</button>
               {/* [공실뉴스] — 인사말 · 에피소드 1·2 (+ 추가) · 맺음말로 쓰는 정기 뉴스 (2026-10-23 사장님) */}
-              <button type="button" onClick={() => { setSrc("episodes"); loadVacs(); if (!arts) void loadArts(""); }} style={chip(src === "episodes")} title="인사말 · 에피소드 · 맺음말 — 주제를 적거나 매물·기사를 고르면 짧은 단락으로 써요">공실뉴스</button>
+              {/* [대본 작성] 메뉴에선 뺌 (2026-12-17 사장님: "대본작성에서 공실뉴스 없애줘") — 예전에 공실뉴스로 쓰던 초안을 열었을 때만 보인다 */}
+              {(!scriptOnly || src === "episodes") && <button type="button" onClick={() => { setSrc("episodes"); loadVacs(); if (!arts) void loadArts(""); }} style={chip(src === "episodes")} title="인사말 · 에피소드 · 맺음말 — 주제를 적거나 매물·기사를 고르면 짧은 단락으로 써요">공실뉴스</button>}
             </div>
             </div>
             {src === "vacancy" && (
@@ -2041,8 +2074,60 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
                 )}
                 {src === "topic" && (
                   <div>
+                    {head("영상 종류")}
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
+                      {GENRES.map((g) => <button key={g.id} type="button" onClick={() => pickGenre(g.id)} title={g.desc} style={{ ...chip(genre === g.id), height: 32, padding: "0 11px", fontSize: 13 }}>{g.name}</button>)}
+                    </div>
+                    {genre && (
+                      <div style={{ marginBottom: 14 }}>
+                        {!trend ? (
+                          <button type="button" onClick={() => void loadTrend(7, (GENRES.find((x) => x.id === genre)?.chars || 0) <= 300 ? "shorts" : "long")}
+                            style={{ ...chip(false), height: 34, padding: "0 12px", fontSize: 13.5, borderColor: "#f97316", color: "#c2410c" }}>🔥 요즘 뜨는 주제 보기</button>
+                        ) : (
+                          <div style={{ border: `1px solid ${C.line}`, borderRadius: 8, padding: 10 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 8, flexWrap: "wrap" }}>
+                              <b style={{ fontSize: 13.5, color: "#c2410c", marginRight: 4 }}>🔥 요즘 뜨는 주제</b>
+                              {([7, 30] as const).map((d) => <button key={d} type="button" onClick={() => void loadTrend(d, trend.form)} style={{ ...chip(trend.days === d), height: 26, padding: "0 8px", fontSize: 12 }}>{d}일</button>)}
+                              {(["shorts", "long"] as const).map((fm) => <button key={fm} type="button" onClick={() => void loadTrend(trend.days, fm)} style={{ ...chip(trend.form === fm), height: 26, padding: "0 8px", fontSize: 12 }}>{fm === "shorts" ? "쇼츠" : "긴 영상"}</button>)}
+                              <button type="button" onClick={() => setTrend(null)} style={{ marginLeft: "auto", border: 0, background: "none", color: C.dim, cursor: "pointer", fontSize: 15 }}>✕</button>
+                            </div>
+                            <div style={{ maxHeight: 300, overflowY: "auto" }}>
+                              {trend.topics === null ? <div style={{ padding: 10, fontSize: 13, color: C.dim }}>요즘 뜨는 주제를 불러오는 중… (처음엔 20초쯤 걸려요)</div>
+                                : !trend.topics.length ? <div style={{ padding: 10, fontSize: 13, color: trend.error ? C.danger : C.dim }}>{trend.error || "찾은 주제가 없어요."}</div>
+                                : trend.topics.map((t, i) => (
+                                  <div key={i} style={{ padding: "8px 4px", borderBottom: `1px solid ${C.line}` }}>
+                                    <div style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
+                                      <b style={{ fontSize: 13, color: "#c2410c", minWidth: 18 }}>{i + 1}.</b>
+                                      <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text }}>{t.topic}</div>
+                                        <div style={{ fontSize: 12, color: C.dim, marginTop: 2 }}>{t.why ? `${t.why} · ` : ""}비슷한 영상 {t.videos.length}개 · 조회수 {fmtViews(t.views)}</div>
+                                        <div style={{ display: "flex", gap: 5, marginTop: 5 }}>
+                                          <button type="button" disabled={Boolean(writing)} onClick={() => useTrend(t)} style={{ ...chip(true), height: 26, padding: "0 9px", fontSize: 12 }}>이 주제로 쓰기</button>
+                                          <button type="button" onClick={() => setTrend({ ...trend, open: trend.open === i ? undefined : i })} style={{ ...chip(false), height: 26, padding: "0 9px", fontSize: 12 }}>영상 보기 {trend.open === i ? "▴" : "▾"}</button>
+                                        </div>
+                                        {trend.open === i && t.videos.map((v) => (
+                                          <button key={v.id} type="button" onClick={() => openSite(`https://www.youtube.com/watch?v=${v.id}`)} title={v.title}
+                                            style={{ display: "flex", gap: 8, width: "100%", textAlign: "left", marginTop: 6, padding: 0, border: 0, background: "none", cursor: "pointer" }}>
+                                            <img src={v.thumb} alt="" style={{ width: 96, height: 54, objectFit: "cover", borderRadius: 4, flexShrink: 0 }} />
+                                            <span style={{ minWidth: 0 }}>
+                                              <span style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.title}</span>
+                                              <span style={{ display: "block", fontSize: 11.5, color: C.dim }}>{v.channel} · 조회수 {fmtViews(v.views)} · {v.publishedAt.slice(0, 10)}</span>
+                                            </span>
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                            </div>
+                            {trend.at && trend.topics?.length ? <div style={{ fontSize: 11.5, color: C.dim, marginTop: 6 }}>최근 {trend.days}일 한국 유튜브 조회수 기준 · 6시간마다 새로 고침 · 마지막 {new Date(trend.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}</div> : null}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     {head("주제")}
-                    <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="예: 전세 계약할 때 꼭 확인할 것" style={input} />
+                    <input value={topic} onChange={(e) => { const v = e.target.value; const u = v.trim(); if (/^https?:\/\/\S+$/i.test(u) && !writing) { setTopic(""); goLink(u); } else setTopic(v); }} placeholder={`${GENRES.find((x) => x.id === genre)?.ex || "예: 전세 계약할 때 꼭 확인할 것"} · 링크를 붙여 넣으면 저절로 써요`} style={input} />
+                    <div style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>뉴스·보도자료·블로그 주소(https://…)를 붙여 넣으면 그 글을 읽고 대본까지 바로 써요</div>
                   </div>
                 )}
                 <div>
@@ -2632,6 +2717,30 @@ const TONES = [
   { id: "shorts", name: "쇼츠 후킹형", desc: "빠른 템포, 짧은 문장", prompt: "쇼츠용 빠른 템포. 한 문장 10~20자, 군더더기 없이 핵심만, 마지막에 다음 행동 한마디" },
   { id: "summary", name: "정보 요약형", desc: "핵심을 번호로 정리", prompt: "핵심을 첫째·둘째·셋째로 번호 붙여 정리. 문장마다 정보 하나" },
 ];
+/** [자유 주제] 영상 종류 — 유튜브에서 많이 만들고 조회수가 나는 갈래 (2026-12-17 사장님 회의: 쇼핑 쇼츠·시니어 사연·드라마/영화 리뷰 …)
+ *  고르면 문체·첫 3초·길이가 채워지고(회원이 바꿔도 됨), style·rules 는 AI 에 보낸다. 해외 반응·짜깁기는 수익 정지 위험이라 넣지 않음 */
+const GENRES = [
+  { id: "shop", name: "쇼핑 쇼츠", desc: "제품 하나를 30~60초로 빠르게 소개", ex: "예: 자취생 필수 무선 청소기", tone: "shorts", hook: "empathy", chars: 220,
+    style: "쇼핑 쇼츠 — 첫 문장에 불편함이나 고민, 이어서 이 제품이 그걸 어떻게 풀어 주는지, 쓰는 장면이 그려지게 짧게, 마지막에 \"자세한 건 고정 댓글·설명란 링크에서\"",
+    rules: "제품 정보(가격·사양·효능)는 주제·참고 글에 적힌 것만 쓰고 지어내지 마세요. \"최고\", \"무조건\", \"100%\" 같은 과장 광고 말과 의학적 효능은 쓰지 마세요. 마지막 문장 앞에 \"이 영상에는 제휴 링크가 포함될 수 있어요.\"를 한 번 넣으세요." },
+  { id: "senior", name: "시니어 사연", desc: "사연을 차분히 들려주는 긴 영상 (50~70대 시청자)", ex: "예: 30년 모은 돈을 자식에게 다 주고 난 뒤", tone: "story", hook: "empathy", chars: 3000,
+    style: "시니어 사연 낭독 — 한 사람의 이야기를 처음·위기·전환·깨달음 순서로, 귀로 듣기 쉽게 천천히, 대화는 짧게 넣고, 끝에 듣는 분께 건네는 따뜻한 한마디",
+    rules: "어르신이 귀로 듣는 영상이에요. 어려운 말·외래어를 피하고 한 문장은 짧게. 실제 인물인 것처럼 실명·회사·지역을 특정하지 말고 지어낸 이야기임이 드러나게 하세요. 자극적인 막장·혐오 표현은 쓰지 마세요. 마지막은 \"끝까지 들어 주셔서 고맙습니다.\"로 맺어요." },
+  { id: "review", name: "드라마/영화 리뷰", desc: "줄거리·볼거리·숨은 이야기", ex: "예: 오징어 게임 시즌3 결말 정리", tone: "talk", hook: "twist", chars: 1500,
+    style: "드라마·영화 리뷰 — 작품 소개, 줄거리 요약(스포일러 전에 한 번 알림), 볼거리·명장면, 내 생각, 이런 분께 추천 순서",
+    rules: "줄거리·출연진·결말은 주제·참고 글에 있는 것만 쓰고 모르는 장면은 지어내지 마세요. 스포일러가 나오기 전에 \"여기서부터 결말 이야기가 있어요\"라고 한 번 알려요. 대사를 길게 옮겨 적지 마세요." },
+  { id: "health", name: "건강·생활 정보", desc: "생활 습관·음식·살림 정보", ex: "예: 50대 이후 아침에 피해야 할 습관", tone: "summary", hook: "warn", chars: 900,
+    style: "건강·생활 정보 — 첫 문장에 놓치기 쉬운 점, 이어서 번호로 3~5가지, 끝에 한 줄 정리",
+    rules: "치료·완치·약 효과를 장담하지 말고, 숫자·연구 결과는 참고 글에 있는 것만 쓰세요. 병·증상 이야기 끝에는 \"몸 상태는 사람마다 달라 꼭 의사와 상의하세요.\"를 한 번 넣어요." },
+  { id: "money", name: "경제·재테크", desc: "금리·연금·세금을 쉽게", ex: "예: 내년부터 바뀌는 국민연금 5가지", tone: "anchor", hook: "num", chars: 1500,
+    style: "경제·재테크 해설 — 무엇이 바뀌었나, 내 돈에 어떤 영향인가, 지금 확인할 것 순서로 쉬운 말로",
+    rules: "숫자·제도·날짜는 주제·참고 글에 있는 것만 쓰고 지어내지 마세요. 특정 종목·상품을 사라고 권하거나 수익을 장담하지 마세요. 마지막에 \"투자 판단은 본인 책임이에요.\"를 짧게 넣어요." },
+  { id: "story", name: "역사·이야기", desc: "역사·미스터리·잡학을 다큐처럼", ex: "예: 조선 시대 한양 집값은 얼마였을까", tone: "docu", hook: "q", chars: 2400,
+    style: "역사·이야기 — 궁금증을 던지고, 배경, 사건의 흐름, 반전이나 뒷이야기, 오늘과 이어지는 한마디 순서",
+    rules: "연도·인물·사건은 널리 알려진 사실만 쓰고, 설이나 추측은 \"~라는 이야기도 있어요\"처럼 분명히 구분하세요." },
+];
+/** 조회수 보기 좋게 — 1234567 → 123만 */
+const fmtViews = (n: number) => (n >= 1e8 ? `${(n / 1e8).toFixed(1).replace(/\.0$/, "")}억` : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString()}만` : n.toLocaleString());
 /** 첫 3초 — 시작 방식 */
 const HOOKS = [
   { id: "q", name: "질문", prompt: "첫 문장은 보는 사람이 답하고 싶어지는 질문" },

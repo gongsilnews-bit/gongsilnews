@@ -10,6 +10,11 @@ import { splitScript } from "./timeline";
 import { useStudioWriter } from "@/components/admin/sections/useStudioWriter";
 import { RecordMini, openMiniWindow } from "./RecordMini";
 import { InkSettings } from "./InkSettings";
+import { CamFxPanel } from "./CamFxPanel";
+import { ColorDots } from "./ColorDots";
+import { GFX_COLOR, GFX_COLORS, GFX_NAMES, clearNewsLogo, drawNewsGfx, gOn, gPos, capAt, gfxItems, mediaCueAt, scriptCapAt, scriptCues, scriptLines, hasNewsLogo, okGfx, scriptHeads, setNewsLogoFile, type GKey, type NewsGfx } from "./newsGfx";
+import { BG_PRESETS, COLOR_DEFAULT, COLOR_SWATCHES, NEWS_IMG_MAX, addNewsBgImageFile, backdropOf, backdropUrl, bgPresetThumb, colorStops, fxStream, getCamFx, getNewsBgImages, setCamFx, useCamFx, removeNewsBgImage } from "./camFx";
+import { CAM_PHOTO_MAX, addCamPhotoFile, camPhotoStream, getCamPhotos, isCamPhoto, isFileSrc, recFileOf, recFileStream, removeCamPhoto, type CamPhoto, type RecFile } from "./recordFiles";
 import { listMyStudioVacancies } from "@/app/actions/studio";
 import { Btn, C, FONT, Hint, Icon, Modal, Toggle, VolumeControl, Working, input, label } from "./ui";
 
@@ -259,6 +264,7 @@ export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew:
             {trashView ? (
               <>
                 <button type="button" onClick={() => setTrashView(false)} style={tbtn(false)}><Icon name="back" size={15} />최근 프로젝트</button>
+                {trash && trash.length > 0 && (() => { const all = trash.every((x) => tsel.includes(x.id)); return check(all, () => setTsel(all ? [] : trash.map((x) => x.id)), true, { marginLeft: 8 }); })()}
                 <span style={{ ...label, fontSize: 17, marginLeft: 6 }}>휴지통{trash ? ` (${trash.length})` : ""}</span>
                 <span style={{ flex: 1 }} />
                 {tsel.length > 0 ? (
@@ -273,6 +279,8 @@ export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew:
               </>
             ) : (
               <>
+                {/* 전체 선택 칸 — 늘 보이게 (2026-12-17 사장님: "전체 선택 가능하게 해줘") */}
+                {shown.length > 0 && (() => { const all = shown.every((r) => sel.includes(r.dir)); return check(all, () => setSel(all ? [] : shown.map((r) => r.dir)), true, { marginLeft: 8, marginRight: 4 }); })()}
                 <span style={{ ...label, fontSize: 17 }}>최근 프로젝트</span>
                 <span style={{ flex: 1 }} />
                 {sel.length > 0 ? (
@@ -459,17 +467,18 @@ export function LinkDialog({ onClose, onGo }: { onClose: () => void; onGo: (url:
   const u = url.trim();
   const ok = /^https?:\/\/\S+\.\S+/i.test(u);
   const yt = /(^|\.)(youtube\.com|youtu\.be)\//i.test(u.replace(/^https?:\/\//i, ""));
-  const go = () => { if (ok && !yt) onGo(u); };
+  const go = () => { if (ok) onGo(u); }; // 유튜브도 — 자막을 읽어 새로 써요 (2026-12-17 사장님)
   return (
     <Modal title="링크로 만들기" onClose={onClose} width={640}
-      footer={<><Btn onClick={onClose}>닫기</Btn><Btn primary onClick={go} disabled={!ok || yt}><Icon name="ai" size={16} />읽고 대본 쓰기</Btn></>}>
+      footer={<><Btn onClick={onClose}>닫기</Btn><Btn primary onClick={go} disabled={!ok}><Icon name="ai" size={16} />읽고 대본 쓰기</Btn></>}>
       <div style={{ padding: "18px 24px 22px" }}>
         <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 8 }}>주소 붙여넣기</div>
         <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") go(); }}
-          placeholder="https://… (뉴스 기사 · 보도자료 · 블로그 · 공실뉴스 기사)" style={{ ...input, width: "100%", boxSizing: "border-box", height: 44, fontSize: 15 }} />
-        {yt && <div style={{ marginTop: 8, fontSize: 13.5, color: C.danger }}>유튜브 링크는 아직 안 돼요. 곧 붙일게요.</div>}
+          placeholder="https://… (뉴스 기사 · 보도자료 · 블로그 · 공실뉴스 기사 · 유튜브)" style={{ ...input, width: "100%", boxSizing: "border-box", height: 44, fontSize: 15 }} />
         <div style={{ marginTop: 12 }}>
-          <Hint>앱이 그 페이지를 열어 본문을 읽고, 화면을 몇 장 캡처해요. 대본은 내 AI가 원문 문장을 옮기지 않고 사실만 살려 새로 쓰고, 끝에 출처를 밝혀요. 대본을 확인한 뒤 다음 단계로 넘어가요.</Hint>
+          {yt
+            ? <Hint>유튜브 영상의 자막(자동 자막 포함)을 읽어요. 영상 화면은 가져오지 않아요. 대본은 내 AI가 말을 그대로 옮기지 않고 사실만 살려 새로 쓰고, 끝에 출처(채널)를 밝혀요. 화면은 다음 단계에서 내 사진·오픈자료로 채워요.</Hint>
+            : <Hint>앱이 그 페이지를 열어 본문을 읽고, 화면을 몇 장 캡처해요. 대본은 내 AI가 원문 문장을 옮기지 않고 사실만 살려 새로 쓰고, 끝에 출처를 밝혀요. 대본을 확인한 뒤 다음 단계로 넘어가요.</Hint>}
         </div>
       </div>
     </Modal>
@@ -1168,8 +1177,10 @@ export function LongformFlow({ onCancel, onDone }: { onCancel: () => void; onDon
 // 화면 + 카메라의 카메라 — 녹화 캔버스(1920×1080) 기준 가운데(cx, cy)·반지름(r, 사각형은 한 변의 절반), 모양, 테두리 두께(line)·색(color)
 // 배치(layout) — pip: 화면 위에 작은 카메라, lr: 좌우 반반, tb: 상하 반반. swap: 반반일 때 화면·카메라 자리 바꾸기
 // sx·sy·sz — 반반일 때 화면 칸에 보일 곳 (0 = 왼쪽/위 끝, 0.5 = 가운데, 1 = 오른쪽/아래 끝)·확대 (1 = 칸을 꽉 채운 크기)
-export type CamBox = { cx: number; cy: number; r: number; shape: "circle" | "square"; line: number; color: string; layout: "pip" | "lr" | "tb"; swap: boolean; sx: number; sy: number; sz: number };
-export const CAM_DEFAULT: CamBox = { cx: 1920 - 210, cy: 1080 - 210, r: 170, shape: "circle", line: 6, color: "#ffffff", layout: "pip", swap: false, sx: 0.5, sy: 0.5, sz: 1 };
+export type CamBox = { cx: number; cy: number; r: number; shape: "circle" | "square"; line: number; color: string; layout: "pip" | "lr" | "tb" | "news"; swap: boolean; sx: number; sy: number; sz: number; /** 반반 나누는 선 자리 (왼쪽·위에서 0.2~0.8, 끌어서 바꿈 — 2026-12-18) */ sp?: number; /** 뉴스 배치 뒷배경 — 카메라 보정 배경 id (기본 배경·"color"·"mine0"~) */ bd?: string; bdColor?: string; /** 뉴스 배치 두 창 자리·크기·자르기 (OBS처럼, 없으면 기본 자리) */ nw?: { scr: NewsItem; cam: NewsItem }; /** 뉴스 창 모서리 둥글기 (캔버스 px, 기본 0 = 방송처럼 각지게) */ nr?: number; /** 아래 띠 뒷배경 (없으면 위와 같게) */ bd2?: string; bd2Color?: string; /** 뉴스 방송 그래픽 (로고·헤드라인·이름표·자막) */ gfx?: NewsGfx };
+/** 뉴스 창 하나 — 원본 전체가 놓일 왼쪽 위(x, y)·높이(h, 캔버스 px, 넓이는 원본 비율로), 자르기 c = 왼쪽·위·오른쪽·아래 (원본 비율 0~1) */
+export type NewsItem = { x: number; y: number; h: number; c: [number, number, number, number]; /** 저장할 때의 원본 비율 — 바뀌면(카메라↔사진 등) 창 틀은 그대로 두고 다시 꽉 채운다 */ a?: number };
+export const CAM_DEFAULT: CamBox = { cx: 1920 - 210, cy: 1080 - 210, r: 170, shape: "circle", line: 6, color: "#ffffff", layout: "pip", swap: false, sx: 0.5, sy: 0.5, sz: 1, sp: 0.5 };
 const clamp01 = (v: unknown, d = 0.5) => (typeof v === "number" && isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
 /** 반반 화면 칸 — 화면을 그릴 네모 (칸보다 크면 칸 밖은 잘린다). 녹화 캔버스와 미리보기가 같은 계산 */
 export const panRect = (cell: Rect, vw: number, vh: number, b: CamBox): Rect => {
@@ -1179,11 +1190,74 @@ export const panRect = (cell: Rect, vw: number, vh: number, b: CamBox): Rect => 
   return [X + (W - dw) * b.sx, Y + (H - dh) * b.sy, dw, dh];
 };
 export type Rect = [number, number, number, number]; // x, y, 너비, 높이 (캔버스 px)
+/* 뉴스 배치 (2026-12-18 사장님) — 뒷배경 위에 화면·카메라 16:9 창 둘을 나란히. 가운데 손잡이로 두 창 크기 비율 */
+export const NEWS = { M: 64, GAP: 40, R: 18 };
+/** 미리보기 격자 — 뉴스헌터스 배치 선만 (위 띠·아래 띠·화면/카메라 나누는 선, 사장님 2026-12-18) */
+const GRID = { x: () => [NEWS_SPLIT], y: () => [NEWS_TOP, NEWS_BOT] };
+const NEWS_AVAIL = 1920 - NEWS.M * 2 - NEWS.GAP;
+const spOf = (b: CamBox) => Math.min(0.8, Math.max(0.2, b.sp ?? 0.5));
+/** 반반 나누는 선 자리 (캔버스 px — 좌우·뉴스면 x, 상하면 y) */
+export const splitPos = (b: CamBox) =>
+  b.layout === "news" ? NEWS.M + Math.round(NEWS_AVAIL * spOf(b)) + NEWS.GAP / 2 : Math.round((b.layout === "lr" ? 1920 : 1080) * spOf(b));
+/** 나누는 선 손잡이 자리(0~1, 미리보기 넓이·높이 비율) → sp */
+export const spFromPos = (b: CamBox, f: number) =>
+  Math.round(Math.min(0.8, Math.max(0.2, b.layout === "news" ? (f * 1920 - NEWS.M - NEWS.GAP / 2) / NEWS_AVAIL : f)) * 100) / 100;
 export const splitRects = (b: CamBox): { scr: Rect; cam: Rect } | null => {
   if (b.layout === "pip") return null;
-  const a: Rect = b.layout === "lr" ? [0, 0, 960, 1080] : [0, 0, 1920, 540];
-  const c: Rect = b.layout === "lr" ? [960, 0, 960, 1080] : [0, 540, 1920, 540];
+  if (b.layout === "news") {
+    const lw = Math.round(NEWS_AVAIL * spOf(b)), rw = NEWS_AVAIL - lw;
+    const lh = Math.round((lw * 9) / 16), rh = Math.round((rw * 9) / 16);
+    const a: Rect = [NEWS.M, Math.round((1080 - lh) / 2), lw, lh];
+    const c: Rect = [NEWS.M + lw + NEWS.GAP, Math.round((1080 - rh) / 2), rw, rh];
+    return b.swap ? { scr: c, cam: a } : { scr: a, cam: c };
+  }
+  const d = splitPos(b);
+  const a: Rect = b.layout === "lr" ? [0, 0, d, 1080] : [0, 0, 1920, d];
+  const c: Rect = b.layout === "lr" ? [d, 0, 1920 - d, 1080] : [0, d, 1920, 1080 - d];
   return b.swap ? { scr: c, cam: a } : { scr: a, cam: c };
+};
+/** 뉴스 두 창 (저장값이 없으면 기본 자리 — 16:9 창 둘 나란히) */
+/* 기본 자리 — 뉴스 방송처럼 (사장님 2026-12-18 견본): 위·아래는 뒷배경 띠, 왼쪽 큰 화면 + 오른쪽 카메라 맞붙여 꽉 채움 */
+export const NEWS_TOP = 172, NEWS_BOT = 994, NEWS_SPLIT = 1311; // 뉴스헌터스 화면을 재서 그대로 (1337×752 화면에서 위 120·아래 692·나눔 913)
+/** 창(R)을 원본(비율 a)으로 꽉 채우게 — 넘치는 곳은 가운데 기준으로 잘라 둔다 */
+export const coverItem = (R: Rect, a: number): NewsItem => {
+  const h = Math.max(R[3], R[2] / a), W = h * a;
+  const cx = (W - R[2]) / 2 / W, cy = (h - R[3]) / 2 / h;
+  return { x: R[0] - cx * W, y: R[1] - cy * h, h, c: [cx, cy, cx, cy] };
+};
+export const newsItems = (b: CamBox, as = 16 / 9, ac = 16 / 9): { scr: NewsItem; cam: NewsItem } => {
+  if (b.nw) {
+    // 원본 비율이 바뀌었으면 (카메라 대신 세로 사진 등) 창 틀은 그대로, 안을 꽉 채우게 — 틀이 무너지지 않게 (2026-12-18)
+    const keep = (it: NewsItem, a: number): NewsItem => (it.a && Math.abs(it.a - a) > 0.02 ? { ...coverItem(newsWin(it, it.a).win, a), a } : { ...it, a });
+    return { scr: keep(b.nw.scr, as), cam: keep(b.nw.cam, ac) };
+  }
+  const H = NEWS_BOT - NEWS_TOP;
+  const L: Rect = [0, NEWS_TOP, NEWS_SPLIT, H], Rr: Rect = [NEWS_SPLIT, NEWS_TOP, 1920 - NEWS_SPLIT, H];
+  const cv = (R: Rect, a: number): NewsItem => ({ ...coverItem(R, a), a });
+  return b.swap ? { scr: cv(Rr, as), cam: cv(L, ac) } : { scr: cv(L, as), cam: cv(Rr, ac) };
+};
+/** 뉴스 창 → 원본 전체 자리(full)·잘린 뒤 보이는 창(win). a = 원본 넓이/높이 */
+export const newsWin = (it: NewsItem, a: number): { full: Rect; win: Rect } => {
+  const W = it.h * a, [l, t, r, bm] = it.c;
+  return { full: [it.x, it.y, W, it.h], win: [it.x + l * W, it.y + t * it.h, (1 - l - r) * W, (1 - t - bm) * it.h] };
+};
+/** 아래 띠가 시작하는 자리 — 두 창 중 더 아래 변 (창을 옮기면 따라간다) */
+export const newsBandTop = (a: Rect, b: Rect) => Math.min(1080, Math.max(a[1] + a[3], b[1] + b[3]));
+/** 창 틀(win)은 그대로, 원본(it.x·y·h)만 바뀐 것 → 창을 꽉 채우게 맞추고 자르기를 다시 셈 (빈 곳 없게) */
+export const fitInWin = (it: NewsItem, a: number, win: Rect): NewsItem => {
+  const h = Math.max(it.h, win[3], win[2] / a), W = h * a;
+  const x = Math.min(win[0], Math.max(win[0] + win[2] - W, it.x));
+  const y = Math.min(win[1], Math.max(win[1] + win[3] - h, it.y));
+  return { x, y, h, c: [(win[0] - x) / W, (win[1] - y) / h, (x + W - win[0] - win[2]) / W, (y + h - win[1] - win[3]) / h] };
+};
+const vidAsp = (v?: HTMLVideoElement | null) => (v && v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : 16 / 9);
+const okItem = (v: unknown): NewsItem | null => {
+  const o = v as NewsItem;
+  if (!o || ![o.x, o.y, o.h].every((n) => typeof n === "number" && isFinite(n)) || !Array.isArray(o.c) || o.c.length !== 4 || !o.c.every((n) => typeof n === "number" && isFinite(n))) return null;
+  const c = o.c.map((n) => Math.min(0.95, Math.max(0, n))) as NewsItem["c"];
+  if (c[0] + c[2] > 0.95) c[2] = 0.95 - c[0];
+  if (c[1] + c[3] > 0.95) c[3] = 0.95 - c[1];
+  return { x: Math.min(6000, Math.max(-6000, o.x)), y: Math.min(6000, Math.max(-6000, o.y)), h: Math.min(5000, Math.max(30, o.h)), c, ...(typeof o.a === "number" && isFinite(o.a) && o.a > 0.1 && o.a < 10 ? { a: o.a } : {}) };
 };
 const rectPct = (r: Rect) => ({ left: `${(r[0] / 1920) * 100}%`, top: `${(r[1] / 1080) * 100}%`, width: `${(r[2] / 1920) * 100}%`, height: `${(r[3] / 1080) * 100}%` });
 const CAM_ROUND = 24; // 사각형 모서리 둥글기
@@ -1197,11 +1271,22 @@ export const fitCamBox = (b: CamBox): CamBox => {
     shape: b.shape === "square" ? "square" : "circle",
     line: Math.round(Math.min(30, Math.max(0, b.line))),
     color: /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : CAM_DEFAULT.color,
-    layout: b.layout === "lr" || b.layout === "tb" ? b.layout : "pip",
+    layout: b.layout === "lr" || b.layout === "tb" ? "lr" : b.layout === "news" ? "news" : "pip", // 상하 반반은 없앰 (2026-12-18) → 좌우 반반
     swap: !!b.swap,
     sx: clamp01(b.sx),
     sy: clamp01(b.sy),
     sz: typeof b.sz === "number" && isFinite(b.sz) ? Math.min(3, Math.max(1, b.sz)) : 1,
+    sp: typeof b.sp === "number" && isFinite(b.sp) ? Math.min(0.8, Math.max(0.2, b.sp)) : 0.5,
+    bd: typeof b.bd === "string" && b.bd && !b.bd.startsWith("mine") ? b.bd : "navy", // 카메라 보정 사진은 이제 안 씀 (뉴스 배경 사진은 따로)
+    bdColor: typeof b.bdColor === "string" && /^#[0-9a-f]{6}$/i.test(b.bdColor) ? b.bdColor : undefined,
+    nw: (() => {
+      const scr = okItem(b.nw?.scr), cam = okItem(b.nw?.cam);
+      return scr && cam ? { scr, cam } : undefined;
+    })(),
+    nr: typeof b.nr === "number" && isFinite(b.nr) ? Math.round(Math.min(80, Math.max(0, b.nr))) : 0,
+    bd2: typeof b.bd2 === "string" && b.bd2 && !b.bd2.startsWith("mine") ? b.bd2 : undefined,
+    bd2Color: typeof b.bd2Color === "string" && /^#[0-9a-f]{6}$/i.test(b.bd2Color) ? b.bd2Color : undefined,
+    gfx: okGfx(b.gfx),
   };
 };
 // 테두리는 안쪽으로 그려서 미리보기(CSS 테두리)와 크기가 같게
@@ -1341,8 +1426,66 @@ export function PrompterPanel({ value, onChange, disabled, rehearsing, onRehears
 export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onRecorded: (item: LibItem, script?: string) => void }) {
   const b = videoBridge()!;
   const [pr, setPr] = useState<Prompter>(() => loadPrompter()); // 프롬프터 대본·글자·빠르기 (다음 녹화 때도 그대로)
+  const prTextRef = useRef(pr.text); // 뉴스 헤드라인 (대본 #·## 줄) — 녹화 그리기에서
+  prTextRef.current = pr.text;
+  const prCpsRef = useRef(pr.cps);
+  prCpsRef.current = pr.cps;
+  // 자막 [대본 따라가기] — 프롬프터와 같은 때 시작해 1초에 cps 글자씩 대본을 나아간다 (프롬프터 창은 그대로, 2026-12-18)
+  const capRef = useRef({ start: 0, pos: 0, last: 0 });
+  const capReset = (start: number) => (capRef.current = { start, pos: 0, last: 0 });
+  // 프롬프터 창이 알려 주는 지금 읽는 줄 — 있으면 이것을 따라간다 (멈춤·뒤로·빠르기 모두 맞게)
+  const prPosRef = useRef<{ line: number; f: number; at: number } | null>(null);
+  useEffect(() => b.record.onPrompterPos?.((o) => (prPosRef.current = { line: Number(o.line) || 0, f: Number(o.f) || 0, at: Date.now() })), [b]);
+  /** 지금 읽는 자리 — 줄(빈 줄 뺀 줄 번호)·대본 글자 자리. 프롬프터가 알려 주면 그것, 아니면 빠르기로 셈 */
+  const posNow = (): { line: number; ch: number } => {
+    const text = prTextRef.current;
+    const L = scriptLines(text);
+    const pp = prPosRef.current;
+    if (pp && prOpenRef.current && Date.now() - pp.at < 3000) {
+      const li = L[pp.line];
+      return { line: pp.line, ch: li ? li.at + pp.f * li.t.length : text.length };
+    }
+    const c = capRef.current, now = Date.now();
+    if (!c.start || now < c.start) {
+      c.pos = 0;
+      c.last = 0;
+    } else {
+      if (c.last) c.pos += (prCpsRef.current * (now - c.last)) / 1000;
+      c.last = now;
+    }
+    let line = 0;
+    L.forEach((l, i) => {
+      if (l.at <= c.pos) line = i;
+    });
+    return { line, ch: c.pos };
+  };
+  const capNow = () => {
+    const p = posNow();
+    return scriptCapAt(prTextRef.current, p.line, p.ch);
+  };
   const [prOpen, setPrOpen] = useState(false); // 녹화 중 프롬프터 창이 떠 있음
+  const prOpenRef = useRef(false);
+  prOpenRef.current = prOpen;
   const prUse = pr.on && Boolean(pr.text.trim()) && Boolean(b.record.prompterOpen);
+  // 큐시트 — 파란 선이 #01 에 닿으면 왼쪽 큰 창(녹화할 화면)을 자료 1번으로, #00 이면 모니터로 (2026-12-18)
+  const cueMediaRef = useRef<string>("");
+  useEffect(() => {
+    if (!prOpen) {
+      cueMediaRef.current = "";
+      return;
+    }
+    const t = setInterval(() => {
+      if (modeRef.current === "camera") return;
+      const n = mediaCueAt(prTextRef.current, posNow().line);
+      if (n === null) return;
+      const id = n === 0 ? baseSrcRef.current : recFilesRef.current.find((f) => f.slot === n)?.id || "";
+      const key = `${n}:${id}`;
+      if (!id || key === cueMediaRef.current) return;
+      cueMediaRef.current = key;
+      setSource(id);
+    }, 150);
+    return () => clearInterval(t);
+  }, [prOpen]);
   const openPrompter = (startAt: number, rehearse = false) => {
     if (!b.record.prompterOpen) return;
     setPrOpen(true);
@@ -1363,6 +1506,40 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   const [mode, setMode] = useState<"screen" | "camera" | "both">("screen");
   const [sources, setSources] = useState<{ id: string; name: string; thumb: string }[]>([]);
   const [source, setSource] = useState("");
+  // 사장님이 고른 모니터 — 큐시트 #00 이면 여기로 돌아온다
+  const baseSrcRef = useRef("");
+  useEffect(() => {
+    if (source && !isFileSrc(source)) baseSrcRef.current = source;
+  }, [source]);
+  // 녹화할 화면에 모니터 말고 사진·동영상 파일도 (2026-12-18) — id "file:번호", 이 창이 열려 있는 동안만
+  const [recFiles, setRecFiles] = useState<RecFile[]>([]);
+  const recFilesRef = useRef(recFiles);
+  recFilesRef.current = recFiles;
+  /** 새 자료에 번호 — 비어 있는 가장 작은 번호부터 (하나를 빼도 다른 번호는 그대로) */
+  const withSlots = (old: RecFile[], add: RecFile[]) => {
+    const used = new Set(old.map((f) => f.slot));
+    let n = 1;
+    return add.map((f) => {
+      while (used.has(n)) n++;
+      used.add(n);
+      return { ...f, slot: n };
+    });
+  };
+  const recFilePick = useRef<HTMLInputElement>(null);
+  useEffect(() => () => recFilesRef.current.forEach((f) => URL.revokeObjectURL(f.url)), []);
+  /** 작은 막대·프롬프터·PC 소리는 모니터에 — 파일을 골랐으면 첫 모니터 */
+  const monOf = (id: string) => (isFileSrc(id) ? sources[0]?.id || "" : id);
+  /** 고른 화면 → 영상 줄기 (모니터는 화면 녹화, 파일은 사진·동영상). sound: 동영상 소리 (녹화 중에만) */
+  const screenStream = async (id: string, fps: number, sound: boolean): Promise<MediaStream> => {
+    if (isFileSrc(id)) {
+      const f = recFilesRef.current.find((x) => x.id === id);
+      if (!f) throw new Error("파일을 찾지 못했어요");
+      if (sound) await b.record.choose(monOf(id)).catch(() => {}); // 작은 녹화 막대·프롬프터는 첫 모니터에
+      return recFileStream(f, sound);
+    }
+    await b.record.choose(id);
+    return navigator.mediaDevices.getDisplayMedia({ video: { frameRate: fps }, audio: false });
+  };
   const [cams, setCams] = useState<MediaDeviceInfo[]>([]);
   const [camStill, setCamStill] = useState(false); // 가상 카메라가 멈춘 그림만 보냄 → 공실뉴스 로고
   const [noCamUrl, setNoCamUrl] = useState("");
@@ -1372,6 +1549,26 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   }, []);
   const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
   const [cam, setCam] = useState("");
+  const [camFxNow] = useCamFx(); // 좌우 반전 단추 (카메라 보정 설정과 같이 저장)
+  // 카메라 대신 쓸 사진 (프로필 사진 등 — 이 PC에 저장)
+  const [camPhotos, setCamPhotos] = useState<CamPhoto[]>(() => getCamPhotos());
+  const addPhotoCam = () => {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "image/*";
+    inp.onchange = async () => {
+      const f = inp.files?.[0];
+      if (!f) return;
+      try {
+        const i = await addCamPhotoFile(f);
+        setCamPhotos(getCamPhotos());
+        setCam(`photo:${i}`);
+      } catch (er) {
+        alert((er as Error).message);
+      }
+    };
+    inp.click();
+  };
   const [mic, setMic] = useState("");
   // 소리 — 마이크·PC 소리 각각 크기·무음 (둘 다 무음이면 소리 없이 녹화). 녹화 중에 바꿔도 바로 들어간다
   const [micMuted, setMicMuted] = useState(false);
@@ -1391,19 +1588,51 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   const [camBox, setCamBoxState] = useState<CamBox>(() => {
     try {
       const v = JSON.parse(localStorage.getItem("gsv:camBox") || "null");
-      if (v && typeof v.cx === "number" && typeof v.cy === "number" && typeof v.r === "number") return fitCamBox({ ...CAM_DEFAULT, ...v });
+      if (v && typeof v.cx === "number" && typeof v.cy === "number" && typeof v.r === "number") {
+        // 뉴스 배치를 방송 견본 비율로 바꿈 (2026-12-18) — 예전에 끌어 둔 뉴스 창 자리는 한 번 지운다
+        if (localStorage.getItem("gsv:newsV") !== "2") {
+          localStorage.setItem("gsv:newsV", "2");
+          delete v.nw;
+          if (v.layout === "news") v.swap = false;
+        }
+        return fitCamBox({ ...CAM_DEFAULT, ...v });
+      }
     } catch {}
     return CAM_DEFAULT;
   });
   const camBoxRef = useRef(camBox);
-  const setCamBox = (v: CamBox) => {
-    const n = fitCamBox(v);
+  // 되돌리기 (Ctrl+Z · 다시 Ctrl+Shift+Z / Ctrl+Y — 사장님 2026-12-18). 끌기처럼 잇달아 바뀌는 것은 한 번으로 (0.5초 넘게 쉬면 새 단계)
+  const undoRef = useRef<{ back: CamBox[]; fwd: CamBox[]; at: number }>({ back: [], fwd: [], at: 0 });
+  const applyCamBox = (n: CamBox) => {
     camBoxRef.current = n;
     setCamBoxState(n);
     try {
       localStorage.setItem("gsv:camBox", JSON.stringify(n));
     } catch {}
   };
+  const setCamBox = (v: CamBox) => {
+    const n = fitCamBox(v);
+    const u = undoRef.current;
+    const now = performance.now();
+    if (now - u.at > 500 && JSON.stringify(n) !== JSON.stringify(camBoxRef.current)) {
+      u.back.push(camBoxRef.current);
+      if (u.back.length > 100) u.back.shift();
+      u.fwd = [];
+    }
+    u.at = now;
+    applyCamBox(n);
+  };
+  const undoCamBox = (redo: boolean) => {
+    const u = undoRef.current;
+    const from = redo ? u.fwd : u.back, to = redo ? u.back : u.fwd;
+    const prev = from.pop();
+    if (!prev) return;
+    to.push(camBoxRef.current);
+    u.at = 0;
+    applyCamBox(prev);
+  };
+  const undoFn = useRef(undoCamBox);
+  undoFn.current = undoCamBox;
   // 저장할 곳·파일 이름 — 폴더는 처음 화면 [저장 폴더]의 "녹화 영상 저장 폴더"와 같은 값 (여기서 바꾸면 거기도 바뀐다).
   // 이름은 비우면 "화면 녹화_날짜시각"
   const [saveDir, setSaveDirState] = useState("");
@@ -1429,6 +1658,60 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   };
   const dirShown = saveDir || defaultDir;
   const stage = useRef<HTMLDivElement>(null);
+  // Ctrl+Z / Ctrl+Shift+Z·Ctrl+Y — 화면 배치 되돌리기 (글 칸에서 누르면 글 되돌리기 그대로)
+  useEffect(() => {
+    const w = stage.current?.ownerDocument.defaultView || window;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k !== "z" && k !== "y") return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA)$/.test(t.tagName))) {
+        if (t.tagName !== "INPUT" || !["range", "color", "button", "checkbox", "radio"].includes((t as HTMLInputElement).type)) return;
+      }
+      e.preventDefault();
+      undoFn.current(k === "y" || e.shiftKey);
+    };
+    w.addEventListener("keydown", onKey);
+    return () => w.removeEventListener("keydown", onKey);
+  }, []);
+  // 왼쪽 설정 줄 넓이 — 경계를 끌어서 바꾸고, 다음에 열 때도 그대로
+  const LEFT_W = 360;
+  const [leftW, setLeftW] = useState(() => {
+    try {
+      const v = Number(localStorage.getItem("gsv:recLeftW"));
+      return v >= 300 && v <= 700 ? v : LEFT_W;
+    } catch {
+      return LEFT_W;
+    }
+  });
+  const saveLeftW = (w: number) => {
+    setLeftW(w);
+    try {
+      localStorage.setItem("gsv:recLeftW", String(w));
+    } catch {}
+  };
+  const dragSplit = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const window = (e.currentTarget as HTMLElement).ownerDocument.defaultView || globalThis.window; // 녹화하기 창이 따로 떠 있어도
+    const row = (e.currentTarget as HTMLElement).parentElement;
+    e.preventDefault();
+    const sx = e.clientX, base = leftW;
+    // 오른쪽 미리보기는 적어도 360 남긴다
+    const max = Math.min(700, (row?.getBoundingClientRect().width || 1000) - 40 - 20 - 360);
+    let last = base;
+    const mv = (ev: PointerEvent) => {
+      last = Math.round(Math.min(Math.max(300, max), Math.max(300, base + ev.clientX - sx)));
+      setLeftW(last);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", mv);
+      window.removeEventListener("pointerup", up);
+      saveLeftW(last);
+    };
+    window.addEventListener("pointermove", mv);
+    window.addEventListener("pointerup", up);
+  };
   // 반반 화면 칸 — 끌어서 보일 곳 옮기기 (녹화 중에도)
   const dragPan = (e: React.PointerEvent) => {
     const sp = splitRects(camBoxRef.current);
@@ -1452,6 +1735,231 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     };
     window.addEventListener("pointermove", mv);
     window.addEventListener("pointerup", up);
+  };
+  // 반반 나누는 선 끌기 — 미리보기 안 자리 → 0.2~0.8
+  const dragSplitLine = (e: React.PointerEvent) => {
+    if (!stage.current) return;
+    const window = (e.currentTarget as HTMLElement).ownerDocument.defaultView || globalThis.window;
+    e.preventDefault();
+    e.stopPropagation();
+    const r = stage.current.getBoundingClientRect();
+    const mv = (ev: PointerEvent) => {
+      const b0 = camBoxRef.current;
+      const f = b0.layout !== "tb" ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height;
+      setCamBox({ ...b0, sp: spFromPos(b0, f) });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", mv);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", mv);
+    window.addEventListener("pointerup", up);
+  };
+  /* 뉴스 창 — 끌어 옮기기 / 점 끌어 크기(비율 그대로) / Alt(또는 [자르기])+점 끌어 자르기 (OBS처럼 — 사장님 2026-12-18) */
+  const [newsSel, setNewsSel] = useState<"scr" | "cam" | null>(null);
+  /* 방송 그래픽 — 누르면 고르기(작은 막대) · 끌면 옮기기 · 두 번 누르면 글 고치기 */
+  const [gSel, setGSel] = useState<GKey | null>(null);
+  // 글 고치기 — 미리보기 아래 큰 칸 (쓰는 대로 바로 보이고, Esc 면 쓰기 전 글로). line: 헤드라인이면 처음 누른 줄
+  const [gEdit, setGEdit] = useState<{ key: GKey; line: 1 | 2; orig: NewsGfx } | null>(null);
+  const [logoVer, setLogoVer] = useState(0);
+  const [capTick, setCapTick] = useState(0);
+  const [cueOpen, setCueOpen] = useState(false);
+  const gfxCv = useRef<HTMLCanvasElement>(null);
+  const setGfx = (patch: Partial<NewsGfx>) => {
+    const b0 = camBoxRef.current;
+    setCamBox({ ...b0, gfx: { ...(b0.gfx || {}), ...patch } });
+  };
+  /** 헤드라인 고치기 — 처음엔 대본 #·## 줄이 보이니, 그 글을 칸에 채워 두고 고친다 */
+  const editHead = (line: 1 | 2) => {
+    const g0 = camBoxRef.current.gfx;
+    const [d1, d2] = scriptHeads(pr.text);
+    setGfx({ h1: g0?.h1 ?? d1, h2: g0?.h2 ?? d2 });
+    setGEdit({ key: "head", line, orig: { ...(g0 || {}) } });
+  };
+  const pickLogo = () => {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "image/*";
+    inp.onchange = async () => {
+      const f = inp.files?.[0];
+      if (!f) return;
+      try {
+        await setNewsLogoFile(f);
+        const g0 = camBoxRef.current.gfx;
+        if (g0?.off?.logo) setGfx({ off: { ...g0.off, logo: false } });
+        setLogoVer((v) => v + 1);
+      } catch (er) {
+        alert((er as Error).message);
+      }
+    };
+    inp.click();
+  };
+  const dragGfx = (e: React.PointerEvent, key: GKey) => {
+    if (!stage.current || e.button !== 0) return;
+    const window = (e.currentTarget as HTMLElement).ownerDocument.defaultView || globalThis.window;
+    e.stopPropagation();
+    setGSel(key);
+    setNewsSel(null);
+    const k = 1920 / stage.current.getBoundingClientRect().width;
+    const g0 = camBoxRef.current.gfx;
+    const p0 = gPos(g0, key);
+    const x0 = e.clientX, y0 = e.clientY;
+    let moved = false;
+    const mv = (ev: PointerEvent) => {
+      const dx = (ev.clientX - x0) * k, dy = (ev.clientY - y0) * k;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      moved = true;
+      const g1 = camBoxRef.current.gfx;
+      setCamBox({ ...camBoxRef.current, gfx: { ...(g1 || {}), pos: { ...(g1?.pos || {}), [key]: { ...p0, x: Math.round(p0.x + dx), y: Math.round(p0.y + dy) } } } });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", mv);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", mv);
+    window.addEventListener("pointerup", up);
+  };
+  const [cropOn, setCropOn] = useState(false);
+  const cropOnRef = useRef(false);
+  cropOnRef.current = cropOn;
+  // 격자 (미리보기에만, 녹화엔 안 찍힘) — 켜면 창이 격자 선에도 붙는다
+  const [gridOn, setGridOnState] = useState(() => {
+    try {
+      return localStorage.getItem("gsv:recGrid") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const gridOnRef = useRef(gridOn);
+  gridOnRef.current = gridOn;
+  const setGridOn = (v: boolean) => {
+    setGridOnState(v);
+    try {
+      localStorage.setItem("gsv:recGrid", v ? "1" : "0");
+    } catch {}
+  };
+  const newsAsp = (key: "scr" | "cam") => vidAsp(key === "scr" ? liveVid.current : camVid.current);
+  const dragNews = (e: React.PointerEvent, key: "scr" | "cam", hx: -1 | 0 | 1, hy: -1 | 0 | 1) => {
+    if (!stage.current) return;
+    const window = (e.currentTarget as HTMLElement).ownerDocument.defaultView || globalThis.window;
+    e.preventDefault();
+    e.stopPropagation();
+    setNewsSel(key);
+    setGSel(null);
+    const k = 1920 / stage.current.getBoundingClientRect().width;
+    const a = newsAsp(key);
+    const its0 = newsItems(camBoxRef.current, newsAsp("scr"), newsAsp("cam"));
+    const it0 = its0[key];
+    const w0 = newsWin(it0, a).win;
+    const ow = newsWin(its0[key === "scr" ? "cam" : "scr"], newsAsp(key === "scr" ? "cam" : "scr")).win; // 다른 창
+    // 붙는 자리 — 화면 가장자리·가운데, 다른 창 네 변, 격자 켜면 격자 선
+    const gx = [0, 960, 1920, ow[0], ow[0] + ow[2]], gy = [0, 540, 1080, ow[1], ow[1] + ow[3]];
+    gx.push(...GRID.x()); // 배치 선에는 늘 붙는다
+    gy.push(...GRID.y());
+    const SN = 12 * Math.max(1, k / 2);
+    const near = (v: number, ts: number[]) => {
+      let best: number | null = null;
+      for (const t of ts) if (Math.abs(v - t) < SN && (best === null || Math.abs(v - t) < Math.abs(v - best))) best = t;
+      return best;
+    };
+    const crop = Boolean(hx || hy) && (e.altKey || cropOnRef.current);
+    const pan = !hx && !hy && (e.ctrlKey || e.metaKey); // Ctrl+끌기 — 창 틀은 그대로, 안의 화면만
+    const x0 = e.clientX, y0 = e.clientY;
+    const mv = (ev: PointerEvent) => {
+      const dx = (ev.clientX - x0) * k, dy = (ev.clientY - y0) * k;
+      const free = ev.shiftKey; // Shift 누르면 붙지 않게
+      let it: NewsItem;
+      if (pan) {
+        it = fitInWin({ ...it0, x: it0.x + dx, y: it0.y + dy }, a, w0);
+      } else if (!hx && !hy) {
+        // 옮기기 — 창 왼쪽·오른쪽(위·아래) 변 중 가까운 쪽이 붙는다
+        const off = (p: number, size: number, ts: number[]) => {
+          if (free) return 0;
+          const s1 = near(p, ts), s2 = near(p + size, ts);
+          const d1 = s1 === null ? Infinity : s1 - p, d2 = s2 === null ? Infinity : s2 - (p + size);
+          const d = Math.abs(d1) <= Math.abs(d2) ? d1 : d2;
+          return isFinite(d) ? d : 0;
+        };
+        it = { ...it0, x: it0.x + dx + off(w0[0] + dx, w0[2], gx), y: it0.y + dy + off(w0[1] + dy, w0[3], gy) };
+      } else if (crop) {
+        // 자르기 — 움직이는 변이 붙는 자리에 닿으면 붙는다
+        const W = it0.h * a, H = it0.h;
+        let [l, t, r, bm] = it0.c;
+        const cl = (v: number, max: number) => Math.min(max, Math.max(0, v));
+        const sn = (p: number, ts: number[]) => (free ? p : near(p, ts) ?? p);
+        if (hx < 0) l = cl((sn(w0[0] + dx, gx) - it0.x) / W, 0.95 - r);
+        if (hx > 0) r = cl((it0.x + W - sn(w0[0] + w0[2] + dx, gx)) / W, 0.95 - l);
+        if (hy < 0) t = cl((sn(w0[1] + dy, gy) - it0.y) / H, 0.95 - bm);
+        if (hy > 0) bm = cl((it0.y + H - sn(w0[1] + w0[3] + dy, gy)) / H, 0.95 - t);
+        it = { ...it0, c: [l, t, r, bm] };
+      } else {
+        // 크기 — 반대쪽 모서리(변)를 붙잡은 채 비율 그대로, 움직이는 변이 붙는 자리에 닿으면 붙는다
+        const fx = (w0[2] + hx * dx) / w0[2], fy = (w0[3] + hy * dy) / w0[3];
+        let f = hx && hy ? (fx + fy) / 2 : hx ? fx : fy;
+        const px = hx > 0 ? w0[0] : hx < 0 ? w0[0] + w0[2] : w0[0] + w0[2] / 2;
+        const py = hy > 0 ? w0[1] : hy < 0 ? w0[1] + w0[3] : w0[1] + w0[3] / 2;
+        if (!free) {
+          const ex = hx ? near(px + hx * w0[2] * f, gx) : null;
+          const ey = hy ? near(py + hy * w0[3] * f, gy) : null;
+          if (ex !== null) f = Math.abs(ex - px) / w0[2];
+          else if (ey !== null) f = Math.abs(ey - py) / w0[3];
+        }
+        f = Math.min(5000 / w0[2], Math.max(100 / w0[2], f));
+        it = { ...it0, h: it0.h * f, x: px - (px - it0.x) * f, y: py - (py - it0.y) * f };
+      }
+      setCamBox({ ...camBoxRef.current, nw: { ...its0, [key]: it } });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", mv);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", mv);
+    window.addEventListener("pointerup", up);
+  };
+  // 마우스 휠 = 고른 창 안의 화면 줌 (마우스 자리를 가운데로). 다른 곳에선 평소처럼 스크롤
+  const newsSelRef = useRef(newsSel);
+  newsSelRef.current = newsSel;
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const key = newsSelRef.current;
+      const b0 = camBoxRef.current;
+      if (!key || b0.layout !== "news" || modeRef.current !== "both") return;
+      const r = el.getBoundingClientRect();
+      const k = 1920 / r.width;
+      const px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;
+      const a = newsAsp(key);
+      const its = newsItems(b0, newsAsp("scr"), newsAsp("cam"));
+      const it = its[key];
+      const win = newsWin(it, a).win;
+      if (px < win[0] || px > win[0] + win[2] || py < win[1] || py > win[1] + win[3]) return;
+      e.preventDefault();
+      const hMin = Math.max(win[3], win[2] / a);
+      const f0 = Math.exp(-Math.max(-200, Math.min(200, e.deltaY)) * 0.0015);
+      const h = Math.min(hMin * 8, Math.max(hMin, it.h * f0)), f = h / it.h;
+      const n = fitInWin({ ...it, h, x: px - (px - it.x) * f, y: py - (py - it.y) * f }, a, win);
+      setCamBox({ ...b0, nw: { ...its, [key]: n } });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  });
+  /** 고른 창 안의 화면을 처음처럼 — 가운데, 꽉 채움 */
+  const fillNews = (key: "scr" | "cam") => {
+    const b0 = camBoxRef.current;
+    const its = newsItems(b0, newsAsp("scr"), newsAsp("cam"));
+    const win = newsWin(its[key], newsAsp(key)).win;
+    setCamBox({ ...b0, nw: { ...its, [key]: { ...coverItem(win, newsAsp(key)), a: newsAsp(key) } } });
+  };
+  /** 뉴스 두 창 자리 바꾸기 — 자르기는 그대로, 서로의 보이는 창 자리·높이로 */
+  const swapNews = () => {
+    const b0 = camBoxRef.current;
+    const as = newsAsp("scr"), ac = newsAsp("cam");
+    const its = newsItems(b0, as, ac);
+    const ws = newsWin(its.scr, as).win, wc = newsWin(its.cam, ac).win;
+    // 창 틀을 그대로 맞바꾸고, 안은 새 틀에 꽉 채운다 (높이만 맞추면 넓이가 원본 비율대로 남아 흐트러졌다 — 2026-12-18)
+    const place = (a: number, to: Rect): NewsItem => ({ ...coverItem(to, a), a });
+    setCamBox({ ...b0, nw: { scr: place(as, wc), cam: place(ac, ws) } });
   };
   const dragCam = (e: React.PointerEvent, kind: "move" | "size") => {
     if (!stage.current) return;
@@ -1477,6 +1985,25 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     if (pcGain.current) pcGain.current.gain.value = pcMuted ? 0 : pcVol;
   }, [micMuted, micVol, pcMuted, pcVol]);
   const [phase, setPhase] = useState<"setup" | "count" | "rec" | "saving">("setup");
+  // 미리보기 그래픽 겹침 — 녹화와 같은 함수로 (빈 글 자리엔 "두 번 눌러 쓰기")
+  const gfxShow = mode === "both" && camBox.layout === "news" && phase === "setup";
+  useEffect(() => {
+    const c = gfxCv.current;
+    if (!c || !gfxShow) return;
+    const g = c.getContext("2d")!;
+    g.clearRect(0, 0, 1920, 1080);
+    drawNewsGfx(g, camBox.gfx, pr.text, true, camBox.gfx?.subMode === "script" && prOpen ? capNow() : undefined); // 녹화 전엔 첫 문장, 미리 읽어 보기 중엔 흐르게
+    if (hasNewsLogo() && !gfxItems(camBox.gfx, pr.text, false).some((i) => i.key === "logo") && gOn(camBox.gfx, "logo")) {
+      const t = setTimeout(() => setLogoVer((v) => v + 1), 300); // 로고 그림 불러오는 중
+      return () => clearTimeout(t);
+    }
+  }, [camBox, pr.text, logoVer, gfxShow, capTick, prOpen]);
+  // 미리 읽어 보기 중 — 자막이 흐르는 것을 미리보기에서도 (0.2초마다 다시 그림)
+  useEffect(() => {
+    if (!gfxShow || !prOpen || camBox.gfx?.subMode !== "script") return;
+    const t = setInterval(() => setCapTick((v) => v + 1), 200);
+    return () => clearInterval(t);
+  }, [gfxShow, prOpen, camBox.gfx?.subMode]);
   const [count, setCount] = useState(3);
   const [sec, setSec] = useState(0);
   const [err, setErr] = useState("");
@@ -1522,7 +2049,10 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
       if (st && camAlive(st)) return st;
       if (camPool.current === c) camPool.current = null;
     } else releaseCam();
-    const p = navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id }, width: 1280, height: 720 } : { width: 1280, height: 720 }, audio: false });
+    // 카메라 보정(필터·피부·배경)을 거친 영상 — 미리보기·화면+카메라 원·녹화가 모두 이것을 쓴다 (보이는 그대로 녹화)
+    const p = isCamPhoto(id)
+      ? camPhotoStream(id) // 카메라 대신 사진 (보정 없이 그대로)
+      : navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id }, width: 1280, height: 720 } : { width: 1280, height: 720 }, audio: false }).then(fxStream);
     const mine = { id, p };
     camPool.current = mine;
     p.catch(() => {
@@ -1553,8 +2083,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
           setLive(true);
           return;
         } else {
-          await b.record.choose(liveTarget);
-          st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: false });
+          st = await screenStream(liveTarget, 15, false);
         }
         if (dead) return st.getTracks().forEach((x) => x.stop());
         stopLive();
@@ -1691,7 +2220,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
       if (!vids.length && !err) err = "none";
       if (!auds.length && !merr) merr = "none";
       // 고른 카메라를 뺐으면 다른 카메라로
-      if (curCam && vids.length && !vids.some((v) => v.deviceId === curCam)) setCam(pickCam(vids));
+      if (curCam && !isCamPhoto(curCam) && vids.length && !vids.some((v) => v.deviceId === curCam)) setCam(pickCam(vids));
       if (needCam || err === "none" || err === "denied") setCamErr(err);
       setMicErr(merr);
       if (merr) micOk.current = false;
@@ -1746,7 +2275,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   //  필요한 것만 그때 연다: 카메라는 카메라가 들어가는 모양으로 바꿀 때 켜고, 화면만으로 돌아가면 끈다 (카메라 불). 모니터도 바꿀 수 있다
   const modeRef = useRef(mode);
   // 고른 카메라가 가상 카메라인지 (녹화 캔버스도 본다)
-  const virtualCam = mode !== "screen" && (cams.length === 0 || isVirtualCam(cams.find((x) => x.deviceId === cam)?.label));
+  const virtualCam = mode !== "screen" && !isCamPhoto(cam) && (cams.length === 0 || isVirtualCam(cams.find((x) => x.deviceId === cam)?.label));
   const virtualCamRef = useRef(virtualCam);
   virtualCamRef.current = virtualCam;
   useEffect(() => {
@@ -1764,8 +2293,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   const attachScreen = async (src: string) => {
     const c = comp.current;
     if (!c) return;
-    await b.record.choose(src);
-    const st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+    const st = await screenStream(src, 30, true);
     if (comp.current !== c) return st.getTracks().forEach((t) => t.stop());
     const old = c.screen;
     c.screen = st;
@@ -1818,7 +2346,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     let pcAudio: MediaStreamTrack[] = [];
     if (!pcMuted) {
       try {
-        await b.record.choose(source || sources[0]?.id || "");
+        await b.record.choose(monOf(source) || sources[0]?.id || "");
         const d = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
         d.getVideoTracks().forEach((t) => t.stop());
         streams.current.push(d);
@@ -1834,7 +2362,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     const c = { sv, cv, screen: null, screenSrc: "", camera: null, busy: Promise.resolve() };
     comp.current = c;
     if (mode !== "camera") await attachScreen(source);
-    else await b.record.choose(source); // 작은 막대·프롬프터는 고른 모니터에
+    else await b.record.choose(monOf(source)); // 작은 막대·프롬프터는 고른 모니터에
     if (mode !== "screen") await attachCam();
     // 마이크 + PC 소리를 각각 크기 조절해서 섞는다
     let audio: MediaStream | null = null;
@@ -1918,6 +2446,58 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
       // 화면 + 카메라 (배치·자리·크기는 camBoxRef, 녹화 중에 바꿔도 바로)
       const cb = camBoxRef.current;
       const sp = splitRects(cb);
+      if (sp && cb.layout === "news") {
+        // 뉴스 — 뒷배경(꽉 채움) 위에 둥근 창 둘 (화면·카메라 모두 창을 꽉 채우게), 선 두께만큼 테두리
+        const bd = backdropOf(cb.bd, cb.bdColor);
+        if (bd) {
+          const bw = (bd as HTMLImageElement).naturalWidth || (bd as HTMLCanvasElement).width || 1920;
+          const bh = (bd as HTMLImageElement).naturalHeight || (bd as HTMLCanvasElement).height || 1080;
+          const k = Math.max(1920 / bw, 1080 / bh);
+          g.drawImage(bd, (1920 - bw * k) / 2, (1080 - bh * k) / 2, bw * k, bh * k);
+        } else {
+          g.fillStyle = "#0c1730";
+          g.fillRect(0, 0, 1920, 1080);
+        }
+        const win = (rc: Rect, paint: () => void) => {
+          g.save();
+          g.beginPath();
+          g.roundRect(rc[0], rc[1], rc[2], rc[3], cb.nr ?? 0);
+          g.clip();
+          g.fillStyle = "#000";
+          g.fillRect(rc[0], rc[1], rc[2], rc[3]);
+          paint();
+          g.restore();
+          if (cb.line > 0) {
+            g.lineWidth = cb.line;
+            g.strokeStyle = cb.color;
+            g.beginPath();
+            g.roundRect(rc[0] + cb.line / 2, rc[1] + cb.line / 2, rc[2] - cb.line, rc[3] - cb.line, Math.max(0, (cb.nr ?? 0) - cb.line / 2));
+            g.stroke();
+          }
+        };
+        const its = newsItems(cb, vidAsp(sv), vidAsp(cv));
+        const ws = newsWin(its.scr, vidAsp(sv)), wc = newsWin(its.cam, vidAsp(cv));
+        if (cb.bd2) {
+          // 아래 띠 — 따로 고른 뒷배경을 띠에 꽉 채워
+          const by = newsBandTop(ws.win, wc.win), bhh = 1080 - by;
+          const b2 = bhh > 0 ? backdropOf(cb.bd2, cb.bd2Color) : null;
+          if (b2) {
+            const iw = (b2 as HTMLImageElement).naturalWidth || (b2 as HTMLCanvasElement).width || 1920;
+            const ih = (b2 as HTMLImageElement).naturalHeight || (b2 as HTMLCanvasElement).height || 1080;
+            const kk = Math.max(1920 / iw, bhh / ih);
+            g.save();
+            g.beginPath();
+            g.rect(0, by, 1920, bhh);
+            g.clip();
+            g.drawImage(b2, (1920 - iw * kk) / 2, by + (bhh - ih * kk) / 2, iw * kk, ih * kk);
+            g.restore();
+          }
+        }
+        win(ws.win, () => fit(sv, ...ws.full, false));
+        win(wc.win, () => fit(cv, ...wc.full, true));
+        drawNewsGfx(g, cb.gfx, prTextRef.current, false, cb.gfx?.subMode === "script" ? capNow() : undefined); // 로고·헤드라인·이름표·자막
+        return;
+      }
       if (sp) {
         // 반반 — 화면·카메라 모두 칸을 꽉 채우게 (가운데 기준, 넘치는 곳은 잘라냄 — 검은 띠 없이, 사장님 2026-10-17), 사이에 선
         {
@@ -1933,8 +2513,8 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
         fit(cv, ...sp.cam, true);
         if (cb.line > 0) {
           g.fillStyle = cb.color;
-          if (cb.layout === "lr") g.fillRect(960 - cb.line / 2, 0, cb.line, 1080);
-          else g.fillRect(0, 540 - cb.line / 2, 1920, cb.line);
+          if (cb.layout === "lr") g.fillRect(splitPos(cb) - cb.line / 2, 0, cb.line, 1080);
+          else g.fillRect(0, splitPos(cb) - cb.line / 2, 1920, cb.line);
         }
         return;
       }
@@ -1977,6 +2557,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     try {
       const stream = await buildStream();
       // 프롬프터 — 3·2·1 이 끝나는 때에 맞춰 올라가기 시작한다
+      capReset(Date.now() + 3000); // 자막 [대본 따라가기]도 3·2·1 끝에 맞춰
       if (prUse) openPrompter(Date.now() + 3000);
       // 녹화하기 창은 앱 틀 밖에 혼자 뜨고, 뒤의 앱 창은 내려간다 (3·2·1 전에 — 화면 녹화 첫 장면에 앱이 안 찍히게)
       const own = Boolean(b.record.console && b.record.onMinimized); // 앱 0.1.8부터
@@ -2184,17 +2765,22 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     mini.root,
   );
   if (phase === "saving") return <Modal title=""><Working title="녹화 파일을 저장하는 중…" detail={dirShown ? `${dirShown} 폴더에 저장하고 바로 편집 화면으로 가요` : "PC에 저장하고 바로 편집 화면으로 가요"} /></Modal>;
-  const split = mode === "both" ? splitRects(camBox) : null; // 반반 배치면 화면·카메라 칸
+  const split = mode === "both" ? splitRects(camBox) : null; // 반반·뉴스 배치면 화면·카메라 칸
+  const news = Boolean(split) && camBox.layout === "news";
+  const newsR = `${((camBox.nr ?? 0) / 1920) * 100}cqw`; // 뉴스 창 둥글기 (미리보기 너비 비율)
+  const newsIts = news ? newsItems(camBox, vidAsp(liveVid.current), vidAsp(camVid.current)) : null;
+  const newsW = newsIts ? { scr: newsWin(newsIts.scr, vidAsp(liveVid.current)), cam: newsWin(newsIts.cam, vidAsp(camVid.current)) } : null;
+  const cropCss = (it: NewsItem) => `inset(${it.c[1] * 100}% ${it.c[2] * 100}% ${it.c[3] * 100}% ${it.c[0] * 100}% round ${newsR})`;
   const chip = (on: boolean): React.CSSProperties => ({ height: 40, padding: "0 16px", borderRadius: 5, border: `1px solid ${on ? C.sel : C.line2}`, background: on ? C.sel : "transparent", color: on ? C.selText : C.sub, fontSize: 15, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 });
   const dialog = (
-    <Modal title="영상 녹화하기" onClose={phase === "rec" ? undefined : () => { stopAll(); onCancel(); }} width={980} controls
+    <Modal title="영상 녹화하기" onClose={phase === "rec" ? undefined : () => { stopAll(); onCancel(); }} width={980} controls resizable="record"
       win={bigWin ? { drag: winDrag, max: () => void b.record.console?.("max").then((v) => setBigMax(Boolean(v))), big: bigMax } : undefined}
       // 녹화 중 [작게] = [작게 하기] — 작은 창(카톡 크기)으로
       onMinimize={phase === "rec" && b.record.minimize ? goMini : undefined}
       minNote={phase === "rec" ? <span style={{ fontSize: 14, color: C.danger, fontWeight: 700 }}>● 녹화 중 {fmtTime(sec, false)}</span> : null}
       footer={phase === "rec" ? <>{b.record.minimize && <Btn onClick={goMini} title="작은 녹화 창으로 (녹화에 안 찍혀요)">작게 하기</Btn>}<Btn primary danger onClick={stop} style={{ background: C.danger, borderColor: C.danger, color: "#fff" }}><Icon name="pause" size={16} />녹화 끝내기 ({fmtTime(sec, false)})</Btn></> : phase === "count" ? null : <Btn primary onClick={start}><Icon name="record" size={16} />녹화 시작</Btn>}>
-      <div style={{ display: "flex", gap: 20, padding: 20 }}>
-        <div style={{ width: 360, flexShrink: 0, display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ display: "flex", padding: 20 }}>
+        <div style={{ width: leftW, flexShrink: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
           <div>
             <div style={{ ...label, marginBottom: 8 }}>무엇을 녹화할까요?</div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -2205,27 +2791,86 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
           </div>
           {mode !== "camera" && (
             <div>
-              <div style={{ ...label, marginBottom: 8 }}>녹화할 모니터</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+              <div style={{ ...label, marginBottom: 8 }}>녹화할 화면</div>
+              {/* 두 칸 넓이는 고정 (긴 파일 이름이 칸을 늘리지 않게 — minmax(0, 1fr)) */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
                 {sources.map((s) => (
                   <button key={s.id} type="button" onClick={() => setSource(s.id)} onMouseEnter={() => setHover(s.id)} onMouseLeave={() => setHover("")} title={s.name} style={{ padding: 0, border: `2px solid ${source === s.id ? C.accent : "transparent"}`, borderRadius: 4, background: "#000", cursor: "pointer", overflow: "hidden" }}>
                     <img src={s.thumb} alt="" style={{ width: "100%", display: "block" }} />
                     <div style={{ fontSize: 12, color: C.sub, padding: "3px 4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: C.card }}>{s.name}</div>
                   </button>
                 ))}
+                {/* 사진·동영상 파일 — 모니터 대신 이 화면을 녹화 */}
+                {recFiles.map((f) => (
+                  <div key={f.id} style={{ position: "relative", minWidth: 0 }}>
+                    <button type="button" onClick={() => setSource(f.id)} title={f.name} disabled={phase !== "setup" && phase !== "rec"}
+                      style={{ width: "100%", padding: 0, border: `2px solid ${source === f.id ? C.accent : "transparent"}`, borderRadius: 4, background: "#000", cursor: "pointer", overflow: "hidden" }}>
+                      {f.kind === "image"
+                        ? <img src={f.url} alt="" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "contain", display: "block" }} />
+                        : <video src={`${f.url}#t=0.5`} muted playsInline preload="metadata" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "contain", display: "block" }} />}
+                      <div style={{ fontSize: 12, color: C.sub, padding: "3px 4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: C.card }}><b style={{ color: C.accent }}>#{String(f.slot ?? 0).padStart(2, "0")}</b> {f.kind === "image" ? "사진" : "동영상"} · {f.name}</div>
+                    </button>
+                    {phase === "setup" && (
+                      <button type="button" title="목록에서 빼기" onClick={() => {
+                        setRecFiles((a) => a.filter((x) => x.id !== f.id));
+                        URL.revokeObjectURL(f.url);
+                        if (source === f.id) setSource(sources[0]?.id || "");
+                      }}
+                        style={{ position: "absolute", top: 4, right: 4, width: 22, height: 22, padding: 0, borderRadius: 11, border: 0, background: "rgba(0,0,0,.7)", color: "#fff", fontSize: 14, lineHeight: "22px", cursor: "pointer" }}>×</button>
+                    )}
+                  </div>
+                ))}
+                <button type="button" onClick={() => recFilePick.current?.click()} title="사진이나 동영상을 화면으로 녹화해요"
+                  style={{ minHeight: 80, padding: 8, border: `1px dashed ${C.line2}`, borderRadius: 4, background: "transparent", color: C.sub, fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
+                  <Icon name="image" size={20} />사진 · 동영상 넣기
+                </button>
               </div>
+              <input ref={recFilePick} type="file" accept="image/*,video/*" multiple style={{ display: "none" }} onChange={(e) => {
+                const fs = [...(e.target.files || [])].map(recFileOf).filter((x): x is RecFile => Boolean(x));
+                e.target.value = "";
+                if (!fs.length) return;
+                const nf = withSlots(recFilesRef.current, fs);
+                setRecFiles((a) => [...a, ...nf]);
+                setSource(nf[0].id);
+              }} />
+              {isFileSrc(source) && recFiles.find((x) => x.id === source)?.kind === "video" && (
+                <div style={{ marginTop: 6, fontSize: 12.5, color: C.dim, lineHeight: 1.6 }}>동영상은 녹화를 시작하면 처음부터 되풀이 재생돼요. 소리는 [PC 소리]로 녹화에 들어가요.</div>
+              )}
             </div>
           )}
           {mode !== "screen" && (
             <div>
               <div style={{ ...label, marginBottom: 8 }}>카메라</div>
               <div style={{ display: "flex", gap: 8 }}>
-                <select value={cam} onChange={(e) => setCam(e.target.value)} style={{ ...input, flex: 1, minWidth: 0 }} disabled={phase !== "setup"}>
+                <select value={cam} onChange={(e) => (e.target.value === "__addPhoto" ? addPhotoCam() : setCam(e.target.value))} style={{ ...input, flex: 1, minWidth: 0 }} disabled={phase !== "setup"}>
                   <option value="">기본 카메라</option>
                   {cams.map((c) => <option key={c.deviceId} value={c.deviceId}>{(c.label || "카메라") + (camScore(c) === 1 ? " (가상 카메라)" : camScore(c) === 2 ? " (얼굴 인식용)" : "")}</option>)}
+                  {camPhotos.length > 0 && <option disabled>──────────</option>}
+                  {camPhotos.map((p, i) => <option key={`photo:${i}`} value={`photo:${i}`}>사진 · {p.name}</option>)}
+                  {camPhotos.length < CAM_PHOTO_MAX && <option value="__addPhoto">＋ 사진 넣기 (카메라 대신 · 프로필 사진 등)</option>}
                 </select>
+                {!isCamPhoto(cam) && (
+                  <button type="button" onClick={() => setCamFx({ ...getCamFx(), mirror: !camFxNow.mirror })} title="카메라 좌우 반전 (녹화에도 그대로 들어가요)"
+                    style={{ height: 42, padding: "0 12px", borderRadius: 6, border: `1px solid ${camFxNow.mirror ? C.accent : C.line2}`, background: camFxNow.mirror ? "rgba(59,130,246,0.15)" : "transparent", color: camFxNow.mirror ? C.text : C.sub, fontSize: 13.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>↔ 반전</button>
+                )}
                 <SettingsBtn what="camera" onOpen={setSetOpened} />
               </div>
+              {isCamPhoto(cam) ? (
+                // 카메라 대신 사진 — 작은 그림 · 다른 사진 · 지우기
+                <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8 }}>
+                  {camPhotos[Number(cam.slice(6))] && <img src={camPhotos[Number(cam.slice(6))].url} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 6, border: `1px solid ${C.line2}` }} />}
+                  <span style={{ flex: 1, fontSize: 12.5, color: C.sub, lineHeight: 1.5 }}>카메라 대신 이 사진이 나와요</span>
+                  {camPhotos.length < CAM_PHOTO_MAX && <button type="button" onClick={addPhotoCam} disabled={phase !== "setup"} style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.text, fontSize: 12.5, fontFamily: FONT, cursor: "pointer" }}>사진 더 넣기</button>}
+                  <button type="button" onClick={() => {
+                    const i = Number(cam.slice(6));
+                    removeCamPhoto(i);
+                    setCamPhotos(getCamPhotos());
+                    setCam("");
+                  }} disabled={phase !== "setup"} style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.sub, fontSize: 12.5, fontFamily: FONT, cursor: "pointer" }}>이 사진 지우기</button>
+                </div>
+              ) : (
+                <CamFxPanel />
+              )}
               {setOpened === "camera" && <SettingsNote what="camera" />}
               {camErr && (
                 <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 6, background: "rgba(239,68,68,0.10)", border: `1px solid ${C.danger}`, fontSize: 13.5, lineHeight: 1.6 }}>
@@ -2246,12 +2891,20 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
             <div>
               <div style={{ display: "flex", alignItems: "center", marginBottom: 8 }}>
                 <span style={{ ...label, flex: 1 }}>화면 배치</span>
+                {camBox.layout === "news" && (camBox.nw || (camBox.gfx?.pos && Object.keys(camBox.gfx.pos).length > 0)) && (
+                  <button type="button" title="창 자리·크기와 그래픽 자리·크기를 처음 틀로 (글·배경·색은 그대로)" onClick={() => {
+                    const b0 = camBoxRef.current;
+                    setCamBox({ ...b0, nw: undefined, swap: false, gfx: b0.gfx ? { ...b0.gfx, pos: {} } : undefined });
+                    setNewsSel(null);
+                    setGSel(null);
+                  }} style={{ height: 28, padding: "0 10px", marginRight: 6, borderRadius: 4, border: `1px solid ${C.accent}`, background: "rgba(59,130,246,0.12)", color: C.text, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>↺ 기본 틀로</button>
+                )}
                 {camBox.layout !== "pip" && (
-                  <button type="button" onClick={() => setCamBox({ ...camBox, swap: !camBox.swap })} style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.sub, fontSize: 12.5, fontFamily: FONT, cursor: "pointer" }}>⇄ 자리 바꾸기</button>
+                  <button type="button" onClick={() => (camBox.layout === "news" ? swapNews() : setCamBox({ ...camBox, swap: !camBox.swap }))} style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.sub, fontSize: 12.5, fontFamily: FONT, cursor: "pointer" }}>⇄ 자리 바꾸기</button>
                 )}
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
-                {([["pip", "기본"], ["lr", "좌우 반반"], ["tb", "상하 반반"]] as const).map(([v, t]) => {
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
+                {([["pip", "기본"], ["lr", "좌우 반반"], ["news", "뉴스"]] as const).map(([v, t]) => {
                   const on = camBox.layout === v;
                   const box = (s: React.CSSProperties): React.CSSProperties => ({ position: "absolute", borderRadius: 2, ...s });
                   const scr = on ? "#9ca3af" : "#6b7280", camC = on ? C.accent : "#9ca3af";
@@ -2261,7 +2914,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
                       <span style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", background: "#111", borderRadius: 3 }}>
                         {v === "pip" && <><span style={box({ inset: 2, background: scr })} /><span style={box({ right: 4, bottom: 4, width: "26%", aspectRatio: "1", borderRadius: "50%", background: camC })} /></>}
                         {v === "lr" && <><span style={box({ left: 2, top: 2, bottom: 2, width: "calc(50% - 3px)", background: scr })} /><span style={box({ right: 2, top: 2, bottom: 2, width: "calc(50% - 3px)", background: camC })} /></>}
-                        {v === "tb" && <><span style={box({ left: 2, right: 2, top: 2, height: "calc(50% - 3px)", background: scr })} /><span style={box({ left: 2, right: 2, bottom: 2, height: "calc(50% - 3px)", background: camC })} /></>}
+                        {v === "news" && <><span style={box({ inset: 0, background: on ? "#2b4a8a" : "#26324a", borderRadius: 3 })} /><span style={box({ left: "6%", top: "28%", width: "42%", height: "44%", background: scr })} /><span style={box({ right: "6%", top: "28%", width: "42%", height: "44%", background: camC })} /></>}
                       </span>
                       {t}
                     </button>
@@ -2283,7 +2936,121 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
                     <input type="range" min={80} max={400} value={camBox.r} onChange={(e) => setCamBox({ ...camBox, r: Number(e.target.value) })} style={{ flex: 1, accentColor: C.accent }} />
                   </div>
                   </>}
-                  {camBox.layout !== "pip" && (
+                  {camBox.layout === "news" && (() => {
+                    // 뉴스 뒷배경 — 위(전체)·아래 띠 따로. 기본 배경 · 색 고르기 · 배경 사진(카메라 보정 사진과 따로, 위·아래 같이 씀)
+                    const mine = getNewsBgImages();
+                    const addPhoto = (lower: boolean) => {
+                      const inp = document.createElement("input");
+                      inp.type = "file";
+                      inp.accept = "image/*";
+                      inp.onchange = async () => {
+                        const f = inp.files?.[0];
+                        if (!f) return;
+                        try {
+                          const i = await addNewsBgImageFile(f);
+                          const b0 = camBoxRef.current;
+                          setCamBox(lower ? { ...b0, bd2: `news${i}` } : { ...b0, bd: `news${i}` });
+                        } catch (er) {
+                          alert((er as Error).message);
+                        }
+                      };
+                      inp.click();
+                    };
+                    const delPhoto = (i: number) => {
+                      // 지운 사진을 쓰던 곳은 기본으로, 뒤 번호는 하나씩 당긴다
+                      const fix = (id: string | undefined, dflt: string | undefined) => {
+                        const m = /^news(\d)$/.exec(id || "");
+                        if (!m) return id;
+                        const k = Number(m[1]);
+                        return k === i ? dflt : k > i ? `news${k - 1}` : id;
+                      };
+                      removeNewsBgImage(i);
+                      const b0 = camBoxRef.current;
+                      setCamBox({ ...b0, bd: fix(b0.bd, "navy"), bd2: fix(b0.bd2, undefined) });
+                    };
+                    const row = (lower: boolean) => {
+                      const cur = lower ? camBox.bd2 || "" : camBox.bd || "navy";
+                      const col = (lower ? camBox.bd2Color : camBox.bdColor) || COLOR_DEFAULT;
+                      const pick = (id: string, c?: string) => setCamBox(lower ? { ...camBox, bd2: id || undefined, ...(c ? { bd2Color: c } : {}) } : { ...camBox, bd: id, ...(c ? { bdColor: c } : {}) });
+                      const tile = (id: string, bg: string, title: string, label?: string) => (
+                        <button key={id || "same"} type="button" title={title} onClick={() => pick(id)} style={{ width: 46, height: 26, padding: 0, borderRadius: 4, border: `2px solid ${cur === id ? C.accent : C.line2}`, background: bg, color: C.sub, fontSize: 10.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer", flexShrink: 0, lineHeight: 1.1 }}>{label}</button>
+                      );
+                      return (
+                        <>
+                          <div style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
+                            <span style={{ fontSize: 13.5, color: C.sub, width: 64, flexShrink: 0, paddingTop: 4 }}>{lower ? "아래 배경" : "위 배경"}</span>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 5, flex: 1, minWidth: 0 }}>
+                              {lower && tile("", "transparent", "위 배경과 같게", "위와 같게")}
+                              {BG_PRESETS.map((p) => tile(p.id, `url(${bgPresetThumb(p.id)}) center / cover`, p.label))}
+                              {tile("color", (() => { const [x, y] = colorStops(col); return `radial-gradient(circle at 50% 40%, ${x}, ${y})`; })(), "색 고르기")}
+                              {mine.map((u, i) => (
+                                <span key={`news${i}`} style={{ position: "relative", display: "inline-flex" }}>
+                                  {tile(`news${i}`, `url(${u}) center / cover`, `배경 사진 ${i + 1}`)}
+                                  <button type="button" title="이 사진 지우기" onClick={() => delPhoto(i)} style={{ position: "absolute", right: -5, top: -5, width: 15, height: 15, padding: 0, borderRadius: 8, border: "none", background: "#000c", color: "#fff", fontSize: 10, lineHeight: "15px", cursor: "pointer" }}>×</button>
+                                </span>
+                              ))}
+                              {mine.length < NEWS_IMG_MAX && (
+                                <button type="button" title="배경 사진 넣기" onClick={() => addPhoto(lower)} style={{ width: 46, height: 26, padding: 0, borderRadius: 4, border: `1px dashed ${C.line2}`, background: "transparent", color: C.sub, fontSize: 16, cursor: "pointer", flexShrink: 0 }}>+</button>
+                              )}
+                            </div>
+                          </div>
+                          {cur === "color" && (
+                            <div style={{ paddingLeft: 66 }}>
+                              <ColorDots colors={COLOR_SWATCHES} value={col} onPick={(c) => pick("color", c)} size={24} />
+                            </div>
+                          )}
+                        </>
+                      );
+                    };
+                    return (
+                      <>
+                        {row(false)}
+                        {row(true)}
+                        {!mine.length && <div style={{ paddingLeft: 70, fontSize: 11.5, color: C.sub }}>[+]를 눌러 배경 사진을 넣어요 ({NEWS_IMG_MAX}장까지, 위·아래 같이 써요)</div>}
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: 13.5, color: C.sub, width: 64, flexShrink: 0 }}>창</span>
+                          <button type="button" onClick={() => setCropOn(!cropOn)} title="켜면 점을 끌어 자르기 (Alt 누르고 끌어도 돼요)" style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${cropOn ? "#f59e0b" : C.line2}`, background: cropOn ? "rgba(245,158,11,0.15)" : "transparent", color: cropOn ? "#f59e0b" : C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>✂ 자르기{cropOn ? " 켜짐" : ""}</button>
+                          {camBox.nw && <button type="button" onClick={() => {
+                            const n = newsItems(camBoxRef.current, newsAsp("scr"), newsAsp("cam"));
+                            setCamBox({ ...camBoxRef.current, nw: { scr: { ...n.scr, c: [0, 0, 0, 0] }, cam: { ...n.cam, c: [0, 0, 0, 0] } } });
+                          }} style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.sub, fontSize: 12.5, fontFamily: FONT, cursor: "pointer" }}>자르기 풀기</button>}
+                          <button type="button" onClick={() => setGridOn(!gridOn)} title="미리보기에 뉴스 배치 선 (위 띠·아래 띠·나누는 선) — 녹화엔 안 찍혀요" style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${gridOn ? C.accent : C.line2}`, background: gridOn ? "rgba(59,130,246,0.15)" : "transparent", color: gridOn ? C.text : C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}># 격자</button>
+                          <span style={{ flex: 1 }} />
+                          {camBox.nw && <button type="button" onClick={() => setCamBox({ ...camBoxRef.current, nw: undefined, swap: false })} style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.sub, fontSize: 12.5, fontFamily: FONT, cursor: "pointer" }}>처음 자리로</button>}
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: 13.5, color: C.sub, width: 64, flexShrink: 0 }}>모서리</span>
+                          <input type="range" min={0} max={60} value={camBox.nr ?? 0} onChange={(e) => setCamBox({ ...camBox, nr: Number(e.target.value) })} style={{ flex: 1, accentColor: C.accent }} />
+                          <span style={{ fontSize: 12.5, color: C.sub, width: 38, textAlign: "right" }}>{camBox.nr ? camBox.nr : "각지게"}</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                          <span style={{ fontSize: 13.5, color: C.sub, width: 64, flexShrink: 0 }}>그래픽</span>
+                          {(["logo", "head", "name", "sub"] as GKey[]).map((k) => {
+                            const on = gOn(camBox.gfx, k);
+                            return (
+                              <button key={k} type="button" onClick={() => setGfx({ off: { ...(camBox.gfx?.off || {}), [k]: on } })} title={on ? "누르면 숨겨요" : "누르면 보여요"}
+                                style={{ height: 28, padding: "0 10px", borderRadius: 14, border: `1px solid ${on ? C.accent : C.line2}`, background: on ? "rgba(59,130,246,0.15)" : "transparent", color: on ? C.text : C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>{on ? "✓ " : ""}{GFX_NAMES[k]}</button>
+                            );
+                          })}
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, paddingLeft: 70 }}>
+                          <button type="button" onClick={pickLogo} style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.text, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>{hasNewsLogo() ? "로고 바꾸기" : "로고 넣기"}</button>
+                          {hasNewsLogo() && <button type="button" onClick={() => { clearNewsLogo(); setLogoVer((v) => v + 1); }} style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.sub, fontSize: 12.5, fontFamily: FONT, cursor: "pointer" }}>로고 지우기</button>}
+                          {camBox.gfx?.pos && Object.keys(camBox.gfx.pos).length > 0 && <button type="button" onClick={() => setGfx({ pos: {} })} style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.sub, fontSize: 12.5, fontFamily: FONT, cursor: "pointer" }}>그래픽 처음 자리로</button>}
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: 13.5, color: C.sub, width: 64, flexShrink: 0 }}>자막 글</span>
+                          {(["text", "script"] as const).map((m) => {
+                            const on = (camBox.gfx?.subMode || "text") === m;
+                            return <button key={m} type="button" onClick={() => setGfx({ subMode: m === "script" ? "script" : undefined })} style={{ height: 28, padding: "0 12px", borderRadius: 4, border: `1px solid ${on ? C.accent : C.line2}`, background: on ? C.accent : "transparent", color: on ? "#fff" : C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>{m === "text" ? "직접 쓰기" : "대본 따라가기"}</button>;
+                          })}
+                        </div>
+                        {camBox.gfx?.subMode === "script" && <div style={{ paddingLeft: 70, fontSize: 11.5, color: C.sub, lineHeight: 1.5 }}>녹화를 시작하면 프롬프터 대본이 자막에 한 문장씩 이어서 나와요 (프롬프터 빠르기 그대로). [미리 읽어 보기]로 미리 볼 수 있어요.</div>}
+                        <div style={{ paddingLeft: 70, fontSize: 11.5, color: C.sub, lineHeight: 1.5 }}>미리보기에서 그래픽을 두 번 누르면 글을 고쳐요. 헤드라인은 비워 두면 대본의 # · ## 줄이 들어가요.</div>
+                      </>
+                    );
+                  })()}
+                  {camBox.layout === "lr" && (
                     // 반반 — 화면 칸 확대 (미리보기에서 끌면 보일 곳이 옮겨져요)
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                       <span style={{ fontSize: 13.5, color: C.sub, width: 64, flexShrink: 0 }}>화면 확대</span>
@@ -2293,18 +3060,15 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
                     </div>
                   )}
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <span style={{ fontSize: 13.5, color: C.sub, width: 64, flexShrink: 0 }}>{camBox.layout === "pip" ? "테두리" : "가운데 선"}</span>
+                    <span style={{ fontSize: 13.5, color: C.sub, width: 64, flexShrink: 0 }}>{camBox.layout === "lr" ? "가운데 선" : "테두리"}</span>
                     <input type="range" min={0} max={30} value={camBox.line} onChange={(e) => setCamBox({ ...camBox, line: Number(e.target.value) })} style={{ flex: 1, accentColor: C.accent }} />
                     <span style={{ fontSize: 12.5, color: C.sub, width: 30, textAlign: "right" }}>{camBox.line ? camBox.line : "없음"}</span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     <span style={{ fontSize: 13.5, color: C.sub, width: 64, flexShrink: 0 }}>{camBox.layout === "pip" ? "테두리 색" : "선 색"}</span>
-                    {CAM_COLORS.map((c) => (
-                      <button key={c} type="button" title={c} onClick={() => setCamBox({ ...camBox, color: c })} style={{ width: 22, height: 22, padding: 0, borderRadius: 11, background: c, border: `2px solid ${camBox.color.toLowerCase() === c ? C.accent : C.line2}`, outline: camBox.color.toLowerCase() === c ? `2px solid ${C.accent}` : "none", outlineOffset: 1, cursor: "pointer" }} />
-                    ))}
-                    <input type="color" value={camBox.color} onChange={(e) => setCamBox({ ...camBox, color: e.target.value })} title="다른 색 고르기" style={{ width: 26, height: 24, padding: 0, border: "none", background: "transparent", cursor: "pointer" }} />
+                    <ColorDots colors={CAM_COLORS} value={camBox.color} onPick={(c) => setCamBox({ ...camBox, color: c })} size={22} />
                   </div>
-                  <div style={{ fontSize: 12, color: C.dim }}>{camBox.layout === "pip" ? "미리보기에서 카메라를 끌어 옮기고, 흰 점을 끌어 크기를 바꿔요. 녹화 중에는 흰 점이 숨고, 크기 막대로 바꿀 수 있어요." : "화면과 카메라 모두 칸을 꽉 채워요. 미리보기에서 화면을 끌면 보일 곳이 옮겨지고, [화면 확대]로 더 크게 볼 수 있어요. 녹화 중에도 바로 바뀌어요."}</div>
+                  <div style={{ fontSize: 12, color: C.dim }}>{camBox.layout === "pip" ? "미리보기에서 카메라를 끌어 옮기고, 흰 점을 끌어 크기를 바꿔요. 녹화 중에는 흰 점이 숨고, 크기 막대로 바꿀 수 있어요." : camBox.layout === "news" ? "미리보기에서 창을 눌러 고른 뒤 끌면 옮겨지고, 흰 점을 끌면 크기가 바뀌어요. Alt를 누른 채 흰 점을 끌면(또는 [✂ 자르기] 켜기) 화면이 잘려요. 고른 창 위에서 휠을 돌리면 안의 화면이 줌되고, Ctrl을 누른 채 끌면 안의 화면만 옮겨져요. 창은 다른 창·가장자리·격자에 붙고, Shift를 누르면 안 붙어요. Ctrl+Z로 되돌려요." : "화면과 카메라 모두 칸을 꽉 채워요. 미리보기에서 화면을 끌면 보일 곳이 옮겨지고, [화면 확대]로 더 크게 볼 수 있어요. 녹화 중에도 바로 바뀌어요."}</div>
                 </div>
             </div>
           )}
@@ -2364,34 +3128,62 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
           )}
           <Hint>[녹화 시작]을 누르면 3초 뒤 녹화돼요. 끝나면 [녹화 끝내기]를 누르세요. 바로 편집 화면으로 가요.</Hint>
         </div>
+        {/* 왼쪽·오른쪽 경계 — 끌어서 왼쪽 설정 줄 넓이 바꾸기 (2026-12-18 사장님), 두 번 누르면 처음대로 */}
+        <div onPointerDown={dragSplit} onDoubleClick={() => saveLeftW(LEFT_W)} title="끌어서 왼쪽·오른쪽 넓이 바꾸기 (두 번 누르면 처음대로)"
+          onMouseEnter={(e) => { (e.currentTarget.firstChild as HTMLElement).style.background = C.accent; }}
+          onMouseLeave={(e) => { (e.currentTarget.firstChild as HTMLElement).style.background = C.line; }}
+          style={{ width: 20, flexShrink: 0, cursor: "col-resize", display: "flex", justifyContent: "center", touchAction: "none" }}>
+          <div style={{ width: 2, borderRadius: 1, background: C.line }} />
+        </div>
         {/* 왼쪽 설정이 길어도 미리보기는 위에 붙어 따라온다 (늘어난 칸 한가운데로 내려가지 않게) */}
         <div style={{ flex: 1, minWidth: 0, position: "sticky", top: 0, alignSelf: "flex-start", display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ position: "relative", background: "#000", borderRadius: 6, minHeight: 360, display: "flex", alignItems: "center", justifyContent: "center" }}>
           {/* 화면 + 카메라는 녹화 캔버스(1920×1080)와 같은 비율 — 카메라 원을 같은 자리·크기로 겹쳐 끌 수 있게 */}
-          <div ref={stage} style={{ position: "relative", width: "100%", aspectRatio: mode === "both" ? "16 / 9" : undefined, containerType: "inline-size", display: phase !== "setup" || live ? "block" : "none" }}>
+          <div ref={stage} onPointerDownCapture={(e) => {
+            // 미리보기를 누르면 대본 칸·고르기 칸의 글자 커서를 뺀다 — Ctrl+Z 가 그 칸이 아니라 화면 배치 되돌리기로 가게 (2026-12-18)
+            const ae = (e.currentTarget as HTMLElement).ownerDocument.activeElement as HTMLElement | null;
+            if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) ae.blur();
+          }} style={{ position: "relative", width: "100%", aspectRatio: mode === "both" ? "16 / 9" : undefined, containerType: "inline-size", display: phase !== "setup" || live ? "block" : "none", background: news && phase === "setup" ? `url(${backdropUrl(camBox.bd, camBox.bdColor)}) center / cover` : undefined, borderRadius: news ? 6 : undefined, overflow: news ? "hidden" : undefined }}>
+            {newsW && camBox.bd2 && phase === "setup" && (() => {
+              const by = newsBandTop(newsW.scr.win, newsW.cam.win);
+              return by < 1080 ? <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: `${(by / 1080) * 100}%`, background: `url(${backdropUrl(camBox.bd2, camBox.bd2Color)}) center / cover`, pointerEvents: "none" }} /> : null;
+            })()}
             <video ref={bindPreview} playsInline style={{ width: "100%", height: mode === "both" ? "100%" : undefined, maxHeight: 520, objectFit: "contain", display: phase === "setup" ? "none" : "block" }} />
-            <video ref={liveVid} playsInline muted style={split ? (() => {
+            <video ref={liveVid} playsInline muted style={newsW ? { position: "absolute", ...rectPct(newsW.scr.full), maxWidth: "none", maxHeight: "none", objectFit: "fill", clipPath: cropCss(newsIts!.scr), display: phase === "setup" ? "block" : "none" } : split ? (() => {
               const lv = liveVid.current;
               const [bx, by, bw, bh] = panRect(split.scr, lv?.videoWidth || 1920, lv?.videoHeight || 1080, camBox);
               const [X, Y, W, H] = split.scr;
               const pc = (v: number, d: number) => `${Math.max(0, (v / d) * 100).toFixed(3)}%`;
-              return { position: "absolute", ...rectPct([bx, by, bw, bh]), objectFit: "fill", clipPath: `inset(${pc(Y - by, bh)} ${pc(bx + bw - X - W, bw)} ${pc(by + bh - Y - H, bh)} ${pc(X - bx, bw)})`, display: phase === "setup" ? "block" : "none" } as React.CSSProperties;
+              // maxWidth·maxHeight 풀기 — 사이트 기본 규칙(video 최대 넓이 100%)이 확대한 화면을 칸 넓이로 잘라 비율이 틀어지고 왼쪽으로 쏠렸다 (2026-12-18)
+              return { position: "absolute", ...rectPct([bx, by, bw, bh]), maxWidth: "none", maxHeight: "none", objectFit: "fill", clipPath: `inset(${pc(Y - by, bh)} ${pc(bx + bw - X - W, bw)} ${pc(by + bh - Y - H, bh)} ${pc(X - bx, bw)}${news ? ` round ${newsR}` : ""})`, display: phase === "setup" ? "block" : "none" } as React.CSSProperties;
             })() : { width: "100%", height: mode === "both" ? "100%" : undefined, maxHeight: 520, objectFit: "contain", display: phase === "setup" ? "block" : "none" }} />
             {/* 반반 화면 칸 — 끌어서 보일 곳 옮기기 (녹화 중에도) */}
-            {split && <div onPointerDown={dragPan} title="끌어서 보일 곳 옮기기" style={{ position: "absolute", ...rectPct(split.scr), cursor: "grab", touchAction: "none" }} />}
-            {split && phase === "setup" && camBox.line > 0 && (
-              <div style={{ position: "absolute", background: camBox.color, ...(camBox.layout === "lr" ? { left: `calc(50% - ${(camBox.line / 2 / 1920) * 100}cqw)`, top: 0, bottom: 0, width: `${(camBox.line / 1920) * 100}cqw` } : { top: `calc(50% - ${(camBox.line / 2 / 1920) * 100}cqw)`, left: 0, right: 0, height: `${(camBox.line / 1920) * 100}cqw` }) }} />
+            {split && !news && <div onPointerDown={dragPan} title="끌어서 보일 곳 옮기기" style={{ position: "absolute", ...rectPct(split.scr), cursor: "grab", touchAction: "none" }} />}
+            {newsW && phase === "setup" && camBox.line > 0 && [newsW.scr.win, newsW.cam.win].map((rc, i) => (
+              <div key={i} style={{ position: "absolute", ...rectPct(rc), borderRadius: newsR, border: `${(camBox.line / 1920) * 100}cqw solid ${camBox.color}`, boxSizing: "border-box", pointerEvents: "none", zIndex: 2 }} />
+            ))}
+            {split && !news && phase === "setup" && camBox.line > 0 && (
+              <div style={{ position: "absolute", background: camBox.color, ...(camBox.layout === "lr" ? { left: `calc(${(splitPos(camBox) / 1920) * 100}% - ${(camBox.line / 2 / 1920) * 100}cqw)`, top: 0, bottom: 0, width: `${(camBox.line / 1920) * 100}cqw` } : { top: `calc(${(splitPos(camBox) / 1080) * 100}% - ${(camBox.line / 2 / 1920) * 100}cqw)`, left: 0, right: 0, height: `${(camBox.line / 1920) * 100}cqw` }) }} />
+            )}
+            {/* 반반 나누는 선 — 끌어서 화면·카메라 비율 바꾸기 (녹화 중에도), 두 번 누르면 반반 */}
+            {split && !news && (
+              <div onPointerDown={dragSplitLine} onDoubleClick={() => setCamBox({ ...camBoxRef.current, sp: 0.5 })} title="끌어서 화면·카메라 비율 바꾸기 (두 번 누르면 반반)"
+                style={{ position: "absolute", zIndex: 3, touchAction: "none", ...(camBox.layout !== "tb"
+                  ? { left: `calc(${(splitPos(camBox) / 1920) * 100}% - 8px)`, top: 0, bottom: 0, width: 16, cursor: "col-resize" }
+                  : { top: `calc(${(splitPos(camBox) / 1080) * 100}% - 8px)`, left: 0, right: 0, height: 16, cursor: "row-resize" }) }}>
+                <div style={{ position: "absolute", ...(camBox.layout !== "tb" ? { left: 4, top: "50%", width: 8, height: 40, marginTop: -20 } : { top: 4, left: "50%", height: 8, width: 40, marginLeft: -20 }), borderRadius: 4, background: "#fff", border: `2px solid ${C.accent}`, boxSizing: "border-box" }} />
+              </div>
             )}
             {mode === "both" && (
               <div
                 onPointerDown={split ? undefined : (e) => dragCam(e, "move")}
                 title={split ? undefined : "끌어서 옮기기"}
                 style={split
-                  ? { position: "absolute", ...rectPct(split.cam), display: phase === "setup" && camLive ? "block" : "none" }
+                  ? { position: "absolute", ...rectPct(newsW ? newsW.cam.full : split.cam), display: phase === "setup" && camLive ? "block" : "none" }
                   : { position: "absolute", left: `${((camBox.cx - camBox.r) / 1920) * 100}%`, top: `${((camBox.cy - camBox.r) / 1080) * 100}%`, width: `${((camBox.r * 2) / 1920) * 100}%`, aspectRatio: "1", cursor: "move", touchAction: "none", display: phase !== "setup" || camLive ? "block" : "none" }}
               >
                 {/* 녹화 중에는 캔버스에 이미 카메라가 그려지니 잡는 자리만. 두께·둥글기는 캔버스 px → 미리보기 너비 비율(cqw) */}
-                <div style={{ position: "absolute", inset: 0, borderRadius: split ? 0 : camBox.shape === "circle" ? "50%" : `${(CAM_ROUND / 1920) * 100}cqw`, overflow: "hidden", border: !split && phase === "setup" && camBox.line ? `${(camBox.line / 1920) * 100}cqw solid ${camBox.color}` : "none", background: phase === "setup" ? "#222" : "transparent" }}>
+                <div style={{ position: "absolute", inset: 0, clipPath: newsIts ? cropCss(newsIts.cam) : undefined, borderRadius: split ? 0 : camBox.shape === "circle" ? "50%" : `${(CAM_ROUND / 1920) * 100}cqw`, overflow: "hidden", border: !split && phase === "setup" && camBox.line ? `${(camBox.line / 1920) * 100}cqw solid ${camBox.color}` : "none", background: phase === "setup" ? "#222" : "transparent" }}>
                   <video ref={camVid} playsInline muted style={{ width: "100%", height: "100%", objectFit: "cover", display: phase === "setup" ? "block" : "none" }} />
                   {phase === "setup" && camStill && noCamUrl && <img src={noCamUrl} alt="카메라 없음" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
                 </div>
@@ -2399,6 +3191,79 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
                 {!split && phase === "setup" && <div onPointerDown={(e) => dragCam(e, "size")} title="끌어서 크기 바꾸기" style={{ position: "absolute", right: camBox.shape === "circle" ? "14.6%" : "0%", bottom: camBox.shape === "circle" ? "14.6%" : "0%", width: 14, height: 14, transform: "translate(50%, 50%)", borderRadius: 7, background: "#fff", border: `2px solid ${C.accent}`, cursor: "nwse-resize", touchAction: "none" }} />}
               </div>
             )}
+            {/* 방송 그래픽 — 그림은 캔버스, 잡는 자리는 위에 */}
+            {gfxShow && <canvas ref={gfxCv} width={1920} height={1080} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 6 }} />}
+            {gfxShow && gfxItems(camBox.gfx, pr.text, true).map((it) => {
+              const sel = gSel === it.key;
+              const p = gPos(camBox.gfx, it.key);
+              const startEdit = () => {
+                if (it.key === "logo") return pickLogo();
+                if (it.key === "head") return editHead(1);
+                if (it.key === "sub" && camBox.gfx?.subMode === "script") return; // 대본 따라가기 — 글은 대본에서
+                setGEdit({ key: it.key, line: 1, orig: { ...(camBox.gfx || {}) } });
+              };
+              return (
+                <div key={it.key} onPointerDown={(e) => dragGfx(e, it.key)}
+                  onDoubleClick={(e) => {
+                    if (it.key !== "head") return startEdit();
+                    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                    const line: 1 | 2 = e.clientY - r.top < (r.height * 50) / 96 ? 1 : 2;
+                    editHead(line);
+                  }}
+                  title={`${GFX_NAMES[it.key]} — 끌어서 옮기기, 두 번 눌러 ${it.key === "logo" ? "로고 바꾸기" : "글 고치기"}`}
+                  style={{ position: "absolute", ...rectPct(it.rect), zIndex: sel ? 8 : 7, cursor: "move", touchAction: "none", outline: sel ? `2px solid ${C.accent}` : "none", outlineOffset: 2 }}>
+                  {sel && !gEdit && (
+                    <div onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
+                      style={{ position: "absolute", left: 0, ...(it.rect[1] < 120 ? { top: "calc(100% + 8px)" } : { bottom: "calc(100% + 8px)" }), display: "flex", alignItems: "center", gap: 4, padding: "4px 6px", borderRadius: 6, background: "#15171cee", border: `1px solid ${C.line2}`, whiteSpace: "nowrap", cursor: "default", boxShadow: "0 4px 14px #0008" }}>
+                      {(["−", "+"] as const).map((t) => (
+                        <button key={t} type="button" title={t === "+" ? "크게" : "작게"} onClick={() => {
+                          const g1 = camBoxRef.current.gfx;
+                          const s1 = Math.min(2, Math.max(0.5, Math.round((p.s + (t === "+" ? 0.1 : -0.1)) * 10) / 10));
+                          setGfx({ pos: { ...(g1?.pos || {}), [it.key]: { ...p, s: s1 } } });
+                        }} style={{ width: 28, height: 26, borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.text, fontSize: 15, fontWeight: 800, fontFamily: FONT, cursor: "pointer" }}>{t === "+" ? "가+" : "가−"}</button>
+                      ))}
+                      {it.key === "sub" && (["text", "script"] as const).map((m) => {
+                        const on = (camBox.gfx?.subMode || "text") === m;
+                        return <button key={m} type="button" onClick={() => setGfx({ subMode: m === "script" ? "script" : undefined })} style={{ height: 26, padding: "0 8px", borderRadius: 4, border: `1px solid ${on ? C.accent : C.line2}`, background: on ? C.accent : "transparent", color: on ? "#fff" : C.text, fontSize: 12, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>{m === "text" ? "직접 쓰기" : "대본 따라가기"}</button>;
+                      })}
+                      {(it.key === "head" || it.key === "name") && <ColorDots colors={GFX_COLORS} value={camBox.gfx?.color || GFX_COLOR} onPick={(c) => setGfx({ color: c })} size={16} />}
+                      {it.key === "logo" ? (
+                        <button type="button" onClick={pickLogo} style={{ height: 26, padding: "0 8px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.text, fontSize: 12, fontFamily: FONT, cursor: "pointer" }}>로고 바꾸기</button>
+                      ) : !(it.key === "sub" && camBox.gfx?.subMode === "script") && (
+                        <button type="button" onClick={startEdit} style={{ height: 26, padding: "0 8px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.text, fontSize: 12, fontFamily: FONT, cursor: "pointer" }}>글 고치기</button>
+                      )}
+                      <button type="button" title="숨기기 (왼쪽 [그래픽]에서 다시 켜요)" onClick={() => { setGfx({ off: { ...(camBoxRef.current.gfx?.off || {}), [it.key]: true } }); setGSel(null); }} style={{ height: 26, padding: "0 8px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.sub, fontSize: 12, fontFamily: FONT, cursor: "pointer" }}>숨기기</button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {/* 격자 — 미리보기에만 (녹화엔 안 찍힘) */}
+            {gridOn && mode === "both" && phase === "setup" && (
+              <svg viewBox="0 0 1920 1080" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 4 }}>
+                {GRID.x().map((x) => <line key={`x${x}`} x1={x} y1={0} x2={x} y2={1080} stroke="rgba(255,70,70,0.85)" strokeWidth={2} strokeDasharray="10 6" vectorEffect="non-scaling-stroke" />)}
+                {GRID.y().map((y) => <line key={`y${y}`} x1={0} y1={y} x2={1920} y2={y} stroke="rgba(255,70,70,0.85)" strokeWidth={2} strokeDasharray="10 6" vectorEffect="non-scaling-stroke" />)}
+              </svg>
+            )}
+            {/* 뉴스 창 잡는 자리 — 고른 창은 위로, 점 8개 (Alt 또는 [자르기]면 점을 끌어 자르기) */}
+            {newsW && (newsSel === "scr" ? (["cam", "scr"] as const) : (["scr", "cam"] as const)).filter((key) => key !== "cam" || camLive || phase !== "setup").map((key) => {
+              const sel = newsSel === key && phase === "setup";
+              const H = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]] as const;
+              const cur = (hx: number, hy: number) => (hx && hy ? (hx === hy ? "nwse-resize" : "nesw-resize") : hx ? "ew-resize" : "ns-resize");
+              return (
+                <div key={key} onPointerDown={(e) => dragNews(e, key, 0, 0)} title={key === "scr" ? "화면 — 끌어서 옮기기" : "카메라 — 끌어서 옮기기"}
+                  style={{ position: "absolute", ...rectPct(newsW[key].win), zIndex: sel ? 6 : 5, cursor: "move", touchAction: "none", outline: sel ? `2px solid ${cropOn ? "#f59e0b" : C.accent}` : phase === "setup" ? "1px dashed rgba(255,255,255,0.35)" : "none", outlineOffset: -1 }}>
+                  {sel && (
+                    <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => fillNews(key)} title="안의 화면을 가운데·꽉 채움으로 (휠로 줌, Ctrl+끌기로 안쪽 옮기기)"
+                      style={{ position: "absolute", left: 8, top: 8, height: 24, padding: "0 8px", borderRadius: 4, border: "none", background: "#000b", color: "#fff", fontSize: 11.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer", zIndex: 1 }}>꽉 채우기</button>
+                  )}
+                  {sel && H.map(([hx, hy]) => (
+                    <div key={`${hx}${hy}`} onPointerDown={(e) => dragNews(e, key, hx, hy)} title={cropOn ? "끌어서 자르기" : "끌어서 크기 (Alt 누르고 끌면 자르기)"}
+                      style={{ position: "absolute", left: `${(hx + 1) * 50}%`, top: `${(hy + 1) * 50}%`, width: 12, height: 12, transform: "translate(-50%, -50%)", borderRadius: 2, background: "#fff", border: `2px solid ${cropOn ? "#f59e0b" : C.accent}`, boxSizing: "border-box", cursor: cur(hx, hy), touchAction: "none" }} />
+                  ))}
+                </div>
+              );
+            })}
           </div>
           {phase === "setup" && live && mode === "camera" && camStill && (
             <div title="카메라 화면이 멈춰 있어요 (가상 카메라) — 이 그림으로 녹화돼요" style={{ position: "absolute", inset: 0, borderRadius: 6, overflow: "hidden", background: "#1b2559" }}>
@@ -2407,15 +3272,101 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
           )}
           {phase === "setup" && live && (
             <span style={{ position: "absolute", left: 12, top: 10, padding: "3px 10px", borderRadius: 4, background: "rgba(0,0,0,0.65)", color: "#fff", fontSize: 13, fontWeight: 700 }}>
-              {mode === "camera" ? "카메라 미리보기" : `${sources.find((x) => x.id === liveTarget)?.name || "모니터"} 미리보기`}
+              {mode === "camera" ? "카메라 미리보기" : `${sources.find((x) => x.id === liveTarget)?.name || (isFileSrc(liveTarget) ? recFiles.find((x) => x.id === liveTarget)?.kind === "video" ? "동영상" : "사진" : "모니터")} 미리보기`}
             </span>
           )}
           {phase === "setup" && !live && <span style={{ color: C.sub, fontSize: 15 }}>모니터에 마우스를 올리면 여기에 보여요</span>}
           {phase === "count" && <span style={{ position: "absolute", fontSize: 96, fontWeight: 800, color: "#fff" }}>{count}</span>}
           {phase === "rec" && <span style={{ position: "absolute", left: 14, top: 12, display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: 800, color: "#fff" }}><span style={{ width: 12, height: 12, borderRadius: 6, background: C.danger }} />녹화 중 {fmtTime(sec, false)}</span>}
         </div>
+        {gfxShow && gEdit && (() => {
+          // 그래픽 글 고치기 — 큰 칸 (사장님 2026-12-18: 그래픽 위 작은 칸은 쓰기 힘듦)
+          const fields: { f: "h1" | "h2" | "name" | "sub"; label: string; ph: string }[] =
+            gEdit.key === "head" ? [{ f: "h1", label: "헤드라인 위 줄", ph: "예) 온마아파트 재건축과 그 영향" }, { f: "h2", label: "헤드라인 아래 줄", ph: "예) 2027년도에 달라지는 것" }]
+            : gEdit.key === "name" ? [{ f: "name", label: "이름표", ph: "예) 공실뉴스 편집장 김이사" }]
+            : [{ f: "sub", label: "자막", ph: "예) 자막은 언제나 진리다" }];
+          const close = (keep: boolean) => {
+            if (!keep) setCamBox({ ...camBoxRef.current, gfx: gEdit.orig });
+            setGEdit(null);
+          };
+          return (
+            <div style={{ padding: "14px 16px", borderRadius: 8, background: C.panel, border: `2px solid ${C.accent}`, display: "flex", flexDirection: "column", gap: 10 }}>
+              {fields.map((x, i) => (
+                <label key={x.f} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ width: 118, flexShrink: 0, fontSize: 15, fontWeight: 800, color: C.text }}>{x.label}</span>
+                  <input autoFocus={gEdit.key !== "head" || (gEdit.line === 1 ? i === 0 : i === 1)} value={camBox.gfx?.[x.f] ?? ""} placeholder={x.ph}
+                    onChange={(e) => setGfx({ [x.f]: e.target.value })}
+                    onKeyDown={(e) => { if (e.key === "Enter") close(true); if (e.key === "Escape") close(false); }}
+                    style={{ ...input, flex: 1, height: 50, fontSize: 20, fontWeight: 700 }} />
+                </label>
+              ))}
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ flex: 1, fontSize: 12.5, color: C.sub }}>쓰는 대로 위 미리보기에 바로 보여요 · Enter 확인 · Esc 취소</span>
+                <Btn small onClick={() => close(false)}>취소</Btn>
+                <Btn small primary onClick={() => close(true)}>확인</Btn>
+              </div>
+            </div>
+          );
+        })()}
+        {phase === "setup" && scriptCues(pr.text).some((c) => c.kind !== "head") && (() => {
+          // 큐시트 보기 — 대본의 큐를 표로, 빠진 자료·모르는 표시 알림
+          const L = scriptLines(pr.text), cues = scriptCues(pr.text);
+          const charsTo = (line: number) => L.slice(0, line).reduce((n, l) => n + (l.t.startsWith("#") ? 0 : l.t.replace(/\s/g, "").length), 0);
+          const tm = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+          const missing = cues.filter((c) => c.kind === "media" && c.n! > 0 && !recFiles.some((f) => f.slot === c.n));
+          const unknown = cues.filter((c) => c.kind === "unknown");
+          return (
+            <div style={{ borderRadius: 6, border: `1px solid ${missing.length ? C.danger : C.line2}`, background: C.card }}>
+              <button type="button" onClick={() => setCueOpen(!cueOpen)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", border: 0, background: "transparent", color: C.text, fontSize: 14.5, fontWeight: 800, fontFamily: FONT, cursor: "pointer", textAlign: "left" }}>
+                <span style={{ flex: 1 }}>큐시트 <span style={{ fontWeight: 500, color: C.sub, fontSize: 13 }}>· 자료 {cues.filter((c) => c.kind === "media").length} · 자막 {cues.filter((c) => c.kind === "cap").length}</span></span>
+                {missing.length > 0 && <span style={{ fontSize: 12.5, color: C.danger }}>자료 {missing.map((c) => `#${String(c.n).padStart(2, "0")}`).join(" ")} 없음</span>}
+                {unknown.length > 0 && <span style={{ fontSize: 12.5, color: "#f59e0b" }}>모르는 표시 {unknown.length}</span>}
+                <span style={{ color: C.sub }}>{cueOpen ? "▾" : "▸"}</span>
+              </button>
+              {cueOpen && (
+                <div style={{ padding: "0 14px 12px", maxHeight: 260, overflow: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                    <thead><tr style={{ color: C.sub, textAlign: "left" }}><th style={{ padding: "4px 6px", width: 52 }}>시각</th><th style={{ padding: "4px 6px", width: 150 }}>자료</th><th style={{ padding: "4px 6px" }}>자막</th></tr></thead>
+                    <tbody>
+                      {(() => {
+                        // 큐마다 한 줄 — 그때의 자료·자막
+                        let media = "모니터", cap = "";
+                        return cues.filter((c) => c.kind !== "head").map((c, i) => {
+                          let bad = "";
+                          if (c.kind === "media") {
+                            const f = c.n === 0 ? null : recFiles.find((x) => x.slot === c.n);
+                            media = c.n === 0 ? "모니터 화면" : f ? `#${String(c.n).padStart(2, "0")} ${f.kind === "image" ? "사진" : "동영상"}` : `#${String(c.n).padStart(2, "0")}`;
+                            if (c.n! > 0 && !f) bad = "red";
+                          } else if (c.kind === "cap") cap = c.t;
+                          else bad = "yellow";
+                          return (
+                            <tr key={i} style={{ borderTop: `1px solid ${C.line2}`, color: bad === "red" ? C.danger : bad === "yellow" ? "#f59e0b" : C.text }}>
+                              <td style={{ padding: "5px 6px", color: C.sub }}>{tm(charsTo(c.line) / Math.max(1, pr.cps))}</td>
+                              <td style={{ padding: "5px 6px" }}>{c.kind === "unknown" ? `모르는 표시: ${c.t}` : media}{bad === "red" && " — 자료를 넣어 주세요"}</td>
+                              <td style={{ padding: "5px 6px" }}>{c.kind === "unknown" ? "" : cap}</td>
+                            </tr>
+                          );
+                        });
+                      })()}
+                    </tbody>
+                  </table>
+                  <div style={{ marginTop: 8, fontSize: 12, color: C.sub, lineHeight: 1.6 }}>대본에 <b>#01</b> = 왼쪽 큰 창에 자료 1번(녹화할 화면의 번호) · <b>#00</b> = 모니터 화면 · <b>## 글</b> = 자막 · <b># 제목</b> = 헤드라인. 프롬프터의 파란 선이 그 줄에 닿으면 바뀌어요. 시각은 빠르기로 셈한 대략이에요.</div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
         {phase === "setup" ? (
-          <PrompterPanel value={pr} onChange={setPr} disabled={false} rehearsing={prOpen} onRehearse={() => (prOpen ? closePrompter() : openPrompter(Date.now() + 3000, true))} />
+          <PrompterPanel value={pr} onChange={setPr} disabled={false} rehearsing={prOpen} onRehearse={() => {
+            if (prOpen) {
+              capReset(0);
+              closePrompter();
+              if (baseSrcRef.current && isFileSrc(source) && scriptCues(pr.text).some((c) => c.kind === "media")) setSource(baseSrcRef.current); // 미리 읽어 보기가 바꾼 자료 → 모니터로
+            } else {
+              capReset(Date.now() + 3000); // 미리 읽어 보기 — 자막도 같이 흘러간다
+              openPrompter(Date.now() + 3000, true);
+            }
+          }} />
         ) : prUse && (
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 6, border: `1px solid ${C.line2}`, background: C.card, fontSize: 14.5 }}>
             <Icon name="text" size={18} />

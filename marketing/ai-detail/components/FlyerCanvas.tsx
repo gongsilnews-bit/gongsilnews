@@ -4,7 +4,7 @@ import { FlyerItem, FlyerState, PropertyInfo } from '../types';
 import { PhoneIcon } from '@heroicons/react/24/solid';
 
 /*
- * 유리창 홍보지 — A4 한 장.
+ * 온라인전단지 — A4 한 장.
  *
  * 화면에 보이는 이 한 장이 그대로 인쇄·이미지·공유 페이지가 된다. 그래서 크기는 px 로 고정하고
  * (세로 860×1216, 가로 1216×860 = A4 비율) 화면 폭에 따라 바뀌는 md: 같은 반응형 클래스는 쓰지 않는다.

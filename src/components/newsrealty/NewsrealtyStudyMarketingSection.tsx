@@ -326,7 +326,7 @@ export default function NewsrealtyStudyMarketingSection() {
                       </svg>
                     </span>
                     <span className={studyStyles.freeOfferCheckText}>
-                      <strong className={studyStyles.freeOfferCheckStrong}>유리창 홍보지</strong> 1초 자동 출력
+                      <strong className={studyStyles.freeOfferCheckStrong}>온라인전단지</strong> 1초 자동 출력
                     </span>
                   </li>
                   <li className={studyStyles.freeOfferCheckItem}>

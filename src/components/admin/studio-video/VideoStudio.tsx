@@ -4,6 +4,7 @@
 // 계획서: docs/2026-10-15_studio_video_editor_plan.md
 import { useInnerHistory } from "@/utils/useInnerHistory";
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { LibItem, Method, Project, Recover } from "./types";
 import { appVideoBridge, errText, isRecover, setWebVideo, videoBridge } from "./types";
 import WebAutoFlow from "./WebAutoFlow";
@@ -35,6 +36,13 @@ export default function VideoStudio() {
   useInnerHistory("video-edit", Boolean(project), () => setProject(null), () => { if (lastProject) setProject(lastProject); },
     () => (window as unknown as { __gsvGuard?: (next: () => void) => void }).__gsvGuard);
   const [flow, setFlow] = useState<"" | "new" | "auto" | Method>("");
+  const router = useRouter();
+  // [대본 쓰고 편집] = 왼쪽 큰 메뉴 [대본 작성] 하나로 (2026-12-17 사장님: "1개로 통일") — 중개사 관리 화면에서만. 다 쓰면 [동영상studio에서 이어서] → 초안 꾸미기
+  const toScript = () => {
+    if (typeof window === "undefined" || !window.location.pathname.startsWith("/realty_admin")) return false;
+    router.push("?menu=write", { scroll: false });
+    return true;
+  };
   const goNew = () => setFlow("new"); // 웹·앱 같은 [새로 만들기] 창 (2026-12-17) — 웹 대본 쓰고 편집은 공실로 자동 만들기로
   const [recorded, setRecorded] = useState<LibItem | null>(null);
   const [recScript, setRecScript] = useState(""); // 녹화할 때 프롬프터로 읽은 대본 → 자막
@@ -193,7 +201,7 @@ export default function VideoStudio() {
               style={{ width: 18, flexShrink: 0, border: 0, borderRight: `1px solid ${C.line}`, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800, padding: 0 }}>›</button>
           ) : (
             <div style={{ display: "flex", flexShrink: 0, position: "relative" }}>
-              <VideoMenu web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === flow) return; if (leaveFlow()) { setFlow(m); setMenuPeek(false); } }} />
+              <VideoMenu web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === "text" && toScript()) return; if (m === flow) return; if (leaveFlow()) { setFlow(web && m === "text" ? "auto" : m); setMenuPeek(false); } }} />
               {pageFlow && <button type="button" onClick={() => setMenuPeek(false)} title="메뉴 숨기기" style={{ position: "absolute", right: 6, top: 18, width: 26, height: 26, border: `1px solid ${C.line2}`, borderRadius: 6, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800 }}>‹</button>}
             </div>
           )}
@@ -224,7 +232,7 @@ export default function VideoStudio() {
         </Modal>
       )}
       {err && <div style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", padding: "10px 16px", background: C.card, border: `1px solid ${C.danger}`, color: C.text, borderRadius: 6, fontFamily: FONT, fontSize: 14.5, zIndex: 2000 }} onClick={() => setErr("")}>{err}</div>}
-      {flow === "new" && <NewDialog onPick={(m) => { if (m === "audio" && askApp("videoAudio")) return setFlow(""); setFlow(web && m === "text" ? "auto" : m); }} onClose={() => setFlow("")} />}
+      {flow === "new" && <NewDialog onPick={(m) => { if (m === "audio" && askApp("videoAudio")) return setFlow(""); if (m === "text" && toScript()) return setFlow(""); setFlow(web && m === "text" ? "auto" : m); }} onClose={() => setFlow("")} />}
       {flowEl && (project || !pageFlow) && <ModalPage.Provider value={false}>{flowEl}</ModalPage.Provider>}
       {flow === "record" && !recorded && <RecordFlow onCancel={() => setFlow("")} onRecorded={(item, script) => { setRecScript(script || ""); setRecorded(item); }} />}
     </div>

@@ -74,7 +74,7 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
     }
     fetchAllVacancies();
   };
-  // 앱에서는 표의 [AI물건보고서]·[유리창홍보지]·[SNS뉴스발행]이 새 창 대신 앱 안의 그 메뉴로 — 그 공실을 고른 채로 (2026-10-29 사장님)
+  // 앱에서는 표의 [AI물건보고서]·[온라인전단지]·[SNS뉴스발행]이 새 창 대신 앱 안의 그 메뉴로 — 그 공실을 고른 채로 (2026-10-29 사장님)
   // [SNS뉴스발행]은 웹도 뉴스·SNS자동화로 바로 (2026-11-04 사장님: 앱 받기 창 대신 그 페이지로)
   const [inApp, setInApp] = useState(false);
   useEffect(() => { setInApp(Boolean((window as unknown as { gongsilStudio?: unknown }).gongsilStudio)); }, []);
@@ -729,16 +729,16 @@ export default function VacancySection({ theme, role, ownerId, ownerName, ownerP
                                         {st && <Ico size={13} d={ICON.report} />}AI물건보고서
                                       </button>
 
-                                    {/* [유리창홍보지] 다시 (2026-10-29 사장님: 웹·앱 모두, AI물건보고서와 SNS뉴스발행 사이) — 물건홍보지 도구 */}
+                                    {/* [온라인전단지] 다시 (2026-10-29 사장님: 웹·앱 모두, AI물건보고서와 SNS뉴스발행 사이) — 온라인전단지 도구 */}
                                     <button
                                       onClick={() => openMarketingIn(row.id, "flyer")}
                                       style={{ height: 30, padding: "0 10px", borderRadius: 4, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, display: "flex", alignItems: "center", gap: 4,
                                         background: hasFlyer ? (darkMode ? "#14532d" : "#f0fdf4") : (darkMode ? "#2a2d35" : "#f3f4f6"),
                                         color: hasFlyer ? (darkMode ? "#86efac" : "#15803d") : (darkMode ? "#7c8ba1" : "#8a94a6"),
                                         border: hasFlyer ? `1px solid ${darkMode ? "#166534" : "#bbf7d0"}` : `1px solid ${darkMode ? "#444" : "#e5e7eb"}` }}
-                                      title={hasFlyer ? "유리창홍보지 완성됨 (클릭하여 편집/수정)" : "유리창홍보지 미작성 (클릭하여 제작)"}
+                                      title={hasFlyer ? "온라인전단지 완성됨 (클릭하여 편집/수정)" : "온라인전단지 미작성 (클릭하여 제작)"}
                                     >
-                                      {st && <Ico size={13} d={ICON.poster} />}유리창홍보지
+                                      {st && <Ico size={13} d={ICON.poster} />}온라인전단지
                                     </button>
 
                                     {/* [SNS뉴스발행] — 기사 초안 + SNS 글, 무료는 블로그 한 달 3건 (2026-11-04) */}

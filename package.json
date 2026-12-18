@@ -19,6 +19,7 @@
     "@google/generative-ai": "^0.24.1",
     "@heroicons/react": "^2.2.0",
     "@hyperframes/player": "^0.8.134",
+    "@mediapipe/tasks-vision": "^1.4.0",
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.103.0",
     "@tiptap/extension-highlight": "^3.32.0",

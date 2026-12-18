@@ -59,7 +59,6 @@ export default function VideoMenu({ view, onView, onMethod, web, onAuto }: { vie
         <button key={m.id} type="button" title={m.desc} style={item(false)}
           onClick={() => {
             if (m.id === "audio" && askApp("videoAudio")) return;
-            if (web && m.id === "text" && onAuto) return onAuto(); // 웹 대본 쓰고 편집 = 대본 → 목소리 → 테마 → 편집 (WebAutoFlow)
             onMethod(m.id);
           }}><Icon name={m.icon} size={17} />{m.title.replace(/하기$/, "")}{m.id === "audio" && <LockMark k="videoAudio" />}</button>
       ))}

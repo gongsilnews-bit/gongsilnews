@@ -64,6 +64,9 @@ function shortDate(v: string) {
 /* 보도일은 "2026.10.15" 처럼 짧게 보여 주고 고칠 수 있게 */
 const tidy = (n: News): News => ({ ...n, publishedAt: n.publishedAt ? shortDate(n.publishedAt) : "" });
 
+/** [내 기사] 아래 "다른 뉴스·주제로 만든 칼럼" 칸 — 2026-12-17 사장님 숨김 (앱·웹 모두) */
+const SHOW_OTHER_COLUMNS = false;
+
 export default function StudioColumnSource({ theme, tab, onTab, onUsed, onListView, onDesk, memberId, onOpenWork, noArticle, noListing }: { theme: Theme; /** 공실뉴스 기사 칸 빼기 (2026-12-10) */ noArticle?: boolean; /** 매물 기사 카드 빼기 — [내 기사] (2026-12-10) */ noListing?: boolean; tab: string; onTab: (id: string) => void; onUsed: () => void; /** 지금 열린 작업 번호 — 위 줄 "자동 저장됨"·[다른 이름으로 저장] (2026-11-10) */ onOpenWork?: (id: string | null) => void; /** 목록 화면인지 — 위에서 폭을 넓힌다 */ onListView?: (on: boolean) => void; /** 작업대 화면인지 — 위에서 여백 없이 꽉 채운다 (2026-11-03 사장님: 공실뉴스 디자인으로) */ onDesk?: (on: boolean) => void; memberId?: string }) {
   const router = useRouter();
   const [column, setColumn] = useState<Column | null>(null);
@@ -379,7 +382,8 @@ export default function StudioColumnSource({ theme, tab, onTab, onUsed, onListVi
           {/* 공실뉴스 기사가 아닌 뉴스·주제로 만든 칼럼 — 기사로 등록하기 전이라 위 카드에 없다 */}
           {/* 웹 — 자유 글쓰기로 만든 글도 여기서 다시 연다 (2026-11-05) */}
           {/* 웹 — [새 기사 작성] › [블로그·SNS로만 쓰기]로 쓴 글(예전 자유 글쓰기 글 포함)을 "SNS 글만"으로 (2026-11-10 사장님: "자유 글쓰기는 없애고") */}
-          {!isWebStudio() && recent.some((c) => !(c.source.mode === "news" && c.source.news?.publisher === "공실뉴스")) && ( /* 웹은 "SNS 글만" 메뉴로 따로 (2026-11-10) */
+          {/* 2026-12-17 사장님: "내 기사 앱에서 다른 뉴스 주제로 만든 칼럼 없애줘" — 앱도 웹처럼 숨김, 다시 쓰려면 SHOW_OTHER_COLUMNS 를 true 로 */}
+          {SHOW_OTHER_COLUMNS && !isWebStudio() && recent.some((c) => !(c.source.mode === "news" && c.source.news?.publisher === "공실뉴스")) && ( /* 웹은 "SNS 글만" 메뉴로 따로 (2026-11-10) */
             <div style={{ marginTop: 28 }}>
               <div style={{ fontSize: 15, fontWeight: 800, color: theme.textPrimary, marginBottom: 10 }}>{isWebStudio() ? <>SNS 글만 <span style={{ fontSize: 12.5, fontWeight: 600, color: theme.textSecondary }}>기사 등록 없이 블로그·SNS로만 쓴 글 (기사는 기사관리 작성중에)</span></> : "다른 뉴스·주제로 만든 칼럼"}</div>
               <WorkCardGrid theme={theme} variant="article" addLabel="새로 만들기" onAdd={isWebStudio() ? () => router.push(`?menu=article&action=write&return=${encodeURIComponent("realty_admin?menu=sns")}`, { scroll: false }) : openNew} placeholder={<span style={{ fontSize: 30 }}>📰</span>}

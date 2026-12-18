@@ -101,6 +101,69 @@ function handle(req, res) {
     });
     return;
   }
+  // 유튜브 장면 캡쳐 (2026-12-17 사장님: 내 자료 › 캡쳐) — 07 녹화파일\화면캡쳐 에 저장하고 내 자료에 올린다. 출처를 붙인다
+  if (url.pathname === "/gs-helper/capture" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => { body += c; if (body.length > 30e6) req.destroy(); });
+    req.on("end", async () => {
+      try {
+        const r = JSON.parse(body || "{}");
+        const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(String(r.dataUrl || ""));
+        if (!m) return send(res, 400, { ok: false });
+        const meta = r.meta || {};
+        const fs = require("fs"), path = require("path");
+        const dir = require("./studio-root").dir("rec", "화면캡쳐");
+        fs.mkdirSync(dir, { recursive: true });
+        const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+        const safe = (s) => String(s || "").replace(/[\\/:*?"<>|]/g, "_").replace(/\s+/g, " ").trim();
+        const base = `${ymd} 유튜브캡쳐 ${safe(meta.title).slice(0, 30) || "장면"} ${safe(meta.time).replace(/:/g, "-")}`.trim();
+        const ext = m[1] === "jpeg" ? ".jpg" : `.${m[1]}`;
+        let file = path.join(dir, base + ext);
+        for (let i = 2; fs.existsSync(file); i++) file = path.join(dir, `${base} (${i})${ext}`);
+        fs.writeFileSync(file, Buffer.from(m[2], "base64"));
+        const credit = `출처: ${safe(meta.channel) || "유튜브"} (유튜브) · ${safe(meta.time)}`;
+        await require("./video/library").add([file], { source: "capture", credit });
+        log.info(`[도우미] 유튜브 장면 캡쳐 ${path.basename(file)}`);
+        send(res, 200, { ok: true });
+      } catch (e) {
+        log.warn(`[도우미] 유튜브 캡쳐 저장 못함 ${e.message}`);
+        send(res, 500, { ok: false });
+      }
+    });
+    return;
+  }
+  // 유튜브 녹화 (2026-12-17 사장님: "유튜브 녹화도 되게 해줘" · 공개된 예고편만) — 07 녹화파일\화면녹화 에 저장하고 내 자료(녹화)에 올린다
+  if (url.pathname === "/gs-helper/record" && req.method === "POST") {
+    const fs = require("fs"), path = require("path");
+    let meta = {};
+    try { meta = JSON.parse(url.searchParams.get("meta") || "{}") || {}; } catch (_) {}
+    const ext = url.searchParams.get("ext") === "mp4" ? ".mp4" : ".webm";
+    const dir = require("./studio-root").dir("rec", "화면녹화");
+    fs.mkdirSync(dir, { recursive: true });
+    const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+    const safe = (s) => String(s || "").replace(/[\\/:*?"<>|]/g, "_").replace(/\s+/g, " ").trim();
+    const base = `${ymd} 유튜브녹화 ${safe(meta.title).slice(0, 30) || "영상"}`.trim();
+    let file = path.join(dir, base + ext);
+    for (let i = 2; fs.existsSync(file); i++) file = path.join(dir, `${base} (${i})${ext}`);
+    const out = fs.createWriteStream(file);
+    let size = 0, bad = false;
+    req.on("data", (c) => { size += c.length; if (size > 800e6) { bad = true; req.destroy(); out.destroy(); fs.rm(file, { force: true }, () => {}); } });
+    req.pipe(out);
+    out.on("finish", async () => {
+      if (bad) return;
+      try {
+        const credit = `출처: ${safe(meta.channel) || "유튜브"} (유튜브) · ${safe(meta.time)}부터`;
+        await require("./video/library").add([file], { source: "record", credit });
+        log.info(`[도우미] 유튜브 녹화 ${path.basename(file)} ${Math.round(size / 1e6)}MB`);
+        send(res, 200, { ok: true });
+      } catch (e) {
+        log.warn(`[도우미] 유튜브 녹화 저장 못함 ${e.message}`);
+        send(res, 500, { ok: false });
+      }
+    });
+    out.on("error", (e) => { log.warn(`[도우미] 유튜브 녹화 저장 못함 ${e.message}`); try { send(res, 500, { ok: false }); } catch (_) {} });
+    return;
+  }
   // 확장이 남기는 진행 기록 (발행 주소 잡기가 어디서 멈추는지 보려고, 2026-10-27)
   if (url.pathname === "/gs-helper/log" && req.method === "POST") {
     let body = "";

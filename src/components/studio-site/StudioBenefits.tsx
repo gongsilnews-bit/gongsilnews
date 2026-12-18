@@ -36,7 +36,7 @@ const sections: Section[] = [
     title: <>등록된 공실 원클릭!<br />매매보고서와 홈페이지 연동~</>,
     img: S + "benefit-vacancy-hero-real.webp",
     alt: "AI 매매보고서",
-    bullets: ["AI 매매보고서 즉시 생성", "공실뉴스 기사 송고 (월 4건)", "유리창 홍보지 출력", "내 물건 연동 홈페이지"],
+    bullets: ["AI 매매보고서 즉시 생성", "공실뉴스 기사 송고 (월 4건)", "온라인전단지 출력", "내 물건 연동 홈페이지"],
   },
   {
     id: "blog",

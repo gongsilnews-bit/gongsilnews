@@ -99,10 +99,86 @@ function pickBody(r, g) {
   return g.news.body.length > r.news.body.length ? { ok: true, news: { ...r.news, body: g.news.body, truncated: g.news.truncated } } : r;
 }
 
+/* ── 유튜브 영상 읽기 (2026-12-17 사장님: "링크로 만들기에 유튜브를 가지고 내용을 분석해서 다시") ──
+   영상 화면은 가져오지 않는다 — 자막(대본)·제목·채널·설명만 읽어 뉴스 본문처럼 돌려준다. 대본은 내 AI 가 사실만 살려 새로 쓰고 출처(채널)를 밝힌다.
+   자막 고르기: 한국어 자막 → 한국어 자동 자막 → 첫 자막. 자막 주소가 막히면 화면의 [스크립트 표시]를 열어 읽는다. 자막이 없으면 설명 글로 (짧으면 오류) */
+const YT_ID = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i;
+const isYoutube = (u) => YT_ID.test(String(u || ""));
+const YT_READ = `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const pr = window.ytInitialPlayerResponse || null;
+  const vd = (pr && pr.videoDetails) || {};
+  const mf = (pr && pr.microformat && pr.microformat.playerMicroformatRenderer) || {};
+  const title = vd.title || document.title.replace(/ - YouTube$/, "");
+  const channel = vd.author || mf.ownerChannelName || "";
+  const desc = vd.shortDescription || "";
+  const seconds = Number(vd.lengthSeconds) || 0;
+  const date = mf.publishDate || mf.uploadDate || "";
+  const tracks = (pr && pr.captions && pr.captions.playerCaptionsTracklistRenderer && pr.captions.playerCaptionsTracklistRenderer.captionTracks) || [];
+  const pick = tracks.find((t) => t.languageCode === "ko" && t.kind !== "asr") || tracks.find((t) => t.languageCode === "ko") || tracks[0];
+  let text = "";
+  if (pick && pick.baseUrl) {
+    try {
+      const j = await (await fetch(pick.baseUrl + "&fmt=json3", { credentials: "include" })).json();
+      text = (j.events || []).map((e) => (e.segs || []).map((s) => s.utf8 || "").join("")).join(" ");
+    } catch (_) {}
+  }
+  if (text.replace(/\\s/g, "").length < 50 && tracks.length) {
+    // 자막 주소가 막혔다 — 화면의 [스크립트 표시]를 눌러 읽는다
+    try {
+      const more = document.querySelector("#description-inline-expander #expand, tp-yt-paper-button#expand");
+      if (more) more.click();
+      await sleep(800);
+      const btn = document.querySelector("ytd-video-description-transcript-section-renderer button") || [...document.querySelectorAll("button")].find((b) => /^(스크립트 표시|Show transcript)$/i.test(b.getAttribute("aria-label") || ""));
+      if (btn) btn.click();
+      for (let i = 0; i < 20; i++) {
+        await sleep(500);
+        // 예전 화면 · 새 화면(transcript-segment-view-model, 2026-12 확인)
+        const segs = [...document.querySelectorAll("ytd-transcript-segment-renderer .segment-text, transcript-segment-view-model span[role=text], transcript-segment-view-model .ytAttributedStringHost")];
+        if (segs.length) { text = segs.map((x) => x.textContent || "").join(" "); break; }
+      }
+    } catch (_) {}
+  }
+  text = text.replace(/\\[(음악|박수|웃음|Music|Applause)\\]/gi, " ").replace(/\\s+/g, " ").trim();
+  return { title, channel, desc, seconds, date, text, lang: pick ? pick.languageCode : "", hasTracks: tracks.length };
+})()`;
+async function fetchYoutube(url) {
+  const id = YT_ID.exec(url)[1];
+  const href = `https://www.youtube.com/watch?v=${id}`;
+  const win = new BrowserWindow({ show: false, width: 1280, height: 900, webPreferences: { partition: "column-news", javascript: true, images: false, sandbox: true } });
+  const wc = win.webContents;
+  wc.setAudioMuted(true);
+  wc.setWindowOpenHandler(() => ({ action: "deny" }));
+  try {
+    await Promise.race([wc.loadURL(href, { userAgent: BROWSER_UA }).catch(() => {}), sleep(25000)]);
+    let r = null;
+    for (let i = 0; i < 3 && !win.isDestroyed(); i++) {
+      await sleep(1200);
+      r = await wc.executeJavaScript(YT_READ, true).catch(() => null);
+      if (r && r.title) break;
+    }
+    if (!r || !r.title) throw new Error("유튜브 영상을 열지 못했습니다. 주소를 확인해 주세요.");
+    let body = r.text;
+    if (body.length < 200) {
+      if (r.desc.trim().length < 200) throw new Error(r.hasTracks ? "이 영상의 자막을 읽지 못했습니다. 잠시 뒤 다시 해 보세요." : "이 영상은 자막이 없어 내용을 읽을 수 없습니다. 자막(자동 자막 포함)이 있는 영상으로 해 주세요.");
+      body = `[영상 설명 글 — 자막이 없어 설명만 읽었어요]\n${r.desc.trim()}`;
+    } else {
+      if (r.lang && r.lang !== "ko") body = `[이 영상 자막은 ${r.lang} 언어예요 — 우리말로 새로 써 주세요]\n${body}`;
+      if (r.desc.trim()) body += `\n\n[영상 설명 글]\n${r.desc.trim().slice(0, 1500)}`;
+    }
+    log.info(`[유튜브 읽기] ${r.channel} · ${r.title.slice(0, 40)} · 자막 ${r.text.length}자 (${r.lang || "없음"})`);
+    lastShots = { url: href, shots: [] };
+    return { title: r.title.slice(0, 200), publisher: `${r.channel || "유튜브"} (유튜브)`, publishedAt: r.date, url: href, body: body.slice(0, 12000), truncated: body.length > 12000, shots: [], youtube: true };
+  } finally {
+    if (!win.isDestroyed()) win.destroy();
+  }
+}
+
 /* 주소 붙여넣기: 안 보이는 창에 열어 읽는다 (자바스크립트로 그리는 언론사 화면도 읽히게 진짜 화면으로 연다) */
 async function fetchNews(url) {
   const href = String(url || "").trim();
   if (!/^https?:\/\//i.test(href)) throw new Error("뉴스 주소(https://…)를 붙여넣어 주세요.");
+  if (isYoutube(href)) return fetchYoutube(href); // 유튜브는 자막으로 (2026-12-17)
   const win = new BrowserWindow({
     show: false,
     width: 1200,

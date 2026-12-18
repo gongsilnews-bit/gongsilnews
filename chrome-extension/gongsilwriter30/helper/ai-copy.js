@@ -4,12 +4,19 @@
 (() => {
   if (window.__gsAiCopy) return;
   window.__gsAiCopy = true;
-  let last = "";
+  /* 공실뉴스 스튜디오 앱이 연 AI 창 — 주소 끝 #gs-dock=x,y,w,h 면 백그라운드가 이 탭을 그 자리 창으로 옮긴다 (2026-12-17 사장님: 원모니터는 한쪽에) */
+  const dock = /#gs-dock=(-?\d+),(-?\d+),(\d+),(\d+)/.exec(location.hash || "");
+  if (dock) {
+    try { history.replaceState(history.state, "", location.href.replace(/#gs-dock=[^#]*$/, "")); } catch (_) {}
+    const [x, y, w, h] = dock.slice(1).map(Number);
+    try { chrome.runtime.sendMessage({ type: "GS_AI_DOCK", x, y, w, h }, () => void chrome.runtime.lastError); } catch (_) {}
+  }
+  let last = "", lastAt = 0; // 같은 [복사] 한 번에 두 번 오는 것(writeText + copy)만 거른다 — 같은 답을 나중에 다시 복사하면 다시 보낸다 (2026-12-17)
   window.addEventListener("message", (e) => {
     if (e.source !== window || !e.data || e.data.gsAiCopyText !== true) return;
     const text = String(e.data.text || "");
-    if (!text.includes("{") || text.length > 400000 || text === last) return;
-    last = text;
+    if (!text.includes("{") || text.length > 400000 || (text === last && Date.now() - lastAt < 2000)) return;
+    last = text; lastAt = Date.now();
     try { chrome.runtime.sendMessage({ type: "GS_AI_COPIED", text, site: location.hostname }, () => void chrome.runtime.lastError); } catch (_) {}
   });
 })();

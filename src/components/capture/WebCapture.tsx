@@ -7,7 +7,7 @@
  *  - 녹화 (2026-11-05 사장님: "화면 일부 녹화 전체 녹화 이건 왜 없어?") — 이 탭 화면 + 탭 소리(+ 마이크) → mp4(안 되면 webm), 녹화 중엔 빨간 [녹화 끝]과 시간
  *  - 판서: 아래 가운데 가로 막대 — 마우스 · 펜 · 형광펜 · 글자 · 체크 · 네모/동그라미 · 화살표 · 지우개 · 색 6 · 흰/검은 칠판 · 되돌리기 · 전체 지우기 · 판서 끝/시작(F9)
  *  - 찍기: 크롬 탭 공유(getDisplayMedia, 이 탭 먼저) — 막대가 열려 있는 동안 공유를 이어서 다시 묻지 않는다. 막대·알림은 찍히지 않고 판서는 찍힌다
- *  - 찍은 그림: 클립보드 + 저장 폴더(공실뉴스\07 화면캡쳐\날짜) 또는 다운로드 폴더 · 오른쪽 아래 알림
+ *  - 찍은 그림: 클립보드 + 저장 폴더(공실뉴스\07 녹화파일\화면캡쳐·화면녹화 — 앱과 같은 자리, 날짜 폴더 없이 이름 앞이 날짜) 또는 다운로드 폴더 · 오른쪽 아래 알림
  *  우리 사이트 안에서만 (다른 사이트는 나중에 도우미 확장으로)
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -91,7 +91,6 @@ function shapeOf(s: Stroke, ctx: CanvasRenderingContext2D) {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const stamp = () => { const d = new Date(); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`; };
-const today = () => { const d = new Date(); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`; };
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 
 /** 바깥(공실뉴스 첫 화면 빠른메뉴 [화면캡쳐])에서 막대를 여는 신호 (2026-11-10 사장님) */
@@ -267,9 +266,9 @@ export default function WebCapture({ launcherStyle, noLauncher }: { launcherStyl
       if (area) videoTrack.stop();
       const mp4 = (mr.mimeType || type).includes("mp4");
       const blob = new Blob(chunks, { type: mp4 ? "video/mp4" : "video/webm" });
-      const name = `화면녹화_${stamp()}.${mp4 ? "mp4" : "webm"}`;
+      const name = `${stamp().replace("_", " 화면녹화_")}.${mp4 ? "mp4" : "webm"}`; // 앱처럼 이름 앞이 날짜 (20261217 화면녹화_153000)
       let folder = false;
-      try { folder = await saveToFolder("capture", [today()], name, blob); } catch { /* 폴더 없음 */ }
+      try { folder = await saveToFolder("capture", ["화면녹화"], name, blob); } catch { /* 폴더 없음 */ }
       if (!folder) download(name, blob);
       const sec = Math.round((Date.now() - (recStart.current || Date.now())) / 1000);
       setToast((old) => { if (old) URL.revokeObjectURL(old.url); return { url: URL.createObjectURL(blob), name, size: `${Math.floor(sec / 60)}분 ${sec % 60}초`, folder, copied: false, blob, video: true }; });
@@ -338,10 +337,10 @@ export default function WebCapture({ launcherStyle, noLauncher }: { launcherStyl
     c.getContext("2d")!.drawImage(src, r.x * sx, r.y * sy, r.w * sx, r.h * sy, 0, 0, c.width, c.height);
     setHide(false);
     const blob: Blob = await new Promise((res) => c.toBlob((b) => res(b!), "image/png"));
-    const name = `화면캡쳐_${stamp()}.png`;
+    const name = `${stamp().replace("_", " 화면캡쳐_")}.png`; // 앱처럼 이름 앞이 날짜
     let copied = false, folder = false;
     try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch { /* 클립보드 막힘 */ }
-    try { folder = await saveToFolder("capture", [today()], name, blob); } catch { /* 폴더 없음 */ }
+    try { folder = await saveToFolder("capture", ["화면캡쳐"], name, blob); } catch { /* 폴더 없음 */ }
     if (!folder) download(name, blob);
     setToast((old) => { if (old) URL.revokeObjectURL(old.url); return { url: URL.createObjectURL(blob), name, size: `${c.width}×${c.height}`, folder, copied, blob }; });
     setErr("");
@@ -484,7 +483,7 @@ export default function WebCapture({ launcherStyle, noLauncher }: { launcherStyl
             // 녹화 중 — 판서 도구 막대를 바로 보여 준다 (2026-11-05 사장님: "클릭하면 판서가 안 보이잖아"). 도구를 고르고 마우스를 떼면 숨는다 (3초 안 건드리면 저절로)
             if (rec && on) { setPeek("ink"); if (peekT.current) clearTimeout(peekT.current); peekT.current = setTimeout(() => setPeek(""), 3000); }
           }, inkOn ? "on" : "small")}
-          {vBtn("folder", "폴더", "찍은 그림 저장 폴더 (공실뉴스\\07 화면캡쳐)", () => void pickSaveFolder(), "small")}
+          {vBtn("folder", "폴더", "찍은 그림 저장 폴더 (공실뉴스\\07 녹화파일)", () => void pickSaveFolder(), "small")}
           {err && <div style={{ fontSize: 10.5, lineHeight: 1.35, color: "#fde68a", textAlign: "center", padding: "2px 0", wordBreak: "keep-all" }}>{err}</div>}
           <div style={{ height: 10 }} />
           {vBtn("close", "닫기", rec ? "녹화를 끝낸 뒤 닫을 수 있어요" : "막대를 닫아요 — 그린 것도 지워져요", close, "small", Boolean(rec))}
@@ -549,14 +548,14 @@ export default function WebCapture({ launcherStyle, noLauncher }: { launcherStyl
             <button type="button" title="닫기" onClick={() => setToast(null)} className="gwc-b" style={{ width: 26, height: 26, border: "none", borderRadius: 6, background: "transparent", color: "#9ca3af", fontSize: 16, cursor: "pointer" }}>✕</button>
           </div>
           <div title={toast.name} style={{ fontSize: 12, color: "#9ca3af", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{toast.name} · {toast.size}</div>
-          <div style={{ fontSize: 12, color: toast.video ? "#86efac" : toast.copied ? "#86efac" : "#fde68a" }}>{toast.video ? (toast.folder ? `공실뉴스\\07 화면캡쳐\\${today()} 에 저장했어요` : "다운로드 폴더에 저장했어요") : toast.copied ? "클립보드에 복사했어요 — 카톡·블로그에 Ctrl+V" : "클립보드에 넣지 못했어요 — 저장된 파일을 써 주세요"}</div>
+          <div style={{ fontSize: 12, color: toast.video ? "#86efac" : toast.copied ? "#86efac" : "#fde68a" }}>{toast.video ? (toast.folder ? `공실뉴스\\07 녹화파일\\${toast.video ? "화면녹화" : "화면캡쳐"} 에 저장했어요` : "다운로드 폴더에 저장했어요") : toast.copied ? "클립보드에 복사했어요 — 카톡·블로그에 Ctrl+V" : "클립보드에 넣지 못했어요 — 저장된 파일을 써 주세요"}</div>
           {toast.video
             ? <video src={toast.url} controls muted style={{ flex: 1, minHeight: 0, width: "100%", borderRadius: 6, background: "#000" }} />
             : <div style={{ flex: 1, minHeight: 0, borderRadius: 6, background: `#000 url('${toast.url}') center/contain no-repeat` }} />}
           <div style={{ display: "flex", gap: 6 }}>
             {!toast.video && <button type="button" className="gwc-b" onClick={() => void navigator.clipboard.write([new ClipboardItem({ "image/png": toast.blob })]).then(() => setToast({ ...toast, copied: true })).catch(() => {})}
               style={{ flex: 1, height: 32, border: "1px solid #2563eb", borderRadius: 7, background: "#2563eb", color: "#fff", fontFamily: FONT, fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>다시 복사</button>}
-            <button type="button" className="gwc-b" onClick={() => download(toast.name, toast.blob)} title={toast.folder ? `공실뉴스\\07 화면캡쳐\\${today()} 에 저장했어요` : "다운로드 폴더에 저장했어요"}
+            <button type="button" className="gwc-b" onClick={() => download(toast.name, toast.blob)} title={toast.folder ? `공실뉴스\\07 녹화파일\\${toast.video ? "화면녹화" : "화면캡쳐"} 에 저장했어요` : "다운로드 폴더에 저장했어요"}
               style={{ flex: 1, height: 32, border: "1px solid rgba(255,255,255,0.18)", borderRadius: 7, background: "transparent", color: "#e5e7eb", fontFamily: FONT, fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>{toast.folder ? "폴더에 저장됨 · 내려받기" : "내려받기"}</button>
           </div>
         </div>

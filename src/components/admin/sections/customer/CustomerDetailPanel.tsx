@@ -4,6 +4,16 @@ import React, { useState, useEffect } from "react";
 import { AdminTheme } from "../types";
 import { getCustomerLogs, addCustomerLog, updateCustomerStatus, getRelatedCustomers, getCustomerDetail, sendSmsToCustomer, sendKakaoToCustomer } from "@/app/actions/customer";
 import { getVacancyFlyers } from "@/app/actions/vacancy";
+import { Ico, ICON, NAVY } from "@/components/admin/studioLight";
+
+// 고객 상세 — 기사관리·대본 작성과 같은 차분한 톤(남색 하나 · 회색 글씨 · 선 아이콘) (2026-12-17)
+const I_MEMO = ICON.pen;
+const I_SMS = "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z";
+const I_TALK = "M12 4C7 4 3 7.1 3 11c0 2.4 1.6 4.6 4 5.9L6 21l4.2-2.6c.6.1 1.2.1 1.8.1 5 0 9-3.1 9-7s-4-7-9-7z";
+const I_LIST = "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01";
+const I_BACK = "M19 12H5M12 19l-7-7 7-7";
+/** 이력 글 앞의 그림 글자([💬 …], [🟡 …], [🖥️ …])는 화면에서만 뺀다 — 저장된 글은 그대로 */
+const plainLog = (t: string) => String(t || "").replace(/^\[\s*(?:💬|🟡|🖥️|🖥|📋|📝)\uFE0F?\s*/u, "[");
 
 interface CustomerDetailPanelProps {
   theme: AdminTheme;
@@ -14,6 +24,11 @@ interface CustomerDetailPanelProps {
 
 export default function CustomerDetailPanel({ theme, customerId, customer, onClose }: CustomerDetailPanelProps) {
   const { bg, cardBg, textPrimary, textSecondary, darkMode, border } = theme;
+  const ACC = darkMode ? "#60a5fa" : NAVY;
+  const tabBtn = (on: boolean): React.CSSProperties => ({ flex: 1, height: 34, borderRadius: 6, fontSize: 13, fontWeight: on ? 700 : 500, cursor: "pointer", border: `1px solid ${on ? ACC : border}`, background: on ? ACC : (darkMode ? "#2c2d31" : "#fff"), color: on ? "#fff" : textSecondary, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, transition: "all 0.15s" });
+  const priBtn = (off: boolean): React.CSSProperties => ({ padding: "8px 16px", background: ACC, color: "#fff", border: "none", borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: off ? "not-allowed" : "pointer", opacity: off ? 0.5 : 1 });
+  const label: React.CSSProperties = { color: textSecondary, fontWeight: 500 };
+  const value: React.CSSProperties = { color: textPrimary, fontWeight: 500 };
   
   const [localCustomer, setLocalCustomer] = useState<any>(customer || null);
   const [customerLoading, setCustomerLoading] = useState(!customer);
@@ -254,16 +269,16 @@ export default function CustomerDetailPanel({ theme, customerId, customer, onClo
         
         {/* 상단 컨트롤 바 */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: cardBg, padding: "16px 24px", borderRadius: 12, border: `1px solid ${border}`, boxShadow: "0 2px 8px rgba(0,0,0,0.02)" }}>
-          <button onClick={onClose} style={{ display: "flex", alignItems: "center", gap: 6, background: darkMode ? "#2c2d31" : "#fff", border: `1px solid ${border}`, borderRadius: 6, padding: "8px 16px", fontSize: 13, fontWeight: 700, color: textPrimary, cursor: "pointer" }}>
-            ← 문의 목록
+          <button onClick={onClose} style={{ display: "flex", alignItems: "center", gap: 6, background: darkMode ? "#2c2d31" : "#fff", border: `1px solid ${border}`, borderRadius: 6, padding: "8px 16px", fontSize: 13, fontWeight: 600, color: textPrimary, cursor: "pointer" }}>
+            <Ico size={14} d={I_BACK} />문의 목록
           </button>
           
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: textSecondary }}>진행상태</span>
+            <span style={{ fontSize: 13, fontWeight: 500, color: textSecondary }}>진행상태</span>
             <select value={localCustomer.status} onChange={handleStatusChange}
               style={{
                 height: 36, padding: "0 12px", border: `1px solid ${border}`, borderRadius: 6, 
-                fontSize: 13, fontWeight: 700,
+                fontSize: 13, fontWeight: 600,
                 color: textPrimary,
                 background: darkMode ? "#1f2023" : "#fff", outline: "none"
             }}>
@@ -280,75 +295,57 @@ export default function CustomerDetailPanel({ theme, customerId, customer, onClo
           {/* 고객 기본 정보 */}
           <div style={{ borderBottom: `1px solid ${border}`, paddingBottom: "20px", marginBottom: "20px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 24, fontWeight: 850, color: textPrimary }}>{localCustomer.name}</h2>
-              <span style={{ 
-                fontSize: 13, 
-                fontWeight: 800, 
-                padding: "4px 12px", 
-                borderRadius: 30,
-                background: localCustomer.source?.includes("오프라인")
-                  ? (darkMode ? "rgba(245, 158, 11, 0.15)" : "#fef3c7")
-                  : (darkMode ? "rgba(59, 130, 246, 0.15)" : "#eff6ff"),
-                color: localCustomer.source?.includes("오프라인") ? "#d97706" : "#3b82f6",
-                border: `1px solid ${
-                  localCustomer.source?.includes("오프라인") ? "rgba(245, 158, 11, 0.2)" : "rgba(59, 130, 246, 0.2)"
-                }`
-              }}>
+              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: textPrimary }}>{localCustomer.name}</h2>
+              <span style={{ fontSize: 12, fontWeight: 500, padding: "3px 10px", borderRadius: 30, background: darkMode ? "#2c2d31" : "#f3f4f6", color: textSecondary, border: `1px solid ${border}` }}>
                 {localCustomer.source || "유입 정보 없음"}
               </span>
               {localCustomer.user_id && (
-                <span style={{ fontSize: 12, fontWeight: 700, padding: "2px 8px", background: "#dbeafe", color: "#1e40af", borderRadius: 4 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, padding: "3px 10px", background: "transparent", color: ACC, border: `1px solid ${ACC}`, borderRadius: 30 }}>
                   가입회원
                 </span>
               )}
             </div>
             
-            <div style={{ fontSize: 20, color: textPrimary, fontWeight: 800, letterSpacing: "-0.5px" }}>{localCustomer.phone}</div>
+            <div style={{ fontSize: 17, color: textPrimary, fontWeight: 500, letterSpacing: "-0.2px" }}>{localCustomer.phone}</div>
             
             {localCustomer.user_id && (
               <div style={{ marginTop: 12, fontSize: 12, color: textSecondary, background: darkMode ? "#1f2023" : "#f8fafc", padding: "8px 12px", borderRadius: 6, border: `1px solid ${border}`, display: "inline-block" }}>
-                웹사이트 계정: <span style={{ fontWeight: 700, color: textPrimary }}>{localCustomer.account_email}</span>
+                웹사이트 계정: <span style={{ fontWeight: 500, color: textPrimary }}>{localCustomer.account_email}</span>
               </div>
             )}
           </div>
 
           {/* 상세 요약 그리드 */}
-          <div style={{ display: "grid", gridTemplateColumns: "130px 1fr", gap: "20px 16px", fontSize: 15 }}>
-            <div style={{ color: textSecondary, fontWeight: 700 }}>의뢰 구분</div>
-            <div style={{ 
-              color: localCustomer.type?.includes("구해요") || localCustomer.type?.includes("임차") || localCustomer.type?.includes("매수") ? "#3b82f6" : "#ef4444", 
-              fontWeight: 800 
-            }}>
+          <div style={{ display: "grid", gridTemplateColumns: "130px 1fr", gap: "18px 16px", fontSize: 14 }}>
+            <div style={label}>의뢰 구분</div>
+            <div style={value}>
               {localCustomer.type}
             </div>
             
-            <div style={{ color: textSecondary, fontWeight: 700 }}>매물 구분</div>
-            <div style={{ color: textPrimary, fontWeight: 800 }}>{propertyType}</div>
+            <div style={label}>매물 구분</div>
+            <div style={value}>{propertyType}</div>
 
-            <div style={{ color: textSecondary, fontWeight: 700 }}>희망 지역</div>
-            <div style={{ color: textPrimary, fontWeight: 800 }}>{areaText}</div>
+            <div style={label}>희망 지역</div>
+            <div style={value}>{areaText}</div>
             
-            <div style={{ color: textSecondary, fontWeight: 700 }}>거래 구분</div>
-            <div style={{ color: textPrimary, fontWeight: 800 }}>{transactionType}</div>
+            <div style={label}>거래 구분</div>
+            <div style={value}>{transactionType}</div>
             
-            <div style={{ color: textSecondary, fontWeight: 700 }}>금액 / 예산</div>
-            <div style={{ 
-              color: localCustomer.type?.includes("구해요") || localCustomer.type?.includes("임차") || localCustomer.type?.includes("매수") ? "#3b82f6" : "#ef4444", 
-              fontWeight: 800 
-            }}>{priceText}</div>
+            <div style={label}>금액 / 예산</div>
+            <div style={value}>{priceText}</div>
             
-            <div style={{ color: textSecondary, fontWeight: 700 }}>입주 조건</div>
-            <div style={{ color: textPrimary, fontWeight: 800 }}>{moveInCondition}</div>
+            <div style={label}>입주 조건</div>
+            <div style={value}>{moveInCondition}</div>
             
-            <div style={{ color: textSecondary, fontWeight: 700 }}>접수일시</div>
-            <div style={{ color: textPrimary, fontWeight: 800 }}>{dateStr}</div>
+            <div style={label}>접수일시</div>
+            <div style={value}>{dateStr}</div>
           </div>
 
           {/* 물건접수홈페이지에서 첨부한 사진. 클릭하면 원본이 새 탭에서 열린다. */}
           {Array.isArray(localCustomer.photo_urls) && localCustomer.photo_urls.length > 0 && (
             <div style={{ marginTop: 24, paddingTop: 20, borderTop: `1px solid ${border}` }}>
-              <div style={{ fontSize: 15, color: textSecondary, fontWeight: 700, marginBottom: 12 }}>
-                접수 사진 <span style={{ color: textPrimary, fontWeight: 800 }}>{localCustomer.photo_urls.length}장</span>
+              <div style={{ fontSize: 14, color: textSecondary, fontWeight: 500, marginBottom: 12 }}>
+                접수 사진 <span style={{ color: textPrimary, fontWeight: 600 }}>{localCustomer.photo_urls.length}장</span>
               </div>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 {localCustomer.photo_urls.map((url: string, i: number) => (
@@ -379,37 +376,16 @@ export default function CustomerDetailPanel({ theme, customerId, customer, onClo
           {/* 탭 헤더 */}
           <div style={{ display: "flex", gap: "6px", borderBottom: `1px solid ${border}`, paddingBottom: "12px", marginBottom: "16px" }}>
             <button 
-              onClick={() => setActiveRightTab("memo")}
-              style={{
-                flex: 1, height: 34, borderRadius: "6px", fontSize: "12px", fontWeight: 700, cursor: "pointer", border: "none",
-                background: activeRightTab === "memo" ? "#3b82f6" : (darkMode ? "#2c2d31" : "#f3f4f6"),
-                color: activeRightTab === "memo" ? "#fff" : textSecondary,
-                transition: "all 0.15s"
-              }}
-            >
-              📝 메모
+              onClick={() => setActiveRightTab("memo")} style={tabBtn(activeRightTab === "memo")}>
+              <Ico size={14} d={I_MEMO} />메모
             </button>
             <button 
-              onClick={() => setActiveRightTab("sms")}
-              style={{
-                flex: 1, height: 34, borderRadius: "6px", fontSize: "12px", fontWeight: 700, cursor: "pointer", border: "none",
-                background: activeRightTab === "sms" ? "#3b82f6" : (darkMode ? "#2c2d31" : "#f3f4f6"),
-                color: activeRightTab === "sms" ? "#fff" : textSecondary,
-                transition: "all 0.15s"
-              }}
-            >
-              💬 문자
+              onClick={() => setActiveRightTab("sms")} style={tabBtn(activeRightTab === "sms")}>
+              <Ico size={14} d={I_SMS} />문자
             </button>
             <button 
-              onClick={() => setActiveRightTab("kakao")}
-              style={{
-                flex: 1, height: 34, borderRadius: "6px", fontSize: "12px", fontWeight: 700, cursor: "pointer", border: "none",
-                background: activeRightTab === "kakao" ? "#fee500" : (darkMode ? "#2c2d31" : "#f3f4f6"),
-                color: activeRightTab === "kakao" ? "#191919" : textSecondary,
-                transition: "all 0.15s"
-              }}
-            >
-              🟡 카톡
+              onClick={() => setActiveRightTab("kakao")} style={tabBtn(activeRightTab === "kakao")}>
+              <Ico size={14} d={I_TALK} />카톡
             </button>
           </div>
           
@@ -422,7 +398,7 @@ export default function CustomerDetailPanel({ theme, customerId, customer, onClo
                 style={{ width: "100%", height: 80, padding: 0, border: "none", background: "transparent", color: textPrimary, outline: "none", resize: "none", fontFamily: "inherit", fontSize: 14 }}
               />
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                <button onClick={handleAddMemo} style={{ padding: "8px 16px", background: "#3b82f6", color: "#fff", border: "none", borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+                <button onClick={handleAddMemo} disabled={!newMemo.trim()} style={priBtn(!newMemo.trim())}>
                   기록 등록
                 </button>
               </div>
@@ -439,7 +415,7 @@ export default function CustomerDetailPanel({ theme, customerId, customer, onClo
                     key={t.name}
                     onClick={() => setSmsContent(t.text)}
                     style={{
-                      padding: "4px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: 700, cursor: "pointer",
+                      padding: "4px 10px", borderRadius: "20px", fontSize: "12px", fontWeight: 500, cursor: "pointer",
                       border: `1px solid ${border}`,
                       background: darkMode ? "#1f2023" : "#fff",
                       color: textSecondary,
@@ -456,17 +432,13 @@ export default function CustomerDetailPanel({ theme, customerId, customer, onClo
                 style={{ width: "100%", height: 80, padding: 0, border: "none", background: "transparent", color: textPrimary, outline: "none", resize: "none", fontFamily: "inherit", fontSize: 14 }}
               />
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: "12px", color: textSecondary, fontWeight: 700 }}>
+                <span style={{ fontSize: "12px", color: textSecondary, fontWeight: 500 }}>
                   {smsByteCount} Byte ({isSmsLms ? "LMS 장문" : "SMS 단문"})
                 </span>
                 <button 
-                  onClick={handleSendSms} 
+                  onClick={handleSendSms}
                   disabled={isSendingSms || !smsContent.trim()}
-                  style={{ 
-                    padding: "8px 16px", background: "#10b981", color: "#fff", border: "none", borderRadius: 6, fontSize: 13, fontWeight: 700, 
-                    cursor: isSendingSms || !smsContent.trim() ? "not-allowed" : "pointer",
-                    opacity: isSendingSms || !smsContent.trim() ? 0.6 : 1
-                  }}
+                  style={priBtn(isSendingSms || !smsContent.trim())}
                 >
                   {isSendingSms ? "발송 중..." : "문자 발송"}
                 </button>
@@ -484,7 +456,7 @@ export default function CustomerDetailPanel({ theme, customerId, customer, onClo
                     key={t.name}
                     onClick={() => setKakaoContent(t.text)}
                     style={{
-                      padding: "4px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: 700, cursor: "pointer",
+                      padding: "4px 10px", borderRadius: "20px", fontSize: "12px", fontWeight: 500, cursor: "pointer",
                       border: `1px solid ${border}`,
                       background: darkMode ? "#1f2023" : "#fff",
                       color: textSecondary,
@@ -501,17 +473,13 @@ export default function CustomerDetailPanel({ theme, customerId, customer, onClo
                 style={{ width: "100%", height: 80, padding: 0, border: "none", background: "transparent", color: textPrimary, outline: "none", resize: "none", fontFamily: "inherit", fontSize: 14 }}
               />
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: "12px", color: textSecondary, fontWeight: 700 }}>
+                <span style={{ fontSize: "12px", color: textSecondary, fontWeight: 500 }}>
                   카카오 알림톡
                 </span>
                 <button 
-                  onClick={handleSendKakao} 
+                  onClick={handleSendKakao}
                   disabled={isSendingKakao || !kakaoContent.trim()}
-                  style={{ 
-                    padding: "8px 16px", background: "#fee500", color: "#191919", border: "none", borderRadius: 6, fontSize: 13, fontWeight: 700, 
-                    cursor: isSendingKakao || !kakaoContent.trim() ? "not-allowed" : "pointer",
-                    opacity: isSendingKakao || !kakaoContent.trim() ? 0.6 : 1
-                  }}
+                  style={priBtn(isSendingKakao || !kakaoContent.trim())}
                 >
                   {isSendingKakao ? "발송 중..." : "카톡 발송"}
                 </button>
@@ -519,7 +487,7 @@ export default function CustomerDetailPanel({ theme, customerId, customer, onClo
             </div>
           )}
 
-          <h3 style={{ margin: "0 0 12px 0", fontSize: 15, fontWeight: 800, color: textPrimary, borderTop: `1px solid ${border}`, paddingTop: "16px" }}>📋 상담 이력</h3>
+          <h3 style={{ margin: "0 0 12px 0", fontSize: 14, fontWeight: 700, color: textPrimary, borderTop: `1px solid ${border}`, paddingTop: "16px", display: "flex", alignItems: "center", gap: 6 }}><span style={{ color: textSecondary, display: "inline-flex" }}><Ico size={15} d={I_LIST} /></span>상담 이력</h3>
           
           {/* 상담 이력 리스트 */}
           <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, paddingRight: 4 }}>
@@ -534,29 +502,24 @@ export default function CustomerDetailPanel({ theme, customerId, customer, onClo
                 const isSmsLog = memo.content?.startsWith("[💬");
                 const isKakaoLog = memo.content?.startsWith("[🟡");
                 
-                let itemBg = darkMode ? "#2c2d31" : "#f8fafc";
-                let itemBorder = `1px solid ${border}`;
-                if (isSmsLog) {
-                  itemBg = darkMode ? "rgba(16, 185, 129, 0.08)" : "rgba(16, 185, 129, 0.04)";
-                  itemBorder = "1px solid rgba(16, 185, 129, 0.3)";
-                } else if (isKakaoLog) {
-                  itemBg = darkMode ? "rgba(234, 179, 8, 0.08)" : "rgba(234, 179, 8, 0.04)";
-                  itemBorder = "1px solid rgba(234, 179, 8, 0.3)";
-                }
+                const kind = isSmsLog ? { d: I_SMS, t: "문자" } : isKakaoLog ? { d: I_TALK, t: "카톡" } : null;
 
                 return (
                   <div key={memo.id} style={{ 
                     padding: "16px", 
-                    background: itemBg, 
-                    borderRadius: 12, 
-                    border: itemBorder,
+                    background: darkMode ? "#2c2d31" : "#fff", 
+                    borderRadius: 10, 
+                    border: `1px solid ${border}`,
                     display: "flex",
                     flexDirection: "column",
                     gap: 6
                   }}>
-                    <div style={{ fontSize: 11, color: textSecondary, fontWeight: 700 }}>{dateStr}</div>
-                    <div style={{ fontSize: 14, color: textPrimary, fontWeight: 600, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
-                      {memo.content}
+                    <div style={{ fontSize: 12, color: textSecondary, fontWeight: 400, display: "flex", alignItems: "center", gap: 6 }}>
+                      {kind && <span style={{ display: "inline-flex", alignItems: "center", gap: 3, color: textSecondary }}><Ico size={12} d={kind.d} />{kind.t}</span>}
+                      {kind && <span>·</span>}{dateStr}
+                    </div>
+                    <div style={{ fontSize: 14, color: textPrimary, fontWeight: 400, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+                      {plainLog(memo.content)}
                     </div>
                   </div>
                 );

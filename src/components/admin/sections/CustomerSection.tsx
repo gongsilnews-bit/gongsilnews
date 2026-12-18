@@ -297,19 +297,19 @@ export default function CustomerSection({ theme, role, memberId }: CustomerSecti
                     onChange={(ev) => setCheckedIds(ev.target.checked ? filteredCustomers.map((c) => c.id) : [])}
                   />
                 </th>
-                <th style={{ padding: "12px 4px", textAlign: "center", fontWeight: 700, color: textSecondary, fontSize: 14, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 80 }}>
+                <th style={{ padding: "12px 4px", textAlign: "center", fontWeight: 600, color: textSecondary, fontSize: 13, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 80 }}>
                   접수번호
                 </th>
-                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 700, color: textSecondary, fontSize: 14, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 80 }}>상태</th>
-                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 700, color: textSecondary, fontSize: 14, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 100 }}>고객유형</th>
-                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 700, color: textSecondary, fontSize: 14, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 100 }}>회원구분</th>
-                <th style={{ padding: "12px 10px", textAlign: "left", fontWeight: 700, color: textSecondary, fontSize: 14, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 180 }}>이름 / 연락처</th>
-                <th style={{ padding: "12px 10px", textAlign: "left", fontWeight: 700, color: textSecondary, fontSize: 14, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 180 }}>희망지역</th>
-                <th style={{ padding: "12px 10px", textAlign: "left", fontWeight: 700, color: textSecondary, fontSize: 14, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 180 }}>의뢰예산</th>
-                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 700, color: textSecondary, fontSize: 14, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 100 }}>입주일</th>
-                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 700, color: textSecondary, fontSize: 14, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 120 }}>유입경로</th>
-                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 700, color: textSecondary, fontSize: 14, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 100 }}>최근 문의</th>
-                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 700, color: textSecondary, fontSize: 14, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 110 }}>관리</th>
+                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 600, color: textSecondary, fontSize: 13, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 80 }}>상태</th>
+                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 600, color: textSecondary, fontSize: 13, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 100 }}>고객유형</th>
+                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 600, color: textSecondary, fontSize: 13, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 100 }}>회원구분</th>
+                <th style={{ padding: "12px 10px", textAlign: "left", fontWeight: 600, color: textSecondary, fontSize: 13, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 180 }}>이름 / 연락처</th>
+                <th style={{ padding: "12px 10px", textAlign: "left", fontWeight: 600, color: textSecondary, fontSize: 13, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 180 }}>희망지역</th>
+                <th style={{ padding: "12px 10px", textAlign: "left", fontWeight: 600, color: textSecondary, fontSize: 13, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 180 }}>의뢰예산</th>
+                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 600, color: textSecondary, fontSize: 13, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 100 }}>입주일</th>
+                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 600, color: textSecondary, fontSize: 13, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 120 }}>유입경로</th>
+                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 600, color: textSecondary, fontSize: 13, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 100 }}>최근 문의</th>
+                <th style={{ padding: "12px 10px", textAlign: "center", fontWeight: 600, color: textSecondary, fontSize: 13, borderBottom: `2px solid ${darkMode ? "#555" : "#e5e7eb"}`, width: 110 }}>관리</th>
               </tr>
             </thead>
             <tbody>
@@ -342,7 +342,7 @@ export default function CustomerSection({ theme, role, memberId }: CustomerSecti
                         }
                       />
                     </td>
-                    <td style={{ padding: "16px 4px", textAlign: "center", verticalAlign: "middle", fontWeight: 800, color: textSecondary, fontSize: 14 }} onClick={e => e.stopPropagation()}>
+                    <td style={{ padding: "16px 4px", textAlign: "center", verticalAlign: "middle", fontWeight: 500, color: textSecondary, fontSize: 14 }} onClick={e => e.stopPropagation()}>
                       {serialNum}
                     </td>
                     <td style={{ padding: "16px 10px", textAlign: "center", verticalAlign: "middle" }}>
@@ -353,12 +353,8 @@ export default function CustomerSection({ theme, role, memberId }: CustomerSecti
                     <td style={{ padding: "16px 10px", textAlign: "center", verticalAlign: "middle" }}>
                       <span style={{ 
                         fontSize: 14, 
-                        fontWeight: 805,
-                        color: row.type.includes("구해요") || row.type.includes("임차") || row.type.includes("매수")
-                          ? (st ? NAVY : "#3b82f6")
-                          : row.type.includes("내놔요") || row.type.includes("임대인") || row.type.includes("매도") || row.type.includes("임대")
-                          ? "#ef4444"
-                          : "#4b5563"
+                        fontWeight: 500,
+                        color: textPrimary
                       }}>
                         {row.type.includes("구해요") || row.type.includes("임차") || row.type.includes("매수")
                           ? "매물구해요"
@@ -375,17 +371,17 @@ export default function CustomerSection({ theme, role, memberId }: CustomerSecti
                           return "일반";
                         })();
                         return (
-                          <span style={{ fontWeight: 800, color: textPrimary, fontSize: 14 }}>
+                          <span style={{ fontWeight: 500, color: textPrimary, fontSize: 14 }}>
                             {label}
                           </span>
                         );
                       })()}
                     </td>
                     <td style={{ padding: "16px 10px", verticalAlign: "middle" }}>
-                      <div style={{ fontWeight: 800, color: textPrimary, fontSize: 15, marginBottom: 4 }}>
+                      <div style={{ fontWeight: 700, color: textPrimary, fontSize: 14, marginBottom: 3 }}>
                         {row.name}
                       </div>
-                      <div style={{ fontSize: 14, color: textSecondary, fontWeight: 600 }}>{row.phone}</div>
+                      <div style={{ fontSize: 13, color: textSecondary, fontWeight: 400 }}>{row.phone}</div>
                     </td>
                     <td style={{ padding: "16px 10px", verticalAlign: "middle" }}>
                       {(() => {
@@ -394,24 +390,20 @@ export default function CustomerSection({ theme, role, memberId }: CustomerSecti
                           const propType = parts[0];
                           const areaText = parts[1] || "";
                           return (
-                            <div style={{ fontWeight: 800, color: textPrimary, fontSize: 14 }}>
-                              <span style={{ color: textSecondary, fontWeight: 700, marginRight: 6 }}>[{propType}]</span>
+                            <div style={{ fontWeight: 500, color: textPrimary, fontSize: 14 }}>
+                              <span style={{ color: textSecondary, fontWeight: 400, marginRight: 6 }}>[{propType}]</span>
                               {areaText}
                             </div>
                           );
                         }
-                        return <div style={{ fontWeight: 800, color: textPrimary, fontSize: 14 }}>{row.area}</div>;
+                        return <div style={{ fontWeight: 500, color: textPrimary, fontSize: 14 }}>{row.area}</div>;
                       })()}
                     </td>
                     <td style={{ padding: "16px 10px", verticalAlign: "middle" }}>
                       <div style={{ 
                         fontSize: 14, 
-                        fontWeight: 800,
-                        color: row.type.includes("구해요") || row.type.includes("임차") || row.type.includes("매수")
-                          ? (st ? NAVY : "#3b82f6")
-                          : row.type.includes("내놔요") || row.type.includes("임대인") || row.type.includes("매도") || row.type.includes("임대")
-                          ? "#ef4444"
-                          : textSecondary
+                        fontWeight: 500,
+                        color: textPrimary
                       }}>{row.budget}</div>
                     </td>
                     <td style={{ padding: "16px 10px", textAlign: "center", verticalAlign: "middle" }}>
@@ -420,23 +412,23 @@ export default function CustomerSection({ theme, role, memberId }: CustomerSecti
                           const parts = row.area.split(" / ");
                           const moveIn = parts[2] || "";
                           return (
-                            <span style={{ fontWeight: 800, color: textPrimary, fontSize: 14 }}>
+                            <span style={{ fontWeight: 500, color: textPrimary, fontSize: 14 }}>
                               {moveIn || "-"}
                             </span>
                           );
                         }
-                        return <span style={{ fontWeight: 800, color: textPrimary, fontSize: 14 }}>-</span>;
+                        return <span style={{ fontWeight: 500, color: textPrimary, fontSize: 14 }}>-</span>;
                       })()}
                     </td>
                     <td style={{ padding: "16px 10px", textAlign: "center", verticalAlign: "middle" }}>
-                      <span style={{ fontWeight: 800, color: textPrimary, fontSize: 14 }}>
+                      <span style={{ fontWeight: 500, color: textPrimary, fontSize: 14 }}>
                         {row.source || "오프라인"}
                       </span>
                       {/* 사진이 붙어 온 접수는 목록에서 바로 알아볼 수 있게 표시한다 */}
                       {Array.isArray(row.photo_urls) && row.photo_urls.length > 0 && (
                         <span
                           title={`접수 사진 ${row.photo_urls.length}장`}
-                          style={{ display: "inline-block", marginLeft: 6, fontSize: 12, fontWeight: 800, color: "#059669", background: darkMode ? "rgba(5,150,105,0.15)" : "#ecfdf5", border: "1px solid rgba(5,150,105,0.25)", borderRadius: 20, padding: "2px 8px", verticalAlign: "middle" }}
+                          style={{ display: "inline-block", marginLeft: 6, fontSize: 12, fontWeight: 600, color: textSecondary, background: darkMode ? "#2c2d31" : "#f3f4f6", border: `1px solid ${border}`, borderRadius: 20, padding: "2px 8px", verticalAlign: "middle" }}
                         >
                           {st ? <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Ico size={12} d="M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />{row.photo_urls.length}</span> : <>📷 {row.photo_urls.length}</>}
                         </span>

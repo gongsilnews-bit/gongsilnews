@@ -4,6 +4,7 @@
 //  [내 AI 연결]에 연결된 계정(웹 창)과 넣어 둔 API 키를 칩으로 — 고르면 이번 글만 그것으로. 마지막에 고른 것을 기억한다
 import React, { useEffect, useState } from "react";
 import { C, FONT } from "./ui";
+import { WEB_AI, webAiId, setWebAiId } from "../studio-web/ai-ask";
 
 export type AiChoice = { provider: string; mode: "account" | "api" } | null;
 type Item = { id: string; name: string; ready?: boolean; canWrite?: boolean; accountOk?: boolean; keyHas?: boolean; isWriter?: boolean; mode?: string; method?: string };
@@ -52,6 +53,7 @@ export const effectiveAi = (value: AiChoice, list: Item[]): AiChoice => {
  *  처음(고른 게 없으면)은 [AI 설정]의 기본 글쓰기 AI 가 골라져 있다
  */
 export function AiPick({ value, onChange, list, noTitle }: { value: AiChoice; onChange: (c: AiChoice) => void; list: Item[]; noTitle?: boolean }) {
+  if (!bridge()) return <WebAiPick noTitle={noTitle} />;
   const opts: { c: { provider: string; mode: "account" | "api" }; label: string; ok: boolean }[] = [];
   for (const x of list) {
     if (!x.canWrite || x.ready === false) continue;
@@ -97,6 +99,38 @@ export function AiPick({ value, onChange, list, noTitle }: { value: AiChoice; on
       </div>
       <div style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>
         <span style={{ color: "#22c55e" }}>●</span> 쓸 수 있음 · <span style={{ color: C.accent }}>■</span> 고른 것 · 회색은 눌러서 연결 · 내 계정(무료) = 연결한 웹 창, 따로 돈 안 듦 · API(유료) = 넣어 둔 키, 쓴 만큼 요금
+      </div>
+    </div>
+  );
+}
+
+/** 웹 — 앱 연결 목록이 없으니 새 탭으로 여는 내 AI(ChatGPT·Gemini·Claude) 중 하나 고르기. 웹 기사쓰기 [AI 설정]과 같은 기억 (2026-12-17) */
+function WebAiPick({ noTitle }: { noTitle?: boolean }) {
+  const [cur, setCur] = useState("chatgpt");
+  useEffect(() => {
+    const load = () => setCur(webAiId());
+    load();
+    window.addEventListener("gs-web-ai", load);
+    return () => window.removeEventListener("gs-web-ai", load);
+  }, []);
+  return (
+    <div>
+      {!noTitle && <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 6 }}>쓸 AI</div>}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+        <span style={{ width: 92, flexShrink: 0, fontSize: 12.5, fontWeight: 800, color: C.sub, whiteSpace: "nowrap" }}>내 계정 (무료)</span>
+        {WEB_AI.map((a) => {
+          const on = a.id === cur;
+          return (
+            <button key={a.id} type="button" onClick={() => setWebAiId(a.id)} title={on ? "지금 이 AI 로 써요" : "눌러서 이 AI 로 쓰기"}
+              style={{ height: 30, padding: "0 11px", borderRadius: 15, fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap",
+                ...(on ? { border: `1px solid ${C.accent}`, background: C.accent, color: "#fff" } : { border: "1px solid #22c55e", background: "transparent", color: C.text }) }}>
+              {a.name}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>
+        고른 AI 가 새 탭으로 열려요 — 내 계정으로 답을 받아 [복사]하면 여기로 들어와요. 따로 돈이 들지 않아요.
       </div>
     </div>
   );

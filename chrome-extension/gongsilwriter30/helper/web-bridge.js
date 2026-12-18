@@ -16,6 +16,22 @@
       try { chrome.runtime.sendMessage({ type: "GS_AI_WAIT", on: Boolean(msg.on) }, () => void chrome.runtime.lastError); } catch (_) {}
       return reply({ ok: true });
     }
+    // 유튜브에서 [캡쳐]한 장면 가져가기 (2026-12-17) — 동영상studio 내 자료 › 캡쳐
+    if (msg && msg.op === "takeYtCaptures") {
+      try { chrome.runtime.sendMessage({ type: "GS_YT_TAKE" }, (r) => reply(chrome.runtime.lastError ? { items: [] } : r || { items: [] })); } catch (_) { reply({ items: [] }); }
+      return;
+    }
+    // 회원 등급 — 유튜브 [캡쳐]·[녹화]는 유료(공실뉴스부동산)만 (2026-12-17)
+    if (msg && msg.op === "setPlan") {
+      try { chrome.runtime.sendMessage({ type: "GS_SET_PLAN", paid: msg.paid === true }, () => { void chrome.runtime.lastError; reply({ ok: true }); }); } catch (_) { reply(null); }
+      return;
+    }
+    // 유튜브 [녹화]본 가져가기 (2026-12-17) — 목록 · 조각 · 다 받으면 지우기
+    if (msg && (msg.op === "ytRecList" || msg.op === "ytRecGet" || msg.op === "ytRecDel")) {
+      const type = msg.op === "ytRecList" ? "GS_YT_REC_LIST" : msg.op === "ytRecGet" ? "GS_YT_REC_GET" : "GS_YT_REC_DEL";
+      try { chrome.runtime.sendMessage({ type, id: msg.id, i: msg.i, n: msg.n }, (r) => reply(chrome.runtime.lastError ? null : r || null)); } catch (_) { reply(null); }
+      return;
+    }
     if (msg && msg.op === "captureTab") {
       try { chrome.runtime.sendMessage({ type: "GS_CAPTURE_TAB" }, (r) => reply(chrome.runtime.lastError ? null : r)); } catch (_) { reply(null); }
       return;
@@ -31,3 +47,11 @@
     if (m && m.type === "GS_AI_COPIED" && typeof m.text === "string") window.postMessage({ gsAiCopied: true, text: m.text }, location.origin);
   });
 })();
+
+// 유튜브 캡쳐·녹화가 들어왔다는 알림 → 이 화면(공실뉴스)이 받아서 저장 폴더에 쓴다 (2026-12-17)
+try {
+  chrome.runtime.onMessage.addListener((m) => {
+    if (m && m.type === "GS_YT_INBOX") window.postMessage({ gsYtInbox: true }, location.origin);
+    return false;
+  });
+} catch (_) {}
