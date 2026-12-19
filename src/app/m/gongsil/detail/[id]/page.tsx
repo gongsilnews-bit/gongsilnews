@@ -22,7 +22,8 @@ export async function generateMetadata({
     }
     if (res.success && res.data) {
       const v = res.data;
-      const addr = getCleanAddrText(v);
+      // 부동산노출 공실은 탭 제목·공유 미리보기에도 주소를 내지 않는다 (2026-12-19, 화면 가림과 같게)
+      const addr = v.exposure_type === "부동산노출" ? "공실광고" : getCleanAddrText(v);
       const price = getPriceText(v);
       const title = `${addr} ${price} | 공실뉴스 모바일`;
       const description = `${v.property_type || "부동산"} · ${v.direction || "방향무관"} · 공급/전용 ${v.supply_m2 || 0}㎡/${v.exclusive_m2 || 0}㎡`;

@@ -15,6 +15,7 @@ import { loadKakaoShare } from "@/utils/loadKakaoShare";
 import { formatMoveIn } from "@/utils/moveIn";
 import { restroomText } from "@/utils/restroom";
 import { getDongHosuText } from "@/app/(map)/gongsil/gongsilHelpers";
+import { useViewer, hiddenFor, mayBeHidden } from "@/app/m/network/_lib/useViewer";
 
 interface MobileGongsilStandaloneDetailProps {
   vacancy: any;
@@ -112,6 +113,12 @@ export default function MobileGongsilStandaloneDetail({
     ...vacancy,
     images,
   };
+  // 목록과 같은 가림 규칙 (2026-12-19 사장님: 목록은 가렸는데 상세가 다 보였음)
+  // 부동산노출 공실은 부동산 회원·관리자·내 공실만, 경매·공매는 로그인하면 보임. 누구인지 읽기 전엔 가려 둔다
+  // 중개사 홈페이지(siteContact)는 따로 정한 방식이라 건드리지 않음
+  const who = useViewer();
+  const isAuctionProperty = selectedVacancy.trade_type === "경매" || selectedVacancy.trade_type === "공매";
+  const detailMasked = !siteContact && (who.known ? hiddenFor(selectedVacancy, who) : mayBeHidden(selectedVacancy));
   const siteNet = !!siteContact?.ownerId && String((selectedVacancy as any)?.owner_id || "") !== siteContact.ownerId; // 네트워크 물건 → [문의하기] 탭 (2026-12-14)
 
   const goBack = () => {
@@ -298,13 +305,54 @@ export default function MobileGongsilStandaloneDetail({
 
   return (
     <div style={{ maxWidth: 600, margin: "0 auto", background: "#fff", minHeight: "100vh", display: "flex", flexDirection: "column", position: "relative" }}>
+      {/* 🔒 열람 제한 — 지도 안 상세(GongsilMobileDetailPanel)와 같은 모양 */}
+      {detailMasked && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(255,255,255,0.96)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", zIndex: 999, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "30px 20px", textAlign: "center", boxSizing: "border-box" }}>
+          <div style={{ width: 64, height: 64, borderRadius: "50%", background: "linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)", border: "2px solid #f59e0b", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, marginBottom: 16, boxShadow: "0 8px 20px rgba(245, 158, 11, 0.2)" }}>🔒</div>
+          <h3 style={{ fontSize: 20, fontWeight: 900, color: "#0f172a", margin: "0 0 10px 0", letterSpacing: "-0.5px", lineHeight: 1.35 }}>
+            {isAuctionProperty ? <>회원가입하시면<br />무료 열람</> : <>중개업소 회원만<br />열람할 수 있습니다</>}
+          </h3>
+          <p style={{ fontSize: 13.5, color: "#64748b", lineHeight: 1.6, margin: "0 0 24px 0", wordBreak: "keep-all", maxWidth: 300 }}>
+            {isAuctionProperty ? <>로그인하시면 경매·공매 물건을 바로 보실 수 있습니다.</> : <>부동산 대표님이시라면 <strong>100% 무료 중개업소 등록</strong> 후 실매물을 즉시 열람하실 수 있습니다.</>}
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: 280 }}>
+            <button
+              onClick={() => {
+                const here = window.location.pathname + window.location.search;
+                if (isAuctionProperty) {
+                  window.location.replace("/m/login?returnTo=" + encodeURIComponent(here));
+                } else if (!who.loggedIn) {
+                  localStorage.setItem("signup_member_type", "broker");
+                  window.location.replace("/m/login?returnTo=" + encodeURIComponent("/m/admin/settings?tab=agency"));
+                } else {
+                  window.location.href = "/m/admin/settings?tab=agency";
+                }
+              }}
+              style={{ width: "100%", padding: "13px 0", background: "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)", color: "#ffffff", border: "none", borderRadius: 10, fontSize: 14.5, fontWeight: 800, cursor: "pointer", boxShadow: "0 4px 14px rgba(37, 99, 235, 0.3)" }}
+            >
+              {isAuctionProperty ? "✨ 무료 회원가입 후 열람하기" : "✨ 중개업소 무료 가입하기 →"}
+            </button>
+            {who.known && !who.loggedIn && (
+              <button
+                onClick={() => window.location.replace("/m/login?returnTo=" + encodeURIComponent(window.location.pathname + window.location.search))}
+                style={{ width: "100%", padding: "11px 0", background: "#ffffff", color: "#475569", border: "1px solid #cbd5e1", borderRadius: 10, fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}
+              >
+                🔑 로그인
+              </button>
+            )}
+            <button onClick={goBack} style={{ width: "100%", padding: "8px 0", background: "transparent", color: "#94a3b8", border: "none", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+              닫기 (다른 매물 둘러보기)
+            </button>
+          </div>
+        </div>
+      )}
       {/* ── 3. 정상 상세 헤더 (기존 src/app/m/gongsil/page.tsx 1770-1820줄 100% 동일) ── */}
       <div style={{ zIndex: 100, background: "#fff", borderBottom: "1px solid #f3f4f6", display: "flex", alignItems: "center", gap: "12px", padding: "14px 16px", position: "sticky", top: 0 }}>
         <button onClick={goBack} style={{ background: "none", border: "none", cursor: "pointer", padding: "4px", display: "flex", alignItems: "center", marginLeft: "-4px" }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2.5"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <h2 style={{ fontSize: "18px", fontWeight: 800, color: "#111827", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", margin: 0 }}>
-          {getCleanAddrText(selectedVacancy) || "공실광고 상세"}
+          {detailMasked ? "공실광고 상세" : getCleanAddrText(selectedVacancy) || "공실광고 상세"}
         </h2>
         {/* Action Buttons */}
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
