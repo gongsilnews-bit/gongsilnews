@@ -237,7 +237,7 @@ export default function HeroMapSection() {
       const appraisalPrice = meta.appraisal_price || parseInt(meta.apslEvlAmt || "0", 10) || (row.deposit && row.deposit > 100000 ? row.deposit : (row.deposit || 0) * 10000);
       const lowestBidPrice = meta.lowest_bid_price || parseInt(meta.lowstBidPrcIndctCont || "0", 10) || 0;
       const displayPrice = lowestBidPrice > 0 ? lowestBidPrice : appraisalPrice;
-      return `경매 ${formatAmount(displayPrice)}`;
+      return displayPrice > 0 && formatAmount(displayPrice) !== "0" ? `경매 ${formatAmount(displayPrice)}` : "경매 비공개"; // 금액 비공개 물건 (2026-12-22)
     }
     return row.trade_type === "매매" ? `매매 ${formatAmount(row.deposit)}`
       : row.trade_type === "전세" ? `전세 ${formatAmount(row.deposit)}`

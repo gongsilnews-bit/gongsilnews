@@ -113,7 +113,7 @@ export function priceText(v: Vacancy): string {
   if (!v) return "";
   if (v.trade_type === "경매") {
     const a = auctionPrices(v);
-    return `경매 ${formatAmount(a.lowest > 0 ? a.lowest : a.appraisal)}`;
+    return `경매 ${formatAmount(a.lowest > 0 ? a.lowest : a.appraisal) || "비공개"}`; // 금액 비공개 물건은 0원 대신 '비공개' (2026-12-22)
   }
   const monthly = v.monthly_rent ? Math.round(v.monthly_rent / 10000) : 0;
   if (v.trade_type === "매매") return `매매 ${formatAmount(v.deposit)}`;

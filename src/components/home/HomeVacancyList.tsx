@@ -47,7 +47,7 @@ export default function HomeVacancyList() {
       {loading ? <div className={styles.empty} role="status">공실 목록을 불러오는 중입니다.</div> : error ? <div className={styles.empty} role="status">목록을 불러오지 못했습니다.<button onClick={() => setRetry(value => value + 1)}>다시 시도</button></div> : items.length === 0 ? <div className={styles.empty}>등록된 공실이 없습니다.</div> : items.map(item => <Link className={styles.vacancy} key={item.id} href={item.href} prefetch={false}>
         <div className={styles.vacancyText}>
           <h3 className={item.masked ? styles.masked : undefined}>{item.title}</h3>
-          <strong>{item.tradeType === "경매" ? `경매 ${amount(item.auctionPrice)}` : ["매매", "전세"].includes(item.tradeType) ? `${item.tradeType} ${amount(item.deposit)}` : `${amount(item.deposit)}/${amount(item.monthlyRent)}`}</strong>
+          <strong>{item.tradeType === "경매" ? (item.auctionHidden || !amount(item.auctionPrice) || amount(item.auctionPrice) === "0" ? "경매 비공개" : `경매 ${amount(item.auctionPrice)}`) : ["매매", "전세"].includes(item.tradeType) ? `${item.tradeType} ${amount(item.deposit)}` : `${amount(item.deposit)}/${amount(item.monthlyRent)}`}</strong>
           <p>{item.propertyType} · {item.area ? `${item.area}㎡` : item.direction || "면적미상"}</p>
           <div className={styles.vacancyMeta}><span>{item.tradeType === "경매" ? "경매/공매" : item.commission || item.tradeType || "공실"}</span><time>{item.createdAt?.slice(0, 10).replace(/-/g, ".")}</time></div>
         </div>

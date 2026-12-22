@@ -41,6 +41,7 @@ export async function getHomeVacancies(category = "") {
         tradeType: item.trade_type, propertyType: item.property_type,
         deposit: Number(item.deposit) || 0, monthlyRent: Number(item.monthly_rent) || 0,
         auctionPrice: Number(meta.lowest_bid_price) || Number(meta.lowstBidPrcIndctCont) || Number(meta.appraisal_price) || Number(meta.apslEvlAmt) || (item.deposit > 100000 ? item.deposit : (item.deposit || 0) * 10000),
+        auctionHidden: meta.lowstBidPrcIndctCont === "비공개", // 공매 원본이 최저가를 '비공개'로 준 물건 — 0원 대신 '비공개' (2026-12-22)
         direction: item.direction, area: item.exclusive_m2,
         commission: level >= 2 ? item.realtor_commission || item.commission_type : null,
         rooms: item.room_count, baths: item.bath_count, createdAt: item.created_at,
