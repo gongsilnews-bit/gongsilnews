@@ -7,6 +7,8 @@
    끝나면 조각으로 나눠 백그라운드에 보낸다 → 앱이 켜져 있으면 07 녹화파일\화면녹화, 아니면 웹 동영상studio 내 자료 › 녹화 */
 (() => {
   if (window.__gsYtCap) return;
+  // [녹화] 단추는 웹스토어판에서 끔 (2026-12-22 사장님) — 웹스토어는 스트리밍 영상 내려받기·녹화 확장을 금지한다. [캡쳐]만 둔다.
+  const REC_ON = false;
   window.__gsYtCap = true;
 
   const ICON = '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"><path d="M4 8.5h3l1.6-2.2h6.8L17 8.5h3v10H4z" transform="translate(0 -1)"/><circle cx="12" cy="12.5" r="3.4"/></svg>';
@@ -189,6 +191,7 @@
     b.innerHTML = `<span style="display:block;width:26px;height:26px">${ICON}</span>`;
     b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); shoot(); });
     bar.insertBefore(b, bar.firstChild);
+    if (!REC_ON) return;
     const rb = document.createElement("button");
     rb.className = "ytp-button gs-ytrec-btn";
     rb.setAttribute("aria-label", "녹화 (공실뉴스)");
