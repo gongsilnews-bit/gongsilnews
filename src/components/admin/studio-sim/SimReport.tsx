@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toCanvas, getFontEmbedCSS } from "html-to-image";
 import { imagePdf, browserPrint, download } from "../studio-doc/print";
 import { webSimBridge } from "../studio-web/sim";
+import { F, ROOT_NAME, folderState, menuDir, saveToFolder } from "../studio-web/folder";
 import type { Sim, SimOptions } from "../sections/StudioSimSource";
 import { COLORS, KIND_TEXT, LAYOUTS, PAGE_H, PAGE_W, RenderPage, pageDefs, totalOf, type Kind, type Media, type ReportState, type Site, type SpaceView } from "./pages";
 
@@ -348,6 +349,7 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
                                 <span style={{ width: 52, height: 52, borderRadius: 26, background: "#dbeafe", display: "flex", alignItems: "center", justifyContent: "center" }}><Picto n="upload" size={26} color="#1d4ed8" w={2} /></span>
                                 <b style={{ fontSize: 14 }}>{sp.name} 사진 올리기</b>
                                 <span style={{ fontSize: 12, color: "#3b82f6" }}>눌러서 고르거나 여기로 끌어다 놓으세요</span>
+                                {!interior && <span style={{ fontSize: 11.5, color: "#6b7280", marginTop: 4 }}>네이버 지도 거리뷰 캡처도 돼요</span>}
                               </div>
                             )}
                             {on && <span style={{ position: "absolute", left: 8, top: 8, padding: "2px 8px", borderRadius: 4, background: "rgba(17,24,39,0.75)", color: "#fff", fontSize: 11.5, fontWeight: 700 }}>지금 모습 · 눌러서 바꾸기</span>}
@@ -370,7 +372,7 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
                               <span style={{ position: "absolute", left: 8, top: 8, padding: "2px 8px", borderRadius: 4, background: "#16a34a", color: "#fff", fontSize: 11.5, fontWeight: 700 }}>AI 예측</span>
                             </div>
                           )}
-                          {on && <button style={{ ...plainBtn, width: "100%", marginTop: 8, fontSize: 12.5 }} disabled={Boolean(busy)} onClick={() => runSpaces(sp)}>{s.result ? "이 공간만 다시 만들기" : "이 공간만 예측"}</button>}
+                          {on && !bare && <button style={{ ...plainBtn, width: "100%", marginTop: 8, fontSize: 12.5 }} disabled={Boolean(busy)} onClick={() => runSpaces(sp)}>{s.result ? "이 공간만 다시 만들기" : "이 공간만 예측"}</button>}
                         </div>
 
                         {opts && (
@@ -410,20 +412,51 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
                         )}
                       </div>
                     )}
+                    {/* 건물외관(사진 하나) — [AI 예측하기]는 칸 맨 아래 가운데, 남색 (2026-12-22 사장님: "AI 예측하기 하단에 · 남색 버튼 적당하게") */}
+                    {bare && s && (
+                      <div style={{ marginTop: 18 }}>
+                        <div style={{ display: "flex", justifyContent: "center", gap: 10 }}>
+                          <button disabled={Boolean(busy) || !on} onClick={() => runSpaces(sp)}
+                            style={{ padding: "12px 30px", border: 0, borderRadius: 10, fontSize: 15, fontWeight: 800, fontFamily: "inherit", color: "#fff", background: busy || !on ? "#94a3b8" : "#1a3a6b", cursor: busy || !on ? "default" : "pointer", boxShadow: busy || !on ? "none" : "0 4px 12px rgba(26,58,107,0.25)" }}>
+                            {running === sp.key ? "AI 예측 중…" : !on ? "사진을 먼저 올려 주세요" : s.result ? "② AI 예측 다시 하기" : "② AI 예측하기"}
+                          </button>
+                          {/* [AI 견적 채우기] — 보고서 칸의 [AI로 채우기]를 여기로 (2026-12-22 사장님). 보고서 칸이 받아서 채운다 (gsr-ai-fill) */}
+                          <button disabled={Boolean(busy) || !s.result} onClick={() => window.dispatchEvent(new Event("gsr-ai-fill"))}
+                            title={s.result ? "보고서 요약·견적 해설 글을 AI가 써요" : "AI 예측을 먼저 만들어 주세요"}
+                            style={{ padding: "12px 30px", border: 0, borderRadius: 10, fontSize: 15, fontWeight: 800, fontFamily: "inherit", color: "#fff", background: busy || !s.result ? "#94a3b8" : "#5b4ff5", cursor: busy || !s.result ? "default" : "pointer", boxShadow: busy || !s.result ? "none" : "0 4px 12px rgba(91,79,245,0.25)" }}>
+                            ③ AI 견적 채우기
+                          </button>
+                        </div>
+                        {/* 순서 (2026-12-22 사장님: "하단에 설명 · 순서도 넣어줘") */}
+                        <div style={{ margin: "16px auto 0", maxWidth: 620, fontSize: 12.5, lineHeight: 1.7, color: "#4b5563", background: "#fcfaf5", border: "1px solid #eee6d6", borderRadius: 8, padding: "12px 16px" }}>{/* 아주 옅은 미색 (2026-12-22 사장님: 노란 바탕 → "촌스러워") */}
+                          {[
+                            { c: "#1a3a6b", t: "입력하기", d: "조건·크기를 넣고 사진 1장 (네이버 거리뷰 캡처도 돼요)" },
+                            { c: "#1a3a6b", t: "AI 예측하기", d: "고친 모습을 AI가 그려요" },
+                            { c: "#1a3a6b", t: "AI 견적 채우기", d: "견적 해설을 AI가 써요" },
+                            { c: "#1a3a6b", t: "저장 · 내보내기", d: "PDF로 손님에게 보내요" },
+                          ].map((x, k) => (
+                            <div key={x.t} style={{ display: "flex", gap: 8, alignItems: "baseline", marginTop: k ? 4 : 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{/* 1줄씩 (2026-12-22 사장님) */}
+                              <span style={{ flexShrink: 0, width: 46, marginTop: 1, fontSize: 11, fontWeight: 900, letterSpacing: "0.06em", color: x.c }}>STEP {k + 1}</span>{/* 2026-12-22 사장님: "Step1 Step2 이렇게" */}
+                              <span><b style={{ color: "#1f2937" }}>{x.t}</b> <span style={{ color: "#6b7280" }}>{x.d}</span></span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
           </div>
 
-          <div style={{ ...card, display: "flex", alignItems: "center", gap: 12, position: "sticky", bottom: 0, boxShadow: "0 -6px 20px rgba(0,0,0,0.06)" }}>
+          {!(!interior && proj.spaces.length === 1) && <div style={{ ...card, display: "flex", alignItems: "center", gap: 12, position: "sticky", bottom: 0, boxShadow: "0 -6px 20px rgba(0,0,0,0.06)" }}>
             {step(4, "예측 만들기")}
             <span style={{ flex: 1, fontSize: 12.5, color: "#6b7280" }}>{todo ? `아직 안 한 ${todo}곳 중 사진 있는 ${withPhoto}곳을 하나씩 만들어요 (공간마다 1~3분)` : proj.spaces.length ? "모든 공간 예측 완료" : ""}</span>
             <button disabled={Boolean(busy) || !withPhoto} onClick={() => runSpaces()}
               style={{ padding: "11px 20px", border: 0, borderRadius: 8, fontSize: 14, fontWeight: 800, fontFamily: "inherit", color: "#fff", background: busy || !withPhoto ? "#94a3b8" : "#16a34a", cursor: busy || !withPhoto ? "default" : "pointer", whiteSpace: "nowrap" }}>
               {busy === "예측을 만드는 중…" ? "만드는 중…" : `예측 만들기 (${withPhoto}곳)`}
             </button>
-          </div>
+          </div>}
         </>
       )}
       {(busy || note) && (
@@ -435,7 +468,7 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
   );
 
   return (
-    <div style={{ display: "flex", gap: 18, alignItems: "flex-start" }}>
+    <div data-sim-root style={{ display: "flex", gap: 18, alignItems: "flex-start", paddingBottom: 96 }}>{/* 아래 떠 있는 단추 줄에 가리지 않게 */}
       <style>{CSS}</style>
       <div style={{ flex: 1, minWidth: 480 }}>{left}</div>
       <div style={{ width: 620, flexShrink: 0, position: "sticky", top: 0 }}>
@@ -513,6 +546,16 @@ function ReportPane({ kind, proj, onSaved }: { kind: Kind; proj: Proj; onSaved: 
 
   /* ── 내보내기 ── */
   const pagesRef = useRef<HTMLDivElement>(null);
+  // 아래 단추 줄은 화면 가운데, ④ 예측 만들기 줄 바로 위에
+  const paneRef = useRef<HTMLDivElement>(null);
+  const [barX, setBarX] = useState<number | null>(null);
+  useEffect(() => {
+    const on = () => { const r = (paneRef.current?.closest("[data-sim-root]") || paneRef.current)?.getBoundingClientRect(); if (r) setBarX(Math.round(r.left + r.width / 2)); }; // 화면(왼쪽 입력 + 오른쪽 보고서) 가운데 (2026-12-22 사장님: "가운데로")
+    on();
+    window.addEventListener("resize", on);
+    const t = window.setInterval(on, 1000); // 왼쪽 메뉴 접기 등
+    return () => { window.removeEventListener("resize", on); window.clearInterval(t); };
+  }, []);
   const capture = async (ratio: number) => {
     if (view !== "all") { setView("all"); await new Promise((res) => setTimeout(res, 300)); }
     const host = document.createElement("div");
@@ -541,6 +584,11 @@ function ReportPane({ kind, proj, onSaved }: { kind: Kind; proj: Proj; onSaved: 
     const sf = bridge()?.marketing?.saveFile;
     const anySim = proj.spaces.find((x) => x.sim?.result)?.simId || proj.id;
     if (sf) return (await sf({ id: anySim, sub: KIND_TEXT[kind].report, fileName, dataUrl, quiet })).folder;
+    // 웹 — [저장 폴더]를 정했으면 공실뉴스\02 공실마케팅\내부·외부인테리어\<년월일 현장> 에 (2026-12-22 사장님: 공실뉴스 로컬 폴더에), 아니면 다운로드
+    if ((await folderState().catch(() => null))?.granted) {
+      const blob = await (await fetch(dataUrl)).blob();
+      if (await saveToFolder(kind, [baseName], fileName, blob)) return `${ROOT_NAME}\\${F[kind]}\\${baseName}`;
+    }
     const bin = atob(dataUrl.split(",")[1]);
     const u = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -569,12 +617,34 @@ function ReportPane({ kind, proj, onSaved }: { kind: Kind; proj: Proj; onSaved: 
     const imgs = cs.map((cv) => `<div class="p"><img src="${cv.toDataURL("image/jpeg", 0.92)}"></div>`).join("");
     browserPrint(`<!doctype html><html><head><meta charset="utf-8"><style>@page{size:210mm 297mm;margin:0}html,body{margin:0;padding:0}.p{width:210mm;height:297mm;page-break-after:always;break-after:page;overflow:hidden}.p:last-child{page-break-after:auto;break-after:auto}.p img{width:100%;height:100%;display:block}</style></head><body>${imgs}</body></html>`);
   });
+  /* [📁] 저장한 파일 보기 — 공실뉴스 폴더에서 고르기 → 새 탭 (매물보고서 아래 단추 줄과 같게) */
+  const openFolder = async () => {
+    const d = await menuDir(kind).catch(() => null);
+    if (!d || !("showOpenFilePicker" in window)) {
+      window.alert("저장 폴더를 아직 정하지 않았어요.\n관리자 화면 왼쪽 아래 [저장 폴더 › 정하기]로 정하면, 내보낸 파일이 공실뉴스 폴더에 저장되고 여기서 바로 볼 수 있어요.\n(정하지 않으면 내보낸 파일은 다운로드 폴더에 있어요)");
+      return;
+    }
+    try {
+      const [h] = await (window as unknown as { showOpenFilePicker: (o: unknown) => Promise<{ getFile: () => Promise<File> }[]> }).showOpenFilePicker({ startIn: d, multiple: false });
+      window.open(URL.createObjectURL(await h.getFile()), "_blank");
+    } catch { /* 닫음 */ }
+  };
   const aiFill = () => act("AI가 보고서 글을 쓰는 중…", async () => {
     const b = bridge();
     if (!b?.sim.projText) throw new Error(RESTART);
     const f = await b.sim.projText(proj.id);
     patch((s) => ({ ...s, t: { ...s.t, ...f } }));
     return "✓ AI가 요약·디자인 콘셉트·견적 해설·맺음말을 채웠어요. 눌러서 고칠 수 있어요.";
+  });
+  const bar = (bg?: string): React.CSSProperties => ({
+    height: 46, padding: "0 18px", borderRadius: 12, fontSize: 14, fontWeight: 800, fontFamily: "inherit", cursor: busy ? "default" : "pointer", whiteSpace: "nowrap",
+    border: bg ? 0 : "1px solid #d1d5db", background: bg || "#fff", color: bg ? "#fff" : "#374151", opacity: busy ? 0.6 : 1,
+  });
+  const inAppNow = typeof window !== "undefined" && Boolean((window as unknown as { gongsilStudio?: unknown }).gongsilStudio);
+  useEffect(() => {
+    const on = () => aiFill();
+    window.addEventListener("gsr-ai-fill", on);
+    return () => window.removeEventListener("gsr-ai-fill", on);
   });
   const btn = (bg?: string): React.CSSProperties => ({
     height: 34, padding: "0 11px", borderRadius: 8, fontSize: 12.5, fontWeight: 800, fontFamily: "inherit", cursor: busy ? "default" : "pointer", whiteSpace: "nowrap",
@@ -583,25 +653,32 @@ function ReportPane({ kind, proj, onSaved }: { kind: Kind; proj: Proj; onSaved: 
   const lab: React.CSSProperties = { fontSize: 13, fontWeight: 800, color: "#1f2937", margin: "14px 0 8px" };
 
   return (
-    <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 14, overflow: "hidden", position: "relative" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 12px", borderBottom: "1px solid #e5e7eb", flexWrap: "wrap" }}>
-        <button style={{ ...btn("#111827"), display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => setDesign((x) => !x)}><Picto n="palette" size={16} />디자인</button>
-        <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>{saved}</span>
-        <span style={{ flex: 1 }} />
-        <button style={btn(c.primary)} onClick={() => act("저장하는 중…", async () => { await save(st, true); })}>✓ 저장</button>
-        <button style={btn("#5b4ff5")} onClick={aiFill}>✦ AI로 채우기</button>
-        <button style={btn()} onClick={exportImages}>이미지</button>
-        <button style={btn()} onClick={print}>인쇄</button>
-        <button style={btn()} onClick={exportPdf}>PDF</button>
+    <div ref={paneRef} style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 14, overflow: "hidden", position: "relative" }}>
+      {/* 아래 떠 있는 단추 줄 — 매물보고서·홍보지와 같은 모양 (2026-12-22 사장님: "하단에 이렇게 넣어줘") */}
+      <div style={{ position: "fixed", bottom: kind === "remodel" && proj.spaces.length === 1 ? 18 : 96, left: barX ?? "50%", transform: "translateX(-50%)", zIndex: 40, display: "flex", gap: 8, alignItems: "center", padding: 10, background: "rgba(255,255,255,0.96)", border: "1px solid #e5e7eb", borderRadius: 16, boxShadow: "0 10px 30px rgba(15,23,42,0.18)", whiteSpace: "nowrap" }}>
+        <button style={bar(c.primary)} onClick={() => act("저장하는 중…", async () => { await save(st, true); })}>✓ 저장하기</button>
+        <button style={bar()} onClick={exportImages}>이미지 내보내기</button>
+        <button style={bar()} onClick={print}>바로 인쇄하기</button>
+        <button style={bar()} onClick={exportPdf}>PDF 내보내기</button>
+        {!inAppNow && (
+          <button style={{ ...bar(), padding: "0 12px" }} onClick={() => void openFolder()} title={`저장한 파일 보기 (${ROOT_NAME}\\${F[kind]})`} aria-label="저장한 파일 보기">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="#f59e0b" width={20} height={20} aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" /></svg>
+          </button>
+        )}
       </div>
-      {/* 쪽 탭 */}
-      <div style={{ display: "flex", gap: 4, padding: "8px 12px", borderBottom: "1px solid #e5e7eb", overflowX: "auto" }}>
+      {/* 디자인 + 쪽 탭 한 줄 (2026-12-22 사장님: "디자인은 아래로 · 1줄만") */}
+      <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", borderBottom: "1px solid #e5e7eb", overflowX: "auto" }}>
+        <button style={{ ...btn("#111827"), display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, marginRight: 6 }} onClick={() => setDesign((x) => !x)}><Picto n="palette" size={16} />디자인</button>
         {[{ id: "all", name: `전체 (${included.length}쪽)` }, ...defs].map((d) => (
           <button key={d.id} onClick={() => setView(d.id)}
             style={{ padding: "5px 10px", borderRadius: 999, border: `1px solid ${view === d.id ? "#2563eb" : "#e5e7eb"}`, background: view === d.id ? "#eff6ff" : "#fff", color: st.off.includes(d.id) ? "#9ca3af" : "#111827", fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "inherit", textDecoration: st.off.includes(d.id) ? "line-through" : "none" }}>
             {d.name}
           </button>
         ))}
+        <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700, marginLeft: 6, whiteSpace: "nowrap" }}>{saved}</span>
+        <span style={{ flex: 1 }} />
+        {/* [AI로 채우기]는 보고서 칸 안에 (2026-12-22 사장님: "AI 채우기는 해당 페이지 버튼으로") */}
+        {!(kind === "remodel" && proj.spaces.length === 1) && <button style={{ ...btn("#5b4ff5"), height: 36, padding: "0 14px", fontSize: 13.5 }} onClick={aiFill}>✦ AI로 채우기</button>}
       </div>
       {(busy || note) && <div style={{ padding: "7px 14px", background: busy ? "#1e293b" : /못|없|실패|오류|골라|다시 켜/.test(note) ? "#b91c1c" : "#166534", color: "#fff", fontSize: 12.5, fontWeight: 700, wordBreak: "break-all" }}>{busy || note}</div>}
 

@@ -28,7 +28,8 @@ const CATEGORIES = [
   { id: "doc", label: "문서편집", path: "", lead: "워드(.docx)·한글(.hwpx·.hwp) 문서를 열고, 고치고, 그대로 저장합니다. PDF·그림으로도 저장돼요." },
   // 내부·외부인테리어 — 2026-12-22 사장님: 보고서·전단지 아래에 견적서 두 칸 (옛 이름 인테리어·리모델링 예측 시뮬레이션), 작업중 풀고 회원에게 보임
   { id: "interior_sim", label: "내부인테리어", path: "", lead: "실내 사진과 조건을 넣으면 공간마다 AI 예측 이미지와 예상 견적서가 든 보고서를 만듭니다. 고객에게 보내거나 인쇄해 쓰세요. (유료회원 전용)" },
-  { id: "remodel_sim", label: "외부인테리어", path: "", lead: "건물 외관 사진과 조건을 넣으면 면마다 AI 예측 이미지와 예상 견적서가 든 보고서를 만듭니다. 고객에게 보내거나 인쇄해 쓰세요. (유료회원 전용)" },
+  // 2026-12-22 사장님: 외부인테리어 → 건물외관인테리어
+  { id: "remodel_sim", label: "건물외관인테리어", path: "", lead: "건물 외관 사진과 조건을 넣으면 AI 예측 이미지와 예상 견적서가 든 보고서를 만듭니다. 고객에게 보내거나 인쇄해 쓰세요. (유료회원 전용)" },
 ];
 const CATEGORY_KEY = "studio_marketing_category";
 const VACANCY_KEY = "studio_marketing_vacancy";

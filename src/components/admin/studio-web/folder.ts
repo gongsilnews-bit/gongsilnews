@@ -18,7 +18,7 @@ export const APP_ROOT_NAME = "공실마케팅";
 //  01 뉴스SNS발행 · 02 공실마케팅\AI매물보고서·AI홍보지 · 04 포토studio · 05 동영상제작\프로젝트 · 06 완성영상\년월일 · 07 녹화파일\화면캡쳐·화면녹화 (날짜 폴더 없이)
 //  (예전 웹 02 매물보고서 · 03 물건홍보지 · 07 화면캡쳐 는 더 쓰지 않는다 — 예전 것은 상관없음)
 //  값 안의 \ 는 하위 폴더 (dirOf 가 나눠서 만든다)
-export const F = { sns: "01 뉴스SNS발행", mkt: "02 공실마케팅\\AI매물보고서", flyer: "02 공실마케팅\\AI홍보지", photo: "04 포토studio", video: "05 동영상제작", done: "06 완성영상", capture: "07 녹화파일" } as const; // capture — 웹 화면캡처 막대 (2026-11-05), 안에 화면캡쳐·화면녹화
+export const F = { sns: "01 뉴스SNS발행", mkt: "02 공실마케팅\\AI매물보고서", flyer: "02 공실마케팅\\AI홍보지", interior: "02 공실마케팅\\내부인테리어", remodel: "02 공실마케팅\\건물외관인테리어", photo: "04 포토studio", video: "05 동영상제작", done: "06 완성영상", capture: "07 녹화파일" } as const; // capture — 웹 화면캡처 막대 (2026-11-05), 안에 화면캡쳐·화면녹화
 export type FolderKey = keyof typeof F;
 
 type Dir = any; // FileSystemDirectoryHandle (브라우저마다 타입이 달라 any)
