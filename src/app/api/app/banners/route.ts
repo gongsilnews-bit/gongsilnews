@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getBannersByPlacement, trackBannerClick, trackBannerView } from "@/app/actions/banner";
 
-const ALLOWED = new Set(["APP_POPUP", "APP_HOME_STRIP", "APP_EXIT", "APP_MAP_BOTTOM"]);
+const ALLOWED = new Set(["APP_POPUP", "APP_HOME_STRIP", "APP_EXIT", "APP_MAP_BOTTOM", "MOBILE_TOP_STRIP"]); // MOBILE_TOP_STRIP = 모바일·앱 최상단 띠 (12-22)
 
 export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams.get("p") || "";

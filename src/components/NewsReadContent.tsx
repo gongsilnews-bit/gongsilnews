@@ -767,7 +767,9 @@ export default function NewsReadContent({
     : (isMobile
       ? { position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 448, height: "auto", aspectRatio: "16 / 9", zIndex: 45, background: "#000", boxShadow: "0 2px 8px rgba(0,0,0,.35)" }
       : { position: "fixed", bottom: 24, left: "min(calc(50% + 228px), calc(100% - 424px))", width: 400, height: 225, zIndex: 10000, background: "#000", borderRadius: 8, overflow: "hidden", boxShadow: shadow });
-  const frameStyle: React.CSSProperties = vidFloat && topVertical
+  // 유튜브 쇼츠는 줄이지(scale) 않고 작은 창 크기 그대로 그린다 — 휴대폰 크롬에서 줄인 유튜브 영상이 옆으로 찌그러져 나옴 (2026-12-22 사장님)
+  //  틱톡·인스타는 작은 크기로 그리면 화면이 깨져서 원래 크기로 그리고 줄인다
+  const frameStyle: React.CSSProperties = vidFloat && topVertical && topVideo?.platform !== "youtube"
     ? { position: "absolute", top: 0, left: 0, width: nat.w, height: nat.h, border: "none", transform: `scale(${sc})`, transformOrigin: "0 0" }
     : { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: "none" };
   // 영상 캡션 (2026-12-13) — 본문 영상은 맨 위로 옮겨 보여 주므로, 그 영상 바로 밑에 붙어 있던 설명(캡션)도 함께 옮긴다.

@@ -20,6 +20,7 @@ export default async function MobileHomePage() {
     droneRes,
     videoRes,
     bottomBannerRes,
+    topStripRes,
     gongsilVidRes,
   ] = await Promise.all([
     getArticles({ status: "APPROVED", is_headline: true, limit: 8 }),
@@ -31,6 +32,7 @@ export default async function MobileHomePage() {
     getBoardPosts("drone"),
     getArticles({ status: "APPROVED", hasVideo: true, limit: 12 }),
     getBannersByPlacement("MAIN_BOTTOM_FULL"),
+    getBannersByPlacement("MOBILE_TOP_STRIP"), // 맨 위 띠 (2026-12-22)
     // 공실뉴스 칸 위 카드용 동영상 기사 — 지난 것이어도 됨 (2026-12-22 사장님)
     getArticles({ status: "APPROVED", section1: "공실뉴스", hasVideo: true, limit: 6 }),
   ]);
@@ -62,6 +64,7 @@ export default async function MobileHomePage() {
         dronePosts={dronePosts}
         videoArticles={videoArticles}
         bottomBanners={bottomBanners}
+        topStrip={topStripRes.data || []}
       />
       <div style={{ width: '100%', maxWidth: '448px', margin: '0 auto' }}>
         <MobileFooter />

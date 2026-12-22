@@ -9,6 +9,7 @@ import { BANNER_TARGET_CATEGORIES } from "@/constants/categories";
 
 const PLACEMENT_OPTIONS = [
   { value: "TOP_FULL", label: "메인 최상단 와이드" },
+  { value: "MOBILE_TOP_STRIP", label: "모바일·앱 최상단 띠" }, // 모바일 웹 홈 + 앱 첫 화면 맨 위, 750x100 (2026-12-22)
   { value: "HEADER_TEXT", label: "헤더 우측 텍스트 (줄글)" },
   { value: "MAIN_TOP", label: "메인 상단" },
   { value: "MAIN_MIDDLE", label: "메인 중간" },
@@ -58,6 +59,18 @@ const PLACEMENT_CARDS = [
         <rect x="5" y="5" width="90" height="65" rx="4" fill="#fff" />
         <rect x="5" y="5" width="90" height="12" fill={selected ? "#3b82f6" : "#e5e7eb"} stroke="none" />
         <path d="M5 17 L95 17" />
+      </svg>
+    )
+  },
+  {
+    // 모바일 웹 홈 + 앱 첫 화면 맨 위 띠 (2026-12-22 사장님: PC 최상단 띠처럼 모바일·앱에도) — PC 그림(1920x80)은 휴대폰에서 글씨가 안 보여 따로
+    value: "MOBILE_TOP_STRIP", label: "모바일·앱 최상단 띠", size: "가로 750x100px",
+    icon: (selected: boolean) => (
+      <svg width="48" height="36" viewBox="0 0 100 75" fill="none" stroke="#ccc" strokeWidth="2">
+        <rect x="30" y="4" width="40" height="67" rx="6" fill="#fff" />
+        <rect x="33" y="9" width="34" height="8" rx="1" fill={selected ? "#3b82f6" : "#e5e7eb"} stroke="none" />
+        <line x1="35" y1="26" x2="65" y2="26" stroke="#e5e7eb" strokeWidth="2" />
+        <line x1="35" y1="34" x2="58" y2="34" stroke="#e5e7eb" strokeWidth="2" />
       </svg>
     )
   },

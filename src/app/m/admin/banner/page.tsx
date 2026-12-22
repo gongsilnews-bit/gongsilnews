@@ -8,6 +8,7 @@ import { BANNER_TARGET_CATEGORIES } from "@/constants/categories";
 
 const PLACEMENT_OPTIONS = [
   { value: "TOP_FULL", label: "메인 최상단 와이드" },
+  { value: "MOBILE_TOP_STRIP", label: "모바일·앱 최상단 띠" }, // 모바일 웹 홈 + 앱 첫 화면 맨 위, 750x100 (2026-12-22)
   { value: "HEADER_TEXT", label: "헤더 우측 텍스트 (줄글)" },
   { value: "MAIN_TOP", label: "메인 상단" },
   { value: "MAIN_MIDDLE", label: "메인 중간" },

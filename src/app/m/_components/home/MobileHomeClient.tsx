@@ -66,6 +66,7 @@ interface Props {
   videoArticles?: any[];
   /** 메인 최하단 롤링 중 [모바일 첫 화면에도 보이기] 체크한 배너 */
   bottomBanners?: any[];
+  topStrip?: any[]; // 모바일·앱 최상단 띠 배너 (2026-12-22)
 }
 
 const CATEGORIES = [
@@ -77,7 +78,7 @@ const CATEGORIES = [
 ];
 
 export default function MobileHomeClient(props: Props) {
-  const { headlineArticles, gongsilArticles, realestateArticles, marketingArticles, lifeArticles, lectures, dronePosts, auctionCount, videoArticles, bottomBanners } = props;
+  const { headlineArticles, gongsilArticles, realestateArticles, marketingArticles, lifeArticles, lectures, dronePosts, auctionCount, videoArticles, bottomBanners, topStrip } = props;
   const router = useRouter();
   const [heroIdx, setHeroIdx] = useState(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
@@ -285,6 +286,11 @@ export default function MobileHomeClient(props: Props) {
       </div>
       {/* 카테고리 바 높이만큼 공간 확보 */}
       <div style={{ height: "46px" }} />
+
+      {/* 맨 위 띠 — 관리자 "모바일·앱 최상단 띠"(750x100), 없으면 칸 없음 (2026-12-22 사장님: PC 최상단 띠처럼) */}
+      {topStrip && topStrip.length > 0 && (
+        <BannerSlot placement="MOBILE_TOP_STRIP" style={{ borderRadius: 0 }} initialBanners={topStrip} />
+      )}
 
       {/* ① Hero 배너 (헤드라인 기사) — CSS Scroll Snap 으로 변경하여 버벅임 제거 */}
       {headlineArticles.length > 0 && (

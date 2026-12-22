@@ -22,6 +22,7 @@ interface BannerSlotProps {
  *  화면이 크게 벌어졌다 줄어드는 출렁임을 막음 (2026-12-08 사장님). 그림이 오면 실제 비율로 그려짐 */
 const SLOT_SIZE: Record<string, [number, number]> = {
   TOP_FULL: [1920, 80],
+  MOBILE_TOP_STRIP: [750, 100],
   MAIN_TOP: [1200, 200],
   MAIN_MIDDLE: [1200, 150],
   SIDEBAR: [320, 500],
