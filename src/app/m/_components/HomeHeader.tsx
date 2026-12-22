@@ -21,7 +21,7 @@ interface HomeHeaderProps {
 export default function HomeHeader({
   bgColor = '#102142',
   logoText = '공실뉴스',
-  sloganPrefix = '11만 부동산을 위한',
+  sloganPrefix = '11만 부동산과 임대인을 위한',
   sloganHighlight = '무료 정보 채널',
   highlightColor = '#fcd34d',
   homeUrl = '/m'
