@@ -18,7 +18,7 @@ import PlaceSearch from "./PlaceSearch";
 import { fitRegion, inRegion, SEOUL, type Cluster, type Region } from "../_lib/clusters";
 import { APPRAISALS, applyFilters, AREA_MAX, BATHS, BID_COUNTS, BIDS, DISCOUNTS, EMPTY_FILTERS, filterCount, ROOMS, UNITS, type Filters } from "../_lib/filters";
 import { comma } from "../_lib/num";
-import { CATS, condOf, matchPill, pillLabel, type CatKey, type CondKey, type Vacancy } from "../_lib/gongsil";
+import { CATS, condOf, matchPill, pillLabel, type CatKey, type CondKey, type RowQuery, type Vacancy } from "../_lib/gongsil";
 import { setListData, setNewsListData } from "../_lib/store";
 import { colorOf, fetchComplexes, fetchRegions, NEWS_ORANGE, type AptKind, type Complex, type RegionAgg } from "../_lib/apt";
 import { fetchPresalePins, PRESALE, PRESALE_DIM, presaleStage, type PresalePin } from "../_lib/presale";
@@ -42,8 +42,11 @@ async function fetchRows(cat: CatKey, r: Region, siteOwnerId?: string, pickedIds
     return { data: ((data as Vacancy[]) || []).map(safeLoc), error: !!error };
   }
   // 칸이 여러 property_type 에 걸치면 묶음마다 불러 합친다
-  const res = await Promise.all(CATS[cat].queries.map((qq) => {
-    let x = supabase.from("vacancies").select(VACANCY_LIST_FIELDS).eq("status", "ACTIVE").eq("property_type", qq.pt).neq("trade_type", "경매");
+  // [전체]는 종류를 거르지 않은 한 묶음 (2026-12-22)
+  const qs: RowQuery[] = CATS[cat].queries.length ? CATS[cat].queries : [{ pt: "" }];
+  const res = await Promise.all(qs.map((qq) => {
+    let x = supabase.from("vacancies").select(VACANCY_LIST_FIELDS).eq("status", "ACTIVE").neq("trade_type", "경매");
+    if (qq.pt) x = x.eq("property_type", qq.pt);
     if (qq.trade) x = x.eq("trade_type", qq.trade);
     if (qq.subs) x = x.in("sub_category", qq.subs);
     // 중개사 홈페이지: 그 부동산 매물(홈페이지만 포함) + 공실네트워크 매물만 (2026-12-01)
@@ -88,6 +91,7 @@ async function fetchAucCells(keys: string[], cat: CatKey, pills: string[]): Prom
 
 // 종류별 위쪽 칸 — 알약을 숨기는 칸(아파트·오피스텔·상가)은 "pills" 를 뺀다
 const CHIPS_BY_COND: Record<CondKey, SecKey[]> = {
+  all: ["trade", "price", "area"], // 전체 — 종류마다 다른 칸(준공년도·세대수 등)은 뺀다
   apart: ["pills", "trade", "price", "area", "year", "units"],
   offi: ["pills", "trade", "price", "area", "year", "units"],
   villa: ["pills", "trade", "price", "area", "year"],
@@ -174,7 +178,7 @@ function prefetchCenter(r: Region, kinds: AptKind[]) {
 
 // 지도 아래 [○○ 공실등록] 글자 — 앱 REG_PRESET 의 label (웹 공실등록 화면은 종류를 주소로 받지 않아 pt·sub 는 넘기지 않는다, 2026-11-30)
 const REG_LABEL: Record<CatKey, string> = {
-  apart: "아파트", offi: "오피스텔", villa: "빌라·주택", one: "원룸·투룸", office: "사무실", shop: "상가", bldg: "건물 매매", factory: "공장·토지", sale: "분양", auction: "",
+  all: "", apart: "아파트", offi: "오피스텔", villa: "빌라·주택", one: "원룸·투룸", office: "사무실", shop: "상가", bldg: "건물 매매", factory: "공장·토지", sale: "분양", auction: "",
 };
 const REGISTER_URL = "/m/admin/vacancy/write";
 
@@ -222,6 +226,10 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
   }, [site?.kakaoKey]);
   const base = useSiteBase();
   const auction = cat === "auction";
+  // [전체] — 일반 공실(rows, 한 번에) + 경공매(aucRows, 지도 범위마다)를 같은 파란 동그라미로 (2026-12-22 사장님)
+  const mixed = cat === "all";
+  const hasAuc = auction || mixed;
+  const [aucRows, setAucRows] = useState<Vacancy[]>([]);
   const [pills, setPills] = useState<string[]>(CATS[cat].pills);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [sheet, setSheet] = useState(false);
@@ -258,8 +266,9 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
     setErr("");
     // 홈페이지: 주인이 숨긴 종류의 다른 사람 매물은 뺀다
     setRows(site ? res.data.filter((v) => (v as { owner_id?: string }).owner_id === site.ownerId || networkKindShown(v, site.kindsOff)) : res.data);
-    if (!auction && !gotoRef.current) { const f = fitRegion(res.data); if (f) mapRef.current?.moveTo(f); }
-  }, [auction, site]);
+    // [전체]는 전국 공실에 맞추면 너무 넓어져 처음 자리(서울) 그대로
+    if (!auction && !mixed && !gotoRef.current) { const f = fitRegion(res.data); if (f) mapRef.current?.moveTo(f); }
+  }, [auction, mixed, site]);
 
   // 다른 종류에서 넘어왔으면 보던 자리로 (동네 크기로) — 단지를 골랐으면 단지가 보이는 크기로 가까이
   useEffect(() => {
@@ -277,7 +286,9 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
   }, [cat, apply, site?.ownerId]);
 
   // 지도 위 겹쳐 보기 — 실거래 단지는 고른 종류만(늘 켜짐) · 뉴스 · 부동산 · 분양은 [지도 표시]에서
-  const [layers, setLayers] = useState(() => ({ apt: COMPLEX_KIND[cat] === "apt", offi: COMPLEX_KIND[cat] === "offi", villa: COMPLEX_KIND[cat] === "villa", news: false, agency: false, psLive: cat === "sale", psDone: cat === "sale" }));
+  //  [전체]는 실거래 셋·우리동네뉴스·부동산 모두 켠 채로 시작 (2026-12-22 사장님: "전체하면 이렇게 보이게")
+  const all = cat === "all";
+  const [layers, setLayers] = useState(() => ({ apt: all || COMPLEX_KIND[cat] === "apt", offi: all || COMPLEX_KIND[cat] === "offi", villa: all || COMPLEX_KIND[cat] === "villa", news: all, agency: all, psLive: cat === "sale", psDone: cat === "sale" }));
   // 보던 그대로 — 목록·기사·검색에 갔다 돌아오면 조건·체크·지도 자리를 다시 꺼낸다 (2026-12-06 사장님: "검색하고 오면 조건이 풀려 있다")
   //  이 탭에만(sessionStorage) · 종류마다 따로 · 탭을 닫으면 지워짐 · [초기화]는 조건을 처음 값으로 (적어 둔 것도 그 값으로 바뀐다)
   const saveKey = () => `gsn_map_state:${window.location.pathname.startsWith("/sites/") ? window.location.pathname.split("/")[2] : window.location.host}:${cat}`;
@@ -325,7 +336,7 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
   // 지도 표시 목록 — 처음엔 펼쳐 두고, 검정 ✕ 로 접으면 레이어 그림 단추로 (2026-12-06 사장님)
   const [layerOpen, setLayerOpen] = useState(true);
   // 목록에 넣을 줄이 있을 때만 — 공실홈페이지는 우리동네뉴스·부동산이 없어 아파트·오피스텔·빌라(실거래)와 신축/분양(분양) 칸에서만 (2026-12-06 사장님)
-  const hasLayerRows = !site || !!COMPLEX_KIND[cat] || cat === "sale";
+  const hasLayerRows = !site || !!COMPLEX_KIND[cat] || cat === "sale" || cat === "all";
   const presaleSeq = useRef(0);
   const openPresale = (id: string) => {
     const my = ++presaleSeq.current;
@@ -369,10 +380,14 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
     }
     if (!L.news || tooWide) setNewsPins([]);
     // 공실뉴스 칸 · 발행된 것 · 화면 안 300개
-    else supabase.from("articles").select("id, article_no, title, subtitle, section2, lat, lng, thumbnail_url, published_at, author_name").eq("status", "APPROVED").eq("is_deleted", false)
-      .eq("section1", "공실뉴스").in("section2", section2Names(CATS[cat].name)).lte("published_at", new Date().toISOString())
+    else {
+      let nq = supabase.from("articles").select("id, article_no, title, subtitle, section2, lat, lng, thumbnail_url, published_at, author_name").eq("status", "APPROVED").eq("is_deleted", false)
+        .eq("section1", "공실뉴스");
+      if (cat !== "all") nq = nq.in("section2", section2Names(CATS[cat].name)); // [전체]는 공실뉴스 기사 모두
+      void nq.lte("published_at", new Date().toISOString())
       .gte("lat", s0).lte("lat", n0).gte("lng", w0).lte("lng", e0).order("published_at", { ascending: false }).limit(300)
       .then(({ data }) => setNewsPins(((data as NewsPin[]) || []).filter((x) => x.lat && x.lng)));
+    }
     // 분양은 [신축/분양/재건축] 칸에서만 (2026-12-06 사장님)
     if (cat !== "sale" || !(L.psLive || L.psDone) || r.latitudeDelta > 4) setPresalePins([]);
     else fetchPresalePins(s0, w0, n0, e0).then((l) => fresh() && setPresalePins(l.filter((x) => (presaleStage(x).done ? L.psDone : L.psLive))));
@@ -400,7 +415,9 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
 
   // [지도 표시] 실거래 — 칸에 맞는 것 하나만
   const dealKind = COMPLEX_KIND[cat];
-  const DEAL_LABEL = { apt: "아파트실거래", offi: "오피스텔실거래", villa: "빌라실거래" } as const;
+  // [전체]는 실거래 세 가지를 모두 고를 수 있게
+  const dealKinds: ("apt" | "offi" | "villa")[] = cat === "all" ? ["apt", "offi", "villa"] : dealKind ? [dealKind] : [];
+  const DEAL_LABEL = { apt: "아파트실거래", offi: "오피스텔실거래", villa: "빌라/주택실거래" } as const;
 
   // 경공매 넓게 보기 — 약 1km 칸 건수를 원 숫자로 (가까이 가면 하나하나)
   const [aucRaw, setAucRaw] = useState<{ z: "grid"; list: AucRegion[] } | null>(null);
@@ -409,16 +426,20 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
   useEffect(() => { layersRef.current = layers; });
   const onRegion = (r: Region) => {
     setRegion(r);
-    if (auction) {
+    if (hasAuc) {
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => {
         const z = r.latitudeDelta >= 0.06 ? "grid" : "near";
         const my = ++aucSeq.current;
         setLoading(true);
         if (z === "grid") {
-          fetchAucAgg(z).then((list) => { if (my !== aucSeq.current) return; setLoading(false); setErr(""); setRows([]); setAucRaw({ z, list }); })
+          fetchAucAgg(z).then((list) => { if (my !== aucSeq.current) return; setLoading(false); setErr(""); if (mixed) setAucRows([]); else setRows([]); setAucRaw({ z, list }); })
             .catch(() => { if (my === aucSeq.current) { setLoading(false); setErr("경공매를 불러오지 못했어요."); } });
-        } else fetchRows(cat, r, site?.ownerId, site?.pickedIds).then((res) => { if (my !== aucSeq.current) return; setAucRaw(null); apply(res); });
+        } else fetchRows("auction", r, site?.ownerId, site?.pickedIds).then((res) => {
+          if (my !== aucSeq.current) return;
+          setAucRaw(null);
+          if (mixed) { setLoading(false); setAucRows(res.error ? [] : res.data); } else apply(res);
+        });
       }, 500);
     }
     if (layerTimer.current) clearTimeout(layerTimer.current);
@@ -429,9 +450,10 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
   const visible = useMemo(() => shown.filter((v) => inRegion(region, v)), [shown, region]);
   // 넓게 볼 때 — 칸마다 고른 종류만 더한 건수를 점 하나로 (w = 건수)
   const aucDots = useMemo<Vacancy[]>(() => {
-    if (!auction || !aucRaw) return [];
-    return aucRaw.list.map((x) => ({ id: `g${x.key}`, lat: x.lat, lng: x.lng, __w: pills.reduce((t, p) => t + (x.c[p] || 0), 0) })).filter((y) => y.__w > 0);
-  }, [auction, aucRaw, pills]);
+    if (!hasAuc || !aucRaw) return [];
+    const ps = mixed ? CATS.auction.pills : pills;
+    return aucRaw.list.map((x) => ({ id: `g${x.key}`, lat: x.lat, lng: x.lng, __w: ps.reduce((t, p) => t + (x.c[p] || 0), 0) })).filter((y) => y.__w > 0);
+  }, [hasAuc, mixed, aucRaw, pills]);
   const aucWideN = useMemo(() => aucDots.filter((v) => inRegion(region, v)).reduce((t, v) => t + v.__w, 0), [aucDots, region]);
 
   // 지도 위 뉴스 — [뉴스 N] 단추 · 목록 (2026-12-06 사장님: 앱처럼)
@@ -444,14 +466,17 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
   const openList = (title: string, items: Vacancy[]) => { setListData(cat, title, items); router.push(`${base}/m/network/list`); };
   const onCluster = (c: Cluster) => {
     // 경공매 넓게 보기 원 — 칸 묶음이라 실제 물건을 받아서 목록으로
-    if (c.items[0]?.__w) {
-      const keys = c.items.map((v) => String(v.id).slice(1));
+    //  [전체]는 한 원에 공실·경공매가 섞일 수 있어 — 칸 묶음만 받아 오고 나머지는 그대로 합친다
+    const agg = c.items.filter((v) => v.__w), plain = c.items.filter((v) => !v.__w);
+    const onlyAuc = plain.every((v) => v.trade_type === "경매");
+    if (agg.length) {
+      const keys = agg.map((v) => String(v.id).slice(1));
       setLoading(true);
-      fetchAucCells(keys, cat, pills).then((list) => { setLoading(false); openList("경공매", list); })
+      fetchAucCells(keys, mixed ? "auction" : cat, mixed ? CATS.auction.pills : pills).then((list) => { setLoading(false); openList(onlyAuc ? "경공매" : "공실·경공매", [...plain, ...list]); })
         .catch(() => { setLoading(false); alert("경공매 목록을 불러오지 못했어요."); });
       return;
     }
-    openList(auction ? "경공매" : c.label, c.items);
+    openList(auction || (mixed && onlyAuc) ? "경공매" : c.label, c.items);
   };
   const fc = filterCount(cat, filters);
   const tint = auction ? C.auction : C.navy;
@@ -461,6 +486,10 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
     const cx = new Set(complexes.map((c) => c.id));
     return shown.filter((v) => !(v.complex_id && cx.has(v.complex_id)));
   }, [shown, complexes]);
+  // [전체] 경공매 — 거래유형·가격 같은 조건을 걸면 공실 조건이라 경공매는 숨긴다
+  const aucShown = mixed && fc === 0;
+  const aucVisible = useMemo(() => (aucShown ? aucRows.filter((v) => inRegion(region, v)) : []), [aucShown, aucRows, region]);
+  const mapPoints = auction ? (aucRaw ? aucDots : shown) : mixed ? [...pinPoints, ...(aucShown ? (aucRaw ? aucDots : aucRows) : [])] : pinPoints;
 
   // 단지를 누르면 단지 정보 창 — 모바일 공실열람과 같은 창(AptDetailPanel, 아래에서 올라옴). 앱 단지 화면도 이 창을 본뜬 것 (2026-11-30 사장님: "단지를 클릭하면 단지 정보가 안나와")
   const [apt, setApt] = useState<AptDetail | null>(null);
@@ -544,7 +573,8 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
   // 홈페이지: 단지 공실은 지도에 불러온 매물(내 매물 + 공실네트워크)만 — 서버의 단지 공실 번호에는 비공개 매물도 있다
   const aptVacIds = (d: AptDetail) => [...shown.filter((v) => v.complex_id === d.id).map((v) => String(v.id)), ...(site ? [] : d.vacancy_ids || [])];
   const goRegister = () => router.push(REGISTER_URL);
-  const goBack = () => { if (window.history.length > 1) router.back(); else router.push(`${base}/m/network`); };
+  // 공실뉴스 /m/network 는 이 지도로 바로 오므로 바로 들어왔으면 홈으로 (2026-12-22)
+  const goBack = () => { if (window.history.length > 1) router.back(); else router.push(site ? `${base}/m/network` : "/m"); };
 
   const iconBtn: React.CSSProperties = { background: "none", border: 0, cursor: "pointer", display: "flex", alignItems: "center", fontFamily: "inherit" };
 
@@ -560,7 +590,7 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
         .nw-press:active{opacity:.6}
         .nw-cat-item:active,.nw-cell:active{background:#f3f4f6 !important}
       `}</style>
-      <VacancyMap ref={mapRef} initial={SEOUL} points={auction && aucRaw ? aucDots : auction ? shown : pinPoints} auction={auction} onRegion={onRegion} onCluster={onCluster}
+      <VacancyMap ref={mapRef} initial={SEOUL} points={mapPoints} auction={auction} onRegion={onRegion} onCluster={onCluster}
         complexes={complexes} bounds={bounds} onComplex={onComplex}
         news={site ? [] : newsPins} onNews={(n) => router.push(`/m/network/news/${n.article_no || n.id}`)}
         // 뉴스 숫자 동그라미 — 앱처럼 "뉴스 N개" 목록으로 (2026-12-06 사장님)
@@ -619,7 +649,7 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
       <div style={{ position: "absolute", right: 12, top: 118, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, zIndex: 9 }}>
         {/* 지도 표시 — 처음엔 펼쳐 둔다 (2026-12-06 사장님: "내용을 풀어서 보여 달라") · 오른쪽 위 검정 ✕ 로 접으면 레이어 그림 단추, 누르면 다시 펼침 */}
         {!auction && hasLayerRows && !layerOpen && (
-          <button style={{ ...layerBtn, borderColor: (layers.news || layers.agency || (cat === "sale" && (layers.psLive || layers.psDone))) ? C.navy : "#e5e7eb" }} onClick={() => setLayerOpen(true)} aria-label="지도 표시 펼치기">
+          <button style={{ ...layerBtn, borderColor: (layers.news || layers.agency || (cat === "sale" && (layers.psLive || layers.psDone)) || (cat === "all" && (layers.apt || layers.offi || layers.villa))) ? C.navy : "#e5e7eb" }} onClick={() => setLayerOpen(true)} aria-label="지도 표시 펼치기">
             <IoLayersOutline size={22} color={C.navy} />
           </button>
         )}
@@ -629,12 +659,12 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
               style={{ position: "absolute", top: 4, right: 4, width: 24, height: 24, border: 0, background: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <IoClose size={18} color="#111827" />
             </button>
-            {dealKind && (
-              <button style={layerRow} onClick={() => toggleLayer(dealKind)}>
-                {layers[dealKind] ? <IoCheckbox size={20} color={colorOf(dealKind)} /> : <IoSquareOutline size={20} color="#9ca3af" />}
-                <span style={{ fontSize: 14, fontWeight: layers[dealKind] ? 800 : 600, color: layers[dealKind] ? colorOf(dealKind) : "#374151" }}>{DEAL_LABEL[dealKind]}</span>
+            {dealKinds.map((dk) => (
+              <button key={dk} style={layerRow} onClick={() => toggleLayer(dk)}>
+                {layers[dk] ? <IoCheckbox size={20} color={colorOf(dk)} /> : <IoSquareOutline size={20} color="#9ca3af" />}
+                <span style={{ fontSize: 14, fontWeight: layers[dk] ? 800 : 600, color: layers[dk] ? colorOf(dk) : "#374151" }}>{DEAL_LABEL[dk]}</span>
               </button>
-            )}
+            ))}
             {([["news", "우리동네뉴스", NEWS_ORANGE], ["agency", "부동산", "#1a2e5a"], ["psLive", "분양 (진행중)", PRESALE], ["psDone", "분양 (완료)", PRESALE_DIM]] as const).filter(([k]) => (!site || (k !== "news" && k !== "agency")) && (cat === "sale" || (k !== "psLive" && k !== "psDone"))).map(([k, label, color]) => (
               <button key={k} style={layerRow} onClick={() => toggleLayer(k)}>
                 {layers[k] ? <IoCheckbox size={20} color={color} /> : <IoSquareOutline size={20} color="#9ca3af" />}
@@ -725,7 +755,7 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
           <button className="nw-press" onClick={goRegister}
             style={{ alignSelf: "flex-start", display: "flex", alignItems: "center", gap: 4, background: "#fff", border: `2px solid ${C.navy}`, borderRadius: 12, padding: "8px 12px", boxShadow: "0 2px 5px rgba(0,0,0,.15)", cursor: "pointer", fontFamily: "inherit", pointerEvents: "auto" }}>
             <IoAdd size={16} color={C.navy} />
-            <span style={{ fontWeight: 800, color: C.navy, fontSize: 14 }}>{cat === "bldg" ? "건물/빌딩 매매등록" : cat === "sale" ? "분양등록" : `${REG_LABEL[cat]} 공실등록`}</span>
+            <span style={{ fontWeight: 800, color: C.navy, fontSize: 14 }}>{cat === "bldg" ? "건물/빌딩 매매등록" : cat === "sale" ? "분양등록" : `${REG_LABEL[cat] ? `${REG_LABEL[cat]} ` : ""}공실등록`}</span>
           </button>
         )}
         <div style={{ display: "flex", gap: 8, pointerEvents: "auto" }}>
@@ -736,7 +766,17 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
               <IoRefresh size={17} color={C.navy} /><span style={{ color: C.navy, fontWeight: 800, fontSize: 15 }}>초기화</span>
             </button>
           )}
-          {auction && aucRaw ? (
+          {mixed ? (
+            // [전체] — 공실 N · 경공매 N 두 단추 (경공매를 넓게 볼 때는 한 단계 가까이)
+            <>
+              <button className="nw-press" style={{ ...listBtn, background: C.navy }} onClick={() => openList("공실광고", visible)}>공실 {comma(visible.length)} ›</button>
+              {aucShown && (aucRaw ? (
+                <button className="nw-press" style={{ ...listBtn, background: C.navy }} onClick={() => mapRef.current?.moveTo({ ...region, latitudeDelta: AUC_NEAR, longitudeDelta: AUC_NEAR })}>경공매 {comma(aucWideN)} · 가까이 ›</button>
+              ) : (
+                <button className="nw-press" style={{ ...listBtn, background: C.navy }} onClick={() => openList("경공매", aucVisible)}>경공매 {comma(aucVisible.length)} ›</button>
+              ))}
+            </>
+          ) : auction && aucRaw ? (
             // 넓게 볼 때는 목록 대신 한 단계 가까이 (건수가 수천이라)
             <button className="nw-press" style={{ ...listBtn, background: C.auction }} onClick={() => mapRef.current?.moveTo({ ...region, latitudeDelta: AUC_NEAR, longitudeDelta: AUC_NEAR })}>
               지도 위 경공매 {comma(aucWideN)}건 · 가까이 보기 ›
@@ -761,7 +801,7 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
           <div style={{ position: "absolute", inset: 0 }} onClick={() => setCatOpen(false)} />
           <div style={{ position: "absolute", left: 12, top: 106, minWidth: 190, padding: "4px 0", borderRadius: 10, background: "#fff", border: "1px solid #e5e7eb", boxShadow: "0 3px 10px rgba(0,0,0,.16)" }}>
             {/* 홈페이지: [공실네트워크]에서 숨긴 종류는 목록에서도 뺀다 (모바일 칸 이름 apart = 홈페이지 apt, 2026-12-02) */}
-            {(Object.keys(CATS) as CatKey[]).filter((k) => !site || (k === "auction" ? site.auctionOn !== false : !(site.kindsOff || []).includes(k === "apart" ? "apt" : k))).map((k) => (
+            {(Object.keys(CATS) as CatKey[]).filter((k) => !site || (k === "all" ? false : k === "auction" ? site.auctionOn !== false : !(site.kindsOff || []).includes(k === "apart" ? "apt" : k))).map((k) => (
               <button key={k} className="nw-cat-item"
                 style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "11px 14px", background: "#fff", border: 0, cursor: "pointer", fontFamily: "inherit" }}
                 onClick={() => {

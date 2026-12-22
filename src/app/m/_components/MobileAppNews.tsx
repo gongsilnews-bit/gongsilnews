@@ -16,6 +16,7 @@ import { createClient } from "@/utils/supabase/client";
 import { getSection2Aliases, section2Label } from "@/utils/formatCategory";
 import VideoPlatformBadge, { videoKindOf } from "@/components/VideoPlatformBadge";
 import MainBrandedBanners from "@/components/home/MainBrandedBanners";
+import VideoPreviewFrame, { videoOfArticle, pvRef, usePreviewPlaying, useDragScroll } from "@/components/home/HomeVideoCard";
 
 const SearchOverlay = dynamic(() => import("./header/SearchOverlay"), { ssr: false });
 
@@ -23,7 +24,7 @@ const NAVY = "#102c57";
 const LINE = "#e5e7eb";
 const SUB = "#6b7280";
 const BG = "#f3f4f6";
-const PAGE = 20;
+const PAGE = 10; // 아래로 내리면 10개씩 (2026-12-22, 옛 20)
 
 /* ── 뒤로 가기 하면 보던 자리로 (2026-12-13 사장님: "리스트 클릭 상세보기 뒤로가기 하면 엉뚱한데로 감")
  *  기사를 누르는 순간 → 누른 기사·화면에서의 높이·받아 둔 최신 기사 목록을 sessionStorage 에 적어 둔다
@@ -109,15 +110,11 @@ async function fetchArticles(sec: string | null, sub: string | null, page: numbe
   return { data: (data as Row[]) || [], error: !!error };
 }
 
-/* ── 기사 한 줄 — 제목 두 줄 · 기자 · 시간 · 오른쪽 사진 ── */
+/* ── 기사 한 줄 — 왼쪽 사진 · 제목 두 줄 · 기자 · 시간 (2026-12-22 사장님: 사진은 왼쪽, 모바일 홈과 같이) ── */
 function NewsRow({ a, last }: { a: Row; last?: boolean }) {
   const t = thumbOf(a);
   return (
-    <Link href={href(a)} className="an-press" style={{ display: "flex", gap: 14, padding: "16px 0", borderBottom: last ? "none" : "1px solid #f1f3f5", textDecoration: "none" }}>
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-        <div className="an-clamp2" style={{ fontSize: 16, fontWeight: 700, color: "#222", lineHeight: "24px", letterSpacing: "-0.3px" }}>{a.title}</div>
-        <div style={{ fontSize: 12.5, color: "#555", marginTop: 6, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.author_name || "공실뉴스"} · {ago(a.published_at)}</div>
-      </div>
+    <Link href={href(a)} className="an-press" style={{ display: "flex", gap: 14, padding: "14px 0", borderBottom: last ? "none" : "1px solid #f1f3f5", textDecoration: "none" }}>
       {t && (
         <div style={{ position: "relative", flexShrink: 0 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -125,7 +122,54 @@ function NewsRow({ a, last }: { a: Row; last?: boolean }) {
           <Badge a={a} size={22} inset={5} />
         </div>
       )}
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+        <div className="an-clamp2" style={{ fontSize: 16, fontWeight: 700, color: "#222", lineHeight: "24px", letterSpacing: "-0.3px" }}>{a.title}</div>
+        <div style={{ fontSize: 12.5, color: "#555", marginTop: 6, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.author_name || "공실뉴스"} · {ago(a.published_at)}</div>
+      </div>
     </Link>
+  );
+}
+
+/* ── 칸 맨 위 동영상 카드 — 세로로 긴 카드, 손가락(PC는 마우스)으로 옆으로 넘김, 보이는 첫 영상만 소리 없이 재생 (2026-12-22 사장님) ── */
+function VideoCards({ sec, sub }: { sec: string; sub: string | null }) {
+  const key = `vc|${sec}|${sub || ""}`;
+  const [list, setList] = useState<Row[]>(() => memoGet<Row[]>(key) || []);
+  const playing = usePreviewPlaying();
+  const drag = useDragScroll();
+  useEffect(() => {
+    if (memoGet(key)) return;
+    let q = base().in("section1", sec1In(sec)).not("youtube_url", "is", null).neq("youtube_url", "");
+    if (sub) q = q.in("section2", getSection2Aliases(sub));
+    q.order("published_at", { ascending: false }).limit(6).then(({ data }) => {
+      const v = ((data as Row[]) || []).filter((a) => !!videoOfArticle(a));
+      memoSet(key, v); setList(v);
+    });
+  }, [key, sec, sub]);
+  if (!list.length) return null;
+  return (
+    <div className="mv-row" {...drag} onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}
+      style={{ display: "flex", gap: 10, overflowX: "auto", scrollSnapType: "x mandatory", padding: 12, margin: "10px 12px 0", background: "#e9ecef", borderRadius: 12, scrollbarWidth: "none", touchAction: "pan-x pan-y" }}>
+      {list.map((a) => {
+        const kind = videoKindOf(a);
+        const id = `nv-${a.id}`;
+        const t = thumbOf(a);
+        return (
+          <Link key={a.id} href={href(a)} ref={pvRef(id)}
+            style={{ position: "relative", display: "block", flex: "0 0 42%", aspectRatio: "3 / 4", borderRadius: 10, overflow: "hidden", background: "#111", textDecoration: "none", scrollSnapAlign: "start" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {t && <img src={t} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
+            {playing === id && <VideoPreviewFrame article={a} vertical={kind !== "youtube" && kind !== null} />}
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0) 40%, rgba(0,0,0,.82) 100%)", pointerEvents: "none" }} />
+            <Badge a={a} size={24} inset={6} />
+            <div style={{ position: "absolute", left: 10, right: 10, bottom: 10 }}>
+              <div style={{ fontSize: 14.5, fontWeight: 800, color: "#fff", lineHeight: 1.4, marginBottom: 4, wordBreak: "keep-all", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", letterSpacing: "-0.4px", textShadow: "0 1px 3px rgba(0,0,0,.5)" }}>{a.title}</div>
+              <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.8)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ago(a.published_at)}</div>
+            </div>
+          </Link>
+        );
+      })}
+      <style>{`.mv-row::-webkit-scrollbar { display: none; }`}</style>
+    </div>
   );
 }
 
@@ -367,6 +411,7 @@ function Recommended({ sec, sub }: { sec: string; sub?: string | null }) {
     return () => { alive = false; };
   }, [sec, sub, rkey]);
   const { i, go, props } = useSnap(list.length, false);
+  const playing = usePreviewPlaying();
   if (!list.length) return null;
   const arrow: React.CSSProperties = { width: 28, height: 28, borderRadius: 6, border: `1px solid ${LINE}`, background: "#fff", fontSize: 18, color: "#374151", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0, lineHeight: 1 };
   return (
@@ -379,9 +424,11 @@ function Recommended({ sec, sub }: { sec: string; sub?: string | null }) {
       </div>
       <div {...props} className="an-snap" style={{ borderRadius: 12 }}>
         {list.map((a) => (
-          <Link key={a.id} href={href(a)} style={{ position: "relative", flex: "0 0 100%", aspectRatio: "1 / 0.72", scrollSnapAlign: "start", display: "block", borderRadius: 12, overflow: "hidden" }}>
+          <Link key={a.id} href={href(a)} ref={videoOfArticle(a) ? pvRef(`rc-${a.id}`) : undefined} style={{ position: "relative", flex: "0 0 100%", aspectRatio: "1 / 0.72", scrollSnapAlign: "start", display: "block", borderRadius: 12, overflow: "hidden" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={thumbOf(a)!} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+            {/* 동영상 기사면 화면에 보일 때 소리 없이 재생 — 화면 전체에서 하나만 (2026-12-22 사장님) */}
+            {playing === `rc-${a.id}` && <VideoPreviewFrame article={a} vertical={videoKindOf(a) !== "youtube" && videoKindOf(a) !== null} />}
             <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.35)" }} />
             <Badge a={a} size={34} inset={12} />
             <div style={{ position: "absolute", left: 18, right: 18, bottom: 22 }}>
@@ -434,14 +481,17 @@ function SectionList({ sec, sub }: { sec: string; sub: string | null }) {
     <>
       <div style={{ background: BG, marginBottom: 6 }}>
         <Recommended sec={sec} sub={sub} />
+        {/* 동영상 카드는 추천 뉴스 아래 (2026-12-22 사장님) */}
+        <VideoCards sec={sec} sub={sub} />
         <Popular sec={sec} sub={sub} title={`${sub ? section2Label(sub) : sec} 많이 본 뉴스`} pick />
         <div style={{ ...secBox, padding: "14px 20px" }}><h3 style={secTitle}>{sub ? section2Label(sub) : sec} 최신 기사</h3></div>
       </div>
       <div style={{ padding: "0 20px" }}>
         {rows.length > 0 && (
           // data-box — 뒤로 오면 이 목록 안에서만 누른 기사를 찾는다 (같은 기사가 위 많이 본 뉴스에도 있으면 순서가 어긋나 맨 위로 가던 것, 2026-12-13)
-          <div data-box="최신 기사" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 18, columnGap: 10, padding: "14px 0" }}>
-            {rows.map((a) => <NewsCard key={a.id} a={a} />)}
+          // 2026-12-22 사장님: 사진 카드 2개씩 → 목록(왼쪽 작은 사진 · 제목 · 기자·시간)
+          <div data-box="최신 기사" style={{ padding: "2px 0" }}>
+            {rows.map((a, k) => <NewsRow key={a.id} a={a} last={k === rows.length - 1} />)}
           </div>
         )}
         {!loading && !rows.length && <div style={{ textAlign: "center", color: SUB, marginTop: 50, marginBottom: 50 }}>{err || "이 분류의 기사가 아직 없어요."}</div>}
@@ -460,7 +510,7 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
     if (typeof window === "undefined") return initialSec;
     const p = window.location.pathname.replace(/\/$/, "");
     const hit = SECTIONS.find((x) => x.path === p);
-    return hit ? hit.name : p === "/m/news" ? null : initialSec;
+    return hit ? hit.name : (initialSec || "공실뉴스"); // [전체] 칸 없앰 (2026-12-22 사장님: 홈이 있으니까)
   });
   const [sub, setSub] = useState<string | null>(() => {
     if (typeof window === "undefined") return initialSub || null;
@@ -563,7 +613,8 @@ export default function MobileAppNews({ initialSec, initialSub }: { initialSec: 
           </Link>
         </div>
         <div ref={tabsRef} className="an-hscroll" style={{ display: "flex", overflowX: "auto", borderBottom: `1px solid ${LINE}`, padding: "0 6px" }}>
-          {[null, ...SECTIONS.map((x) => x.name)].map((n) => {
+          {/* [전체] 칸은 없앰 — 홈과 같은 내용이라 (2026-12-22 사장님) */}
+          {SECTIONS.map((x) => x.name).map((n) => {
             const on = sec === n;
             return (
               <button key={n || "all"} onClick={() => setSec(n)} className="an-btn"

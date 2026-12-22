@@ -26,19 +26,23 @@ export default async function Home() {
     videoNewsRes,
     mapNewsRes,
     headlineRes,
+    gongsilVidRes,
   ] = await Promise.all([
     getBannersByPlacement("MAIN_TOP"),
     getBannersByPlacement("MAIN_BOTTOM_FULL"),
     getBannersByPlacement("MAIN_BRANDED"), // 메인 중간 3칸 (2026-12-13)
     getLectures({ status: "ACTIVE", limit: 6 }),
     // ✅ 초기 로드는 3-4개만 보여줄 데이터로 축소
-    getArticles({ status: "APPROVED", section1: "AI마케팅", limit: 4 }),
-    getArticles({ status: "APPROVED", section1: "부동산·경제", limit: 4 }),
-    getArticles({ status: "APPROVED", section1: "라이프·오피니언", limit: 4 }),
+    // 칸마다 위 카드에 쓸 동영상 기사를 찾도록 넉넉히 (2026-12-22)
+    getArticles({ status: "APPROVED", section1: "AI마케팅", limit: 12 }),
+    getArticles({ status: "APPROVED", section1: "부동산·경제", limit: 12 }),
+    getArticles({ status: "APPROVED", section1: "라이프·오피니언", limit: 12 }),
     getArticles({ status: "APPROVED", section1: "공실뉴스", limit: 20 }), // 영상 기사는 빼고 4개를 채우므로 넉넉히 (2026-12-14: 영상 기사가 많으면 3개만 나오던 것)
     getArticles({ status: "APPROVED", hasVideo: true, limit: 12 }),
     getArticles({ status: "APPROVED", limit: 10 }),
     getArticles({ status: "APPROVED", is_headline: true }),
+    // 공실뉴스 칸 위 카드용 동영상 기사 — 지난 것이어도 됨 (2026-12-22 사장님)
+    getArticles({ status: "APPROVED", section1: "공실뉴스", hasVideo: true, limit: 6 }),
   ]);
 
   const allNewsArticles = [
@@ -46,7 +50,8 @@ export default async function Home() {
     ...(economyRes.success ? economyRes.data || [] : []),
     ...(lifeRes.success ? lifeRes.data || [] : []),
     ...(gongsilRes.success ? gongsilRes.data || [] : []),
-  ];
+    ...(gongsilVidRes.success ? gongsilVidRes.data || [] : []),
+  ].filter((a: any, i: number, arr: any[]) => arr.findIndex((b: any) => b.id === a.id) === i);
   const mapArticles = mapNewsRes.success ? mapNewsRes.data || [] : [];
   const videoArticles = videoNewsRes.success ? videoNewsRes.data || [] : [];
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import baseStyles from "./home/HomeNewsHero.module.css";
 import layoutStyles from "./CategoryImportantHero.module.css";
 import VideoPlatformBadge, { videoKindOf, VideoCoverFallback } from "@/components/VideoPlatformBadge";
+import VideoPreviewFrame, { videoOfArticle } from "@/components/home/HomeVideoCard";
 
 const styles: Record<string, string> = {
   ...baseStyles,
@@ -40,7 +41,7 @@ function thumbnailFor(article: Article) {
   return article.thumbnail_url || (videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null);
 }
 
-function ArticleImage({ article, lead = false, children }: { article: Article; lead?: boolean; children?: ReactNode }) {
+function ArticleImage({ article, lead = false, play = false, children }: { article: Article; lead?: boolean; play?: boolean; children?: ReactNode }) {
   const videoId = videoIdFor(article);
   const source = thumbnailFor(article);
   const [failed, setFailed] = useState(false);
@@ -51,6 +52,8 @@ function ArticleImage({ article, lead = false, children }: { article: Article; l
     {/* Article photos retain their original source, as in the existing news grid. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {source && !failed ? <img src={useVideoFallback && videoSource ? videoSource : source} alt="" loading={lead ? "eager" : "lazy"} fetchPriority={lead ? "high" : "auto"} onError={() => { if (videoSource && source !== videoSource && !useVideoFallback) setUseVideoFallback(true); else setFailed(true); }} /> : (kind === "instagram" || kind === "tiktok") ? <VideoCoverFallback kind={kind} size={lead ? 84 : 48} /> : <span className={styles.noImage}>공실뉴스</span>}
+    {/* 마우스를 올리면 소리 없이 미리보기 (2026-12-22 사장님) */}
+    {play && videoOfArticle(article) && <VideoPreviewFrame article={article} vertical={kind !== "youtube" && kind !== null} />}
     {/* 2026-12-13 사장님: 가운데 재생 로고 대신 오른쪽 위에 영상 종류 로고 (유튜브·쇼츠·릴스·틱톡) */}
     {!((!source || failed) && (kind === "instagram" || kind === "tiktok")) && <VideoPlatformBadge kind={kind} size={lead ? 44 : 30} inset={lead ? 14 : 8} />}
     {children}
@@ -64,6 +67,7 @@ export default function CategoryImportantHero({ articles: source, memberName, me
   const [focused, setFocused] = useState(false);
   const [paused, setPaused] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [hoverId, setHoverId] = useState<string | null>(null);
   const pages = articles.length;
   const currentPage = pages ? page % pages : 0;
   const lead = articles[currentPage];
@@ -105,8 +109,9 @@ export default function CategoryImportantHero({ articles: source, memberName, me
 
       {lead ? <div className={styles.editorial} aria-live={stopped ? "polite" : "off"}>
         <article key={lead.id} className={styles.lead}>
-          <Link href={`/news/${lead.article_no || lead.id}`} prefetch={false}>
-            <ArticleImage key={lead.id} article={lead} lead>
+          <Link href={`/news/${lead.article_no || lead.id}`} prefetch={false}
+            onMouseEnter={() => setHoverId(String(lead.id))} onMouseLeave={() => setHoverId(null)}>
+            <ArticleImage key={lead.id} article={lead} lead play={hoverId === String(lead.id)}>
               <div className={layoutStyles.greeting}>
                 <span><strong>{memberName} 대표님</strong>을 위한</span>
                 <h2>{mentalText} <span>News</span></h2>
@@ -118,8 +123,9 @@ export default function CategoryImportantHero({ articles: source, memberName, me
         <div className={styles.supporting}>
           <div className={layoutStyles.supportImages}>
           {supporting.map((article) => <article key={article.id} className={styles.supportArticle}>
-            <Link href={`/news/${article.article_no || article.id}`} prefetch={false}>
-              <ArticleImage article={article} />
+            <Link href={`/news/${article.article_no || article.id}`} prefetch={false}
+              onMouseEnter={() => setHoverId(String(article.id))} onMouseLeave={() => setHoverId(null)}>
+              <ArticleImage article={article} play={hoverId === String(article.id)} />
               <h3>{article.title}</h3>
             </Link>
           </article>)}

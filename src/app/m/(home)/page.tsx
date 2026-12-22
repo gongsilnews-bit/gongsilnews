@@ -21,21 +21,27 @@ export default async function MobileHomePage() {
     auctionCount,
     videoRes,
     bottomBannerRes,
+    gongsilVidRes,
   ] = await Promise.all([
     getArticles({ status: "APPROVED", is_headline: true, limit: 8 }),
     getArticles({ status: "APPROVED", section1: "공실뉴스", limit: 30 }),
-    getArticles({ status: "APPROVED", section1: "부동산·경제", limit: 6 }),
-    getArticles({ status: "APPROVED", section1: "AI마케팅", limit: 6 }),
-    getArticles({ status: "APPROVED", section1: "라이프·오피니언", limit: 6 }),
+    getArticles({ status: "APPROVED", section1: "부동산·경제", limit: 12 }),
+    getArticles({ status: "APPROVED", section1: "AI마케팅", limit: 12 }),
+    getArticles({ status: "APPROVED", section1: "라이프·오피니언", limit: 12 }),
     getLectures({ status: "ACTIVE" }),
     getBoardPosts("drone"),
     getAuctionCount(),
     getArticles({ status: "APPROVED", hasVideo: true, limit: 12 }),
     getBannersByPlacement("MAIN_BOTTOM_FULL"),
+    // 공실뉴스 칸 위 카드용 동영상 기사 — 지난 것이어도 됨 (2026-12-22 사장님)
+    getArticles({ status: "APPROVED", section1: "공실뉴스", hasVideo: true, limit: 6 }),
   ]);
 
   const headlineArticles = headlineRes.success ? (headlineRes.data || []) : [];
-  const gongsilArticles = gongsilRes.success ? (gongsilRes.data || []) : [];
+  const gongsilArticles = [
+    ...(gongsilRes.success ? (gongsilRes.data || []) : []),
+    ...(gongsilVidRes.success ? (gongsilVidRes.data || []) : []),
+  ].filter((a: any, i: number, arr: any[]) => arr.findIndex((b: any) => b.id === a.id) === i);
   const realestateArticles = realestateRes.success ? (realestateRes.data || []) : [];
   const marketingArticles = marketingRes.success ? (marketingRes.data || []) : [];
   const lifeArticles = lifeRes.success ? (lifeRes.data || []) : [];

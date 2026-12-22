@@ -4,6 +4,7 @@ import { useState, useLayoutEffect, useRef, useEffect } from "react";
 import Link from "next/link";
 import BannerSlot from "@/components/BannerSlot";
 import VideoPlatformBadge, { videoKindOf, VideoCoverFallback } from "@/components/VideoPlatformBadge";
+import VideoPreviewFrame, { videoOfArticle } from "@/components/home/HomeVideoCard";
 
 interface CategoryNewsGridProps {
   allNewsArticles?: any[];
@@ -80,16 +81,62 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
   const allMarketing = allNewsArticles.filter(a => a.section1 === "AI중개실무" || a.section1 === "AI마케팅");
   const allEconomy = allNewsArticles.filter(a => a.section1 === "정책시장" || a.section1 === "부동산·경제");
   const allLife = allNewsArticles.filter(a => a.section1 === "기타" || a.section1 === "라이프·오피니언");
-  const allGongsilList = allNewsArticles.filter(a => (a.section1 === "공실현장" || a.section1 === "공실뉴스") && !extractYoutubeIdInfo(a).hasVideo);
+  const allGongsil = allNewsArticles.filter(a => a.section1 === "공실현장" || a.section1 === "공실뉴스");
 
-  const marketingArts = allMarketing.slice(0, 4);
-  const economyArts = allEconomy.slice(0, 4);
-  const lifeArts = allLife.slice(0, 4);
+  // 칸마다 위: 세로로 긴 동영상 기사 카드 3개(모자라면 사진 기사로 채움) · 아래: 예전 목록 3줄 (2026-12-22 사장님: "위에는 동영상 뉴스, 아래는 리스트")
+  const hasVid = (a: any) => !!videoOfArticle(a);
+  const splitTop = (list: any[]) => {
+    const vids = list.filter(hasVid).slice(0, 3);
+    const tops = [...vids, ...list.filter(a => !vids.includes(a)).slice(0, 3 - vids.length)];
+    return { tops, rows: list.filter(a => !tops.includes(a)).slice(0, 3) };
+  };
+  const gongsilSplit = splitTop(allGongsil);
+  const economySplit = splitTop(allEconomy);
+  const marketingSplit = splitTop(allMarketing);
+  const lifeSplit = splitTop(allLife);
+
+  // 미리보기는 한 번에 하나 — 마우스를 올린 카드, 없으면 화면에 반 이상 보이는 영상 카드 중 맨 위(같은 줄이면 왼쪽)
+  const vidEls = useRef(new Map<string, HTMLElement>());
+  const vidSeen = useRef(new Set<string>());
+  const vidIo = useRef<IntersectionObserver | null>(null);
+  const vidRefs = useRef(new Map<string, (el: HTMLElement | null) => void>());
+  const [autoVid, setAutoVid] = useState<string | null>(null);
+  const [hoverVid, setHoverVid] = useState<string | null>(null);
+  const pickTopVid = () => {
+    let best: string | null = null, bt = Infinity, bl = Infinity;
+    for (const id of vidSeen.current) {
+      const r = vidEls.current.get(id)?.getBoundingClientRect();
+      if (!r) continue;
+      if (r.top < bt - 8 || (Math.abs(r.top - bt) <= 8 && r.left < bl)) { best = id; bt = r.top; bl = r.left; }
+    }
+    setAutoVid(best);
+  };
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) { const id = (e.target as HTMLElement).dataset.vid || ""; if (e.isIntersecting && e.intersectionRatio >= 0.5) vidSeen.current.add(id); else vidSeen.current.delete(id); }
+      pickTopVid();
+    }, { threshold: [0, 0.5, 1] });
+    vidIo.current = io;
+    vidEls.current.forEach((el) => io.observe(el));
+    return () => { io.disconnect(); vidIo.current = null; };
+  }, []);
+  const registerVid = (id: string) => {
+    let f = vidRefs.current.get(id);
+    if (!f) {
+      f = (el: HTMLElement | null) => {
+        const old = vidEls.current.get(id);
+        if (old && old !== el) { vidIo.current?.unobserve(old); vidEls.current.delete(id); vidSeen.current.delete(id); }
+        if (el) { el.dataset.vid = id; vidEls.current.set(id, el); vidIo.current?.observe(el); }
+      };
+      vidRefs.current.set(id, f);
+    }
+    return f;
+  };
+  const playingVid = hoverVid || autoVid;
   
   // 동영상뉴스 목록은 전체 기사 중 유튜브 영상이 있는 기사를 최신순으로 표시
   const rawVideoArts = videoArticles && videoArticles.length > 0 ? videoArticles : gongsilVideoArticles;
   const videoArts = rawVideoArts.filter(a => extractYoutubeIdInfo(a).hasVideo).slice(0, 12);
-  const gongsilListArts = allGongsilList.slice(0, 4);
 
   useEffect(() => {
     checkVideoScroll();
@@ -144,29 +191,35 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
   // 공통 기사 렌더링 함수 (2단 리스트용)
 
   // 공통 기사 렌더링 함수 (2단 리스트용)
-  const renderArticleList = (articles: any[]) => {
-    if (articles.length === 0) {
+  const renderArticleList = ({ tops: cards, rows }: { tops: any[]; rows: any[] }) => {
+    if (cards.length === 0) {
       return <div style={{ padding: "40px 0", color: "#999", fontSize: 14 }}>등록된 기사가 없습니다.</div>;
     }
-    // 2026-12-13 사장님: 썸네일 카드 4개(사진 아래 제목) — 2개씩 두 줄 ("PC도 다 2개씩")
-    const cards = articles.slice(0, 4);
-    const rows: any[] = [];
+    // 2026-12-13 사장님: 썸네일 카드 4개 → 2026-12-22: 위 카드 2개(동영상 기사 먼저) + 아래 예전 목록 3줄
     return <>
-      <div className="hi-cards">
+      {/* 위 — 세로로 긴 카드 3개, 제목은 사진 위 아래쪽 (2026-12-22 사장님: "영상 3개 길게") */}
+      <div className="hv-row">
         {cards.map((item, i) => {
           const ytInfo = extractYoutubeIdInfo(item);
           const thumbSrc = getThumbnailSrc(item, ytInfo);
+          const vKey = String(item.id || item.article_no);
+          const isVid = hasVid(item);
+          const vKind = videoKindOf(item);
           return (
-            <Link key={item.id || i} href={`/news/${item.article_no || item.id}`} onClick={saveScroll} className="hi-card">
-              <div className="hi-card-img">
-                {thumbSrc ? <img src={thumbSrc} alt={item.title} loading="lazy" />
-                  : (videoKindOf(item) === "instagram" || videoKindOf(item) === "tiktok") ? <VideoCoverFallback kind={videoKindOf(item)!} size={56} />
-                  : <span className="hi-card-noimg">공실뉴스</span>}
-                {/* 2026-12-13 사장님: 가운데 재생 로고 대신 오른쪽 위에 영상 종류 로고 (유튜브·쇼츠·릴스·틱톡) */}
-                {!(!thumbSrc && (videoKindOf(item) === "instagram" || videoKindOf(item) === "tiktok")) && <VideoPlatformBadge kind={videoKindOf(item) || (ytInfo.hasVideo ? "youtube" : null)} size={34} inset={10} />}
+            <Link key={item.id || i} href={`/news/${item.article_no || item.id}`} onClick={saveScroll} className="hv-card"
+              ref={isVid ? registerVid(vKey) : undefined}
+              onMouseEnter={isVid ? () => setHoverVid(vKey) : undefined} onMouseLeave={isVid ? () => setHoverVid(null) : undefined}>
+              {thumbSrc ? <img className="hv-thumb" src={thumbSrc} alt={item.title} loading="lazy" />
+                : (vKind === "instagram" || vKind === "tiktok") ? <div className="hv-fallback"><VideoCoverFallback kind={vKind} size={56} /></div>
+                : <span className="hv-fallback hi-card-noimg">공실뉴스</span>}
+              {/* 소리 없이 살짝 재생 — 한 번에 하나 (2026-12-22) */}
+              {isVid && playingVid === vKey && <VideoPreviewFrame article={item} vertical={vKind !== "youtube" && vKind !== null} />}
+              <div className="hv-shade" />
+              {!(!thumbSrc && (vKind === "instagram" || vKind === "tiktok")) && <VideoPlatformBadge kind={vKind || (ytInfo.hasVideo ? "youtube" : null)} size={28} inset={8} />}
+              <div className="hv-text">
+                <h3 className="hv-title">{item.title}</h3>
+                <div className="hv-meta">{formatDate(item.published_at || item.created_at)} · {item.author_name || "공실뉴스"}</div>
               </div>
-              <h3 className="hi-card-title">{item.title}</h3>
-              <div className="hi-card-meta">{formatDate(item.published_at || item.created_at)} · {item.author_name || "공실뉴스"}</div>
             </Link>
           );
         })}
@@ -187,8 +240,12 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
             }}
           >
             {thumbSrc && (
-              <div className="hi-img" style={{ position: "relative", width: "160px", height: "100px", flexShrink: 0 }}>
+              <div className="hi-img" style={{ position: "relative", width: "160px", height: "100px", flexShrink: 0, overflow: "hidden", borderRadius: 4, background: "#111" }}
+                onMouseEnter={hasVid(item) ? () => setHoverVid(String(item.id || item.article_no)) : undefined}
+                onMouseLeave={hasVid(item) ? () => setHoverVid(null) : undefined}>
                 <img src={thumbSrc} alt={item.title} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 4 }} />
+                {/* 썸네일에 마우스를 올리면 소리 없이 미리보기 (2026-12-22 사장님) */}
+                {hasVid(item) && playingVid === String(item.id || item.article_no) && <VideoPreviewFrame article={item} vertical={videoKindOf(item) !== "youtube" && videoKindOf(item) !== null} />}
                 {/* 2026-12-13 사장님: 가운데 재생 로고 대신 오른쪽 위에 영상 종류 로고 */}
                 <VideoPlatformBadge kind={videoKindOf(item) || (ytInfo.hasVideo ? "youtube" : null)} size={26} inset={6} />
               </div>
@@ -228,6 +285,17 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
         .hi-card-title { margin: 0 0 8px; font-size: 17px; font-weight: 700; line-height: 1.45; color: #111; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; min-height: 2.9em; } /* 제목이 1줄이어도 2줄 높이 — 날짜 줄이 나란히 (2026-12-13) */
         .hi-card:hover .hi-card-title { color: #2563eb; text-decoration: underline; text-underline-offset: 3px; }
         .hi-card-meta { font-size: 12px; color: #999; }
+        /* 위 세로 카드 3개 (2026-12-22) */
+        .hv-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 14px; margin: 4px 0 12px; background: #f1f3f5; border-radius: 12px; } /* 연한 회색 바탕 (2026-12-22 사장님) */
+        .hv-card { position: relative; display: block; min-width: 0; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: #111; text-decoration: none; color: #fff; }
+        .hv-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+        .hv-card:hover .hv-thumb { transform: scale(1.03); }
+        .hv-fallback { position: absolute; inset: 0; display: grid; place-items: center; }
+        .hv-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0) 40%, rgba(0,0,0,.82) 100%); pointer-events: none; }
+        .hv-text { position: absolute; left: 12px; right: 12px; bottom: 12px; }
+        .hv-title { margin: 0 0 6px; font-size: 15px; font-weight: 800; line-height: 1.4; color: #fff; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+        .hv-card:hover .hv-title { text-decoration: underline; text-underline-offset: 3px; }
+        .hv-meta { font-size: 11.5px; color: rgba(255,255,255,.8); }
       `}</style>
       
       {/* 5. 공실뉴스 + 부동산·경제 */}
@@ -239,7 +307,7 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
               <Link href="/news_gongsil" className="sec-more-btn">more</Link>
             </div>
             <div className="hi-list">
-              {renderArticleList(gongsilListArts)}
+              {renderArticleList(gongsilSplit)}
             </div>
           </div>
           <div className="hi-left" style={{ flex: 1, minWidth: 0, width: "calc(50% - 20px)" }}>
@@ -248,7 +316,7 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
               <Link href="/news_politics" className="sec-more-btn">more</Link>
             </div>
             <div className="hi-list">
-              {renderArticleList(economyArts)}
+              {renderArticleList(economySplit)}
             </div>
           </div>
         </div>
@@ -266,7 +334,7 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
               <Link href="/news_marketing" className="sec-more-btn">more</Link>
             </div>
             <div className="hi-list">
-              {renderArticleList(marketingArts)}
+              {renderArticleList(marketingSplit)}
             </div>
           </div>
           <div className="hi-left" style={{ flex: 1, minWidth: 0, width: "calc(50% - 20px)" }}>
@@ -275,7 +343,7 @@ export default function CategoryNewsGrid({ allNewsArticles = [], gongsilVideoArt
               <Link href="/news_etc" className="sec-more-btn">more</Link>
             </div>
             <div className="hi-list">
-              {renderArticleList(lifeArts)}
+              {renderArticleList(lifeSplit)}
             </div>
           </div>
         </div>

@@ -463,8 +463,8 @@ button { border: none; background: none; cursor: pointer; font-family: inherit; 
     }
 }
 .news-detail-page-container, .mobile-news-detail-wrapper {
-    animation: pageZoomInTransition 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    will-change: opacity, transform;
+    /* backwards — 끝나면 transform 이 남지 않게 (남으면 안쪽 position:fixed 가 화면에 안 붙어 따라오는 영상이 안 보임, 2026-12-22) */
+    animation: pageZoomInTransition 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 /* 7. Premium Section (Dark Blue) & Drone Carousel */

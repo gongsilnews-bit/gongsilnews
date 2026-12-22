@@ -9,7 +9,7 @@ import { SHOW_STUDY, SHOW_STUDY_MOBILE_TAB } from "@/utils/siteFlags";
 const SearchOverlay = dynamic(() => import("@/app/m/_components/header/SearchOverlay"), { ssr: false });
 
 const CATEGORIES = [
-  { key: "news", label: "뉴스", path: "/m/news" },
+  { key: "news", label: "뉴스", path: "/m/news_gongsil" },
   { key: "gongsil", label: "공실네트워크", path: "/m/network" },
   ...(SHOW_STUDY || SHOW_STUDY_MOBILE_TAB ? [{ key: "study", label: "부동산특강", path: "/m/study" }] : []),
   // 커뮤니티 탭은 모바일에서 숨김 (2026-11-11 사장님) — { key: "community", label: "커뮤니티", path: "/m/board?id=free" },

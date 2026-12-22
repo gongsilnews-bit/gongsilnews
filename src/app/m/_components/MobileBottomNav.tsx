@@ -202,7 +202,7 @@ function MobileBottomNavContent() {
           {icons.home(active === 'home', color('home'))}
           <span style={labelStyle('home')}>홈</span>
         </Link>
-        <Link href="/m/news" style={itemStyle} aria-label="공실뉴스">
+        <Link href="/m/news_gongsil" style={itemStyle} aria-label="공실뉴스">
           {icons.news(active === 'news', color('news'))}
           <span style={labelStyle('news')}>공실뉴스</span>
         </Link>
@@ -213,7 +213,7 @@ function MobileBottomNavContent() {
           </span>
           <span style={{ fontSize: '11px', fontWeight: 800, color: NAVY, marginTop: '2px', lineHeight: 1.2 }}>공실등록</span>
         </Link>
-        <Link href="/m/network" style={itemStyle} aria-label="공실네트워크">
+        <Link href="/m/network/map" style={itemStyle} aria-label="공실네트워크">
           {icons.net(active === 'net', color('net'))}
           <span style={labelStyle('net')}>공실네트워크</span>
         </Link>

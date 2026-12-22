@@ -720,6 +720,56 @@ export default function NewsReadContent({
   const hasYoutube = !!topVideo; // 맨 위 영상이 있다 (유튜브만이 아님)
   const topVertical = !!topVideo && (topVideo.platform !== "youtube" || !!article.is_shorts);
   const topMaxW = topVideo?.platform === "instagram" ? 340 : topVertical ? 315 : "100%";
+
+  // 따라오는 영상 (2026-12-22 사장님) — 기사를 내려 영상 자리가 지나가면, 재생하지 않았어도 영상이 화면에 붙어 따라온다 (자동재생은 없음)
+  //  가로 유튜브: PC 오른쪽 아래 400×225 · 모바일 맨 위 가로 꽉 차게(머리줄을 덮음)
+  //  세로(쇼츠·틱톡·인스타 릴스): PC 오른쪽 아래 세로 창 · 모바일 오른쪽 위 세로 작은 창 — 원래 크기로 그리고 줄여(scale) 보인다
+  //  [✕] = 멈추고 제자리로, 영상 자리로 다시 올라갔다 내려오면 또 따라온다
+  //  iframe 은 옮기지 않고 CSS 위치만 바꾼다 (DOM 을 옮기면 영상이 처음부터 다시 불러와짐)
+  const canFloat = !!topVideo;
+  const isIg = topVideo?.platform === "instagram";
+  const topEmbed = topVideo ? (topVideo.platform === "youtube" ? `${topVideo.embed}?enablejsapi=1&playsinline=1` : topVideo.embed) : "";
+  const vidSlotRef = useRef<HTMLDivElement>(null);
+  const vidFrameRef = useRef<HTMLIFrameElement>(null);
+  const [vidPast, setVidPast] = useState(false);     // 원래 자리가 화면 위로 지나갔나
+  const [vidClosed, setVidClosed] = useState(false); // [✕]로 닫았나 (영상 자리가 다시 보이면 풀림)
+  const [igKey, setIgKey] = useState(0);             // 인스타는 멈추는 명령이 없어 다시 불러와 멈춘다
+  const vidFloat = canFloat && vidPast && !vidClosed;
+  useEffect(() => {
+    const el = vidSlotRef.current;
+    if (!canFloat || !el) return;
+    const top = isMobile ? 56 : 90; // 머리줄 아래로 영상이 다 지나가면
+    const io = new IntersectionObserver(([en]) => {
+      setVidPast(!en.isIntersecting && en.boundingClientRect.top < top);
+      if (en.isIntersecting) setVidClosed(false);
+    }, { rootMargin: `-${top}px 0px 0px 0px` });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [canFloat, mounted, isMobile]);
+  const closeFloat = () => {
+    const w = vidFrameRef.current?.contentWindow;
+    try {
+      if (topVideo?.platform === "youtube") w?.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), "*");
+      else if (topVideo?.platform === "tiktok") w?.postMessage({ type: "pause", "x-tiktok-player": true }, "*");
+      else if (isIg) setIgKey((k) => k + 1);
+    } catch { /* 영상이 없으면 그만 */ }
+    setVidClosed(true);
+  };
+  // 세로 영상 — 원래 크기(nat)를 줄여서(sc) 보인다. 인스타는 위(계정)·아래 칸이 붙어 더 길다
+  const nat = isIg ? { w: 340, h: 680 } : { w: 315, h: 560 };
+  const sc = topVertical ? (isMobile ? (isIg ? 0.38 : 0.43) : (isIg ? 0.6 : 0.714)) : 1;
+  const vw = Math.round(nat.w * sc), vh = Math.round(nat.h * sc);
+  const shadow = "0 6px 24px rgba(0,0,0,.35)";
+  const floatBox: React.CSSProperties = topVertical
+    ? (isMobile
+      ? { position: "fixed", top: 64, right: "max(8px, calc(50% - 216px))", width: vw, height: vh, zIndex: 45, background: "#000", borderRadius: 8, overflow: "hidden", boxShadow: shadow }
+      : { position: "fixed", bottom: 24, left: `min(calc(50% + 228px), calc(100% - ${vw + 24}px))`, width: vw, height: vh, zIndex: 10000, background: "#000", borderRadius: 8, overflow: "hidden", boxShadow: shadow })
+    : (isMobile
+      ? { position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 448, height: "auto", aspectRatio: "16 / 9", zIndex: 45, background: "#000", boxShadow: "0 2px 8px rgba(0,0,0,.35)" }
+      : { position: "fixed", bottom: 24, left: "min(calc(50% + 228px), calc(100% - 424px))", width: 400, height: 225, zIndex: 10000, background: "#000", borderRadius: 8, overflow: "hidden", boxShadow: shadow });
+  const frameStyle: React.CSSProperties = vidFloat && topVertical
+    ? { position: "absolute", top: 0, left: 0, width: nat.w, height: nat.h, border: "none", transform: `scale(${sc})`, transformOrigin: "0 0" }
+    : { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: "none" };
   // 영상 캡션 (2026-12-13) — 본문 영상은 맨 위로 옮겨 보여 주므로, 그 영상 바로 밑에 붙어 있던 설명(캡션)도 함께 옮긴다.
   // 캡션 문단만 집는다: class="video-caption" 이거나, 예전 캡션 모양(회색 #6b7280 = rgb(107, 114, 128))
   const VIDEO_CAP = String.raw`<p(?=[^>]*(?:class="video-caption"|color:\s*(?:#6b7280|rgb\(107,\s*114,\s*128\))))([^>]*)>([\s\S]*?)<\/p>`;
@@ -781,7 +831,8 @@ export default function NewsReadContent({
         </button>
       )}
 
-      <main className="container px-20 news-detail-page-container" style={{ position: "relative" }}>
+      {/* 열릴 때 확대 효과가 끝나면 transform 이 남지 않게 — 남으면 따라오는 영상(position:fixed)이 화면에 안 붙는다 (2026-12-22) */}
+      <main className="container px-20 news-detail-page-container" style={{ position: "relative", animationFillMode: "backwards", willChange: "auto" }}>
         <div className="news-layout">
           {/* 본문 영역 */}
           <div className="news-read-area">
@@ -954,10 +1005,18 @@ export default function NewsReadContent({
             <div className="article-body" style={{ fontSize: currentFontSize, lineHeight: currentFontSize >= 20 ? 1.9 : 1.7 }}>
               {hasYoutube ? (
                 <div className="article-img-wrap">
-                  <div style={{ position: "relative", width: "100%", maxWidth: topMaxW, ...(topVideo?.platform === "instagram" ? { height: 680 } : { aspectRatio: topVertical ? "9 / 16" : "16 / 9" }), margin: "0 auto", overflow: "hidden" }}>
-                    {mounted && topVideo && (
-                      <iframe src={topVideo.embed} scrolling={topVideo.platform === "instagram" ? "no" : undefined} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: "none" }} allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
-                    )}
+                  <div ref={vidSlotRef} style={{ position: "relative", width: "100%", maxWidth: topMaxW, ...(topVideo?.platform === "instagram" ? { height: 680 } : { aspectRatio: topVertical ? "9 / 16" : "16 / 9" }), margin: "0 auto", overflow: "hidden" }}>
+                    {/* 안쪽 칸 — 평소엔 자리를 꽉 채우고, 따라올 땐 화면에 붙는다 (바깥 칸이 자리를 지켜 글이 튀지 않음) */}
+                    <div style={vidFloat ? floatBox : { position: "absolute", inset: 0 }}>
+                      {mounted && topVideo && (
+                        <iframe key={igKey} ref={vidFrameRef} src={topEmbed} scrolling={topVideo.platform === "instagram" ? "no" : undefined} style={frameStyle} allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
+                      )}
+                      {vidFloat && (
+                        // button 이 아니라 div — 본문 안 button·role=button 은 globals.css 가 모두 숨긴다
+                        <div onClick={closeFloat} aria-label="영상 닫기" title="닫기" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") closeFloat(); }}
+                          style={{ position: "absolute", top: 6, right: 6, width: 28, height: 28, borderRadius: "50%", background: "rgba(0,0,0,.65)", color: "#fff", fontSize: 15, lineHeight: "28px", textAlign: "center", cursor: "pointer", zIndex: 2, userSelect: "none" }}>✕</div>
+                      )}
+                    </div>
                   </div>
                   {videoCaption && (
                     <p className="video-caption" style={{ fontSize: 13, color: "#6b7280", margin: "8px auto 0", maxWidth: topMaxW, textAlign: videoCaption.align, lineHeight: 1.5, whiteSpace: "pre-line" }}>{videoCaption.text}</p>

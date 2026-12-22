@@ -3,9 +3,10 @@ import { getAreaUnit, type AreaUnit } from "@/utils/areaUnitStore";
 // 공실열람 종류·2차 분류·가격 글자 — 사이트 src/app/(map)/gongsil/gongsilHelpers.ts · filterVacancies.ts 와 같은 규칙
 // 공실열람 칸 (2026-11-17 사장님 — PC 웹과 같은 칸·같은 규칙. 사이트 gongsilHelpers.ts GROUP_TABS · matchGroupPill)
 //  아파트 · 오피스텔 · 빌라/주택 · 원룸투룸(풀옵션) · 사무실·지식산업센터 · 상가 · 빌딩/건물 매매 · 공장/토지/기타 · 신축/분양/재건축 · 경매/공매
-export type CatKey = "apart" | "offi" | "villa" | "one" | "office" | "shop" | "bldg" | "factory" | "sale" | "auction";
+// all = [전체] — 모든 공실 + 경공매를 한 지도에 (2026-12-22 사장님: 공실네트워크는 [전체] 지도로 바로)
+export type CatKey = "all" | "apart" | "offi" | "villa" | "one" | "office" | "shop" | "bldg" | "factory" | "sale" | "auction";
 /** 상세검색 칸 묶음 — 사무실·상가·빌딩·공장은 예전 "상가·사무실"(biz) 설정을 그대로 쓴다 */
-export type CondKey = "apart" | "offi" | "villa" | "one" | "biz" | "sale" | "auction";
+export type CondKey = "all" | "apart" | "offi" | "villa" | "one" | "biz" | "sale" | "auction";
 export const condOf = (cat: CatKey): CondKey => (cat === "office" || cat === "shop" || cat === "bldg" || cat === "factory" ? "biz" : cat);
 /** 예전 칸 이름(biz)으로 들어오면 — 사무실·지식산업센터로 */
 export const toCatKey = (k?: string): CatKey | null => (k === "biz" ? "office" : k && k in CATS ? (k as CatKey) : null);
@@ -20,6 +21,8 @@ const APT_RESALE_SUBS = ["아파트분양권", "재건축", "재개발"];
 export type RowQuery = { pt: string; trade?: string; subs?: string[] };
 
 export const CATS: Record<CatKey, { name: string; queries: RowQuery[]; pills: string[]; hidePills?: boolean }> = {
+  // 전체 — 일반 공실은 종류 가리지 않고 모두(queries 빈 칸 = property_type 거르지 않음), 경공매는 지도 범위만 따로 불러 함께 보인다
+  all: { name: "전체", queries: [], pills: [], hidePills: true },
   // 아파트 [기타] — 아파트·오피스텔 중 아파트·오피스텔·분양권·재건축·도시형생활주택 말고 남은 것 (빠지는 물건 없게)
   apart: { name: "아파트", queries: [{ pt: "아파트·오피스텔" }], pills: ["아파트", "기타"], hidePills: true },
   offi: { name: "오피스텔", queries: [{ pt: "아파트·오피스텔" }], pills: ["오피스텔"], hidePills: true },
@@ -88,6 +91,7 @@ export function matchGroupPill(v: Vacancy, pill: string): boolean {
 
 /** 2차 분류 거르기 — 고른 알약 중 하나라도 맞으면 (여러 알약에 걸려도 한 번) */
 export function matchPill(cat: CatKey, pills: string[], v: Vacancy): boolean {
+  if (cat === "all") return true;
   if (pills.length === 0) return false;
   if (cat === "auction") return pills.includes(auctionInfo(v).category);
   if (v.trade_type === "경매") return false;

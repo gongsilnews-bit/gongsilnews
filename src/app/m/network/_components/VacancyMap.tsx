@@ -87,7 +87,7 @@ const VacancyMap = forwardRef<MapHandle, Props>(function VacancyMap(p, ref) {
   const data = useMemo(() => ({
     type: "data",
     points: pts.map((x) => (x.w ? { id: x.id, lat: x.lat, lng: x.lng, w: x.w } : { id: x.id, lat: x.lat, lng: x.lng, nm: x.nm })),
-    vcolor: p.auction ? "rgba(16,44,87,0.94)" : "rgba(75,137,255,0.95)",
+    vcolor: "rgba(75,137,255,0.95)", // 경공매도 공실과 같은 파란 동그라미 (2026-12-22 사장님)
     complexes: (p.complexes || []).map((c) => {
       const pr = priceOf(c);
       return pr ? { id: c.id, lat: c.lat, lng: c.lng, color: colorOf(c.kind), villa: c.kind === "villa", sale: pr.sale, area: areaLabel(pr.a), label: pr.label, fresh: isNewDeal(pr.sale ? c.t0 : c.rent0), news: c.news || 0, vac: c.vac || 0, tc: c.trade_count || 0 } : null;

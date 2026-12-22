@@ -13,6 +13,7 @@ import { formatSection1, formatSection2, section2Matches, section2Label } from "
 import { PopularNewsSidebarWidget } from "./PopularNewsSidebarWidget";
 import CategoryImportantHero from "./CategoryImportantHero";
 import VideoPlatformBadge, { videoKindOf, VideoCoverFallback } from "@/components/VideoPlatformBadge";
+import VideoPreviewFrame, { videoOfArticle } from "@/components/home/HomeVideoCard";
 
 export interface Article {
   id: string;
@@ -263,9 +264,32 @@ function NewsListLayoutInner({ category, title, initialArticles, initialPopular,
     return displayArticles;
   }, [displayArticles, sortBy]);
 
+  // 2026-12-22 사장님 "카테고리 화면도 메인처럼": 위에 세로로 긴 동영상 기사 카드 3개(모자라면 사진 기사) + 아래 요약 목록
+  //   검색·관심기사·기자 글은 목록 그대로
+  const topMode = !(isBookmarkMode || title.includes("검색결과") || title.includes("기자의 글"));
+  const topCards = React.useMemo(() => {
+    if (!topMode) return [] as Article[];
+    const vids = sortedArticles.filter(a => !!videoOfArticle(a)).slice(0, 3);
+    return [...vids, ...sortedArticles.filter(a => !vids.includes(a)).slice(0, 3 - vids.length)];
+  }, [sortedArticles, topMode]);
+  const listArticles = topMode ? sortedArticles.filter(a => !topCards.includes(a)) : sortedArticles;
+  // 미리보기는 한 번에 하나 — 마우스를 올린 카드, 없으면 첫 동영상 카드(카드 줄이 화면에 보일 때만)
+  const [hoverVid, setHoverVid] = useState<string | null>(null);
+  const [topSeen, setTopSeen] = useState(false);
+  const topRowRef = React.useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = topRowRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setTopSeen(e.isIntersecting && e.intersectionRatio >= 0.4), { threshold: [0, 0.4, 1] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [topCards.length]);
+  const firstVid = topCards.find(a => !!videoOfArticle(a));
+  const playingVid = hoverVid || (topSeen && firstVid ? String(firstVid.id) : null);
+
   // 페이지네이션 계산
-  const totalPages = Math.max(1, Math.ceil(sortedArticles.length / ITEMS_PER_PAGE));
-  const pagedArticles = sortedArticles.slice(0, currentPage * ITEMS_PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(listArticles.length / ITEMS_PER_PAGE));
+  const pagedArticles = listArticles.slice(0, currentPage * ITEMS_PER_PAGE);
 
   const handleLoadMore = () => {
     const newPage = currentPage + 1;
@@ -279,6 +303,19 @@ function NewsListLayoutInner({ category, title, initialArticles, initialPopular,
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     }
   };
+
+  // 2026-12-22 사장님: [더보기] 누르지 않아도 내려가면 다음 10개가 저절로 붙음 (한꺼번에 다 보여 주지 않음)
+  const loadMoreRef = React.useRef(handleLoadMore);
+  loadMoreRef.current = handleLoadMore;
+  const moreSentinelRef = React.useRef<HTMLDivElement | null>(null);
+  const hasMore = displayArticles.length > 0 && currentPage < totalPages;
+  useEffect(() => {
+    const el = moreSentinelRef.current;
+    if (!el || !hasMore) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) loadMoreRef.current(); }, { rootMargin: "0px 0px 400px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, currentPage]);
 
   // 날짜 포맷 (YYYY.MM.DD HH:mm)
   const formatDate = (dateStr: string) => {
@@ -344,8 +381,6 @@ function NewsListLayoutInner({ category, title, initialArticles, initialPopular,
 
   // 사이드바 "많이 본 뉴스" 숨김 여부 판단 (북마크 모드거나 제목이 "검색결과"일 때)
   const hidePopularNews = isBookmarkMode || title.includes("검색결과") || title.includes("기자의 글");
-  // 카테고리 화면은 사진 카드 2개씩 (2026-12-13)
-  const gridMode = !hidePopularNews;
 
   return (
     <>
@@ -570,43 +605,42 @@ function NewsListLayoutInner({ category, title, initialArticles, initialPopular,
               </div>
             )}
 
-            {/* 기사 카드 리스트 — 서버에서 미리 받아와서 즉시 표시
-                2026-12-13 사장님 "PC 여기도 다 2개씩": 카테고리 화면은 사진 카드 2개씩 (검색·관심기사·기자 글은 요약이 있는 목록 그대로) */}
-            <div className={gridMode ? "an-grid" : undefined}>
-            {gridMode && <style>{`.an-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 22px; padding: 20px 0 8px; } .an-gcard { display: block; text-decoration: none; color: inherit; min-width: 0; } .an-gimg { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #eef0f3; } .an-gimg img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s ease; } .an-gcard:hover .an-gimg img { transform: scale(1.03); } .an-gnoimg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #b0b6bf; font-weight: 800; font-size: 18px; } .an-gtitle { font-size: 18px; font-weight: 700; color: #111; line-height: 1.45; min-height: 2.9em; margin-top: 12px; word-break: keep-all; letter-spacing: -0.4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .an-gcard:hover .an-gtitle { text-decoration: underline; } .an-gmeta { font-size: 13px; color: #888; margin-top: 6px; }`}</style>}
+            {/* 기사 목록 — 서버에서 미리 받아와서 즉시 표시 (2026-12-22: 위 세로 카드 3개 + 아래 요약 목록)
+                (옛 2026-12-13 사진 카드 2개씩은 없앰 · 검색·관심기사·기자 글은 목록만) */}
+            {topMode && topCards.length > 0 && (
+              <div className="hv-row" ref={topRowRef}>
+                <style>{`.hv-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 14px; margin: 20px 0 8px; background: #f1f3f5; border-radius: 12px; } .hv-card { position: relative; display: block; min-width: 0; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: #111; text-decoration: none; color: #fff; } .hv-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; } .hv-card:hover .hv-thumb { transform: scale(1.03); } .hv-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: #b0b6bf; font-weight: 800; font-size: 18px; } .hv-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0) 40%, rgba(0,0,0,.82) 100%); pointer-events: none; } .hv-text { position: absolute; left: 12px; right: 12px; bottom: 12px; } .hv-title { margin: 0 0 6px; font-size: 16px; font-weight: 800; line-height: 1.4; color: #fff; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; text-shadow: 0 1px 3px rgba(0,0,0,.5); } .hv-card:hover .hv-title { text-decoration: underline; text-underline-offset: 3px; } .hv-meta { font-size: 12px; color: rgba(255,255,255,.8); }`}</style>
+                {topCards.map((item) => {
+                  const ytInfo = extractYoutubeIdInfo(item);
+                  const thumbSrc = getThumbnailSrc(item, ytInfo);
+                  const vKey = String(item.id);
+                  const isVid = !!videoOfArticle(item);
+                  const vKind = videoKindOf(item);
+                  return (
+                    <Link key={item.id} href={`/news/${item.article_no || item.id}`} className="hv-card"
+                      onClick={() => { if (typeof window !== "undefined") sessionStorage.setItem(`pc_news_scroll_${category}`, window.scrollY.toString()); }}
+                      onMouseEnter={isVid ? () => setHoverVid(vKey) : undefined} onMouseLeave={isVid ? () => setHoverVid(null) : undefined}>
+                      {thumbSrc ? <img className="hv-thumb" src={thumbSrc} alt={item.title} loading="lazy" />
+                        : (vKind === "instagram" || vKind === "tiktok") ? <div className="hv-fallback"><VideoCoverFallback kind={vKind} size={56} /></div>
+                        : <span className="hv-fallback">공실뉴스</span>}
+                      {/* 소리 없이 살짝 재생 — 한 번에 하나 */}
+                      {isVid && playingVid === vKey && <VideoPreviewFrame article={item} vertical={vKind !== "youtube" && vKind !== null} />}
+                      <div className="hv-shade" />
+                      {!(!thumbSrc && (vKind === "instagram" || vKind === "tiktok")) && <VideoPlatformBadge kind={vKind || (ytInfo.hasVideo ? "youtube" : null)} size={28} inset={8} />}
+                      <div className="hv-text">
+                        <h3 className="hv-title">{item.title}</h3>
+                        <div className="hv-meta">{formatDate(item.published_at || item.created_at || "")} · {item.author_name || "공실뉴스"}</div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+            <div>
             {pagedArticles.length > 0 ? pagedArticles.map((article, index) => {
               const ytInfo = extractYoutubeIdInfo(article);
               const thumbSrc = getThumbnailSrc(article, ytInfo);
               const showImgArea = Boolean(thumbSrc);
-              const kind = videoKindOf(article) || (ytInfo.hasVideo ? "youtube" : null);
-
-              if (gridMode) return (
-              <React.Fragment key={article.id}>
-                {index === 4 && (
-                  <div style={{ gridColumn: "1 / -1", margin: "4px 0" }}>
-                    <BannerSlot placement="LIST_INLINE" category={category} />
-                  </div>
-                )}
-                <Link
-                  href={`/news/${article.article_no || article.id}`}
-                  className="an-gcard"
-                  onClick={() => {
-                    if (typeof window !== "undefined") {
-                      sessionStorage.setItem(`pc_news_scroll_${category}`, window.scrollY.toString());
-                    }
-                  }}
-                >
-                  <div className="an-gimg">
-                    {thumbSrc ? <img src={thumbSrc} alt={article.title} loading="lazy" />
-                      : (kind === "instagram" || kind === "tiktok") ? <VideoCoverFallback kind={kind} size={56} />
-                      : <span className="an-gnoimg">공실뉴스</span>}
-                    {!(!thumbSrc && (kind === "instagram" || kind === "tiktok")) && <VideoPlatformBadge kind={kind} size={30} inset={8} />}
-                  </div>
-                  <div className="an-gtitle">{article.title}</div>
-                  <div className="an-gmeta">{formatDate(article.published_at || article.created_at || "")} · {article.author_name || "공실뉴스"}</div>
-                </Link>
-              </React.Fragment>
-              );
 
               return (
               <React.Fragment key={article.id}>
@@ -627,12 +661,16 @@ function NewsListLayoutInner({ category, title, initialArticles, initialPopular,
                   >
                     <div className="an-card">
                       {showImgArea && (
-                        <div className="an-img" style={{ position: "relative", flexShrink: 0 }}>
+                        <div className="an-img" style={{ position: "relative", flexShrink: 0, overflow: "hidden", borderRadius: 6, background: "#111" }}
+                          onMouseEnter={videoOfArticle(article) ? () => setHoverVid(String(article.id)) : undefined}
+                          onMouseLeave={videoOfArticle(article) ? () => setHoverVid(null) : undefined}>
                           <img
                             src={thumbSrc as string}
                             alt={article.title}
                             style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 6 }}
                           />
+                          {/* 썸네일에 마우스를 올리면 소리 없이 미리보기 (2026-12-22 사장님) */}
+                          {!!videoOfArticle(article) && playingVid === String(article.id) && <VideoPreviewFrame article={article} vertical={videoKindOf(article) !== "youtube" && videoKindOf(article) !== null} />}
                           {/* 2026-12-13 사장님: 가운데 재생 로고 대신 오른쪽 위에 영상 종류 로고 (유튜브·쇼츠·릴스·틱톡) */}
                           <VideoPlatformBadge kind={videoKindOf(article) || (ytInfo.hasVideo ? "youtube" : null)} size={28} inset={8} />
                         </div>
@@ -682,41 +720,17 @@ function NewsListLayoutInner({ category, title, initialArticles, initialPopular,
                   )}
                 </div>
               </React.Fragment>
-            )}) : (!isBookmarkMode && (
+            )}) : (!isBookmarkMode && topCards.length === 0 && (
               <div style={{ padding: "60px 0", textAlign: "center", color: "#888", fontSize: 15 }}>
                 해당 카테고리에 등록된 기사가 없습니다.
               </div>
             ))}
             </div>
 
-            {/* 더보기 버튼 */}
-            {displayArticles.length > 0 && currentPage < totalPages && (
-              <div style={{ display: "flex", justifyContent: "center", marginTop: "32px", marginBottom: "16px" }}>
-                <button 
-                  onClick={handleLoadMore}
-                  style={{
-                    padding: "12px 36px",
-                    fontSize: "14px",
-                    fontWeight: 600,
-                    color: "#4b5563",
-                    backgroundColor: "#fff",
-                    border: "1px solid #e5e7eb",
-                    borderRadius: "8px",
-                    cursor: "pointer",
-                    transition: "all 0.2s",
-                    boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px"
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "#f9fafb"; e.currentTarget.style.borderColor = "#d1d5db"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "#fff"; e.currentTarget.style.borderColor = "#e5e7eb"; }}
-                >
-                  더보기
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </button>
+            {/* 다음 기사 자동 불러오기 — 이 자리가 화면 가까이 오면 10개씩 더 (2026-12-22, 옛 [더보기] 단추 대신) */}
+            {hasMore && (
+              <div ref={moreSentinelRef} style={{ display: "flex", justifyContent: "center", padding: "28px 0 16px", color: "#9ca3af", fontSize: 13 }}>
+                기사를 더 불러오는 중…
               </div>
             )}
           </div>

@@ -10,7 +10,7 @@ export default async function SiteNetworkMapPage({ params, searchParams }: { par
   // 경매/공매는 주인이 켜 두었을 때만 (기본 켜짐, 2026-12-02)
   const res = k === "auction" ? await getHomepageSettingsBySubdomain(subdomain) : null;
   const auctionOn = !res || (res as any).data?.settings?.intake?.network_auction !== false;
-  const cat = k && (k !== "auction" || auctionOn) ? k : "apart";
+  const cat = k && k !== "all" && (k !== "auction" || auctionOn) ? k : "apart"; // [전체]는 공실뉴스에만 (2026-12-22)
   const lat = Number(sp.lat), lng = Number(sp.lng);
   const goto = sp.lat && sp.lng && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng, at: sp.at || "", sel: sp.sel || "", spot: sp.spot || "" } : null;
   return <BrowseCat key={`${cat}:${sp.at || ""}`} cat={cat} goto={goto} aptId={sp.apt || undefined} />;

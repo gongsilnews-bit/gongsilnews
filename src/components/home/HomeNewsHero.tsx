@@ -5,6 +5,7 @@ import Link from "next/link";
 import HomeVacancyList from "./HomeVacancyList";
 import styles from "./HomeNewsHero.module.css";
 import VideoPlatformBadge, { videoKindOf, VideoCoverFallback } from "@/components/VideoPlatformBadge";
+import VideoPreviewFrame, { videoOfArticle } from "./HomeVideoCard";
 
 interface Article {
   id: string;
@@ -29,7 +30,7 @@ function thumbnailFor(article: Article) {
   return article.thumbnail_url || (videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null);
 }
 
-function ArticleImage({ article, lead = false }: { article: Article; lead?: boolean }) {
+function ArticleImage({ article, lead = false, play = false }: { article: Article; lead?: boolean; play?: boolean }) {
   const videoId = videoIdFor(article);
   const source = thumbnailFor(article);
   const [failed, setFailed] = useState(false);
@@ -43,6 +44,8 @@ function ArticleImage({ article, lead = false }: { article: Article; lead?: bool
     {!noPhoto ? <img src={useVideoFallback && videoSource ? videoSource : source!} alt="" loading={lead ? "eager" : "lazy"} fetchPriority={lead ? "high" : "auto"} onError={() => { if (videoSource && source !== videoSource && !useVideoFallback) setUseVideoFallback(true); else setFailed(true); }} />
       : kind === "instagram" || kind === "tiktok" ? <VideoCoverFallback kind={kind} size={lead ? 84 : 56} />
       : <span className={styles.noImage}>공실뉴스</span>}
+    {/* 마우스를 올리면 소리 없이 미리보기 (2026-12-22 사장님) */}
+    {play && videoOfArticle(article) && <VideoPreviewFrame article={article} vertical={kind !== "youtube" && kind !== null} />}
     {/* 2026-12-13 사장님: 가운데 공실뉴스 재생 로고 대신 오른쪽 위에 영상 종류 로고 (유튜브·쇼츠·릴스·틱톡) — 표지가 로고뿐이면 겹치지 않게 뺌 */}
     {!(noPhoto && (kind === "instagram" || kind === "tiktok")) && <VideoPlatformBadge kind={kind} size={lead ? 44 : 32} inset={lead ? 14 : 10} />}
   </div>;
@@ -58,6 +61,7 @@ export default function HomeNewsHero({ headlines, latest }: { headlines: Article
   const [focused, setFocused] = useState(false);
   const [paused, setPaused] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [hoverId, setHoverId] = useState<string | null>(null);
   const pages = articles.length;
   const currentPage = pages ? page % pages : 0;
   const lead = articles[currentPage];
@@ -100,16 +104,18 @@ export default function HomeNewsHero({ headlines, latest }: { headlines: Article
       {lead ? <div className={styles.editorial} aria-live={stopped ? "polite" : "off"}>
         <div className={styles.supporting}>
           {supporting.map((article) => <article key={article.id} className={styles.supportArticle}>
-            <Link href={`/news/${article.article_no || article.id}`} prefetch={false}>
-              <ArticleImage article={article} />
+            <Link href={`/news/${article.article_no || article.id}`} prefetch={false}
+              onMouseEnter={() => setHoverId(String(article.id))} onMouseLeave={() => setHoverId(null)}>
+              <ArticleImage article={article} play={hoverId === String(article.id)} />
               <span className={styles.category}>{article.section1 || "공실뉴스"}</span>
               <h3>{article.title}</h3>
             </Link>
           </article>)}
         </div>
         <article key={lead.id} className={styles.lead}>
-          <Link href={`/news/${lead.article_no || lead.id}`} prefetch={false}>
-            <ArticleImage key={lead.id} article={lead} lead />
+          <Link href={`/news/${lead.article_no || lead.id}`} prefetch={false}
+            onMouseEnter={() => setHoverId(String(lead.id))} onMouseLeave={() => setHoverId(null)}>
+            <ArticleImage key={lead.id} article={lead} lead play={hoverId === String(lead.id)} />
             <span className={styles.leadLabel}>{lead.section1 || "공실뉴스"} <span>HEADLINE NEWS</span></span>
             <h1>{lead.title}</h1>
             {lead.subtitle && <p className={styles.leadSummary}>{lead.subtitle.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()}</p>}

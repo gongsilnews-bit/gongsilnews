@@ -9,7 +9,7 @@ import { searchMapPlaces, announceMapPin, levelFor, type MapSearchItem } from "@
 const SearchOverlay = dynamic(() => import("./header/SearchOverlay"), { ssr: false });
 
 const CATEGORIES = [
-  { key: "news", label: "뉴스", path: "/m/news" },
+  { key: "news", label: "뉴스", path: "/m/news_gongsil" },
   { key: "gongsil", label: "공실네트워크", path: "/m/network" },
   ...(SHOW_STUDY || SHOW_STUDY_MOBILE_TAB ? [{ key: "study", label: "부동산특강", path: "/m/study" }] : []),
   { key: "help", label: "고객센터", path: "/m/help" },

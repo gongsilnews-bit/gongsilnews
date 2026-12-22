@@ -8,7 +8,7 @@ export const metadata = { title: "공실네트워크 지도 | 공실뉴스" };
 
 export default async function NetworkMapPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | undefined }> }) {
   const sp = await searchParams;
-  const cat = toCatKey(sp.cat) || "apart"; // 예전 "biz" 는 사무실·지식산업센터로
+  const cat = toCatKey(sp.cat) || "all"; // 종류 없이 오면 [전체] (2026-12-22) · 예전 "biz" 는 사무실·지식산업센터로
   const lat = Number(sp.lat), lng = Number(sp.lng);
   const goto = sp.lat && sp.lng && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng, at: sp.at || "", sel: sp.sel || "", spot: sp.spot || "" } : null;
   return <BrowseCat key={`${cat}:${sp.at || ""}`} cat={cat} goto={goto} aptId={sp.apt || undefined} />;

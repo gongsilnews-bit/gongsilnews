@@ -104,7 +104,7 @@ export default async function MobileNewsReadPage({
 
   // 모바일 전용 래퍼 클래스로 감싸주어 globals.css의 반응형 속성을 적용
   return (
-    <div className="flex flex-col w-full bg-white min-h-screen mobile-news-detail-wrapper">
+    <div className="flex flex-col w-full bg-white min-h-screen mobile-news-detail-wrapper" style={{ animationFillMode: "backwards", willChange: "auto" }}>
       {isEmbedded && (
         <style>{`
           nav { display: none !important; }

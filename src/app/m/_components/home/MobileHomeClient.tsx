@@ -14,6 +14,7 @@ import { createClient } from "@/utils/supabase/client";
 import { SHOW_STUDY, SHOW_STUDY_MOBILE_TAB, SHOW_STUDY_HOME } from "@/utils/siteFlags";
 import VideoPlatformBadge, { videoKindOf, VideoCoverFallback } from "@/components/VideoPlatformBadge";
 import MainBrandedBanners from "@/components/home/MainBrandedBanners";
+import VideoPreviewFrame, { videoOfArticle, pvRef, usePreviewPlaying, useDragScroll } from "@/components/home/HomeVideoCard";
 import { cameByBack } from "../navTrack";
 function formatDate(d: string) {
   if (!d) return "";
@@ -69,7 +70,7 @@ interface Props {
 
 const CATEGORIES = [
   { key: "home", label: "홈", path: "/m" },
-  { key: "news", label: "뉴스", path: "/m/news" },
+  { key: "news", label: "뉴스", path: "/m/news_gongsil" },
   { key: "gongsil", label: "공실네트워크", path: "/m/network" },
   ...(SHOW_STUDY || SHOW_STUDY_MOBILE_TAB ? [{ key: "study", label: "부동산특강", path: "/m/study" }] : []),
   // 커뮤니티 탭은 모바일에서 숨김 (2026-11-11 사장님) — { key: "community", label: "커뮤니티", path: "/m/board?id=free" },
@@ -126,11 +127,7 @@ export default function MobileHomeClient(props: Props) {
   });
   const videoArts = videoArticles && videoArticles.length > 0 ? videoArticles : gongsilVideoArticles;
 
-  const gongsilTextArticles = gongsilArticles.filter((a: any) => {
-    if (a.youtube_url && ytRx.test(a.youtube_url)) return false;
-    if (a.content && ytRx.test(a.content)) return false;
-    return true;
-  }).slice(0, 5);
+  // 공실뉴스 칸도 동영상 기사 포함 (2026-12-22, 옛: 영상 뺀 글 기사 5개)
 
   // 모바일 동영상뉴스 영상 캐러셀 3.8초 간격 자동 롤링
   useEffect(() => {
@@ -383,7 +380,7 @@ export default function MobileHomeClient(props: Props) {
       </div>
 
       {/* ② 공실뉴스 (텍스트 기사 5건) */}
-      <NewsSection title="공실뉴스" href="/m/news_gongsil" articles={gongsilTextArticles.length > 0 ? gongsilTextArticles : gongsilArticles.slice(0, 5)} onArticleClick={saveHomeScroll} />
+      <NewsSection title="공실뉴스" href="/m/news_gongsil" articles={gongsilArticles} onArticleClick={saveHomeScroll} />
 
       {/* ③ 부동산·경제 */}
       <NewsSection title="부동산·경제" href="/m/news_politics" articles={realestateArticles} onArticleClick={saveHomeScroll} />
@@ -517,9 +514,13 @@ export default function MobileHomeClient(props: Props) {
 }
 
 function NewsSection({ title, href, articles, onArticleClick }: { title: string; href: string; articles: any[]; onArticleClick?: () => void; }) {
+  const playing = usePreviewPlaying();
+  const dragScroll = useDragScroll();
   if (articles.length === 0) return null;
-  const cards = articles.slice(0, 4);
-  const rows: any[] = [];
+  // 2026-12-22 사장님 "모바일 메인도 PC처럼": 위 회색 칸에 세로로 긴 카드(동영상 기사 먼저, 옆으로 밀어 보기) + 아래 목록 3줄
+  const vids = articles.filter((a: any) => !!videoOfArticle(a)).slice(0, 6);
+  const cards = [...vids, ...articles.filter((a: any) => !vids.includes(a)).slice(0, Math.max(0, 3 - vids.length))];
+  const rows = articles.filter((a: any) => !cards.includes(a)).slice(0, 3);
   const kindOf = (a: any) => videoKindOf(a) || (extractYoutubeId(a.youtube_url, a.content) ? "youtube" : null);
 
   return (
@@ -528,41 +529,44 @@ function NewsSection({ title, href, articles, onArticleClick }: { title: string;
         <h2>{title}</h2>
         <Link href={href} style={{ fontSize: 15, color: "#999999", textDecoration: "none", letterSpacing: "-0.2px" }}>더보기 ›</Link>
       </div>
-      {/* 위 카드 2개 (사진 위, 제목 아래) — PC와 같게 */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 16, columnGap: 10, padding: "12px 12px 14px", borderBottom: "1px solid #f0f0f0" }}>
+      {/* 위 — 세로로 긴 카드, 옆으로 밀어 보기 · 화면에 보이는 첫 영상 카드만 소리 없이 재생 */}
+      <div className="mv-row" {...dragScroll}
+        onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()} style={{ touchAction: "pan-x pan-y", WebkitOverflowScrolling: "touch",  display: "flex", gap: 10, overflowX: "auto", scrollSnapType: "x mandatory", padding: 12, margin: "4px 12px 6px", background: "#f1f3f5", borderRadius: 12, scrollbarWidth: "none" }}>
         {cards.map((a: any) => {
           const kind = kindOf(a);
+          const id = String(a.id);
+          const isVid = !!videoOfArticle(a);
           return (
-            <Link key={a.id} href={`/m/news/${a.article_no || a.id}`} className="tap" onClick={onArticleClick} style={{ display: "block", textDecoration: "none", minWidth: 0 }}>
-              <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", borderRadius: 8, overflow: "hidden", background: "#e5e7eb" }}>
-                {a.thumbnail_url ? (
-                  <>
-                    <Image src={a.thumbnail_url} alt="" fill style={{ objectFit: "cover" }} sizes="50vw" />
-                    <VideoPlatformBadge kind={kind} size={24} inset={5} />
-                  </>
-                ) : (kind === "instagram" || kind === "tiktok") ? (
-                  <VideoCoverFallback kind={kind} size={36} />
-                ) : null}
+            <Link key={a.id} href={`/m/news/${a.article_no || a.id}`} className="tap" onClick={onArticleClick} ref={isVid ? pvRef(id) : undefined}
+              style={{ position: "relative", display: "block", flex: "0 0 42%", aspectRatio: "3 / 4", borderRadius: 10, overflow: "hidden", background: "#111", textDecoration: "none", scrollSnapAlign: "start" }}>
+              {a.thumbnail_url ? <Image src={a.thumbnail_url} alt="" fill style={{ objectFit: "cover" }} sizes="45vw" />
+                : (kind === "instagram" || kind === "tiktok") ? <VideoCoverFallback kind={kind} size={40} /> : null}
+              {isVid && playing === id && <VideoPreviewFrame article={a} vertical={kind !== "youtube" && kind !== null} />}
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0) 40%, rgba(0,0,0,.82) 100%)", pointerEvents: "none" }} />
+              {!(!a.thumbnail_url && (kind === "instagram" || kind === "tiktok")) && <VideoPlatformBadge kind={kind} size={24} inset={6} />}
+              <div style={{ position: "absolute", left: 10, right: 10, bottom: 10 }}>
+                <h3 style={{ fontSize: 14.5, fontWeight: 800, color: "#fff", lineHeight: 1.4, margin: "0 0 4px", wordBreak: "keep-all", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", letterSpacing: "-0.4px", textShadow: "0 1px 3px rgba(0,0,0,.5)" }}>{a.title}</h3>
+                <p style={{ fontSize: 11.5, color: "rgba(255,255,255,.8)", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{formatDate(a.published_at || a.created_at)}</p>
               </div>
-              <h3 style={{ fontSize: 15, fontWeight: 700, color: "#333333", lineHeight: 1.45, minHeight: "2.9em", margin: "8px 0 4px", wordBreak: "keep-all", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", letterSpacing: "-0.4px" }}>{a.title}</h3>
-              <p style={{ fontSize: 12.5, color: "#666666", fontWeight: 500, margin: 0, letterSpacing: "-0.2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.author_name} · {formatDate(a.published_at || a.created_at)}</p>
             </Link>
           );
         })}
       </div>
-      {/* 아래 목록 2개 */}
+      <style>{`.mv-row::-webkit-scrollbar { display: none; }`}</style>
+      {/* 아래 목록 3줄 */}
       {rows.map((a: any) => (
         <Link key={a.id} href={`/m/news/${a.article_no || a.id}`} className="tap art-row" onClick={onArticleClick} style={{ display: "flex" }}>
-          <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 18, fontWeight: 600, color: "#333333", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "keep-all", margin: "0 0 6px", letterSpacing: "-0.3px" }}>{a.title}</p>
-            <p style={{ fontSize: 14, color: "#222222", fontWeight: 500, margin: 0, letterSpacing: "-0.2px" }}>{a.author_name} · {formatDate(a.published_at || a.created_at)}</p>
-          </div>
+          {/* 사진은 왼쪽 (2026-12-22 사장님) */}
           {a.thumbnail_url && (
             <div style={{ width: 104, height: 80, borderRadius: 8, overflow: "hidden", flexShrink: 0, background: "#e5e7eb", position: "relative" }}>
               <Image src={a.thumbnail_url} alt="" fill style={{ objectFit: "cover" }} sizes="104px" />
               <VideoPlatformBadge kind={kindOf(a)} size={22} inset={5} />
             </div>
           )}
+          <div style={{ flex: 1 }}>
+            <p style={{ fontSize: 18, fontWeight: 600, color: "#333333", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "keep-all", margin: "0 0 6px", letterSpacing: "-0.3px" }}>{a.title}</p>
+            <p style={{ fontSize: 14, color: "#222222", fontWeight: 500, margin: 0, letterSpacing: "-0.2px" }}>{a.author_name} · {formatDate(a.published_at || a.created_at)}</p>
+          </div>
         </Link>
       ))}
       {/* 칸 끝 [더보기 ∨] (2026-12-13 사장님, 모바일 뉴스와 같이) */}
@@ -575,3 +579,4 @@ function NewsSection({ title, href, articles, onArticleClick }: { title: string;
     </div>
   );
 }
+
