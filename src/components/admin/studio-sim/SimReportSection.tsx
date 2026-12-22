@@ -23,7 +23,7 @@ export default function SimReportSection({ theme, kind }: { theme: Theme; kind: 
   if (allowed === false)
     return (
       <div style={{ background: theme.cardBg, border: `1px solid ${theme.border}`, borderRadius: 14, padding: "44px 24px", textAlign: "center" }}>
-        <div style={{ fontSize: 16, fontWeight: 800, color: theme.textPrimary }}>{kind === "interior" ? "내부인테리어" : "건물외관인테리어"} 견적 보고서는 공실뉴스부동산(유료) 전용입니다</div>
+        <div style={{ fontSize: 16, fontWeight: 800, color: theme.textPrimary }}>{kind === "interior" ? "실내인테리어(주거용)" : "건물외관인테리어"} 견적 보고서는 공실뉴스부동산(유료) 전용입니다</div>
         <a href="/study" target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 16, padding: "11px 20px", borderRadius: 8, background: "#059669", color: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none" }}>공실뉴스부동산 알아보기 →</a>
       </div>
     );

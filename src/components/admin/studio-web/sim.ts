@@ -118,7 +118,11 @@ async function update({ id, pick, design, costBase }: { id: string; pick?: strin
     const on = new Set(pick.slice(0, 1)); // 사진 한 장 = 공간 하나
     d.photos.forEach((p) => (p.on = on.has(p.id)));
   }
+  const prevRoom = d.design.roomType;
   if (design && typeof design === "object") d.design = { ...d.design, ...design };
+  // 공간 종류를 바꾸면 바닥 면적도 그 종류의 흔한 크기로 (거실 25 → 욕실 5m²) — 2026-12-22
+  if (design && typeof design.roomType === "string" && design.roomType !== prevRoom && d.kind === "interior" && !costBase)
+    d.costBase = { ...d.costBase, ...(await api("simCostBase", { kind: d.kind, roomType: design.roomType })).costBase };
   const o = await options(d.kind);
   for (const k of o.single || []) if (Array.isArray(d.design[k])) d.design[k] = d.design[k].slice(0, 1);
   if (costBase && typeof costBase === "object") d.costBase = { ...d.costBase, ...costBase };
@@ -154,6 +158,17 @@ async function run(id: string) {
   d.after = await shrink(img, 1600);
   d.beforeId = picked.id;
   d.result = result;
+  return view(await put(d));
+}
+
+/** AI 예측 사진을 회원이 직접 넣기 (2026-12-22 사장님: "AI 예측 내가 첨부할 수 있게도") — 이용 횟수 안 씀 */
+async function setAfter({ id, dataUrl }: { id: string; dataUrl: string }) {
+  const d = await readSim(id);
+  const picked = d.photos.find((p) => p.on);
+  if (!picked) throw new Error("지금 모습 사진을 먼저 올려 주세요.");
+  d.after = await shrink(dataUrl, 1600);
+  d.beforeId = picked.id;
+  if (!d.result) d.result = (await api("simResult", { kind: d.kind, design: d.design, spec: d.spec || {}, costBase: d.costBase })).result;
   return view(await put(d));
 }
 
@@ -237,6 +252,7 @@ export const webSimBridge = {
     addPhotos,
     update,
     run,
+    setAfter,
     onProgress: (fn: (t: string) => void) => { subs.add(fn); return () => { subs.delete(fn); }; },
     reportMedia,
     projCreate,

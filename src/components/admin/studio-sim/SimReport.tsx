@@ -31,6 +31,7 @@ type Bridge = {
     projSave?: (opts: { id: string; site?: Partial<Site>; common?: Record<string, unknown>; spaces?: { key: string; name: string; simId: string }[]; report?: ReportState }) => Promise<Proj>;
     projAddSpace?: (opts: { id: string; name: string; roomType?: string }) => Promise<Proj>;
     projText?: (id: string) => Promise<Record<string, string>>;
+    setAfter?: (opts: { id: string; dataUrl: string }) => Promise<Sim>;
   };
   marketing?: { saveFile?: (opts: { id: string; sub: string; fileName: string; dataUrl: string; quiet?: boolean }) => Promise<{ file: string; folder: string }> };
 };
@@ -152,6 +153,37 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
   });
   const reload = async (id = proj?.id) => { if (id) { const p = await bridge()!.sim.projGet!(id); if (p) setProj(p); } };
 
+  /* AI 예측 · AI 견적 채우기 단추 + STEP 안내 — 건물외관(사진 칸 아래)·내부(공간 목록 아래) 같이 (2026-12-22 사장님: "내부 인테리어도") */
+  const actionBlock = (o: { predict: () => void; predictOff: boolean; predictLabel: string; fillOff: boolean; step1: string }) => (
+    <div style={{ marginTop: 18 }}>
+                        <div style={{ display: "flex", justifyContent: "center", gap: 10 }}>
+                          <button disabled={o.predictOff} onClick={o.predict}
+                            style={{ padding: "12px 30px", border: 0, borderRadius: 10, fontSize: 15, fontWeight: 800, fontFamily: "inherit", color: "#fff", background: o.predictOff ? "#94a3b8" : "#1a3a6b", cursor: o.predictOff ? "default" : "pointer", boxShadow: o.predictOff ? "none" : "0 4px 12px rgba(26,58,107,0.25)" }}>
+                            {o.predictLabel}
+                          </button>
+                          {/* [AI 견적 채우기] — 보고서 칸의 [AI로 채우기]를 여기로 (2026-12-22 사장님). 보고서 칸이 받아서 채운다 (gsr-ai-fill) */}
+                          <button disabled={o.fillOff} onClick={() => window.dispatchEvent(new Event("gsr-ai-fill"))}
+                            title={o.fillOff ? "AI 예측을 먼저 만들어 주세요" : "보고서 요약·견적 해설 글을 AI가 써요"}
+                            style={{ padding: "12px 30px", border: 0, borderRadius: 10, fontSize: 15, fontWeight: 800, fontFamily: "inherit", color: "#fff", background: o.fillOff ? "#94a3b8" : "#5b4ff5", cursor: o.fillOff ? "default" : "pointer", boxShadow: o.fillOff ? "none" : "0 4px 12px rgba(91,79,245,0.25)" }}>
+                            ③ AI 견적 채우기
+                          </button>
+                        </div>
+                        {/* 순서 (2026-12-22 사장님: "하단에 설명 · 순서도 넣어줘") */}
+                        <div style={{ margin: "16px auto 0", maxWidth: 620, fontSize: 12.5, lineHeight: 1.7, color: "#4b5563", background: "#fcfaf5", border: "1px solid #eee6d6", borderRadius: 8, padding: "12px 16px" }}>{/* 아주 옅은 미색 (2026-12-22 사장님: 노란 바탕 → "촌스러워") */}
+                          {[
+                            { c: "#1a3a6b", t: "입력하기", d: o.step1 },
+                            { c: "#1a3a6b", t: "AI 예측하기", d: "고친 모습을 AI가 그려요" },
+                            { c: "#1a3a6b", t: "AI 견적 채우기", d: "견적 해설을 AI가 써요" },
+                            { c: "#1a3a6b", t: "저장 · 내보내기", d: "PDF로 손님에게 보내요" },
+                          ].map((x, k) => (
+                            <div key={x.t} style={{ display: "flex", gap: 8, alignItems: "baseline", marginTop: k ? 4 : 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{/* 1줄씩 (2026-12-22 사장님) */}
+                              <span style={{ flexShrink: 0, width: 46, marginTop: 1, fontSize: 11, fontWeight: 900, letterSpacing: "0.06em", color: x.c }}>STEP {k + 1}</span>{/* 2026-12-22 사장님: "Step1 Step2 이렇게" */}
+                              <span><b style={{ color: "#1f2937" }}>{x.t}</b> <span style={{ color: "#6b7280" }}>{x.d}</span></span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+  );
   /* ① 현장 정보 */
   const saveSite = async (patch: Partial<Site>) => {
     if (!proj) return;
@@ -204,6 +236,16 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
     const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
     if (!next.length) return;
     updSim(sp, { design: { [key]: next } });
+  };
+  /* AI 예측 사진 직접 넣기 — 회원이 다른 곳에서 만든 그림 (2026-12-22) */
+  const uploadAfter = (sp: Space, files: FileList | null) => {
+    const f = files?.[0];
+    if (!f || !bridge()?.sim.setAfter) return;
+    act("AI 예측 사진을 넣는 중…", async () => {
+      const s = await bridge()!.sim.setAfter!({ id: sp.simId, dataUrl: await readFile(f) });
+      setProj((p) => (p ? { ...p, spaces: p.spaces.map((x) => (x.key === sp.key ? { ...x, sim: s } : x)) } : p));
+      return "AI 예측 사진을 넣었어요. 오른쪽 보고서를 확인하세요.";
+    });
   };
   const upload = (sp: Space, files: FileList | null) => {
     if (!files || !files.length) return;
@@ -281,9 +323,10 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
             </div>
           </div>
 
-          {opts && (
+          {/* 공간 1곳이면 공간 칸 조건과 겹쳐서 뺀다 (2026-12-22 사장님) */}
+          {opts && proj.spaces.length > 1 && (
             <div style={card}>
-              {step(2, "공통 조건", <span style={{ fontSize: 12, color: "#6b7280" }}>모든 공간에 같이 적용 · 공간마다 따로 바꿀 수도 있어요</span>)}
+              {step(2, "공통 조건", <span style={{ fontSize: 12, color: "#6b7280" }}>스타일을 고르면 아래 공간에 적용돼요</span>)}
               {opts.groups.filter((g) => commonKeys.includes(g.key)).map((g) => {
                 const cur = (proj.common[g.key] as string[]) || (proj.spaces[0]?.sim?.design[g.key] as string[]) || [];
                 return (
@@ -301,13 +344,13 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
           )}
 
           <div style={card}>
-            {step(3, interior ? `공간 (${proj.spaces.length}곳)` : "건물 사진", <span style={{ fontSize: 12, color: "#6b7280" }}>{interior ? "조건·면적을 먼저 넣고 사진 1장" : "예측하고 싶은 부분을 찍은 사진 1장 · 건물 크기·조건"}</span>)}
-            {(interior || !proj.spaces.length) && (
+            {step(proj.spaces.length > 1 ? 3 : 2, interior ? (proj.spaces.length > 1 ? `공간 (${proj.spaces.length}곳)` : "공간") : "건물 사진", <span style={{ fontSize: 12, color: "#6b7280" }}>{interior ? "공간 1곳을 골라 조건·면적을 넣고 사진 1장" : "예측하고 싶은 부분을 찍은 사진 1장 · 건물 크기·조건"}</span>)}
+            {!proj.spaces.length && ( /* 실내도 1곳만 (2026-12-22 사장님: "1곳만 선택") — 고른 뒤에는 칸의 공간 종류로 바꾼다 */
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
                 {ADD[kind].map((a) => <button key={a.name} style={plainBtn} onClick={() => addSpace(a)} disabled={Boolean(busy)}>+ {a.name}</button>)}
               </div>
             )}
-            {!proj.spaces.length && <div style={{ fontSize: 13.5, color: "#6b7280", padding: "10px 0" }}>위 단추로 공간을 넣어 주세요. {interior ? "거실·안방·주방·욕실처럼 고칠 곳마다 하나씩" : "예측하고 싶은 부분을 찍은 사진 하나"}.</div>}
+            {!proj.spaces.length && <div style={{ fontSize: 13.5, color: "#6b7280", padding: "10px 0" }}>{interior ? "위 단추에서 고칠 공간 1곳을 골라 주세요. 고른 뒤에도 종류는 바꿀 수 있어요." : "위 단추로 공간을 넣어 주세요. 예측하고 싶은 부분을 찍은 사진 하나."}</div>}
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {proj.spaces.map((sp, i) => {
                 const s = sp.sim;
@@ -315,22 +358,23 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
                 const open = openCond[sp.key] ?? !s?.result;
                 const st = running === sp.key ? { t: "예측 중…", c: "#2563eb" } : s?.result ? { t: "완료", c: "#16a34a" } : on ? { t: "사진 있음", c: "#b45309" } : { t: "사진 필요", c: "#9ca3af" };
                 // 외부인테리어 사진 하나면 번호·이름·완료·순서 줄은 안 보인다 (2026-12-22 사장님: "정면 완료도 굳이 넣을 필요 없음")
-                const bare = !interior && proj.spaces.length === 1;
+                const one = proj.spaces.length === 1; // 공간 1곳 — 실내·건물외관 같이 (2026-12-22)
+                const bare = !interior && one;
                 return (
                   <div key={sp.key} style={{ border: `1px solid ${running === sp.key ? "#2563eb" : "#e5e7eb"}`, borderRadius: 12, padding: 14, background: "#fcfcfd" }}>
                     {!bare && <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ width: 22, height: 22, borderRadius: 11, background: "#e5e7eb", fontSize: 12, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
-                      <input style={{ ...inp, width: 140, fontWeight: 800 }} defaultValue={sp.name} key={`n${sp.key}`} onBlur={(e) => e.target.value !== sp.name && renameSpace(sp.key, e.target.value)} />
+                      {!one && <span style={{ width: 22, height: 22, borderRadius: 11, background: "#e5e7eb", fontSize: 12, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>}
+                      {!one && <input style={{ ...inp, width: 140, fontWeight: 800 }} defaultValue={sp.name} key={`n${sp.key}`} onBlur={(e) => e.target.value !== sp.name && renameSpace(sp.key, e.target.value)} />}
                       {interior && opts?.rooms && s && (
-                        <select style={{ ...inp, width: 150 }} value={String(s.design.roomType || "")} onChange={(e) => updSim(sp, { design: { roomType: e.target.value } })}>
+                        <select style={{ ...inp, width: 150 }} value={String(s.design.roomType || "")} onChange={(e) => { const r = opts.rooms!.find((x) => x.id === e.target.value); if (one && r) renameSpace(sp.key, shortName(r.name)); updSim(sp, { design: { roomType: e.target.value } }); }}>
                           {opts.rooms.map((r) => <option key={r.id} value={r.id}>{shortName(r.name)}</option>)}
                         </select>
                       )}
                       <span style={{ fontSize: 12, fontWeight: 800, color: st.c }}>{st.t}</span>
                       <span style={{ flex: 1 }} />
-                      <button style={{ ...plainBtn, padding: "5px 8px" }} onClick={() => moveSpace(sp.key, -1)} title="위로">▲</button>
+                      {!one && <><button style={{ ...plainBtn, padding: "5px 8px" }} onClick={() => moveSpace(sp.key, -1)} title="위로">▲</button>
                       <button style={{ ...plainBtn, padding: "5px 8px" }} onClick={() => moveSpace(sp.key, 1)} title="아래로">▼</button>
-                      <button style={{ ...plainBtn, padding: "5px 9px", color: "#b91c1c" }} onClick={() => removeSpace(sp.key)}>빼기</button>
+                      <button style={{ ...plainBtn, padding: "5px 9px", color: "#b91c1c" }} onClick={() => removeSpace(sp.key)}>빼기</button></>}
                     </div>}
                     {s && (
                       <div style={{ display: "flex", gap: 16, marginTop: bare ? 0 : 12, alignItems: "flex-start" }}>
@@ -366,13 +410,24 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
                             </div>
                           )}
                           {s.result && (
-                            <div style={{ position: "relative", width: 240, height: 180, borderRadius: 10, overflow: "hidden", marginTop: 8, boxShadow: "0 0 0 2px #16a34a" }}>
+                            <label title={bridge()?.sim.setAfter ? "눌러서 내 사진으로 바꾸기" : undefined}
+                              onDragOver={(e) => e.preventDefault()}
+                              onDrop={(e) => { e.preventDefault(); uploadAfter(sp, e.dataTransfer.files); }}
+                              style={{ display: "block", position: "relative", width: 240, height: 180, borderRadius: 10, overflow: "hidden", marginTop: 8, boxShadow: "0 0 0 2px #16a34a", cursor: bridge()?.sim.setAfter ? "pointer" : "default" }}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               {s.result.versions[0]?.image && <img src={s.result.versions[0].image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
-                              <span style={{ position: "absolute", left: 8, top: 8, padding: "2px 8px", borderRadius: 4, background: "#16a34a", color: "#fff", fontSize: 11.5, fontWeight: 700 }}>AI 예측</span>
-                            </div>
+                              <span style={{ position: "absolute", left: 8, top: 8, padding: "2px 8px", borderRadius: 4, background: "#16a34a", color: "#fff", fontSize: 11.5, fontWeight: 700 }}>AI 예측{bridge()?.sim.setAfter ? " · 눌러서 바꾸기" : ""}</span>
+                              {bridge()?.sim.setAfter && <input type="file" accept="image/*" hidden onChange={(e) => { uploadAfter(sp, e.target.files); e.target.value = ""; }} />}
+                            </label>
                           )}
-                          {on && !bare && <button style={{ ...plainBtn, width: "100%", marginTop: 8, fontSize: 12.5 }} disabled={Boolean(busy)} onClick={() => runSpaces(sp)}>{s.result ? "이 공간만 다시 만들기" : "이 공간만 예측"}</button>}
+                          {!s.result && on && bridge()?.sim.setAfter && (
+                            <label onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); uploadAfter(sp, e.dataTransfer.files); }}
+                              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: 240, height: 44, marginTop: 8, borderRadius: 10, border: "1.5px dashed #16a34a", background: "#f0fdf4", color: "#15803d", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>
+                              <Picto n="upload" size={16} color="#15803d" w={2} /> AI 예측 사진 직접 넣기
+                              <input type="file" accept="image/*" hidden onChange={(e) => { uploadAfter(sp, e.target.files); e.target.value = ""; }} />
+                            </label>
+                          )}
+                          {on && !one && <button style={{ ...plainBtn, width: "100%", marginTop: 8, fontSize: 12.5 }} disabled={Boolean(busy)} onClick={() => runSpaces(sp)}>{s.result ? "이 공간만 다시 만들기" : "이 공간만 예측"}</button>}
                         </div>
 
                         {opts && (
@@ -413,50 +468,14 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
                       </div>
                     )}
                     {/* 건물외관(사진 하나) — [AI 예측하기]는 칸 맨 아래 가운데, 남색 (2026-12-22 사장님: "AI 예측하기 하단에 · 남색 버튼 적당하게") */}
-                    {bare && s && (
-                      <div style={{ marginTop: 18 }}>
-                        <div style={{ display: "flex", justifyContent: "center", gap: 10 }}>
-                          <button disabled={Boolean(busy) || !on} onClick={() => runSpaces(sp)}
-                            style={{ padding: "12px 30px", border: 0, borderRadius: 10, fontSize: 15, fontWeight: 800, fontFamily: "inherit", color: "#fff", background: busy || !on ? "#94a3b8" : "#1a3a6b", cursor: busy || !on ? "default" : "pointer", boxShadow: busy || !on ? "none" : "0 4px 12px rgba(26,58,107,0.25)" }}>
-                            {running === sp.key ? "AI 예측 중…" : !on ? "사진을 먼저 올려 주세요" : s.result ? "② AI 예측 다시 하기" : "② AI 예측하기"}
-                          </button>
-                          {/* [AI 견적 채우기] — 보고서 칸의 [AI로 채우기]를 여기로 (2026-12-22 사장님). 보고서 칸이 받아서 채운다 (gsr-ai-fill) */}
-                          <button disabled={Boolean(busy) || !s.result} onClick={() => window.dispatchEvent(new Event("gsr-ai-fill"))}
-                            title={s.result ? "보고서 요약·견적 해설 글을 AI가 써요" : "AI 예측을 먼저 만들어 주세요"}
-                            style={{ padding: "12px 30px", border: 0, borderRadius: 10, fontSize: 15, fontWeight: 800, fontFamily: "inherit", color: "#fff", background: busy || !s.result ? "#94a3b8" : "#5b4ff5", cursor: busy || !s.result ? "default" : "pointer", boxShadow: busy || !s.result ? "none" : "0 4px 12px rgba(91,79,245,0.25)" }}>
-                            ③ AI 견적 채우기
-                          </button>
-                        </div>
-                        {/* 순서 (2026-12-22 사장님: "하단에 설명 · 순서도 넣어줘") */}
-                        <div style={{ margin: "16px auto 0", maxWidth: 620, fontSize: 12.5, lineHeight: 1.7, color: "#4b5563", background: "#fcfaf5", border: "1px solid #eee6d6", borderRadius: 8, padding: "12px 16px" }}>{/* 아주 옅은 미색 (2026-12-22 사장님: 노란 바탕 → "촌스러워") */}
-                          {[
-                            { c: "#1a3a6b", t: "입력하기", d: "조건·크기를 넣고 사진 1장 (네이버 거리뷰 캡처도 돼요)" },
-                            { c: "#1a3a6b", t: "AI 예측하기", d: "고친 모습을 AI가 그려요" },
-                            { c: "#1a3a6b", t: "AI 견적 채우기", d: "견적 해설을 AI가 써요" },
-                            { c: "#1a3a6b", t: "저장 · 내보내기", d: "PDF로 손님에게 보내요" },
-                          ].map((x, k) => (
-                            <div key={x.t} style={{ display: "flex", gap: 8, alignItems: "baseline", marginTop: k ? 4 : 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{/* 1줄씩 (2026-12-22 사장님) */}
-                              <span style={{ flexShrink: 0, width: 46, marginTop: 1, fontSize: 11, fontWeight: 900, letterSpacing: "0.06em", color: x.c }}>STEP {k + 1}</span>{/* 2026-12-22 사장님: "Step1 Step2 이렇게" */}
-                              <span><b style={{ color: "#1f2937" }}>{x.t}</b> <span style={{ color: "#6b7280" }}>{x.d}</span></span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                    {one && s && actionBlock({ predict: () => runSpaces(sp), predictOff: Boolean(busy) || !on, predictLabel: running === sp.key ? "AI 예측 중…" : !on ? "사진을 먼저 올려 주세요" : s.result ? "② AI 예측 다시 하기" : "② AI 예측하기", fillOff: Boolean(busy) || !s.result, step1: interior ? "공간 1곳의 조건·면적을 넣고 사진 1장" : "조건·크기를 넣고 사진 1장 (네이버 거리뷰 캡처도 돼요)" })}
                   </div>
                 );
               })}
             </div>
+            {/* 예전에 여러 곳으로 만든 보고서 */}{interior && proj.spaces.length > 1 && actionBlock({ predict: () => runSpaces(), predictOff: Boolean(busy) || !withPhoto, predictLabel: busy === "예측을 만드는 중…" ? "AI 예측 중…" : withPhoto ? `② AI 예측하기 (${withPhoto}곳)` : todo ? "사진을 먼저 올려 주세요" : "② 모든 공간 예측 완료", fillOff: Boolean(busy) || !proj.spaces.some((x) => x.sim?.result), step1: "공간마다 조건·면적을 넣고 사진 1장씩" })}
           </div>
 
-          {!(!interior && proj.spaces.length === 1) && <div style={{ ...card, display: "flex", alignItems: "center", gap: 12, position: "sticky", bottom: 0, boxShadow: "0 -6px 20px rgba(0,0,0,0.06)" }}>
-            {step(4, "예측 만들기")}
-            <span style={{ flex: 1, fontSize: 12.5, color: "#6b7280" }}>{todo ? `아직 안 한 ${todo}곳 중 사진 있는 ${withPhoto}곳을 하나씩 만들어요 (공간마다 1~3분)` : proj.spaces.length ? "모든 공간 예측 완료" : ""}</span>
-            <button disabled={Boolean(busy) || !withPhoto} onClick={() => runSpaces()}
-              style={{ padding: "11px 20px", border: 0, borderRadius: 8, fontSize: 14, fontWeight: 800, fontFamily: "inherit", color: "#fff", background: busy || !withPhoto ? "#94a3b8" : "#16a34a", cursor: busy || !withPhoto ? "default" : "pointer", whiteSpace: "nowrap" }}>
-              {busy === "예측을 만드는 중…" ? "만드는 중…" : `예측 만들기 (${withPhoto}곳)`}
-            </button>
-          </div>}
         </>
       )}
       {(busy || note) && (
@@ -479,7 +498,7 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
             <div>
               <div style={{ fontSize: 17, fontWeight: 800, color: "#374151" }}>{KIND_TEXT[kind].report}</div>
               <div style={{ fontSize: 14, color: "#6b7280", marginTop: 8, lineHeight: 1.7 }}>
-                왼쪽에서 공간마다 조건·면적·사진을 넣고<br />[예측 만들기]를 누르면 여기에 보고서가 나옵니다.<br />(A4 세로 · 표지 → 개요·합계 → 공간마다 1쪽 → 종합 견적서)
+                왼쪽에서 공간 1곳의 조건·면적·사진을 넣고<br />[AI 예측하기]를 누르면 여기에 보고서가 나옵니다.<br />(A4 세로 · 표지 → 전후 비교 → 예상 견적서)
               </div>
             </div>
           </div>
@@ -506,7 +525,7 @@ function ReportPane({ kind, proj, onSaved }: { kind: Kind; proj: Proj; onSaved: 
     () => proj.spaces.filter((x) => x.sim?.result).map((x) => ({ key: x.key, name: x.name, r: x.sim!.result!, media: media[x.simId] || null })),
     [proj.spaces, media]
   );
-  const simKey = proj.spaces.filter((x) => x.sim?.result).map((x) => `${x.simId}:${x.sim!.result!.dateText}:${x.sim!.result!.versions[0]?.image?.length || 0}`).join("|");
+  const simKey = proj.spaces.filter((x) => x.sim?.result).map((x) => `${x.simId}:${x.sim!.result!.dateText}:${x.sim!.result!.versions[0]?.image?.length || 0}:${x.sim!.result!.versions[0]?.image?.slice(-24) || ""}`).join("|");
   useEffect(() => {
     const b = bridge();
     if (!b?.sim.reportMedia) return;
@@ -655,7 +674,7 @@ function ReportPane({ kind, proj, onSaved }: { kind: Kind; proj: Proj; onSaved: 
   return (
     <div ref={paneRef} style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 14, overflow: "hidden", position: "relative" }}>
       {/* 아래 떠 있는 단추 줄 — 매물보고서·홍보지와 같은 모양 (2026-12-22 사장님: "하단에 이렇게 넣어줘") */}
-      <div style={{ position: "fixed", bottom: kind === "remodel" && proj.spaces.length === 1 ? 18 : 96, left: barX ?? "50%", transform: "translateX(-50%)", zIndex: 40, display: "flex", gap: 8, alignItems: "center", padding: 10, background: "rgba(255,255,255,0.96)", border: "1px solid #e5e7eb", borderRadius: 16, boxShadow: "0 10px 30px rgba(15,23,42,0.18)", whiteSpace: "nowrap" }}>
+      <div style={{ position: "fixed", bottom: 18, left: barX ?? "50%", transform: "translateX(-50%)", zIndex: 40, display: "flex", gap: 8, alignItems: "center", padding: 10, background: "rgba(255,255,255,0.96)", border: "1px solid #e5e7eb", borderRadius: 16, boxShadow: "0 10px 30px rgba(15,23,42,0.18)", whiteSpace: "nowrap" }}>
         <button style={bar(c.primary)} onClick={() => act("저장하는 중…", async () => { await save(st, true); })}>✓ 저장하기</button>
         <button style={bar()} onClick={exportImages}>이미지 내보내기</button>
         <button style={bar()} onClick={print}>바로 인쇄하기</button>
@@ -678,7 +697,7 @@ function ReportPane({ kind, proj, onSaved }: { kind: Kind; proj: Proj; onSaved: 
         <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700, marginLeft: 6, whiteSpace: "nowrap" }}>{saved}</span>
         <span style={{ flex: 1 }} />
         {/* [AI로 채우기]는 보고서 칸 안에 (2026-12-22 사장님: "AI 채우기는 해당 페이지 버튼으로") */}
-        {!(kind === "remodel" && proj.spaces.length === 1) && <button style={{ ...btn("#5b4ff5"), height: 36, padding: "0 14px", fontSize: 13.5 }} onClick={aiFill}>✦ AI로 채우기</button>}
+        
       </div>
       {(busy || note) && <div style={{ padding: "7px 14px", background: busy ? "#1e293b" : /못|없|실패|오류|골라|다시 켜/.test(note) ? "#b91c1c" : "#166534", color: "#fff", fontSize: 12.5, fontWeight: 700, wordBreak: "break-all" }}>{busy || note}</div>}
 

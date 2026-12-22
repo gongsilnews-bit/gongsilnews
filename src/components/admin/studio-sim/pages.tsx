@@ -44,7 +44,7 @@ export type SpaceView = { key: string; name: string; r: Result; media: Media | n
 export type PageDef = { id: string; name: string; space?: SpaceView };
 export const pageDefs = (spaces: SpaceView[], kind?: Kind): PageDef[] =>
   // 외부인테리어(사진 한 장)는 2쪽 — 표지 + 예상 견적서(항목별 내역) (2026-12-22 사장님: "너무 복잡하고 중복", "2장이 내역으로")
-  kind === "remodel" && spaces.length <= 1
+  spaces.length <= 1 // 실내도 1곳이면 같은 3쪽 (2026-12-22)
     ? [{ id: "cover", name: "표지" }, { id: "compare", name: "전후 비교" }, { id: "total", name: "예상 견적서" }] // 가운데 전후 비교 (2026-12-22 사장님)
     : [
   { id: "cover", name: "표지" },
@@ -491,7 +491,7 @@ export function Total(p: PageProps) {
     "공사 전에는 건물 관리 규약·관련 법규(인허가 대상 여부)와 시공 업체 견적을 꼭 확인해 주세요.",
   ];
   // 외부인테리어 사진 한 장 — 공간별 한 줄 대신 항목별 내역 (외장재·창호·파사드…)
-  const detail = p.kind === "remodel" && p.spaces.length === 1 && sp0 ? sp0.r.cost : null;
+  const detail = p.spaces.length === 1 && sp0 ? sp0.r.cost : null; // 실내·건물외관 1곳 — 항목별 내역
   if (detail) {
     const many = detail.items.length > 7;
     const pad = many ? "7px 10px" : "9px 10px";

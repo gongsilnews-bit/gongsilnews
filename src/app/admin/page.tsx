@@ -39,6 +39,7 @@ const AptReportsSection = lazy(() => import("@/components/admin/sections/AptRepo
 const PresaleRequestsSection = lazy(() => import("@/components/admin/sections/PresaleRequestsSection"));
 // 공실뉴스 홍보 — 회원 도구를 같이 쓴다 (관리자용을 따로 만들지 않음, 2026-11-09)
 const PromoCalendarSection = lazy(() => import("@/components/admin/sections/PromoCalendarSection"));
+const StudioMarketingSection = lazy(() => import("@/components/admin/sections/StudioMarketingSection"));
 const StudioSnsSection = lazy(() => import("@/components/admin/sections/StudioSnsSection"));
 const PhotoStudio = lazy(() => import("@/components/admin/studio-photo/PhotoStudio"));
 const VideoStudio = lazy(() => import("@/components/admin/studio-video/VideoStudio"));
@@ -79,6 +80,7 @@ const MENU_GROUPS: AdminMenuGroup[] = [
     title: "공실뉴스 홍보",
     items: [
       { key: "promo", label: "홍보 달력·현황", icon: <IconMegaphone /> },
+      { key: "report_flyer", label: "보고서·전단지", icon: <IconArticle /> }, // 매물보고서·전단지·실내/건물외관인테리어 (2026-12-22 사장님: "최고관리자에서도")
       { key: "sns", label: "뉴스·SNS자동화", icon: <IconSend /> },
       { key: "photo", label: "포토studio", icon: <IconImage /> },
       { key: "video", label: "동영상studio", icon: <IconFilm /> },
@@ -363,6 +365,7 @@ function AdminContent() {
 
           {/* ── 공실뉴스 홍보 ── */}
           {activeMenu === "promo" && adminUserId && <PromoCalendarSection theme={theme} adminId={adminUserId} />}
+          {activeMenu === "report_flyer" && <StudioMarketingSection theme={theme} dev />}
           {activeMenu === "sns" && adminUserId && <StudioSnsSection theme={theme} memberId={adminUserId} />}
           {activeMenu === "photo" && <PhotoStudio menu={null} />}
           {activeMenu === "video" && <VideoStudio />}
