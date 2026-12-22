@@ -770,8 +770,13 @@ export default function NewsReadContent({
       : { position: "fixed", bottom: 24, left: "min(calc(50% + 228px), calc(100% - 424px))", width: 400, height: 225, zIndex: 10000, background: "#000", borderRadius: 8, overflow: "hidden", boxShadow: shadow });
   // 유튜브 쇼츠는 줄이지(scale) 않고 작은 창 크기 그대로 그린다 — 휴대폰 크롬에서 줄인 유튜브 영상이 옆으로 찌그러져 나옴 (2026-12-22 사장님)
   //  틱톡·인스타는 작은 크기로 그리면 화면이 깨져서 원래 크기로 그리고 줄인다
+  const zoomOk = mounted && /Android/i.test(navigator.userAgent);
   const frameStyle: React.CSSProperties = vidFloat && topVertical && topVideo?.platform !== "youtube"
-    ? { position: "absolute", top: 0, left: 0, width: nat.w, height: nat.h, border: "none", transform: `scale(${sc})`, transformOrigin: "0 0" }
+    ? (zoomOk
+      // 안드로이드 휴대폰 브라우저(네이버 앱 등)는 transform 으로 줄이면 인스타·틱톡 화면이 한 번 더 줄어 창 절반만 나온다 (2026-12-22)
+      //  → zoom 으로 줄인다: 칸 크기 자체가 작아지고 안쪽은 원래 크기(nat)로 그려진다
+      ? { position: "absolute", top: 0, left: 0, width: nat.w, height: nat.h, border: "none", zoom: sc } as React.CSSProperties
+      : { position: "absolute", top: 0, left: 0, width: nat.w, height: nat.h, border: "none", transform: `scale(${sc})`, transformOrigin: "0 0" })
     : { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: "none" };
   // 영상 캡션 (2026-12-13) — 본문 영상은 맨 위로 옮겨 보여 주므로, 그 영상 바로 밑에 붙어 있던 설명(캡션)도 함께 옮긴다.
   // 캡션 문단만 집는다: class="video-caption" 이거나, 예전 캡션 모양(회색 #6b7280 = rgb(107, 114, 128))
