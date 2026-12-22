@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 
-const MiniVacancyMap = dynamic(() => import("./MiniVacancyMap"), { ssr: false });
+import NetworkTeaser from "./NetworkTeaser"; // 실시간 경공매 지도 대신 (2026-12-22)
 import { useRouter } from "next/navigation";
 import AuthModal from "@/components/AuthModal";
 import BannerSlot from "@/components/BannerSlot";
@@ -79,8 +79,6 @@ const CATEGORIES = [
 export default function MobileHomeClient(props: Props) {
   const { headlineArticles, gongsilArticles, realestateArticles, marketingArticles, lifeArticles, lectures, dronePosts, auctionCount, videoArticles, bottomBanners } = props;
   const router = useRouter();
-  const [vacancies, setVacancies] = useState<any[]>([]);
-  const [isMapLoading, setIsMapLoading] = useState(true);
   const [heroIdx, setHeroIdx] = useState(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
   const [isSwipingHero, setIsSwipingHero] = useState(false);
@@ -144,23 +142,6 @@ export default function MobileHomeClient(props: Props) {
     }, 3800);
     return () => clearInterval(interval);
   }, [videoArts.length, isVideoHovered]);
-
-  const [mapBounds, setMapBounds] = useState<any>(null);
-
-  useEffect(() => {
-    async function loadVacancies() {
-      if (!mapBounds) return; // bounds가 준비될 때까지 대기
-      setIsMapLoading(true);
-      const { getVacanciesForMap } = await import("@/app/actions/vacancy");
-      // 🚀 뷰포트 기준 로딩: 현재 지도 bounds 영역의 경공매 매물 조회
-      const res = await getVacanciesForMap({ bbox: mapBounds, limit: 1200, is_auction: true });
-      if (res.success && res.data) {
-        setVacancies(res.data);
-      }
-      setIsMapLoading(false);
-    }
-    loadVacancies();
-  }, [mapBounds]);
 
   useEffect(() => {
     async function getSession() {
@@ -365,19 +346,8 @@ export default function MobileHomeClient(props: Props) {
         </div>
       )}
 
-      {/* ② 실시간 경공매 - 카카오 지도 미리보기 */}
-      <div style={{ background: "#fff", marginBottom: 12, borderBottom: "1px solid #f0f0f0", position: "relative" }}>
-        <div className="sec-hd">
-          <h2>
-            실시간 경공매 <span style={{ color: "#ea580c" }}>{(auctionCount || 10820).toLocaleString()}</span>건
-          </h2>
-          {/* 더보기 → 공실네트워크 첫 화면 (2026-11-30 사장님) */}
-          <Link href="/m/network" style={{ fontSize: 15, color: "#999999", textDecoration: "none", letterSpacing: "-0.2px" }}>더보기 ›</Link>
-        </div>
-        <div style={{ padding: "0 16px 16px", position: "relative" }}>
-          <MiniVacancyMap vacancies={vacancies} isLoading={isMapLoading} onBoundsChange={setMapBounds} />
-        </div>
-      </div>
+      {/* ② 공실네트워크 — 흐린 지도 그림 + 실제 숫자 (2026-12-22 사장님, 옛 실시간 경공매 카카오 지도) */}
+      <NetworkTeaser />
 
       {/* ② 공실뉴스 (텍스트 기사 5건) */}
       <NewsSection title="공실뉴스" href="/m/news_gongsil" articles={gongsilArticles} onArticleClick={saveHomeScroll} />

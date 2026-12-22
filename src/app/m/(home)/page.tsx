@@ -1,5 +1,5 @@
 import React from "react";
-import { getVacanciesForMap, getAuctionCount } from "@/app/actions/vacancy";
+
 import { getLectures } from "@/app/actions/lecture";
 import { getArticles } from "@/app/actions/article";
 import { getBoardPosts } from "@/app/actions/board";
@@ -18,7 +18,6 @@ export default async function MobileHomePage() {
     lifeRes,
     lecturesRes,
     droneRes,
-    auctionCount,
     videoRes,
     bottomBannerRes,
     gongsilVidRes,
@@ -30,7 +29,6 @@ export default async function MobileHomePage() {
     getArticles({ status: "APPROVED", section1: "라이프·오피니언", limit: 12 }),
     getLectures({ status: "ACTIVE" }),
     getBoardPosts("drone"),
-    getAuctionCount(),
     getArticles({ status: "APPROVED", hasVideo: true, limit: 12 }),
     getBannersByPlacement("MAIN_BOTTOM_FULL"),
     // 공실뉴스 칸 위 카드용 동영상 기사 — 지난 것이어도 됨 (2026-12-22 사장님)
@@ -62,7 +60,6 @@ export default async function MobileHomePage() {
         lifeArticles={lifeArticles}
         lectures={lectures.slice(0, 4)}
         dronePosts={dronePosts}
-        auctionCount={auctionCount}
         videoArticles={videoArticles}
         bottomBanners={bottomBanners}
       />
