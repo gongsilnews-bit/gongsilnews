@@ -60,10 +60,20 @@ export default function RegionPicker({ open, onClose, onPick, currentSido, curre
       if (!alive) return;
       if (!d.sido.length) { setFailed(true); return; }
       setData(d);
-      loadDong().then((dong) => { if (alive) setData((p) => (p ? { ...p, dong, dongReady: true } : p)); }).catch(() => { if (alive) setData((p) => (p ? { ...p, dongReady: true } : p)); });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, [open, data, tries]);
+
+  // 동 목록은 따로 — 위에서 setData 하는 순간 그 effect 가 정리되며(alive=false) 동 목록을 버려 [동]이 계속 돌던 것 (2026-12-22)
+  const dongWanted = !!data && !data.dongReady;
+  useEffect(() => {
+    if (!dongWanted) return;
+    let alive = true;
+    loadDong()
+      .then((dong) => { if (alive) setData((p) => (p ? { ...p, dong, dongReady: true } : p)); })
+      .catch(() => { if (alive) setData((p) => (p ? { ...p, dongReady: true } : p)); });
+    return () => { alive = false; };
+  }, [dongWanted]);
 
   // 창을 열 때 지금 지도 자리의 시·도/시군구에서 시작 — 열려 있는 동안엔 다시 맞추지 않는다 (앱과 같음)
   const [startedFor, setStartedFor] = useState<string | null>(null);
