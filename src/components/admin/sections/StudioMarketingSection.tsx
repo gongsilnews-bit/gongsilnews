@@ -1,5 +1,6 @@
 "use client";
 
+import { ProTag } from "@/components/admin/ProBadge";
 import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { listMyStudioVacancies } from "@/app/actions/studio";
 import { installWebMarketing } from "../studio-web/marketing";
@@ -199,10 +200,11 @@ export default function StudioMarketingSection({ theme, dev = false }: { theme: 
             const locked = wip && !dev;
             return (
               <button key={c.id} onClick={() => !locked && setCategory(c.id)} disabled={locked} title={locked ? "작업중이에요. 곧 열려요." : undefined}
-                style={{ textAlign: "left", padding: "9px 12px", border: 0, borderRadius: 8, cursor: "pointer", fontFamily: "inherit", fontSize: 14,
+                style={{ textAlign: "left", padding: "9px 12px", border: 0, borderRadius: 8, cursor: "pointer", fontFamily: "inherit", fontSize: 14, whiteSpace: "nowrap", letterSpacing: -0.2,
                   fontWeight: on ? 700 : 500, color: on ? (theme.darkMode ? "#ffffff" : "#1a3a6b") : theme.textSecondary, background: on ? (theme.darkMode ? "rgba(255,255,255,0.10)" : "rgba(26,58,107,0.08)") : "transparent",
                   boxShadow: on ? `inset 3px 0 0 ${(theme.darkMode ? "#ffffff" : "#1a3a6b")}` : "none", ...(locked ? { cursor: "default", opacity: 0.55 } : {}) }}>
                 {c.label}
+                {(c.id === "interior_sim" || c.id === "remodel_sim") && <ProTag size="xs" style={{ marginLeft: 6, verticalAlign: "middle" }} />}{/* 공실뉴스부동산 전용 (2026-12-22) */}
                 {wip && <span style={{ marginLeft: 6, padding: "1px 6px", borderRadius: 999, fontSize: 10.5, fontWeight: 800, background: "#f59e0b", color: "#fff", verticalAlign: "middle" }}>작업중</span>}
               </button>
             );
