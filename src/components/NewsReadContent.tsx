@@ -757,7 +757,8 @@ export default function NewsReadContent({
   };
   // 세로 영상 — 원래 크기(nat)를 줄여서(sc) 보인다. 인스타는 위(계정)·아래 칸이 붙어 더 길다
   const nat = isIg ? { w: 340, h: 680 } : { w: 315, h: 560 };
-  const sc = topVertical ? (isMobile ? (isIg ? 0.38 : 0.43) : (isIg ? 0.6 : 0.714)) : 1;
+  // 모바일 작은 창 키움 0.43 → 0.55 (인스타 0.38 → 0.48) — 12-22 사장님: "크기를 더 키워줘"
+  const sc = topVertical ? (isMobile ? (isIg ? 0.48 : 0.55) : (isIg ? 0.6 : 0.714)) : 1;
   const vw = Math.round(nat.w * sc), vh = Math.round(nat.h * sc);
   const shadow = "0 6px 24px rgba(0,0,0,.35)";
   const floatBox: React.CSSProperties = topVertical
