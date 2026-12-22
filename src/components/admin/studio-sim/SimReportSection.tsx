@@ -18,18 +18,12 @@ export default function SimReportSection({ theme, kind }: { theme: Theme; kind: 
       .catch(() => {});
   }, []);
   useEffect(() => load(), [load]);
-  const inApp = typeof window !== "undefined" && Boolean((window as unknown as { gongsilStudio?: unknown }).gongsilStudio);
-  if (!inApp)
-    return (
-      <div style={{ background: theme.cardBg, border: `1px solid ${theme.border}`, borderRadius: 14, padding: "40px 24px", textAlign: "center", fontSize: 14, color: theme.textSecondary }}>
-        예측 시뮬레이션은 공실마케팅 앱에서 쓸 수 있어요. (회원님 AI로 예측 이미지를 그립니다)
-      </div>
-    );
+  // 웹에서도 그대로 쓴다 (2026-12-22 사장님: "작동이 되도록") — 웹은 studio-web/sim.ts 가 회원 AI·이 브라우저 저장으로
   // 유료 전용 (공실스터디 멤버십 — 무료 체험 없음)
   if (allowed === false)
     return (
       <div style={{ background: theme.cardBg, border: `1px solid ${theme.border}`, borderRadius: 14, padding: "44px 24px", textAlign: "center" }}>
-        <div style={{ fontSize: 16, fontWeight: 800, color: theme.textPrimary }}>{kind === "interior" ? "인테리어" : "리모델링"} 예측 시뮬레이션은 공실뉴스부동산(유료) 전용입니다</div>
+        <div style={{ fontSize: 16, fontWeight: 800, color: theme.textPrimary }}>{kind === "interior" ? "내부인테리어" : "외부인테리어"} 견적 보고서는 공실뉴스부동산(유료) 전용입니다</div>
         <a href="/study" target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 16, padding: "11px 20px", borderRadius: 8, background: "#059669", color: "#fff", fontSize: 14, fontWeight: 800, textDecoration: "none" }}>공실뉴스부동산 알아보기 →</a>
       </div>
     );

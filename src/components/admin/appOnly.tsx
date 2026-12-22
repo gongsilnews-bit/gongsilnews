@@ -26,7 +26,6 @@ export const APP_ONLY = {
   photoTemplate: { title: "내 템플릿", why: "내 템플릿은 내 PC 폴더에 저장하고 열어요." },
   pcFonts: { title: "내 PC 글꼴", why: "내 PC에 깔린 글꼴은 PC 앱에서 쓸 수 있어요." },
   print: { title: "프린터 인쇄", why: "PC에 연결된 프린터로 바로 인쇄해요." },
-  sim: { title: "예측 시뮬레이션 보고서", why: "인테리어·리모델링 예측 그림을 내 AI 계정으로 만들어요." },
 } as const;
 export type AppOnlyKey = keyof typeof APP_ONLY;
 

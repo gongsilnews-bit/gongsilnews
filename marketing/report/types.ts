@@ -56,6 +56,8 @@ export interface PropertyInfo {
   agentPhone: string;
   agentMobile: string;
   agentAddress?: string;
+  /** 1쪽 부동산 칸에 넣을 항목 (체크) — 없으면 AGENT_SHOW_DEFAULT (2026-12-22) */
+  agentShow?: Record<string, boolean>;
   investmentSummary: {
     box1Title: string; box1Text: string;
     box2Title: string; box2Text: string;

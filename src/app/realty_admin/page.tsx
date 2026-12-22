@@ -38,7 +38,6 @@ const InquiryBoardSection = lazy(() => import("@/components/admin/sections/Inqui
 const StudySection = lazy(() => import("@/components/admin/sections/StudySection"));
 const ManualFrame = lazy(() => import("@/components/admin/sections/ManualFrame"));
 const ScriptSection = lazy(() => import("@/components/admin/writing/ScriptSection"));
-const LiveScriptSection = lazy(() => import("@/components/admin/writing/LiveScriptSection")); // 라이브대본 (2026-12-18)
 const StudioMarketingSection = lazy(() => import("@/components/admin/sections/StudioMarketingSection"));
 const StudioSnsSection = lazy(() => import("@/components/admin/sections/StudioSnsSection"));
 const VideoStudio = lazy(() => import("@/components/admin/studio-video/VideoStudio"));
@@ -100,7 +99,7 @@ const HIDDEN_IN_APP: string[] = []; // 공실마케팅 공개 (2026-10-23 사장
 // 메뉴 옆 파일 표시(GSM·GSN·GSS·PSD)는 뺐다 (2026-10-27 사장님)
 const STUDIO_BADGES: Record<string, string> = {};
 /** 주소 ?menu= 로 열 수 있는 메뉴 (스튜디오 메뉴 포함) */
-const isMenuKey = (key: string | null) => !!key && (REALTY_MENU.some((m) => m.key === key) || key === "sns" || key === "write" || key === "live" || key === "video" || key === "photo" || key === "marketing" || key === "customer" || key === "article_ad" || key === "notice"); // notice = 홈페이지 공지 게시판 — 왼쪽 메뉴엔 없고 편집기·홈페이지 단추로만 (2026-12-15 사장님)
+const isMenuKey = (key: string | null) => !!key && (REALTY_MENU.some((m) => m.key === key) || key === "sns" || key === "write" || key === "video" || key === "photo" || key === "marketing" || key === "customer" || key === "article_ad" || key === "notice"); // notice = 홈페이지 공지 게시판 — 왼쪽 메뉴엔 없고 편집기·홈페이지 단추로만 (2026-12-15 사장님)
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { getPlanLabel, isStudioMember, studioPlan, formatPlanEnd, isPlanEndingSoon, isNewsAdminButton, NEWS_ADMIN_BUTTON_ORANGE } from "@/utils/permissionCheck";
@@ -655,7 +654,6 @@ function RealtyAdminContent() {
           {/* 뉴스·SNS자동화 — 웹도 (2026-11-03 사장님: 앱의 공실뉴스 부분, 회원 AI 복사·붙여넣기 · 도우미로 채우기) */}
           {activeMenu === "sns" && memberId && <StudioSnsSection theme={theme} memberId={memberId} />}
           {/* 대본 작성 — 앱 전용 (회원 AI · 내 PC 저장, 2026-11-03) */}
-          {activeMenu === "live" && memberId && <LiveScriptSection />} {/* 라이브대본 — 녹화만 앱, 나머지는 웹도 (2026-12-18) */}
           {activeMenu === "write" && memberId && <ScriptSection />} {/* 웹도 같은 화면 — AI 는 회원 AI 새 탭 (2026-12-17) */}
           {activeMenu === "marketing" && shown("marketing") && <StudioMarketingSection theme={theme} dev={isSuperAdmin} />}
           {activeMenu === "video" && !studioApp.isApp && (studioPaid ? <VideoStudio /> : <ProCover what="동영상studio" message="공실뉴스부동산이 되시면 영상을 만드실 수 있습니다." onUpgrade={askUpgrade}><VideoStudio /></ProCover>)} {/* 웹 체험판 — 공실로 자동 만들기 · 1분 내외 (2026-11-05) */}

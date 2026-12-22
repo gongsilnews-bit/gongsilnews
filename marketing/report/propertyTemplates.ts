@@ -41,9 +41,8 @@ export const getOverviewTemplate = (
         { label: '방향', dataKey: 'direction' },
         { label: '주차가능 여부', dataKey: 'parking' },
         { label: '입주가능일', dataKey: 'moveInDate' },
-        isSale
-          ? { label: '준공연도', dataKey: 'completionYear' }
-          : { label: '관리비', dataKey: 'maintenanceFee' },
+        ...(isSale ? [{ label: '준공연도', dataKey: 'completionYear' }] : []),
+        { label: '관리비', dataKey: 'maintenanceFee' }, // 매매도 관리비 표시 (2026-12-22 사장님: 부동산 표시·광고 명시사항은 건축물이면 거래 방식과 관계없이 관리비 포함)
       ];
 
     case 'officetel':
@@ -56,9 +55,8 @@ export const getOverviewTemplate = (
         { label: '방향', dataKey: 'direction' },
         { label: '주차가능 여부', dataKey: 'parking' },
         { label: '입주가능일', dataKey: 'moveInDate' },
-        isSale
-          ? { label: '준공연도', dataKey: 'completionYear' }
-          : { label: '관리비', dataKey: 'maintenanceFee' },
+        ...(isSale ? [{ label: '준공연도', dataKey: 'completionYear' }] : []),
+        { label: '관리비', dataKey: 'maintenanceFee' }, // 매매도 관리비 표시 (2026-12-22 사장님: 부동산 표시·광고 명시사항은 건축물이면 거래 방식과 관계없이 관리비 포함)
       ];
 
     case 'building':
@@ -74,6 +72,7 @@ export const getOverviewTemplate = (
             { label: '준공연도', dataKey: 'jisangCompletionYear' },
             { label: '주차 / 승강기', dataKey: 'parkingElevator' },
             { label: '임대수익(수익률)', dataKey: 'rentalYield' },
+            { label: '관리비', dataKey: 'maintenanceFee' }, // 매매도 관리비 표시 (2026-12-22 사장님: 부동산 표시·광고 명시사항은 건축물이면 거래 방식과 관계없이 관리비 포함)
           ];
         } else {
           return [
@@ -101,6 +100,7 @@ export const getOverviewTemplate = (
           { label: '건축물용도 / 현용도', dataKey: 'mainUsageCurrent' },
           { label: '주차 / 승강기', dataKey: 'parkingElevator' },
           { label: '임대수익(수익률)', dataKey: 'rentalYield' },
+          { label: '관리비', dataKey: 'maintenanceFee' }, // 매매도 관리비 표시 (2026-12-22 사장님: 부동산 표시·광고 명시사항은 건축물이면 거래 방식과 관계없이 관리비 포함)
         ];
       }
       return [
@@ -127,6 +127,7 @@ export const getOverviewTemplate = (
           { label: '준공연도', dataKey: 'completionYear' },
           { label: '건축물용도/구조', dataKey: 'mainUsageStructure' },
           { label: '임대수익(수익률)', dataKey: 'rentalYield' },
+          { label: '관리비', dataKey: 'maintenanceFee' }, // 매매도 관리비 표시 (2026-12-22 사장님: 부동산 표시·광고 명시사항은 건축물이면 거래 방식과 관계없이 관리비 포함)
         ];
       }
       return [
@@ -153,6 +154,7 @@ export const getOverviewTemplate = (
           { label: '준공연도', dataKey: 'completionYear' },
           { label: '건축물용도/구조', dataKey: 'mainUsageStructure' },
           { label: '임대수익(수익률)', dataKey: 'rentalYield' },
+          { label: '관리비', dataKey: 'maintenanceFee' }, // 매매도 관리비 표시 (2026-12-22 사장님: 부동산 표시·광고 명시사항은 건축물이면 거래 방식과 관계없이 관리비 포함)
         ];
       }
       return [
@@ -181,7 +183,7 @@ export const getOverviewTemplate = (
       ];
 
     case 'house': {
-      // 빌라/연립 매매인 경우 공급/전용면적 아래에 대지/용도 1줄로 추가, 관리비 삭제
+      // 빌라/연립 매매인 경우 공급/전용면적 아래에 대지/용도 1줄로 추가 (관리비는 12-22부터 다시 넣음)
       const isVillaSale = isSale && ["빌라/연립", "빌라"].includes(subCategory || '');
       if (isVillaSale) {
         return [
@@ -194,6 +196,7 @@ export const getOverviewTemplate = (
           { label: '방향', dataKey: 'direction' },
           { label: '주차가능 여부', dataKey: 'parking' },
           { label: '입주가능일', dataKey: 'moveInDate' },
+          { label: '관리비', dataKey: 'maintenanceFee' }, // 매매도 관리비 표시 (2026-12-22 사장님: 부동산 표시·광고 명시사항은 건축물이면 거래 방식과 관계없이 관리비 포함)
         ];
       }
 
@@ -210,6 +213,7 @@ export const getOverviewTemplate = (
           { label: '주차대수', dataKey: 'parking' },
           { label: '사용가능일', dataKey: 'moveInDate' },
           { label: '준공연도', dataKey: 'completionYear' },
+          { label: '관리비', dataKey: 'maintenanceFee' }, // 매매도 관리비 표시 (2026-12-22 사장님: 부동산 표시·광고 명시사항은 건축물이면 거래 방식과 관계없이 관리비 포함)
         ];
       }
       return [
@@ -389,9 +393,10 @@ export const buildOverviewTable = (
     direction: vacancy.direction || '',
     parking: vacancy.parking || '',
     moveInDate: vacancy.move_in_date || '',
+    // 관리비는 입력 안 했어도 줄을 숨기지 않고 "-" (2026-12-22 사장님: 빠뜨린 걸 보고서에서 바로 알게) — 다른 칸은 비면 줄을 숨김
     maintenanceFee: vacancy.maintenance_fee
       ? `${Math.round(vacancy.maintenance_fee / 10000)}만원`
-      : '',
+      : '-',
     completionYear: vacancy.metadata?.approval_year ? (vacancy.metadata.approval_year <= 1979 ? "1980년 이전" : `${vacancy.metadata.approval_year}년`) : '',
 
     // 빌딩/상가/토지용 — metadata 내부 필드 참조

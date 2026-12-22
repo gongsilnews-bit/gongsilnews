@@ -6,7 +6,7 @@ import { MAX_PHOTO_PAGES, photoPageCount, photoPageKeys } from './canvas/photoPa
 import { DEFAULT_ORDER, pageOrder, pageNumberLabel } from './canvas/pageOrder';
 import SimPanel from './SimPanel';
 import { SimKind } from './canvas/PageSim';
-import { pageFields, fieldValue, setField, captionKeyOf, photoCaption, setPhotoCaption, roadmapItems } from '../reportFields';
+import { pageFields, fieldValue, setField, captionKeyOf, photoCaption, setPhotoCaption, roadmapItems, AGENT_SHOW_DEFAULT } from '../reportFields';
 import { ROADMAP_ICONS, RoadmapIcon, roadmapIconKey } from './canvas/roadmapIcons';
 import { SwatchIcon, RectangleGroupIcon, PhotoIcon, TrashIcon, ArrowUpIcon, ArrowDownIcon } from '@heroicons/react/24/outline';
 
@@ -68,6 +68,15 @@ const AiAsk: React.FC<{ onAsk: (request: string) => void; busy?: boolean }> = ({
 
 /** 이 쪽의 글 칸 — 칸 목록(reportFields)에서 만든다. 보고서 화면과 같은 값이라 어느 쪽에서 고쳐도 같이 바뀐다 (2026-10-25 사장님: "입력란과 보고서 100% 호환")
  *  skip = 이 탭이 따로 그려 둔 칸. 제목·머리글·배지 같은 꾸밈 글은 접어 둔다 */
+/** [문의 안내] 칸 옆 체크 — 1쪽 부동산 칸에 넣기 */
+const ShowChk: React.FC<{ info: any; setInfo: (info: any) => void; k: string }> = ({ info, setInfo, k }) => (
+  <span className="inline-flex items-center gap-1 text-[11px] text-gray-500 cursor-pointer select-none">
+    <input type="checkbox" className="w-3.5 h-3.5 accent-[#0f3d4c]" checked={info?.agentShow?.[k] ?? AGENT_SHOW_DEFAULT[k] ?? false}
+      onChange={(e) => setInfo({ ...info, agentShow: { ...(info?.agentShow || {}), [k]: e.target.checked } })} />
+    1쪽 표시
+  </span>
+);
+
 const PageFields: React.FC<{ info: any; setInfo: (info: any) => void; page: number; skip?: string[]; title?: string }> = ({ info, setInfo, page, skip = [], title }) => {
   const all = pageFields(page).filter((f) => !skip.includes(f.key));
   const main = all.filter((f) => !f.deco);
@@ -801,15 +810,17 @@ const FlyerForm: React.FC<FlyerFormProps> = ({
                   </div>
 
                   <div>
-                      <h4 className="font-bold text-gray-800 mb-3 text-sm border-b pb-2">문의 안내 (담당자)</h4>
+                      <h4 className="font-bold text-gray-800 mb-1 text-sm border-b pb-2">문의 안내 (담당자)</h4>
+                      {/* 1쪽 부동산 칸에 넣을지 칸마다 고른다 (2026-12-22 사장님) */}
+                      <p className="text-[11px] text-gray-400 mb-3">체크한 것만 1쪽(물건개요) 아래 부동산 칸에 나옵니다. 온라인에 올릴 땐 사무소명·등록번호·대표자명·연락처·주소를 넣어 두세요.</p>
                       <div className="space-y-3">
-                          <div><label className="text-xs text-gray-500">중개사무소명</label><input name="agentName" value={fv('agentName')} onChange={handleChange} className="w-full border rounded p-2 text-sm" /></div>
-                          <div><label className="text-xs text-gray-500">등록번호</label><input name="agentRegistrationNumber" value={fv('agentRegistrationNumber')} onChange={handleChange} className="w-full border rounded p-2 text-sm" placeholder="제11680-2015-00123호" /></div>
-                          <div><label className="text-xs text-gray-500">대표자명</label><input name="agencyRepresentative" value={fv('agencyRepresentative')} onChange={handleChange} className="w-full border rounded p-2 text-sm" /></div>
-                          <div><label className="text-xs text-gray-500">담당자명/직급</label><input name="agentRepresentative" value={fv('agentRepresentative')} onChange={handleChange} className="w-full border rounded p-2 text-sm" /></div>
-                          <div><label className="text-xs text-gray-500">대표 번호</label><input name="agentPhone" value={fv('agentPhone')} onChange={handleChange} className="w-full border rounded p-2 text-sm" placeholder="02-1234-5678" /></div>
-                          <div><label className="text-xs text-gray-500">문의 휴대전화</label><input name="agentMobile" value={fv('agentMobile')} onChange={handleChange} className="w-full border rounded p-2 text-sm" /></div>
-                          <div><label className="text-xs text-gray-500">사무소 주소</label><input name="agentAddress" value={fv('agentAddress')} onChange={handleChange} className="w-full border rounded p-2 text-sm" placeholder="서울시 강남구 논현동" /></div>
+                          <div><label className="text-xs text-gray-500 flex items-center justify-between">중개사무소명<ShowChk info={info} setInfo={setInfo} k="agentName" /></label><input name="agentName" value={fv('agentName')} onChange={handleChange} className="w-full border rounded p-2 text-sm" /></div>
+                          <div><label className="text-xs text-gray-500 flex items-center justify-between">등록번호<ShowChk info={info} setInfo={setInfo} k="agentRegistrationNumber" /></label><input name="agentRegistrationNumber" value={fv('agentRegistrationNumber')} onChange={handleChange} className="w-full border rounded p-2 text-sm" placeholder="제11680-2015-00123호" /></div>
+                          <div><label className="text-xs text-gray-500 flex items-center justify-between">대표자명<ShowChk info={info} setInfo={setInfo} k="agencyRepresentative" /></label><input name="agencyRepresentative" value={fv('agencyRepresentative')} onChange={handleChange} className="w-full border rounded p-2 text-sm" /></div>
+                          <div><label className="text-xs text-gray-500 flex items-center justify-between">담당자명/직급<ShowChk info={info} setInfo={setInfo} k="agentRepresentative" /></label><input name="agentRepresentative" value={fv('agentRepresentative')} onChange={handleChange} className="w-full border rounded p-2 text-sm" /></div>
+                          <div><label className="text-xs text-gray-500 flex items-center justify-between">대표 번호<ShowChk info={info} setInfo={setInfo} k="agentPhone" /></label><input name="agentPhone" value={fv('agentPhone')} onChange={handleChange} className="w-full border rounded p-2 text-sm" placeholder="02-1234-5678" /></div>
+                          <div><label className="text-xs text-gray-500 flex items-center justify-between">문의 휴대전화<ShowChk info={info} setInfo={setInfo} k="agentMobile" /></label><input name="agentMobile" value={fv('agentMobile')} onChange={handleChange} className="w-full border rounded p-2 text-sm" /></div>
+                          <div><label className="text-xs text-gray-500 flex items-center justify-between">사무소 주소<ShowChk info={info} setInfo={setInfo} k="agentAddress" /></label><input name="agentAddress" value={fv('agentAddress')} onChange={handleChange} className="w-full border rounded p-2 text-sm" placeholder="서울시 강남구 논현동" /></div>
                       </div>
                   </div>
                   </div>

@@ -26,8 +26,9 @@ const CATEGORIES = [
   // 온라인전단지 — 2026-10-22 에 뺐다가 다시 (2026-10-28 사장님: 우리 온라인전단지 보이게). 공실등록 목록 [온라인전단지]와 같은 도구
   { id: "flyer", label: "온라인전단지", path: "/marketing/ai-detail", lead: "공실 하나로 사무실 유리창·온라인에 쓸 온라인전단지를 AI가 만듭니다." },
   { id: "doc", label: "문서편집", path: "", lead: "워드(.docx)·한글(.hwpx·.hwp) 문서를 열고, 고치고, 그대로 저장합니다. PDF·그림으로도 저장돼요." },
-  { id: "interior_sim", label: "인테리어 예측 시뮬레이션", path: "", lead: "실내 사진과 조건을 넣으면 AI 예측 이미지와 예상 견적서가 든 보고서를 만듭니다. 고객에게 보내거나 인쇄해 쓰세요. (유료회원 전용)" },
-  { id: "remodel_sim", label: "리모델링 예측 시뮬레이션", path: "", lead: "건물 외관 사진과 조건을 넣으면 AI 예측 이미지와 예상 견적서가 든 보고서를 만듭니다. 고객에게 보내거나 인쇄해 쓰세요. (유료회원 전용)" },
+  // 내부·외부인테리어 — 2026-12-22 사장님: 보고서·전단지 아래에 견적서 두 칸 (옛 이름 인테리어·리모델링 예측 시뮬레이션), 작업중 풀고 회원에게 보임
+  { id: "interior_sim", label: "내부인테리어", path: "", lead: "실내 사진과 조건을 넣으면 공간마다 AI 예측 이미지와 예상 견적서가 든 보고서를 만듭니다. 고객에게 보내거나 인쇄해 쓰세요. (유료회원 전용)" },
+  { id: "remodel_sim", label: "외부인테리어", path: "", lead: "건물 외관 사진과 조건을 넣으면 면마다 AI 예측 이미지와 예상 견적서가 든 보고서를 만듭니다. 고객에게 보내거나 인쇄해 쓰세요. (유료회원 전용)" },
 ];
 const CATEGORY_KEY = "studio_marketing_category";
 const VACANCY_KEY = "studio_marketing_vacancy";
@@ -66,7 +67,7 @@ async function shrinkPhoto(file: File): Promise<string> {
 type Theme = { cardBg: string; textPrimary: string; textSecondary: string; border: string; bg?: string; darkMode?: boolean };
 
 /** 아직 작업중인 칸 — 회원에게는 아예 안 보이고, 최고관리자에게만 "작업중" 표시로 보인다 (2026-10-23 사장님) */
-const WIP = new Set(["doc", "interior_sim", "remodel_sim"]);
+const WIP = new Set(["doc"]); // 내부·외부인테리어는 2026-12-22 에 풂 — 웹에서도 메뉴·화면은 그대로 열린다(사장님), 예측 만들기만 앱
 
 export default function StudioMarketingSection({ theme, dev = false }: { theme: Theme; dev?: boolean }) {
   // 웹 — 보고서·홍보지 [AI 새로 생성]을 회원 AI(새 탭)로 (2026-11-04 사장님: 웹에서 다 되게). 앱이면 아무것도 안 한다

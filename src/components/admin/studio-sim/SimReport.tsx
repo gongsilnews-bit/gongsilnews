@@ -8,6 +8,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toCanvas, getFontEmbedCSS } from "html-to-image";
 import { imagePdf, browserPrint, download } from "../studio-doc/print";
+import { webSimBridge } from "../studio-web/sim";
 import type { Sim, SimOptions } from "../sections/StudioSimSource";
 import { COLORS, KIND_TEXT, LAYOUTS, PAGE_H, PAGE_W, RenderPage, pageDefs, totalOf, type Kind, type Media, type ReportState, type Site, type SpaceView } from "./pages";
 
@@ -33,7 +34,8 @@ type Bridge = {
   marketing?: { saveFile?: (opts: { id: string; sub: string; fileName: string; dataUrl: string; quiet?: boolean }) => Promise<{ file: string; folder: string }> };
 };
 type Theme = { cardBg: string; textPrimary: string; textSecondary: string; border: string; bg?: string };
-const bridge = (): Bridge | null => (typeof window !== "undefined" ? ((window as unknown as { gongsilStudio?: Bridge }).gongsilStudio ?? null) : null);
+// 앱이면 앱(gongsilStudio), 웹이면 웹 것(studio-web/sim.ts — 같은 모양, 2026-12-22 사장님: 웹에서도 작동되게)
+const bridge = (): Bridge | null => (typeof window !== "undefined" ? ((window as unknown as { gongsilStudio?: Bridge }).gongsilStudio ?? (webSimBridge as unknown as Bridge)) : null);
 const cleanErr = (e: unknown) => {
   const m = e instanceof Error ? e.message : String(e);
   // 앱 본체가 새 기능보다 옛것 (다시 켜기 전)
@@ -52,7 +54,7 @@ const ADD: Record<Kind, { name: string; roomType?: string }[]> = {
     { name: "거실", roomType: "living-room" }, { name: "안방", roomType: "bedroom" }, { name: "작은방", roomType: "bedroom" },
     { name: "주방", roomType: "kitchen" }, { name: "욕실", roomType: "bathroom" }, { name: "현관", roomType: "entrance" }, { name: "발코니", roomType: "balcony" },
   ],
-  remodel: [{ name: "정면" }, { name: "측면" }, { name: "후면" }, { name: "1층 입구" }],
+  remodel: [{ name: "정면" }], // 외부인테리어는 정면 1곳만 (2026-12-22 사장님: 개요만 보여 주는 보고서 — 공사비는 [고칠 면]으로 건물 전체)
 };
 
 function initialReport(kind: Kind, saved: Partial<ReportState> | null): ReportState {
@@ -141,7 +143,12 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
       setBusy("");
     }
   };
-  const newProj = () => act("새 보고서를 만드는 중…", async () => { choose(await bridge()!.sim.projCreate!(kind)); refreshRecent(); });
+  const newProj = () => act("새 보고서를 만드는 중…", async () => {
+    let p = await bridge()!.sim.projCreate!(kind);
+    if (kind === "remodel") p = await bridge()!.sim.projAddSpace!({ id: p.id, name: "정면" }); // 정면 칸을 바로
+    choose(p);
+    refreshRecent();
+  });
   const reload = async (id = proj?.id) => { if (id) { const p = await bridge()!.sim.projGet!(id); if (p) setProj(p); } };
 
   /* ① 현장 정보 */
@@ -293,20 +300,24 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
           )}
 
           <div style={card}>
-            {step(3, `공간 (${proj.spaces.length}곳)`, <span style={{ fontSize: 12, color: "#6b7280" }}>조건·면적을 먼저 넣고 사진 1장</span>)}
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-              {ADD[kind].map((a) => <button key={a.name} style={plainBtn} onClick={() => addSpace(a)} disabled={Boolean(busy)}>+ {a.name}</button>)}
-            </div>
-            {!proj.spaces.length && <div style={{ fontSize: 13.5, color: "#6b7280", padding: "10px 0" }}>위 단추로 공간을 넣어 주세요. {interior ? "거실·안방·주방·욕실처럼 고칠 곳마다 하나씩" : "정면·측면처럼 보여 줄 면마다 하나씩"}.</div>}
+            {step(3, interior ? `공간 (${proj.spaces.length}곳)` : "건물 사진", <span style={{ fontSize: 12, color: "#6b7280" }}>{interior ? "조건·면적을 먼저 넣고 사진 1장" : "예측하고 싶은 부분을 찍은 사진 1장 · 건물 크기·조건"}</span>)}
+            {(interior || !proj.spaces.length) && (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+                {ADD[kind].map((a) => <button key={a.name} style={plainBtn} onClick={() => addSpace(a)} disabled={Boolean(busy)}>+ {a.name}</button>)}
+              </div>
+            )}
+            {!proj.spaces.length && <div style={{ fontSize: 13.5, color: "#6b7280", padding: "10px 0" }}>위 단추로 공간을 넣어 주세요. {interior ? "거실·안방·주방·욕실처럼 고칠 곳마다 하나씩" : "예측하고 싶은 부분을 찍은 사진 하나"}.</div>}
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {proj.spaces.map((sp, i) => {
                 const s = sp.sim;
                 const on = s?.photos.find((p) => p.on);
                 const open = openCond[sp.key] ?? !s?.result;
                 const st = running === sp.key ? { t: "예측 중…", c: "#2563eb" } : s?.result ? { t: "완료", c: "#16a34a" } : on ? { t: "사진 있음", c: "#b45309" } : { t: "사진 필요", c: "#9ca3af" };
+                // 외부인테리어 사진 하나면 번호·이름·완료·순서 줄은 안 보인다 (2026-12-22 사장님: "정면 완료도 굳이 넣을 필요 없음")
+                const bare = !interior && proj.spaces.length === 1;
                 return (
                   <div key={sp.key} style={{ border: `1px solid ${running === sp.key ? "#2563eb" : "#e5e7eb"}`, borderRadius: 12, padding: 14, background: "#fcfcfd" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    {!bare && <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span style={{ width: 22, height: 22, borderRadius: 11, background: "#e5e7eb", fontSize: 12, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
                       <input style={{ ...inp, width: 140, fontWeight: 800 }} defaultValue={sp.name} key={`n${sp.key}`} onBlur={(e) => e.target.value !== sp.name && renameSpace(sp.key, e.target.value)} />
                       {interior && opts?.rooms && s && (
@@ -319,9 +330,9 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
                       <button style={{ ...plainBtn, padding: "5px 8px" }} onClick={() => moveSpace(sp.key, -1)} title="위로">▲</button>
                       <button style={{ ...plainBtn, padding: "5px 8px" }} onClick={() => moveSpace(sp.key, 1)} title="아래로">▼</button>
                       <button style={{ ...plainBtn, padding: "5px 9px", color: "#b91c1c" }} onClick={() => removeSpace(sp.key)}>빼기</button>
-                    </div>
+                    </div>}
                     {s && (
-                      <div style={{ display: "flex", gap: 16, marginTop: 12, alignItems: "flex-start" }}>
+                      <div style={{ display: "flex", gap: 16, marginTop: bare ? 0 : 12, alignItems: "flex-start" }}>
                         {/* 사진 — 크게, 눌러서 올리기 · 끌어다 놓기 (2026-10-22 사장님) */}
                         <div style={{ width: 240, flexShrink: 0 }}>
                           <label
@@ -384,6 +395,7 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
                               ))}
                             </div>
                             <div style={{ marginTop: 8, fontSize: 13, color: "#111827" }}>예상 공사비 <b style={{ color: "#1a3a6b" }}>{s.cost.rangeText}</b></div>
+                            {!interior && <div style={{ marginTop: 3, fontSize: 12, color: "#6b7280" }}>올린 사진 부분을 예측해요. 공사비는 [고칠 면]에서 고른 면 기준이에요.</div>}
                             {/* 조건 */}
                             <button style={{ ...plainBtn, marginTop: 10, padding: "6px 10px", fontSize: 12.5 }} onClick={() => setOpenCond((o) => ({ ...o, [sp.key]: !open }))}>{open ? "조건 접기 ▲" : "조건 고치기 ▼"}</button>
                             {open && opts.groups.map((g) => (
@@ -489,7 +501,7 @@ function ReportPane({ kind, proj, onSaved }: { kind: Kind; proj: Proj; onSaved: 
   const setT = (k: string, v: string) => patch((s) => ({ ...s, t: { ...s.t, [k]: v } }));
   const setFooter = (v: string) => patch((s) => ({ ...s, footer: v }));
 
-  const defs = pageDefs(spaces);
+  const defs = pageDefs(spaces, kind);
   const included = defs.filter((d) => !st.off.includes(d.id));
   const pageString = (id: string) => {
     const i = included.findIndex((d) => d.id === id);

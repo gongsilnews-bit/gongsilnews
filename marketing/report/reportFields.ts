@@ -118,6 +118,15 @@ export const FIELDS: FieldDef[] = [
 
 const BY_KEY = new Map(FIELDS.map((f) => [f.key, f]));
 export const fieldDef = (key: string) => BY_KEY.get(key);
+
+/** 1쪽 부동산 칸 — [문의 안내] 칸마다 넣을지 고른다 (2026-12-22 사장님: 1장만 온라인에 올릴 때 표시·광고 명시사항)
+ *  기본: 대표 번호만 빼고 다 넣음 (중개사무소 명칭·소재지·연락처·등록번호·대표 성명 + 담당자). 값이 비어 있으면 체크해도 안 나옴 */
+export const AGENT_SHOW_DEFAULT: Record<string, boolean> = {
+  agentName: true, agentRegistrationNumber: true, agencyRepresentative: true, agentRepresentative: true,
+  agentPhone: false, agentMobile: true, agentAddress: true,
+};
+export const agentShown = (info: any, key: string): boolean =>
+  (info?.agentShow?.[key] ?? AGENT_SHOW_DEFAULT[key] ?? false) && !!String(info?.[key] ?? '').trim();
 export const pageFields = (page: number) => FIELDS.filter((f) => (Array.isArray(f.page) ? f.page.includes(page) : f.page === page));
 
 export const getPath = (obj: any, path: string): any =>

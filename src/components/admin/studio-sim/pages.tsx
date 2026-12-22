@@ -42,12 +42,16 @@ export type Site = { title: string; address: string; memo: string };
 /** 보고서에 들어가는 공간 하나 (예측이 끝난 것만) */
 export type SpaceView = { key: string; name: string; r: Result; media: Media | null };
 export type PageDef = { id: string; name: string; space?: SpaceView };
-export const pageDefs = (spaces: SpaceView[]): PageDef[] => [
+export const pageDefs = (spaces: SpaceView[], kind?: Kind): PageDef[] =>
+  // 외부인테리어(사진 한 장)는 2쪽 — 표지 + 예상 견적서(항목별 내역) (2026-12-22 사장님: "너무 복잡하고 중복", "2장이 내역으로")
+  kind === "remodel" && spaces.length <= 1
+    ? [{ id: "cover", name: "표지" }, { id: "compare", name: "전후 비교" }, { id: "total", name: "예상 견적서" }] // 가운데 전후 비교 (2026-12-22 사장님)
+    : [
   { id: "cover", name: "표지" },
   { id: "overview", name: "개요·합계" },
   ...spaces.map((sp, i) => ({ id: `sp:${sp.key}`, name: `${i + 1}. ${sp.name || sp.r.roomName || "공간"}`, space: sp })),
   { id: "total", name: "종합 견적서" },
-];
+    ];
 export const totalOf = (spaces: SpaceView[]) => {
   const min = spaces.reduce((a, sp) => a + (sp.r.cost.min ?? 0), 0);
   const max = spaces.reduce((a, sp) => a + (sp.r.cost.max ?? 0), 0);
@@ -295,10 +299,8 @@ export function Cover(p: PageProps) {
     <div className="gsr-page" style={wrap}>
       <div style={{ height: 620, position: "relative", background: c.dark, flexShrink: 0 }}>
         <div style={{ position: "absolute", inset: 0, opacity: 0.94 }}><Img src={afterImg(p)} /></div>
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "70px 56px 24px", background: `linear-gradient(transparent, ${c.dark}ee)`, color: "#fff" }}>
-          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.2em", color: c.secondary }}>AI PREDICTION</div>
-          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>AI가 그린 {KIND_TEXT[p.kind].what} 예측 이미지</div>
-        </div>
+        {/* 표지 그림 아래 "AI PREDICTION · AI가 그린 … 예측 이미지" 글씨는 뺐다 (2026-12-22 사장님), 어두워지는 띠만 */}
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 120, background: `linear-gradient(transparent, ${c.dark}ee)` }} />
       </div>
       <div style={{ flex: 1, padding: "50px 56px 50px", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#f8fafc" }}>
         <div>
@@ -461,6 +463,22 @@ export function SpacePage(p: PageProps) {
   );
 }
 
+/* ── 외부인테리어 가운데 쪽: 지금 모습 → AI 예측 (위아래로 크게, 2026-12-22 사장님: "지금 사진 --- 예상 사진 2장을 비교") ── */
+export function Compare(p: PageProps) {
+  const { c } = p;
+  const sp = first(p);
+  const diff = sp?.r.versions[0]?.diffKo || "";
+  const H = diff ? 380 : 400;
+  return (
+    <Sheet p={p} n={p.n} title="전후 비교" sub="BEFORE & AFTER">
+      <div style={{ position: "relative", height: H }}><Img src={beforeOf(sp)} /><Tag text="지금 모습" bg="#374151" /></div>
+      <div style={{ height: 34, display: "flex", alignItems: "center", justifyContent: "center", color: c.primary, fontSize: 22, fontWeight: 900 }}>▼</div>
+      <div style={{ position: "relative", height: H }}><Img src={afterOf(sp)} /><Tag text="AI 예측" bg={c.primary} /></div>
+      {diff && <div style={{ fontSize: 12.5, lineHeight: 1.6, color: "#4b5563", marginTop: 10, ...clampStyle(2) }}>{diff}</div>}
+    </Sheet>
+  );
+}
+
 /* ── 마지막. 종합 견적서 · 유의사항 · 맺음말 ── */
 export function Total(p: PageProps) {
   const { c, setT } = p;
@@ -472,6 +490,64 @@ export function Total(p: PageProps) {
     ...(sp0 ? [sp0.r.cost.notice] : []),
     "공사 전에는 건물 관리 규약·관련 법규(인허가 대상 여부)와 시공 업체 견적을 꼭 확인해 주세요.",
   ];
+  // 외부인테리어 사진 한 장 — 공간별 한 줄 대신 항목별 내역 (외장재·창호·파사드…)
+  const detail = p.kind === "remodel" && p.spaces.length === 1 && sp0 ? sp0.r.cost : null;
+  if (detail) {
+    const many = detail.items.length > 7;
+    const pad = many ? "7px 10px" : "9px 10px";
+    return (
+      <Sheet p={p} n={p.n} title="예상 견적서" sub="ESTIMATE">
+        <div style={{ fontSize: 12.5, color: "#4b5563", marginBottom: 8 }}>산출 기준 · {pyFirst(detail.basisText)}</div>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr>
+              <th style={{ ...th(c), width: 30, textAlign: "center" }}>No</th>
+              <th style={{ ...th(c), width: 120 }}>항목</th>
+              <th style={th(c)}>산출 기준</th>
+              <th style={{ ...th(c), width: 96, textAlign: "right" }}>최소</th>
+              <th style={{ ...th(c), width: 96, textAlign: "right" }}>최대</th>
+            </tr>
+          </thead>
+          <tbody>
+            {detail.items.map((it, i) => (
+              <tr key={it.label} style={{ background: i % 2 ? "#fafbfc" : "#fff" }}>
+                <td style={{ ...tdS, padding: pad, textAlign: "center", color: "#9ca3af" }}>{i + 1}</td>
+                <td style={{ ...tdS, padding: pad, fontWeight: 800 }}>{it.label}</td>
+                <td style={{ ...tdS, padding: pad, fontSize: 12, color: "#4b5563" }}>{it.basis}</td>
+                <td style={{ ...tdS, padding: pad, textAlign: "right", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{wonMan(it.min ?? 0)}</td>
+                <td style={{ ...tdS, padding: pad, textAlign: "right", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{wonMan(it.max ?? 0)}</td>
+              </tr>
+            ))}
+            <tr>
+              <td colSpan={2} style={{ padding: "13px 10px", background: `${c.primary}12`, borderTop: `2px solid ${c.primary}`, fontSize: 14.5, fontWeight: 900, color: c.dark, whiteSpace: "nowrap" }}>예상 공사비 합계</td>
+              <td colSpan={3} style={{ padding: "13px 10px", background: `${c.primary}12`, borderTop: `2px solid ${c.primary}`, textAlign: "right", fontSize: 20, fontWeight: 900, color: c.primary, whiteSpace: "nowrap" }}>{detail.rangeText}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style={{ fontSize: 11.5, color: "#6b7280", textAlign: "right", marginTop: 6 }}>단위: 원 · 부가세 별도</div>
+        <div style={{ marginTop: 12 }}>
+          <Box c={c.primary} label="견적 해설">
+            <Ed v={textOf(p, "costNote", "")} on={setT ? (x) => setT("costNote", x) : undefined} multi ph="[AI로 채우기]를 누르거나 눌러서 직접 쓰세요" style={{ display: "block", fontSize: 12.5, lineHeight: 1.6, color: "#1f2937", minHeight: 30 }} />
+          </Box>
+        </div>
+        <div style={{ marginTop: 14 }}><SecTitle en="NOTICE" ko="유의사항" /></div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+          {notes.map((x, i) => (
+            <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 12, lineHeight: 1.5, color: "#374151" }}>
+              <span style={{ width: 18, height: 18, borderRadius: 9, background: c.primary, color: "#fff", fontSize: 11, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>{i + 1}</span>
+              <span>{x}</span>
+            </div>
+          ))}
+        </div>
+        {sp0.r.disclaimer && (
+          <div style={{ marginTop: 12, background: "#fef2f2", padding: "9px 14px" }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#b91c1c", marginBottom: 3 }}>주의 문구</div>
+            <div style={{ fontSize: 11.5, lineHeight: 1.55, color: "#991b1b", ...clampStyle(3) }}>{sp0.r.disclaimer}</div>
+          </div>
+        )}
+      </Sheet>
+    );
+  }
   return (
     <Sheet p={p} n={p.n} title="종합 견적서" sub="TOTAL ESTIMATE">
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -533,6 +609,7 @@ export function Total(p: PageProps) {
 export function RenderPage({ def, ...p }: PageProps & { def: PageDef }) {
   if (def.id === "cover") return <Cover {...p} />;
   if (def.id === "overview") return <Overview {...p} />;
+  if (def.id === "compare") return <Compare {...p} />;
   if (def.id === "total") return <Total {...p} />;
   return <SpacePage {...p} space={def.space} />;
 }

@@ -318,6 +318,107 @@ function marketingParse(b: any) {
   const r = mk().gwParseMarketing(String(b.text || ""), b.fields || {});
   return r.ok ? { ok: true, fields: r.fields } : { ok: false, error: r.reason || "AI 답을 읽지 못했어요." };
 }
+/* 내부·외부인테리어 견적 보고서 (2026-12-22 사장님: 웹에서도 작동되게)
+ *  앱 studio/desktop/src/sim-writer.js 와 같은 확장 파일·같은 계산. 여기는 계산·질문만 하고 저장은 화면(IndexedDB)이 한다 */
+const SIM_FILES: Record<string, string[]> = {
+  interior: ["interior/interior-spec.js", "interior/interior-cost.js", "interior/prompt.js", "interior/interior-prompt.js"],
+  remodel: ["remodel/remodel-spec.js", "remodel/remodel-cost.js", "remodel/prompt.js", "remodel/remodel-prompt.js"],
+};
+const SIM_SINGLE: Record<string, string[]> = { interior: ["style", "ceiling", "floor", "wall"], remodel: [] };
+const simOpt = (n: string) => `${n}: typeof ${n} !== "undefined" ? ${n} : null`;
+const SIM_NAMES = [
+  "RM_GROUPS", "RM_OPTIONS", "RM_RATIOS", "RM_SPEC_LABELS", "rmDefaultDesign", "rmDefaultCostBase", "rmEstimateCost", "rmNames",
+  "rmBuildSpecPrompt", "rmBuildImagePrompt", "rmParseSpec", simOpt("RM_ROOMS"), simOpt("rmRoomName"), simOpt("rmRoomShort"), simOpt("RM_FACES"),
+];
+const simKind = (k: any) => (k === "remodel" ? "remodel" : k === "interior" ? "interior" : "");
+const simLib = (k: any) => {
+  const kind = simKind(k);
+  if (!kind) throw new Error("알 수 없는 보고서입니다.");
+  return { kind, L: run(SIM_FILES[kind], SIM_NAMES) };
+};
+const plain = (x: any) => JSON.parse(JSON.stringify(x ?? null));
+function simOptions(b: any) {
+  const { kind, L } = simLib(b.kind);
+  const ids = (list: any[]) => (list || []).map((o: any) => ({ id: o.id, name: o.name }));
+  const costFields = kind === "interior"
+    ? [{ key: "area", label: "공간 바닥 면적", unit: "m²", step: 1 }, { key: "height", label: "천장 높이", unit: "m", step: 0.1 }]
+    : [
+        { key: "width", label: "가로 (정면 폭)", unit: "m", step: 0.5 },
+        { key: "depth", label: "세로 (측면 깊이)", unit: "m", step: 0.5 },
+        { key: "floors", label: "층수", unit: "층", step: 1 },
+        { key: "floorHeight", label: "층고", unit: "m", step: 0.1 },
+        { key: "faces", label: "고칠 면", options: Object.entries(L.RM_FACES || {}).map(([id, f]: [string, any]) => ({ id: Number(id), name: f.label })) },
+      ];
+  const design = L.rmDefaultDesign();
+  return plain({
+    kind, label: kind === "interior" ? "인테리어" : "리모델링",
+    rooms: L.RM_ROOMS ? ids(L.RM_ROOMS) : null,
+    groups: L.RM_GROUPS.map((g: any) => ({ key: g.key, label: g.label, single: SIM_SINGLE[kind].includes(g.key), options: ids(L.RM_OPTIONS[g.key] || []) })),
+    ratios: ids(L.RM_RATIOS),
+    costFields,
+    defaults: { design, costBase: L.rmDefaultCostBase(design.roomType) },
+    single: SIM_SINGLE[kind],
+  });
+}
+function simCostBase(b: any) {
+  const { L } = simLib(b.kind);
+  return { costBase: plain(L.rmDefaultCostBase(b.roomType || L.rmDefaultDesign().roomType)) };
+}
+function simCost(b: any) {
+  const { L } = simLib(b.kind);
+  return { cost: plain(L.rmEstimateCost(b.costBase || {}, b.design || {})) };
+}
+function simSpecPrompt(b: any) {
+  const { L } = simLib(b.kind);
+  return { prompt: L.rmBuildSpecPrompt(b.design || {}) };
+}
+function simParseSpec(b: any) {
+  const { L } = simLib(b.kind);
+  const r = L.rmParseSpec(String(b.text || ""));
+  return r.ok ? { ok: true, spec: plain(r.spec) } : { ok: false, error: r.reason || "AI 답을 읽지 못했어요. 답이 다 나온 뒤 [복사]해 주세요." };
+}
+function simImagePrompt(b: any) {
+  const { L } = simLib(b.kind);
+  return { prompt: L.rmBuildImagePrompt(b.spec || {}, 0, b.aspectRatio) };
+}
+/** 결과표 (앱 buildResult 와 같은 모양, 그림은 화면이 붙인다) */
+function simResult(b: any) {
+  const { kind, L } = simLib(b.kind);
+  const d = b.design || {};
+  const spec = b.spec || {};
+  const interior = kind === "interior";
+  const now = new Date(Date.now() + 9 * 3600 * 1000); // 한국 날짜
+  const design = Object.fromEntries([
+    ...(interior ? [["공간 유형", [L.rmRoomName(d.roomType)]]] : []),
+    ...L.RM_GROUPS.map((g: any) => [g.label, L.rmNames(g.key, d[g.key])]),
+  ]);
+  return {
+    result: plain({
+      title: interior ? "직접 올린 실내 사진" : "직접 올린 건물 사진",
+      ...(interior ? { roomType: d.roomType, roomName: L.rmRoomShort(d.roomType) } : {}),
+      location: "",
+      dateText: `${now.getUTCFullYear()}.${String(now.getUTCMonth() + 1).padStart(2, "0")}.${String(now.getUTCDate()).padStart(2, "0")}`,
+      versions: [{ index: 1, diffKo: (spec.versionDiffsKo || [])[0] || "기본 디자인" }],
+      design,
+      aspectRatio: d.aspectRatio || "",
+      designSpec: Object.entries(spec.designSpec || {}).map(([k, v]) => ({ label: L.RM_SPEC_LABELS[k] || k, value: String(v || "") })).filter((x) => x.value),
+      constraints: spec.constraints || "",
+      disclaimer: spec.disclaimer || "",
+      cost: L.rmEstimateCost(b.costBase || {}, d),
+      priceText: "", saleKind: null, vacancyFacts: [],
+    }),
+  };
+}
+const simRp = () => run(["marketing/sim-report-prompt.js"]);
+function simReportPrompt(b: any) {
+  const kind = simKind(b.kind);
+  if (!kind) throw new Error("알 수 없는 보고서입니다.");
+  return { prompt: simRp().gwBuildSimReportPrompt(kind, b.data || {}) };
+}
+function simReportParse(b: any) {
+  const r = simRp().gwParseSimReport(String(b.text || ""));
+  return r.ok ? { ok: true, fields: plain(r.fields) } : { ok: false, error: r.reason || "AI 답을 읽지 못했어요." };
+}
 /* 영상 대본 (앱 studio-app/src/video/ai.js script 와 같은 질문, 2026-12-17 사장님: [대본 작성] 웹·앱 하나로) */
 const vs = () => run(["video/video-script.js"]);
 function videoScriptPrompt(b: any) {
@@ -985,6 +1086,15 @@ export function studioWebOp(op: string, b: any): Record<string, unknown> {
     case "allPrompt": return allPrompt(b);
     case "marketingPrompt": return marketingPrompt(b);
     case "marketingParse": return marketingParse(b);
+    case "simOptions": return simOptions(b);
+    case "simCostBase": return simCostBase(b);
+    case "simCost": return simCost(b);
+    case "simSpecPrompt": return simSpecPrompt(b);
+    case "simParseSpec": return simParseSpec(b);
+    case "simImagePrompt": return simImagePrompt(b);
+    case "simResult": return simResult(b);
+    case "simReportPrompt": return simReportPrompt(b);
+    case "simReportParse": return simReportParse(b);
     case "videoScriptPrompt": return videoScriptPrompt(b);
     case "videoScriptParse": return videoScriptParse(b);
     case "allParse": return allParse(b);
