@@ -496,7 +496,7 @@ export function AiEditPanel({ project, selected, ensureAsset, apply, keep, onUnd
     if (clips.length < 2) return setErr("클립이 2개 이상 있어야 씬을 나눌 수 있어요.");
     setErr("");
     setRows(null);
-    setBusy(`${writer}가 씬을 나누는 중… (1분 안팎)`);
+    setBusy(`${aiName}가 씬을 나누는 중… (1분 안팎)`);
     const off = b.onProgress((t) => setBusy(t));
     try {
       const groups = await b.ai.group(clips.map((c) => clipText(c)));
@@ -1036,7 +1036,7 @@ export function AiEditPanel({ project, selected, ensureAsset, apply, keep, onUnd
     // 고른 클립이 있으면 그것만 (화면이 있어도 AI 그림으로 바꾼다), 없으면 빈칸 모두
     const pick = (c: Clip) => !c.card && !c.blank && clipText(c).trim() && (selEmpty.length ? selEmpty.includes(c.id) : !screenOf(c));
     const need = flatten(pref.current).items.map((x) => x.clip).filter((c) => pick(c) && needsWrite(c)).map((c) => c.id);
-    const made = need.length ? (setBusy(`${writer}가 장면 설명을 쓰는 중…`), await writePics(need)) : {};
+    const made = need.length ? (setBusy(`${aiName}가 장면 설명을 쓰는 중…`), await writePics(need)) : {};
     const todo = flatten(pref.current).items.map((x) => x.clip).filter(pick);
     const got: { id: string; a: Asset }[] = [];
     let stopped = false;
@@ -1561,7 +1561,7 @@ export function AiEditPanel({ project, selected, ensureAsset, apply, keep, onUnd
             {/* 프롬프트 만들기 · 받기 · 올리기 — ③ 쓸 AI 아래 (2026-10-21 사장님). 클립을 고르면 고른 것만, 안 고르면 전체 */}
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 16 }}>
         {/* 이미지·동영상 프롬프트 한 번에 (2026-10-21 사장님: 단추 하나로) — AI 한 번 부르기로 둘 다 */}
-        <Btn primary disabled={Boolean(busy) || Boolean(picBusy) || !scopeIds.length} onClick={() => void runPics(scopeIds, `${writer}가 ${scopeIds.length}개 클립의 이미지·동영상 프롬프트를 쓰는 중…`, undefined, "both")}><Icon name="ai" size={15} />{selEmpty.length ? "선택한 클립" : "전체"} 이미지·동영상 프롬프트 만들기 ({scopeIds.length})</Btn>
+        <Btn primary disabled={Boolean(busy) || Boolean(picBusy) || !scopeIds.length} onClick={() => void runPics(scopeIds, `${aiName}가 ${scopeIds.length}개 클립의 이미지·동영상 프롬프트를 쓰는 중…`, undefined, "both")}><Icon name="ai" size={15} />{selEmpty.length ? "선택한 클립" : "전체"} 이미지·동영상 프롬프트 만들기 ({scopeIds.length})</Btn>
         {scopeHasImg && <Btn disabled={Boolean(busy)} onClick={() => saveTxt("image")} title="[clip 1] … 모양 TXT — Flow에 붙여 넣기"><Icon name="export" size={15} />이미지 프롬프트 받기</Btn>}
         {scopeHasMotion && <Btn disabled={Boolean(busy)} onClick={() => saveTxt("video")} title="[clip 1] … 모양 TXT — Flow에 붙여 넣기"><Icon name="export" size={15} />동영상 프롬프트 받기</Btn>}
             </div>

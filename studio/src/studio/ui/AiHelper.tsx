@@ -4,6 +4,7 @@
  * 아니면 지시문 복사 → AI 새 탭 → 답 붙여넣기 (계획서 2-7·2-11). 어느 AI 든 이 칸 하나로.
  * AI 가 되물으면(질문) 답을 받는 칸을 보여 주고, 그 답을 붙여 다시 쓴다.
  */
+import WritingBuddy from "./WritingBuddy";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { aiList, canRun, copyText, firstPick, pickAi, runAi, type AiConn, type AiProgress } from "../ai";
 import { T, btn, field } from "./theme";
@@ -122,7 +123,8 @@ export default function AiHelper({ label, prompt, onAnswer, hint, auto, onAuto, 
   }, [auto, ai, id]);
 
   return (
-    <div style={{ border: `1px solid ${T.line}`, borderRadius: 14, background: T.card, padding: "12px 14px" }}>
+    <div style={{ position: "relative", border: `1px solid ${T.line}`, borderRadius: 14, background: T.card, padding: "12px 14px" }}>
+      {/* 쓰는 동안 — 오른쪽 바깥에 공실이 (뮤즈 아이콘처럼 동그라미 안에서 되풀이) */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span style={{ fontSize: 14.5, fontWeight: 600 }}>✦ {label}</span>
         <div style={{ flex: 1 }} />
@@ -134,15 +136,24 @@ export default function AiHelper({ label, prompt, onAnswer, hint, auto, onAuto, 
       </div>
       {hint && <div style={{ fontSize: 13, color: T.sub, marginTop: 6 }}>{hint}</div>}
       {children}
-      {busy && runnable && (
-        <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 10, background: T.bg, border: `1px solid ${T.line}`, fontSize: 13, lineHeight: 1.8 }}>
-          {!log.length && <div style={{ color: T.sub }}>⏳ {ai?.name} 시작하는 중…</div>}
-          {log.slice(-5).map((ev, i, a) => (
-            <div key={log.length - a.length + i} style={{ color: i === a.length - 1 ? T.text : T.sub, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lineOf(ev)}</div>
-          ))}
-          {summary(log) && <div style={{ color: T.dim, fontSize: 12, marginTop: 2 }}>{summary(log)}</div>}
-        </div>
-      )}
+      {/* 일하는 중 — 하얀 50% 칸에 무엇을 찾아보고 읽는지 (명령 실행 줄은 빼고) · 지금 줄 끝에 파란 점점점 · 오른쪽에 공실이 타이핑 (2026-12-21 사장님) */}
+      {busy && runnable && (() => {
+        const shown = log.filter((ev) => ev.k !== "cmd").slice(-5);
+        return (
+          <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 10, background: "rgba(255,255,255,.5)", border: `1px solid ${T.line}`, fontSize: 13, lineHeight: 1.8, display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {!shown.length && <div style={{ color: T.sub, display: "flex", alignItems: "center", gap: 8 }}>{ai?.name} 시작하는 중 <Dots size={9} /></div>}
+              {shown.map((ev, i, l) => (
+                <div key={i} style={{ color: i === l.length - 1 ? T.text : T.sub, display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                  <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lineOf(ev)}</span>{i === l.length - 1 && <Dots size={9} />}
+                </div>
+              ))}
+              {summary(log) && <div style={{ color: T.dim, fontSize: 12, marginTop: 2 }}>{summary(log)}</div>}
+            </div>
+            <WritingBuddy size={96} />
+          </div>
+        );
+      })()}
       {!busy && last && <div style={{ marginTop: 6, fontSize: 12.5, color: T.dim }}>✓ {last}</div>}
       {ask && (
         <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 10, background: T.accentSoft, border: `1px solid ${T.line}` }}>
@@ -174,7 +185,7 @@ export default function AiHelper({ label, prompt, onAnswer, hint, auto, onAuto, 
 }
 
 /** 진행 한 줄 */
-function lineOf(ev: AiProgress) {
+export function lineOf(ev: AiProgress) {
   switch (ev.k) {
     case "search": return `🔎 ${ev.t ? `"${ev.t}" 검색` : "웹 검색 중"}`;
     case "read": return `📄 ${ev.t} 읽는 중`;
@@ -187,6 +198,15 @@ function lineOf(ev: AiProgress) {
   }
 }
 /** 검색 4번 · 페이지 6개 · 파일 2개 */
+/** 공실뉴스 파란 점 세 개 (사이트 LoadingDots 와 같은 모양) — AI 가 일하는 중 (2026-12-21 사장님) */
+export function Dots({ size = 6 }: { size?: number }) {
+  return (
+    <span style={{ display: "inline-flex", gap: Math.round(size * 0.7), alignItems: "center", height: size * 2.4, flexShrink: 0 }}>
+      <style>{`@keyframes gsvDotJump { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-60%); opacity: 1; } }`}</style>
+      {[0, 1, 2].map((i) => <span key={i} style={{ width: size, height: size, borderRadius: "50%", background: "#2563eb", animation: `gsvDotJump 1.1s ease-in-out ${i * 0.16}s infinite` }} />)}
+    </span>
+  );
+}
 function summary(log: AiProgress[]) {
   const n = (k: AiProgress["k"]) => log.filter((e) => e.k === k).length;
   return [n("search") && `검색 ${n("search")}번`, n("read") && `페이지 ${n("read")}개`, n("file") && `파일 ${n("file")}개`].filter(Boolean).join(" · ");

@@ -28,8 +28,83 @@ log.initialize();
 log.transports.file.level = "info";
 
 let mainWindow = null;
+
+/* ───────── 공실뉴스 로그인 — 크롬에서 연결하기 (예전 앱과 같은 방식, 2026-12-21 사장님) ─────────
+ * 크롬의 공실뉴스 /studio/connect?app=new → gongsilnewsstudio://connect?code=… → 앱 화면이 신호를 풀어 로그인
+ * 개발 실행은 주소를 등록하지 않는다 (설치판 앱의 연결을 가로채지 않게) — 개발판은 desktop/scripts/dev-connect.mjs 가 실행 인자로 넘긴다 */
+const PROTOCOL = brand.protocol || "gongsilnewsstudio";
+const SITE_URL = (process.env.STUDIO_SITE_URL || "https://www.gongsilnews.com").replace(/\/$/, "");
+if (app.isPackaged) app.setAsDefaultProtocolClient(PROTOCOL);
+const deepLinkOf = (argv) => (argv || []).find((a) => typeof a === "string" && a.startsWith(`${PROTOCOL}://`)) || null;
+let pendingCode = null; // 화면이 받을 준비가 되기 전에 온 신호
+let codeReady = false;
+function handleDeepLink(url) {
+  try {
+    const u = new URL(url);
+    const code = u.searchParams.get("code");
+    if (u.hostname !== "connect" || !code) return;
+    log.info("[연결] 크롬에서 연결 신호를 받음");
+    if (mainWindow && codeReady) mainWindow.webContents.send("studio:connect-code", code);
+    else pendingCode = code;
+  } catch (e) {
+    log.warn("[연결] 잘못된 주소", e.message);
+  }
+}
+ipcMain.on("studio:connect-ready", (e) => {
+  codeReady = true;
+  if (pendingCode) { e.sender.send("studio:connect-code", pendingCode); pendingCode = null; }
+});
+ipcMain.handle("studio:open-connect", () => shell.openExternal(`${SITE_URL}/studio/connect?app=new`));
+
+/* ───────── 통합회원 구글·카카오 로그인 (2026-12-21 사장님 "연결 말고 그냥 로그인되게") ─────────
+ * 구글은 앱 창 안 로그인을 막아서 — 평소 크롬에서 계정만 고르고, 이 PC 안 주소(127.0.0.1:OAUTH_PORT)로 돌아오면
+ * 앱이 받아서 화면에 넘긴다 (Zoom·Slack 같은 PC 프로그램 방식). 로그인 확인값(PKCE)은 앱 창에만 있어 다른 곳에서 못 쓴다.
+ * Supabase 로그인 설정 Redirect URLs 에 http://127.0.0.1:53682/** 가 있어야 한다 */
+const OAUTH_PORT = 53682;
+let oauthServer = null;
+const oauthPage = (ok, msg) =>
+  '<!doctype html><meta charset="utf-8"><title>' + brand.name + '</title>' +
+  '<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#faf9f7;font-family:Pretendard,sans-serif;color:#16202b">' +
+  '<div style="text-align:center;line-height:1.7"><div style="font-size:22px;font-weight:800;margin-bottom:8px">' + (ok ? "로그인되었어요" : "로그인하지 못했어요") + '</div>' +
+  '<div style="font-size:15px;color:#6b7684">' + msg + '</div></div><script>setTimeout(function(){window.close()},1500)</script>';
+function oauthListen() {
+  if (oauthServer) return Promise.resolve();
+  return new Promise((ok, no) => {
+    const srv = require("http").createServer((req, res) => {
+      const u = new URL(req.url, "http://127.0.0.1:" + OAUTH_PORT);
+      if (u.pathname !== "/cb") { res.writeHead(404); return res.end(); }
+      const code = u.searchParams.get("code") || "";
+      const err = u.searchParams.get("error_description") || u.searchParams.get("error") || "";
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(oauthPage(!!code, code ? brand.name + "(으)로 돌아가세요. 이 창은 닫으셔도 돼요." : String(err).replace(/[<>&]/g, "") || "다시 시도해 주세요."));
+      log.info("[로그인] 크롬에서 돌아옴 " + (code ? "(코드 받음)" : "(실패) " + err));
+      if (mainWindow) {
+        mainWindow.webContents.send("studio:oauth-code", { code, error: err });
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    });
+    srv.once("error", (e) => no(new Error(e.code === "EADDRINUSE" ? "로그인 주소를 쓰는 다른 프로그램이 있어요. 잠시 뒤 다시 해 주세요." : e.message)));
+    srv.listen(OAUTH_PORT, "127.0.0.1", () => { oauthServer = srv; ok(); });
+  });
+}
+ipcMain.handle("studio:oauth-start", async () => { await oauthListen(); return "http://127.0.0.1:" + OAUTH_PORT + "/cb"; });
+ipcMain.handle("studio:oauth-open", (_e, url) => {
+  // Supabase 로그인 주소만 크롬으로 (엉뚱한 주소를 열지 않게)
+  try {
+    const u = new URL(url);
+    if (u.protocol === "https:" && /\.supabase\.co$/.test(u.hostname) && u.pathname.startsWith("/auth/v1/authorize")) return shell.openExternal(url);
+  } catch {}
+  throw new Error("로그인 주소가 올바르지 않아요.");
+});
+app.on("will-quit", () => { try { if (oauthServer) oauthServer.close(); } catch {} });
+{ const first = deepLinkOf(process.argv); if (first) handleDeepLink(first); }
+
 if (!app.requestSingleInstanceLock()) app.quit();
-else app.on("second-instance", () => {
+else app.on("second-instance", (_e, argv) => {
+  const url = deepLinkOf(argv);
+  if (url) handleDeepLink(url);
   if (!mainWindow) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.focus();
@@ -88,6 +163,7 @@ function runCmd(exe, args, input, timeoutMs, opts = {}) {
     const viaShell = process.platform === "win32" && !/\.exe$/i.test(exe);
     const q = (a) => (/[\s"&|<>^()]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
     const p = spawn(viaShell ? q(exe) : exe, viaShell ? args.map(q) : args, { cwd: opts.cwd || cwd, shell: viaShell, windowsHide: true, env: process.env });
+    if (opts.onSpawn) try { opts.onSpawn(p); } catch {}
     let out = "", err = "";
     const t = setTimeout(() => { p.kill(); reject(new Error("AI 답이 너무 오래 걸려요 (5분). 다시 눌러 주세요.")); }, timeoutMs);
     let buf = "";
@@ -104,6 +180,8 @@ function runCmd(exe, args, input, timeoutMs, opts = {}) {
     p.on("error", (e) => { clearTimeout(t); reject(e); });
     p.on("close", (code) => {
       clearTimeout(t);
+      // [■ 정지] 로 멈춘 것 — 오류가 아니라 회원이 멈춘 것 (2026-12-23)
+      if (p.__nsCancelled) return reject(new Error("NS_CANCELLED"));
       if (buf.trim() && opts.onLine) try { opts.onLine(buf.trim()); } catch {}
       if (opts.final) { const f = opts.final(); if (code === 0 && f.text) return resolve(f.text.trim()); if (f.error) return reject(Object.assign(new Error(f.error.slice(0, 400)), { code })); }
       if (code === 0 && out.trim()) resolve(out.trim());
@@ -158,6 +236,26 @@ ipcMain.handle("ns:ai-set", (e, patch) => {
   return next;
 });
 
+/** 짧은 글 한 번 묻기 — 포토studio 문구 쓰기·고치기 등 (예전 앱의 ChatGPT 창 대신, 2026-12-22 사장님 "AI설정은 어떻게").
+ *  설정 › AI 연결에서 고른 PC AI (Claude Code → Codex 차례로 있는 것). 파일·명령 권한 없이 글만 */
+global.__nsAsk = async (prompt, opts = {}) => {
+  for (const id of [opts.id, "claude-code", "codex"].filter(Boolean)) {
+    const conf = aiConf(id);
+    if (!conf) continue;
+    const exe = await findExe(conf);
+    if (!exe) continue;
+    const arr = (k) => (Array.isArray(conf[k]) ? conf[k] : []);
+    // 함께 볼 그림(장면 모음 등) — 그 폴더만 읽게 열고, 지시문 끝에 파일 자리를 적는다
+    const files = (Array.isArray(opts.files) ? opts.files : []).map(String).filter((f) => f && fs.existsSync(f)).slice(0, 20);
+    const dirs = [...new Set(files.map((f) => path.dirname(f)))];
+    const args = [...conf.command.slice(1).filter((a) => a !== "{prompt}"), ...arr("safe"), ...dirs.flatMap((d) => arr("folder").map((a) => a.replace("{folder}", d))), ...arr("lock"), ...arr("tail")];
+    const q = files.length ? `${prompt}\n\n[함께 볼 그림 — Read 도구로 열어 보고 답하세요]\n${files.join("\n")}` : String(prompt || "");
+    log.info(`[AI] ${conf.id} 짧게 묻기 (${q.length}자${files.length ? ` · 그림 ${files.length}장` : ""})`);
+    try { return await runCmd(exe, args, q, 10 * 60 * 1000); }
+    catch (e) { const msg = e instanceof Error ? e.message : String(e); if (LOGIN_RE.test(msg)) throw new Error(conf.login || `${conf.name} 에 로그인되어 있지 않아요.`); throw new Error(`${conf.name} 가 답하지 못했어요: ${msg.slice(0, 200)}`); }
+  }
+  throw new Error("이 PC 에 쓸 수 있는 AI 가 없어요. 설정 › AI 연결에서 Claude Code 를 연결해 주세요.");
+};
 ipcMain.handle("ns:ai-detect", async (_e, c) => {
   const conf = aiConf(c && c.id);
   return Boolean(conf && (await findExe(conf)));
@@ -165,16 +263,26 @@ ipcMain.handle("ns:ai-detect", async (_e, c) => {
 /* ── 실시간 진행 — Claude Code(stream-json)·Codex(--json) 의 한 줄 한 줄을 화면용 한 줄로 ──
  * k: search(웹 검색) · read(웹 페이지) · file(폴더 파일) · look(폴더 살피기) · think(생각) · say(AI 가 한 말) · write(쓰는 중, n=글자) · cmd(명령) */
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return String(u || "").slice(0, 60); } };
-function eventReader(kind) {
-  const st = { text: "", error: "", chars: 0, lastWrite: 0 };
+function eventReader(kind, chat) {
+  const st = { text: "", error: "", chars: 0, lastWrite: 0, session: "" };
   const read = (line, emit) => {
     let j;
     try { j = JSON.parse(line); } catch { return; }
     if (kind === "claude") {
+      // 대화로 만들기 — 이어 갈 대화 번호를 화면에 (2026-12-22)
+      if (chat && j.session_id && j.session_id !== st.session) { st.session = j.session_id; emit({ k: "session", t: j.session_id }); }
       if (j.type === "stream_event" && j.event?.type === "content_block_delta" && j.event.delta?.type === "text_delta") {
+        if (chat) emit({ k: "text", t: j.event.delta.text }); // 대화창에 글자가 바로바로
         st.chars += j.event.delta.text.length;
         const now = Date.now();
         if (now - st.lastWrite > 250) { st.lastWrite = now; emit({ k: "write", n: st.chars }); }
+        return;
+      }
+      // 대화로 만들기 — 파일을 쓰는 동안(도구 입력)도 "쓰는 중 N자"가 올라가게 (12-22 사장님 화면이 멈춰 보임)
+      if (chat && j.type === "stream_event" && j.event?.type === "content_block_delta" && j.event.delta?.type === "input_json_delta") {
+        st.chars += String(j.event.delta.partial_json || "").length;
+        const now = Date.now();
+        if (now - st.lastWrite > 500) { st.lastWrite = now; emit({ k: "write", n: st.chars }); }
         return;
       }
       if (j.type === "stream_event" && j.event?.type === "message_start") { st.chars = 0; return; }
@@ -187,6 +295,8 @@ function eventReader(kind) {
           else if (c.name === "Read") emit({ k: "file", t: path.basename(String(i.file_path || "")) });
           else if (c.name === "Glob" || c.name === "Grep") emit({ k: "look", t: i.pattern || "" });
           else if (c.name === "Bash") emit({ k: "cmd", t: String(i.description || i.command || "").slice(0, 80) });
+          else if (chat && (c.name === "Write" || c.name === "Edit" || c.name === "MultiEdit")) emit({ k: "file", t: `${c.name === "Write" ? "만듦" : "고침"} ${path.basename(String(i.file_path || ""))}` });
+          else if (chat && c.name === "Skill") emit({ k: "file", t: `안내 읽기 ${i.skill || ""}` });
         }
         return;
       }
@@ -208,6 +318,21 @@ function eventReader(kind) {
   return { read, final: () => st };
 }
 
+/* [■ 정지] — 돌고 있는 AI 를 멈춘다 (2026-12-23 사장님 "정지하기 기능도"). runId → 실행 중인 AI 프로그램.
+ * 윈도우에선 명령창 아래 자식까지 같이 끄려고 taskkill /T. 앱 자체는 끄지 않는다 */
+const aiRuns = new Map();
+ipcMain.handle("ns:ai-cancel", (_e, runId) => {
+  const p = aiRuns.get(String(runId || ""));
+  if (!p) return false;
+  p.__nsCancelled = true;
+  try {
+    if (process.platform === "win32" && p.pid) spawn("taskkill", ["/pid", String(p.pid), "/T", "/F"], { windowsHide: true });
+    else p.kill();
+  } catch {}
+  log.info(`[AI] 정지 (${runId})`);
+  return true;
+});
+
 /** opts.folder: 이 영상의 자료 폴더 — AI 가 그 안의 사진·문서를 직접 열어 본다 (그 폴더에서 실행) */
 ipcMain.handle("ns:ai-run", async (e, c, prompt, opts = {}) => {
   const conf = aiConf(c && c.id);
@@ -217,28 +342,40 @@ ipcMain.handle("ns:ai-run", async (e, c, prompt, opts = {}) => {
   const st = aiSettings();
   const folder = typeof opts.folder === "string" && opts.folder && allowedFolder(opts.folder) ? opts.folder : "";
   const arr = (k) => (Array.isArray(conf[k]) ? conf[k] : []);
+  // ✦ AI 자동편집 — 그 작업 폴더 안에서 파일을 쓰고 하이퍼프레임스 검사까지 (2026-12-21). 쓸 수 있는 곳은 그 폴더뿐
+  const edit = Boolean(opts.edit && folder && arr("edit").length);
+  if (opts.edit && !edit) throw new Error(`${conf.name} 로는 아직 자동편집을 못 해요. Claude Code 를 골라 주세요.`);
+  // ✦ 대화로 만들기 — 주제부터 대본·영상·수정까지 한 대화 (2026-12-22 사장님 "챗GPT와 같이 계속 대화"). 그 프로젝트 폴더 안에서만 쓰기
+  const chat = Boolean(opts.chat && folder && arr("chat").length);
+  if (opts.chat && !chat) throw new Error(`${conf.name} 로는 아직 대화로 만들기를 못 해요. Claude Code 를 골라 주세요.`);
+  const session = chat && /^[0-9a-f-]{36}$/i.test(String(opts.session || "")) ? String(opts.session) : "";
   const args = [
     ...conf.command.slice(1).filter((a) => a !== "{prompt}"),
     ...(st.best ? arr("best") : []),
-    ...(st.full ? arr("full") : arr("safe")),
+    ...(chat ? arr("chat") : edit ? arr("edit") : st.full ? arr("full") : arr("safe")),
+    ...(session ? arr("resume").map((a) => a.replace("{session}", session)) : []),
     ...(folder ? arr("folder").map((a) => a.replace("{folder}", folder)) : []),
     ...arr("lock"),
     ...arr("stream"),
     ...arr("tail"),
   ];
   // 실시간 진행 — 화면이 준 runId 로 그 AI 칸에만 보낸다
-  const reader = conf.events && conf.stream ? eventReader(conf.events) : null;
+  const reader = conf.events && conf.stream ? eventReader(conf.events, chat) : null;
   const runId = String(opts.runId || "");
   const emit = (ev) => { if (runId && !e.sender.isDestroyed()) e.sender.send("ns:ai-progress", runId, ev); };
   log.info(`[AI] ${conf.id} 실행 (${String(prompt).length}자) best=${st.best} full=${st.full} 폴더=${folder ? "있음" : "없음"}`);
   try {
-    return await runCmd(exe, args, String(prompt || ""), 10 * 60 * 1000, { cwd: folder || undefined, ...(reader ? { onLine: (l) => reader.read(l, emit), final: reader.final } : {}) });
+    return await runCmd(exe, args, String(prompt || ""), (edit || chat ? 40 : 10) * 60 * 1000, { cwd: folder || undefined, onSpawn: (p) => { if (runId) aiRuns.set(runId, p); }, ...(reader ? { onLine: (l) => reader.read(l, emit), final: reader.final } : {}) });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
+    if (msg === "NS_CANCELLED") throw e;
     log.warn(`[AI] ${conf.id} 실패: ${msg}`);
-    if (/오래 걸려요/.test(msg)) throw new Error("AI 답이 너무 오래 걸려요 (10분). 다시 눌러 주세요.");
+    if (/오래 걸려요/.test(msg)) throw new Error(`AI 답이 너무 오래 걸려요 (${edit || chat ? 40 : 10}분). 다시 눌러 주세요.`);
+    if (session && /no conversation found/i.test(msg)) throw new Error("NS_SESSION_LOST");
     if (LOGIN_RE.test(msg)) throw new Error(conf.login || `${conf.name} 에 로그인되어 있지 않아요. 로그인한 뒤 다시 눌러 주세요.`);
     throw new Error(`${conf.name} 가 답하지 못했어요: ${msg.slice(0, 200)}`);
+  } finally {
+    if (runId) aiRuns.delete(runId);
   }
 });
 
@@ -313,6 +450,7 @@ async function createWindow() {
     webPreferences: { preload: path.join(__dirname, "preload-studio.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   mainWindow.setMenuBarVisibility(false);
+  mainWindow.webContents.on("did-start-navigation", (_e, _u, inPage, isMain) => { if (isMain && !inPage) codeReady = false; }); // 화면을 새로 읽으면 다시 준비될 때까지 신호를 붙잡아 둔다
   mainWindow.on("page-title-updated", (e) => e.preventDefault());
   mainWindow.once("ready-to-show", () => { mainWindow.maximize(); mainWindow.show(); });
   setTimeout(() => { if (mainWindow && !mainWindow.isVisible()) { mainWindow.maximize(); mainWindow.show(); } }, 1500);
@@ -354,7 +492,8 @@ async function createWindow() {
   });
   aiBusy.setWindow(() => mainWindow);
   aiBusy.attach(mainWindow);
-  mainWindow.on("closed", () => { mainWindow = null; });
+  // 앱 창을 닫으면 앱도 끝낸다 — 판서 판·프롬프터 같은 창이 남아 앱이 계속 떠 있지 않게 (2026-12-21)
+  mainWindow.on("closed", () => { mainWindow = null; app.quit(); });
   await mainWindow.loadURL(BASE_URL).catch((e) => log.warn(`[창] ${BASE_URL} 열기 실패: ${e.message}`));
 }
 
@@ -363,6 +502,7 @@ app.whenReady().then(async () => {
   videoMedia.handle();
   videoIpc.register(BASE_URL);
   photoIpc.register();
+  require("./hf").register(); // ✦ AI 자동편집 — 하이퍼프레임스로 완성 MP4 (2026-12-21)
   try { require("./fonts-pc").register(); } catch (e) { log.warn(`[PC 글꼴] ${e.message}`); }
   try { require("./snap/snap").register(() => mainWindow); } catch (e) { log.warn(`[화면캡처] ${e.message}`); }
   videoIpc.setupCapture();

@@ -74,7 +74,9 @@ async function remove(id) {
 /** 자료 넣기 — 같은 이름이 있으면 (2) 를 붙인다. 돌려주는 값: 실제 파일 이름 */
 function putFile(id, name, bytes) {
   const d = dirOf(id);
-  const n = freeName(d, safe(path.basename(String(name))) || "자료");
+  // 긴 이름을 자를 때 확장자는 남긴다 — 잘리면 다시 열 때 사진·영상인지 몰랐다 (2026-12-21, "…465331f0.p")
+  const base0 = path.basename(String(name)), ext = /^\.[a-z0-9]{1,5}$/i.test(path.extname(base0)) ? path.extname(base0) : "";
+  const n = freeName(d, ((safe(base0.slice(0, base0.length - ext.length)) || "자료") + ext.toLowerCase()));
   fs.writeFileSync(path.join(d, n), Buffer.from(bytes));
   return n;
 }

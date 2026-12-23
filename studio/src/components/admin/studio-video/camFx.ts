@@ -22,6 +22,7 @@ export type CamFx = {
   fade?: number; // 그라디언트가 안쪽으로 들어오는 정도 0~1
   spread?: number; // 그라디언트 범위(번지는 폭) 0~1 — 작으면 또렷, 크면 넓고 부드럽게
   mirror?: boolean; // 좌우 반전 (카메라 놓는 방향에 따라 — 2026-12-18 사장님)
+  flipV?: boolean; // 상하 반전 (카메라를 거꾸로 달았을 때 — 2026-12-21 사장님)
 };
 export const FADE_DEFAULT = 0.5;
 export const SPREAD_DEFAULT = 0.5;
@@ -403,7 +404,7 @@ uniform sampler2D cam; uniform sampler2D mask; uniform sampler2D bgBlur; uniform
 uniform vec2 texel; uniform float skin; uniform float hasMask; uniform int bgMode;
 uniform mat3 M; uniform vec3 Moff; uniform float useM; uniform vec4 imgFit; uniform float edge; uniform vec2 maskTexel;
 uniform int gradMode; uniform float fade; uniform float spread;
-uniform vec4 ctrl[6]; uniform float ctrlR; uniform int nCtrl; uniform vec2 res; uniform float mirror;
+uniform vec4 ctrl[6]; uniform float ctrlR; uniform int nCtrl; uniform vec2 res; uniform float mirror; uniform float flipY;
 // 얼굴 갸름하게 — 당길 자리 둘레를 안쪽으로 (가운데일수록 많이, 둘레 밖은 그대로)
 vec2 warp(vec2 q){
   if (nCtrl == 0) return q;
@@ -425,7 +426,7 @@ float skinOf(vec3 c){
   return a * b * smoothstep(0.12, 0.22, y);
 }
 void main(){
-  vec2 cuv = mirror > 0.5 ? vec2(1.0 - uv.x, uv.y) : uv; // 좌우 반전 — 카메라(·흐린 배경)만, 배경 사진은 그대로
+  vec2 cuv = vec2(mirror > 0.5 ? 1.0 - uv.x : uv.x, flipY > 0.5 ? 1.0 - uv.y : uv.y); // 좌우·상하 반전 — 카메라(·흐린 배경)만, 배경 사진은 그대로
   vec2 wuv = warp(cuv); // 사람(카메라·나누기)만 당기고 배경 사진·흐림은 그대로
   vec3 c = texture(cam, wuv).rgb;
   float pm = hasMask > 0.5 ? texture(mask, wuv).r : 1.0;
@@ -572,7 +573,7 @@ export function fxStream(raw: MediaStream): MediaStream {
     cam: U(progMain, "cam"), mask: U(progMain, "mask"), bgBlur: U(progMain, "bgBlur"), bgImg: U(progMain, "bgImg"),
     texel: U(progMain, "texel"), skin: U(progMain, "skin"), hasMask: U(progMain, "hasMask"), bgMode: U(progMain, "bgMode"),
     gradMode: U(progMain, "gradMode"), fade: U(progMain, "fade"), spread: U(progMain, "spread"),
-    edge: U(progMain, "edge"), mirror: U(progMain, "mirror"), maskTexel: U(progMain, "maskTexel"),
+    edge: U(progMain, "edge"), mirror: U(progMain, "mirror"), flipY: U(progMain, "flipY"), maskTexel: U(progMain, "maskTexel"),
     ctrl: U(progMain, "ctrl"), ctrlR: U(progMain, "ctrlR"), nCtrl: U(progMain, "nCtrl"), res: U(progMain, "res"),
     M: U(progMain, "M"), Moff: U(progMain, "Moff"), useM: U(progMain, "useM"), imgFit: U(progMain, "imgFit"), flip: U(progMain, "flip"),
   };
@@ -800,6 +801,7 @@ export function fxStream(raw: MediaStream): MediaStream {
     } else gl.uniform1i(uM.nCtrl, 0);
     gl.uniform1i(uM.bgMode, bgMode === 1 && !small[0].w ? 0 : bgMode);
     gl.uniform1f(uM.mirror, f.mirror ? 1 : 0);
+    gl.uniform1f(uM.flipY, f.flipV ? 1 : 0);
     const Mx = adjMatrix(f.adj);
     gl.uniform1f(uM.useM, Mx ? 1 : 0);
     if (Mx) {

@@ -8,7 +8,7 @@ import { C, FONT, Toggle, label } from "./ui";
 const small: React.CSSProperties = { height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: C.sub, fontSize: 12.5, fontFamily: FONT, cursor: "pointer", flexShrink: 0 };
 
 /** setup = 녹화 전 (미리 써 보기 버튼을 보여 줌). onPrefs = 바뀐 설정을 부모에 알림 */
-export function InkSettings({ setup, onPrefs }: { setup: boolean; onPrefs?: (p: InkPrefs) => void }) {
+export function InkSettings({ setup, onPrefs, noMain }: { setup: boolean; onPrefs?: (p: InkPrefs) => void; /** 판서 켜기·끄기를 칸 머리줄에서 할 때 — 여기선 줄을 뺀다 */ noMain?: boolean }) {
   const b = videoBridge();
   const [ink, setInk] = useState<InkPrefs | null>(null);
   const [inkTry, setInkTry] = useState(false);
@@ -29,10 +29,10 @@ export function InkSettings({ setup, onPrefs }: { setup: boolean; onPrefs?: (p: 
     <div>
       <div style={{ ...label, marginBottom: 8 }}>판서 · 마우스 강조 <span style={{ color: C.dim, fontWeight: 600 }}>· 녹화에 찍혀요</span></div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {!noMain && <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span style={{ flex: 1, fontSize: 13.5 }}>판서 <b>F9</b> <span style={{ color: C.sub }}>· 녹화하면 아래 도구 막대가 떠요 · F9 보이기·숨기기</span></span>
           <Toggle on={ink.enabled} onChange={(v) => set({ enabled: v })} />
-        </div>
+        </div>}
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span style={{ flex: 1, fontSize: 13.5 }}>마우스 후광 <span style={{ color: C.sub }}>· 포인터 둘레 동그라미</span></span>
           <Toggle on={ink.halo} onChange={(v) => set({ halo: v })} />

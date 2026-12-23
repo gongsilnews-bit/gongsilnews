@@ -1,4 +1,4 @@
-// 자동 생성 파일 — 고치지 마세요. 원본: chrome-extension/*/shared, 만들기: node studio-app/scripts/sync-ext.mjs
+// 자동 생성 파일 — 고치지 마세요. 원본: chrome-extension/*/shared, 만들기: node scripts/sync-ext.mjs
 // 공실스튜디오 앱이 로그인 뒤 /api/studio/prompts 로 받아 메모리에만 두는 확장 파일 묶음 (서버 전용)
 export const STUDIO_EXT_VERSION = "21a8b17a88af";
 export const STUDIO_EXT_FILES: Record<string, string> = {

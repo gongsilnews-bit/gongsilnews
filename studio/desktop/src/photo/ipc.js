@@ -249,7 +249,7 @@ function register() {
   // AI 자동 디자인 — 공실·기사 내용으로 제목·부제·강조 문구와 배경 장면 설명 (회원 AI, 서버 Gemini 안 씀)
   //  숫자(가격·면적·층)·주소·연락처는 AI 가 쓰지 않는다 — 화면에서 공실 자료 그대로 넣는다 (가짜 데이터 금지)
   ipcMain.handle("photo:ai-design", async (e, o = {}) => {
-    const ai = require("../ai");
+    const ai = global.__nsAsk ? { ask: (q) => global.__nsAsk(q) } : require("../ai"); // 새 studio = 설정 › AI 연결의 PC AI
     const facts = String(o.facts || "").slice(0, 6000);
     const isNews = o.kind === "article";
     const prompt = [
@@ -280,7 +280,7 @@ function register() {
   });
   /* AI 요청바 — 글자 레이어 [AI 문구 바꾸기]: 글 하나를 회원 요청대로 고친다 (숫자·정보는 지어내지 않음) */
   ipcMain.handle("photo:ai-text", async (e, o = {}) => {
-    const ai = require("../ai");
+    const ai = global.__nsAsk ? { ask: (q) => global.__nsAsk(q) } : require("../ai"); // 새 studio = 설정 › AI 연결의 PC AI
     const text = String(o.text || "").slice(0, 600);
     const req = String(o.request || "").slice(0, 300) || "더 읽기 좋게 다듬어 주세요";
     const prompt = [

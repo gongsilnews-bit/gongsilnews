@@ -1,11 +1,15 @@
 "use client";
 import { T } from "./theme";
-export const STEPS = ["대본", "큐시트", "녹화", "편집", "SNS"];
+// ⑤ SNS 단계는 뺌 (2026-12-21 사장님 "우리 sns 이거 빼자") — 올리기는 회원이 직접
+export const STEPS = ["대본", "큐시트", "녹화", "편집"];
+/** 공실 영상(틀형) 단계 — ④ 편집 · ⑤ SNS 는 녹화형과 같이 (2026-12-19 사장님) */
+export const LISTING_STEPS = ["공실·사진", "장면", "만들기", "편집"];
+export const stepsOf = (p?: { kind?: string } | null) => (p?.kind === "listing" ? LISTING_STEPS : STEPS);
 /** ①대본 ─ ②큐시트 ─ ③녹화 ─ ④편집 ─ ⑤SNS — 끝난 단계 ✓ · 지금 ● · 아무 단계나 눌러 오감 (계획서 2-5) */
-export default function StepBar({ step, done = [], onStep, slim }: { step: number; done?: number[]; onStep?: (n: number) => void; slim?: boolean }) {
+export default function StepBar({ step, done = [], onStep, slim, steps = STEPS }: { step: number; done?: number[]; onStep?: (n: number) => void; slim?: boolean; steps?: string[] }) {
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: slim ? 4 : 6, padding: slim ? "6px 0" : "4px 0" }}>
-      {STEPS.map((s, i) => {
+      {steps.map((s, i) => {
         const n = i + 1, on = step === n, ok = done.includes(n);
         return (
           <div key={s} style={{ display: "flex", alignItems: "center", gap: slim ? 4 : 6 }}>

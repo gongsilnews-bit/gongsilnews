@@ -40,7 +40,16 @@ function retarget(id, opts) {
   return { viaApi, opts: { ...opts, chatUrl: "" }, fallback: true };
 }
 
+const PC_AI = { "claude-code": "Claude Code", codex: "Codex" };
 async function ask(prompt, opts = {}) {
+  // 새 studio — 예전 [내 AI 연결](ChatGPT 창 등)이 없다 → 이 PC 의 Claude Code·Codex 로 (2026-12-22 사장님 "프롬프트를 클로드코드나 코덱스로")
+  //  API(유료)를 고른 경우만 예전 길(넣어 둔 키)로
+  if (global.__nsAsk && !(opts.mode === "api" && AIS[opts.provider])) {
+    const pc = PC_AI[opts.provider] ? opts.provider : undefined;
+    const label = `${PC_AI[pc || "claude-code"]}가 ${opts.busyLabel || "글을 작성하고 있습니다"}`;
+    // 창은 띄우지 않는다 — 이 PC 의 프로그램이 뒤에서 쓴다 (2026-12-22 사장님 "크롬 창 필요 없는데")
+    return busy.during(label, () => global.__nsAsk(prompt, { id: pc, files: opts.files }), "이 PC 의 AI 프로그램이 뒤에서 써요. 따로 창은 뜨지 않아요.<br>클립이 많으면 몇 분 걸릴 수 있어요. 끝나면 저절로 가져와요.");
+  }
   const id = providerOfUrl(opts.chatUrl) || opts.provider || current();
   const r = retarget(id, opts);
   const p = r.fallback ? r.opts.fallbackPrompt || prompt : prompt;

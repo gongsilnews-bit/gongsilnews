@@ -9,6 +9,8 @@ import { askApp, LockMark } from "../appOnly";
 
 type AiItem = { id: string; name: string; ready: boolean; ok: boolean };
 type AiBridge = { openAiConnect: () => Promise<void>; ai: { list: () => Promise<AiItem[]> } };
+type NewStudio = { ai: { detect: (c: { id: string }) => Promise<boolean> } };
+const newStudio = (): NewStudio | null => (typeof window !== "undefined" ? ((window as unknown as { newStudio?: NewStudio }).newStudio ?? null) : null);
 const aiBridge = (): AiBridge | null => (typeof window !== "undefined" ? ((window as unknown as { gongsilStudio?: AiBridge }).gongsilStudio ?? null) : null);
 
 export type VideoView = "home" | "myvoice" | "aivoice";
@@ -18,6 +20,14 @@ export type VideoView = "home" | "myvoice" | "aivoice";
 export function AiSettingsBox({ light = false }: { light?: boolean } = {}) {
   const [ai, setAi] = useState<AiItem[] | null>(null);
   const loadAi = useCallback(async () => {
+    // 새 studio — 설정 › AI 연결의 PC AI(Claude Code·Codex)가 깔려 있나 (2026-12-22 사장님 "AI설정은 어떻게 해야 하지?")
+    const ns = newStudio();
+    if (ns) {
+      const got: AiItem[] = [];
+      for (const [id, name] of [["claude-code", "Claude Code"], ["codex", "Codex"]] as const) if (await ns.ai.detect({ id }).catch(() => false)) got.push({ id, name, ready: true, ok: true });
+      setAi(got);
+      return;
+    }
     const b = aiBridge();
     if (b?.ai) setAi(await b.ai.list().catch(() => []));
   }, []);
@@ -28,9 +38,11 @@ export function AiSettingsBox({ light = false }: { light?: boolean } = {}) {
     return () => window.removeEventListener("focus", loadAi);
   }, [loadAi]);
   const connected = (ai || []).filter((a) => a.ok);
-  if (!aiBridge()?.openAiConnect) return null;
+  if (!aiBridge()?.openAiConnect && !newStudio()) return null;
+  // 새 studio 는 예전 [내 AI 연결] 창이 없다 → 설정 › AI 연결 (StudioApp 이 받음)
+  const open = () => (newStudio() ? window.dispatchEvent(new CustomEvent("ns:open-settings", { detail: "ai" })) : void aiBridge()?.openAiConnect());
   return (
-    <button type="button" onClick={() => aiBridge()?.openAiConnect()} title="AI 설정 (내 AI 연결)"
+    <button type="button" onClick={open} title="AI 설정 (내 AI 연결)"
       style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "10px 12px", borderRadius: 10, cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: FONT, marginBottom: 6,
         background: connected.length ? (light ? "#ecfdf5" : "rgba(34,197,94,0.12)") : "transparent", border: `1px solid ${connected.length ? (light ? "#6ee7b7" : "rgba(110,231,183,0.6)") : light ? "#d1d5db" : C.line2}`, color: connected.length ? (light ? "#047857" : "#6ee7b7") : light ? "#111827" : C.text }}>
       <span style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: connected.length ? "#22c55e" : "#64748b", boxShadow: connected.length ? "0 0 0 3px rgba(34,197,94,0.2)" : "none" }} />

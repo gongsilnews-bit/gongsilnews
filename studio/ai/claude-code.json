@@ -16,5 +16,8 @@
   "folder": ["--add-dir", "{folder}"],
   "login": "Claude Code 에 로그인되어 있지 않아요. 명령창에서 claude 를 한 번 실행해 로그인하거나, Claude 앱에서 로그인한 뒤 다시 눌러 주세요.",
   "install": "https://claude.com/claude-code",
-  "note": "회원 본인 클로드 구독. 데스크톱 앱에서만. 지시문은 stdin."
+  "note": "회원 본인 클로드 구독. 데스크톱 앱에서만. 지시문은 stdin.",
+  "chat": ["--allowedTools","WebSearch,WebFetch,Read,Write,Edit,MultiEdit,Glob,Grep,Skill,TodoWrite,Bash(npx hyperframes:*),Bash(npx -y hyperframes:*),Bash(npx hyperframes@latest:*),Bash(npx -y hyperframes@latest:*),Bash(ffprobe:*),Bash(ffmpeg:*),Bash(ls:*),Bash(mkdir:*),Bash(cp:*)","--permission-mode","acceptEdits"],
+  "resume": ["--resume", "{session}"],
+  "edit": ["--allowedTools","Read,Write,Edit,MultiEdit,Glob,Grep,Skill,TodoWrite,Bash(npx hyperframes:*),Bash(npx -y hyperframes:*),Bash(npx hyperframes@latest:*),Bash(npx -y hyperframes@latest:*)","--permission-mode","acceptEdits"]
 }

@@ -4,7 +4,7 @@
 //  파일을 모니터와 같은 "영상 줄기(MediaStream)"로 만들어, 미리보기·녹화가 모니터와 똑같이 쓴다.
 //  id 는 "file:번호" — 모니터 id 와 섞이지 않게.
 
-export type RecFile = { id: string; name: string; kind: "image" | "video"; url: string; /** 큐시트 자료 번호 (#01 = 1) — 하나를 빼도 다른 번호는 그대로 */ slot?: number };
+export type RecFile = { id: string; name: string; kind: "image" | "video"; url: string; /** 큐시트 자료 번호 (#01 = 1) — 하나를 빼도 다른 번호는 그대로 */ slot?: number; /** 출처 자막 — 화면 구석에 작게 (2026-12-21) */ credit?: string };
 
 export const isFileSrc = (id: string) => id.startsWith("file:");
 
@@ -44,7 +44,9 @@ export async function recFileStream(f: RecFile, sound: boolean, motion?: RecMoti
       // 움직임 — 크기 10~15% 안에서만 (많이 움직이면 어지럽고 잘린다)
       let s = 1, dx = 0, dy = 0;
       if (mv) {
-        const p = ease((performance.now() - mv.t0) / (mv.dur * 1000));
+        // 끝까지 가면 되돌아오며 계속 — 프롬프터가 그 clip 에 머무는 동안 멈추지 않게 (2026-12-21 사장님 "계속 반복")
+        const q = Math.max(0, (performance.now() - mv.t0) / (mv.dur * 1000)) % 2;
+        const p = ease(q <= 1 ? q : 2 - q);
         const S = 1.12;
         if (mv.kind === "in") s = 1 + 0.15 * p;
         else if (mv.kind === "out") s = 1.15 - 0.15 * p;

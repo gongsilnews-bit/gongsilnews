@@ -20,6 +20,9 @@ import { AiVoiceStudio } from "./AiVoiceStudio";
 /** 동영상제작을 쓸 수 있는 가장 낮은 스튜디오 앱 버전 (.gss 저장 방식 — 0.1.4) */
 const MIN_APP = "0.1.4";
 
+/** 새 studio — [대본 쓰고 편집]도 웹처럼 영상 만들기 창(② 테마: 기본 5 · 내 테마 3)으로 (2026-12-23 사장님 "테마 이것을 새로운 공실뉴스스튜디오에 적용") */
+const AUTO_TEXT = true;
+
 /** 뒤로가기로 닫은 프로젝트 — 앞으로가기로 다시 연다 */
 let lastProject: Project | null = null;
 
@@ -60,7 +63,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
     try {
       const v = JSON.parse(sessionStorage.getItem("gs-video-seed") || "null");
       sessionStorage.removeItem("gs-video-seed");
-      if (v && v.vacancyId && Date.now() - (v.at || 0) < 10 * 60 * 1000) { setSeed(v); setResume(null); setFlow(web ? "auto" : "text"); } // 웹 — 대본을 들고 공실로 영상 만들기 창으로 (2026-11-05)
+      if (v && v.vacancyId && Date.now() - (v.at || 0) < 10 * 60 * 1000) { setSeed(v); setResume(null); setFlow(web || AUTO_TEXT ? "auto" : "text"); } // 웹 — 대본을 들고 공실로 영상 만들기 창으로 (2026-11-05)
       // 홈 [강의영상녹화] — 바로 강의/영상녹화 (2026-10-29 사장님)
       if (sessionStorage.getItem("gs-video-flow") === "record") setFlow("record");
       // 홈에서 [강의영상녹화]로 바로 녹화한 영상 — 받아서 편집으로 이어 간다 (2026-10-30 사장님: 홈 위에서 바로 녹화)
@@ -221,7 +224,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
               style={{ width: 18, flexShrink: 0, border: 0, borderRight: `1px solid ${C.line}`, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800, padding: 0 }}>›</button>
           ) : (
             <div style={{ display: "flex", flexShrink: 0, position: "relative" }}>
-              <VideoMenu web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === "text" && toScript()) return; if (m === flow) return; if (leaveFlow()) { setFlow(web && m === "text" ? "auto" : m); setMenuPeek(false); } }} />
+              <VideoMenu web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === "text" && toScript()) return; if (m === flow) return; if (leaveFlow()) { setFlow((web || AUTO_TEXT) && m === "text" ? "auto" : m); setMenuPeek(false); } }} />
               {pageFlow && <button type="button" onClick={() => setMenuPeek(false)} title="메뉴 숨기기" style={{ position: "absolute", right: 6, top: 18, width: 26, height: 26, border: `1px solid ${C.line2}`, borderRadius: 6, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800 }}>‹</button>}
             </div>
           )}
@@ -252,7 +255,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
         </Modal>
       )}
       {err && <div style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", padding: "10px 16px", background: C.card, border: `1px solid ${C.danger}`, color: C.text, borderRadius: 6, fontFamily: FONT, fontSize: 14.5, zIndex: 2000 }} onClick={() => setErr("")}>{err}</div>}
-      {flow === "new" && <NewDialog onPick={(m) => { if (m === "audio" && askApp("videoAudio")) return setFlow(""); if (m === "text" && toScript()) return setFlow(""); setFlow(web && m === "text" ? "auto" : m); }} onClose={() => setFlow("")} />}
+      {flow === "new" && <NewDialog onPick={(m) => { if (m === "audio" && askApp("videoAudio")) return setFlow(""); if (m === "text" && toScript()) return setFlow(""); setFlow((web || AUTO_TEXT) && m === "text" ? "auto" : m); }} onClose={() => setFlow("")} />}
       {flowEl && (project || !pageFlow) && <ModalPage.Provider value={false}>{flowEl}</ModalPage.Provider>}
       {flow === "record" && !recorded && <RecordFlow onCancel={() => setFlow("")} onRecorded={(item, script) => { setRecScript(script || ""); setRecorded(item); }} />}
     </div>

@@ -203,12 +203,15 @@ function ProviderTab({ provider, id, onPick, emotion, onEmotion }: { provider: P
 
   const rankOf = new Map(rank.map((x) => [x.id, x]));
   const notMine: TypecastVoice[] = rank.filter((x) => !x.mine).map((x) => ({ id: x.id, name: x.name, gender: x.gender, age: x.age, useCases: [], preview: x.preview, emotions: [], type: "rank", korean: true } as unknown as TypecastVoice));
-  // 목록에서 숨긴 성우 (일레븐랩스 계정에는 그대로) — 김동현 내 목소리 복제본은 [내 목소리] 탭에서만 (2026-10-30 사장님)
-  const HIDDEN = new Set(["el_iCIBCLkAkEpasNJ527e0"]);
+  // 숨긴 성우 없음 — 새 studio 는 회원 본인 키라 내 목소리 복제본(예: kimdonghyun)도 여기서 골라야 한다 (2026-12-22 사장님 "내 목소리야").
+  //  예전(10-30)엔 [내 목소리] 탭에서만 보이게 숨겼는데, 그 탭에는 일레븐랩스 복제본이 안 나와 어디서도 못 골랐다
+  const HIDDEN = new Set<string>();
   // 순위는 서버 답을 기다리지 않고 바로 (2026-11-05 사장님: "목소리 선택할 때 이전 못생긴 썸네일이 나오네" — 순위를 늦게 받으면 사진 없는 성우가 먼저 보였다)
   const rankNo = (id: string) => rankOf.get(id)?.rank ?? STATIC_RANK.get(id) ?? 999;
-  const merged = (provider === "el" ? [...list, ...notMine].sort((a, c) => rankNo(a.id) - rankNo(c.id)) : list).filter((v) => !HIDDEN.has(v.id));
-  const shown = merged.filter((v) => (!g || String(v.gender).toLowerCase() === g) && (!q || v.name.includes(q) || koVoice(v.name).name.includes(q) || v.useCases.join(" ").toLowerCase().includes(q.toLowerCase())));
+  const ownOf = (v: TypecastVoice) => Boolean((v as unknown as { own?: boolean }).own);
+  // 내 목소리(직접 만든 복제본)는 맨 앞 (2026-12-22 사장님 "보이게 해줘")
+  const merged = (provider === "el" ? [...list, ...notMine].sort((a, c) => Number(ownOf(c)) - Number(ownOf(a)) || rankNo(a.id) - rankNo(c.id)) : list).filter((v) => !HIDDEN.has(v.id));
+  const shown = merged.filter((v) => (!g || String(v.gender).toLowerCase() === g) && (!q || v.name.toLowerCase().includes(q.toLowerCase()) || koVoice(v.name).name.includes(q) || v.useCases.join(" ").toLowerCase().includes(q.toLowerCase())));
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", fontFamily: FONT }}>
       {/* 연결 상태 · 감정 · 거르기 */}
@@ -252,6 +255,7 @@ function ProviderTab({ provider, id, onPick, emotion, onEmotion }: { provider: P
             <div style={{ flex: 1, minWidth: 0 }} title={v.name}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <span style={{ fontSize: 17, fontWeight: 800 }}>{koVoice(v.name).name}</span>
+                {ownOf(v) && <span style={{ fontSize: 12, fontWeight: 800, color: "#fff", background: C.accent, borderRadius: 4, padding: "0 6px" }}>내 목소리</span>}
                 {v.korean && <span style={{ fontSize: 12, fontWeight: 800, color: "#6ee7b7", border: "1px solid #2f6b55", borderRadius: 4, padding: "0 5px" }}>한국어</span>}
                 {(v.gender || v.age) && <span style={{ fontSize: 12.5, fontWeight: 700, color: C.sub, border: `1px solid ${C.line2}`, borderRadius: 4, padding: "1px 6px" }}>{[nice(GENDER, v.gender), nice(AGE, v.age)].filter(Boolean).join(" · ")}</span>}
               </div>

@@ -74,8 +74,10 @@ async function addWords(pairs) {
 /**
  * 소리 토막 받아쓰기 — file 의 start 초부터 len 초
  *  돌려줌: [{ start, end, text }] (토막 맨 앞 = 0초)
+ *  lang: "ko"(기본) · "auto"(무슨 말인지 알아냄 — 영어·일본어 영상, 2026-12-22 사장님 "영어랑 다른 말을 번역") · "en" 등
+ *  info: 넘기면 info.lang 에 알아낸 언어(예: "en")를 넣어 준다
  */
-async function segments(file, { start = 0, len = 0, fix = true } = {}) {
+async function segments(file, { start = 0, len = 0, fix = true, lang = "ko", info = null } = {}) {
   if (!ready()) throw new Error("받아쓰기 프로그램(Whisper)이 없습니다. 공실마케팅를 다시 설치해 주세요.");
   const tmp = path.join(os.tmpdir(), `gsw-${crypto.randomBytes(4).toString("hex")}`);
   fs.mkdirSync(tmp, { recursive: true });
@@ -91,8 +93,11 @@ async function segments(file, { start = 0, len = 0, fix = true } = {}) {
     const threads = Math.max(2, Math.min(8, os.cpus().length - 1));
     const t0 = Date.now();
     // (2026-10-20 시험: -nfa -dtw large.v3.turbo 단어 시각은 문장에 따라 0.7~2초씩 늦게 찍혀 쓰지 않는다)
-    await ff.run(exe(), ["-m", path.join(dir(), MODEL), "-f", wav, "-l", "ko", "-t", String(threads), "-ojf", "-of", path.join(tmp, "out"), "-np"], { cwd: dir() });
+    await ff.run(exe(), ["-m", path.join(dir(), MODEL), "-f", wav, "-l", lang || "ko", "-t", String(threads), "-ojf", "-of", path.join(tmp, "out"), "-np"], { cwd: dir() });
     const j = JSON.parse(fs.readFileSync(path.join(tmp, "out.json"), "utf8"));
+    const got = String((j.result && j.result.language) || (lang !== "auto" ? lang : "") || "ko");
+    if (info) info.lang = got;
+    if (got !== "ko") fix = false; // 부동산 낱말 고침·지어낸 말 걸러내기는 한국어에만
     /** 토큰 → 단어 (띄어쓰기로 시작하는 토큰이 새 단어) · 단어 시작 = 첫 토큰 DTW 시각 (초) */
     const wordsOf = (s) => {
       const out = [];
@@ -118,6 +123,7 @@ async function segments(file, { start = 0, len = 0, fix = true } = {}) {
     }
     log.info(`[받아쓰기] Whisper ${dur.toFixed(1)}초 → ${segs.length}구간, ${((Date.now() - t0) / 1000).toFixed(1)}초 (${threads}스레드)`);
     if (fix) segs = segs.map((x) => ({ ...x, text: fixWords(x.text) }));
+    if (got !== "ko") return segs;
     return segs.map((s) => (CREDIT.test(s.text) ? { ...s, text: CREDIT_TEXT, words: [] } : s)).filter((s) => s.text && (s.text === CREDIT_TEXT || !HALLU.test(s.text)));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

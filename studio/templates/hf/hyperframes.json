@@ -1,0 +1,1034 @@
+{
+  "registryItems": [
+    {
+      "name": "count-up",
+      "type": "hyperframes:component",
+      "target": "compositions/components/count-up.html"
+    },
+    {
+      "name": "number-wheel",
+      "type": "hyperframes:component",
+      "target": "compositions/components/number-wheel.html"
+    },
+    {
+      "name": "apple-money-count",
+      "type": "hyperframes:block",
+      "target": "compositions/apple-money-count.html"
+    },
+    {
+      "name": "split-flap-board",
+      "type": "hyperframes:block",
+      "target": "compositions/split-flap-board.html"
+    },
+    {
+      "name": "number-pop-in",
+      "type": "hyperframes:component",
+      "target": "compositions/components/number-pop-in.html"
+    },
+    {
+      "name": "slot-machine-roll",
+      "type": "hyperframes:component",
+      "target": "compositions/components/slot-machine-roll.html"
+    },
+    {
+      "name": "mk-progress-stat",
+      "type": "hyperframes:block",
+      "target": "compositions/mk-progress-stat.html"
+    },
+    {
+      "name": "conic-progress-ring",
+      "type": "hyperframes:component",
+      "target": "compositions/components/conic-progress-ring.html"
+    },
+    {
+      "name": "mk-usage-arc",
+      "type": "hyperframes:component",
+      "target": "compositions/components/mk-usage-arc.html"
+    },
+    {
+      "name": "star-rating-fill",
+      "type": "hyperframes:component",
+      "target": "compositions/components/star-rating-fill.html"
+    },
+    {
+      "name": "ticker-takeover",
+      "type": "hyperframes:component",
+      "target": "compositions/components/ticker-takeover.html"
+    },
+    {
+      "name": "bar-chart-race",
+      "type": "hyperframes:block",
+      "target": "compositions/bar-chart-race.html"
+    },
+    {
+      "name": "mk-line-graph",
+      "type": "hyperframes:block",
+      "target": "compositions/mk-line-graph.html"
+    },
+    {
+      "name": "data-chart",
+      "type": "hyperframes:block",
+      "target": "compositions/data-chart.html"
+    },
+    {
+      "name": "animated-bar-chart",
+      "type": "hyperframes:component",
+      "target": "compositions/components/animated-bar-chart.html"
+    },
+    {
+      "name": "chart-story",
+      "type": "hyperframes:component",
+      "target": "compositions/components/chart-story.html"
+    },
+    {
+      "name": "decline-chart",
+      "type": "hyperframes:component",
+      "target": "compositions/components/decline-chart.html"
+    },
+    {
+      "name": "comparison-split",
+      "type": "hyperframes:component",
+      "target": "compositions/components/comparison-split.html"
+    },
+    {
+      "name": "before-after-wipe",
+      "type": "hyperframes:component",
+      "target": "compositions/components/before-after-wipe.html"
+    },
+    {
+      "name": "split-tilt-cards",
+      "type": "hyperframes:component",
+      "target": "compositions/components/split-tilt-cards.html"
+    },
+    {
+      "name": "grade-split-reveal",
+      "type": "hyperframes:component",
+      "target": "compositions/components/grade-split-reveal.html"
+    },
+    {
+      "name": "focus-swap",
+      "type": "hyperframes:component",
+      "target": "compositions/components/focus-swap.html"
+    },
+    {
+      "name": "nyc-paris-flight",
+      "type": "hyperframes:block",
+      "target": "compositions/nyc-paris-flight.html"
+    },
+    {
+      "name": "world-map",
+      "type": "hyperframes:block",
+      "target": "compositions/world-map.html"
+    },
+    {
+      "name": "us-map",
+      "type": "hyperframes:block",
+      "target": "compositions/us-map.html"
+    },
+    {
+      "name": "us-map-bubble",
+      "type": "hyperframes:block",
+      "target": "compositions/us-map-bubble.html"
+    },
+    {
+      "name": "us-map-flow",
+      "type": "hyperframes:block",
+      "target": "compositions/us-map-flow.html"
+    },
+    {
+      "name": "north-korea-locked-down",
+      "type": "hyperframes:block",
+      "target": "compositions/north-korea-locked-down.html"
+    },
+    {
+      "name": "zoom-through-transition",
+      "type": "hyperframes:component",
+      "target": "compositions/components/zoom-through-transition.html"
+    },
+    {
+      "name": "cinematic-zoom",
+      "type": "hyperframes:block",
+      "target": "compositions/cinematic-zoom.html"
+    },
+    {
+      "name": "parallax-zoom",
+      "type": "hyperframes:component",
+      "target": "compositions/components/parallax-zoom.html"
+    },
+    {
+      "name": "parallax-unzoom",
+      "type": "hyperframes:component",
+      "target": "compositions/components/parallax-unzoom.html"
+    },
+    {
+      "name": "camera-dolly-zoom",
+      "type": "hyperframes:block",
+      "target": "compositions/camera-dolly-zoom.html"
+    },
+    {
+      "name": "push-in",
+      "type": "hyperframes:component",
+      "target": "compositions/components/push-in.html"
+    },
+    {
+      "name": "pull-back-reveal",
+      "type": "hyperframes:component",
+      "target": "compositions/components/pull-back-reveal.html"
+    },
+    {
+      "name": "yt-camera-move",
+      "type": "hyperframes:component",
+      "target": "compositions/components/yt-camera-move.html"
+    },
+    {
+      "name": "whip-pan",
+      "type": "hyperframes:block",
+      "target": "compositions/whip-pan.html"
+    },
+    {
+      "name": "flash-through-white",
+      "type": "hyperframes:block",
+      "target": "compositions/flash-through-white.html"
+    },
+    {
+      "name": "whip-pan-cut",
+      "type": "hyperframes:component",
+      "target": "compositions/components/whip-pan-cut.html"
+    },
+    {
+      "name": "match-cut",
+      "type": "hyperframes:component",
+      "target": "compositions/components/match-cut.html"
+    },
+    {
+      "name": "text-match-cut",
+      "type": "hyperframes:component",
+      "target": "compositions/components/text-match-cut.html"
+    },
+    {
+      "name": "iris-reveal",
+      "type": "hyperframes:component",
+      "target": "compositions/components/iris-reveal.html"
+    },
+    {
+      "name": "curtain-reveal",
+      "type": "hyperframes:component",
+      "target": "compositions/components/curtain-reveal.html"
+    },
+    {
+      "name": "torn-paper-rip",
+      "type": "hyperframes:component",
+      "target": "compositions/components/torn-paper-rip.html"
+    },
+    {
+      "name": "hw-scribble-transition",
+      "type": "hyperframes:block",
+      "target": "compositions/hw-scribble-transition.html"
+    },
+    {
+      "name": "transitions-3d",
+      "type": "hyperframes:block",
+      "target": "compositions/transitions-3d.html"
+    },
+    {
+      "name": "transitions-push",
+      "type": "hyperframes:block",
+      "target": "compositions/transitions-push.html"
+    },
+    {
+      "name": "transitions-light",
+      "type": "hyperframes:block",
+      "target": "compositions/transitions-light.html"
+    },
+    {
+      "name": "light-leak",
+      "type": "hyperframes:block",
+      "target": "compositions/light-leak.html"
+    },
+    {
+      "name": "glitch",
+      "type": "hyperframes:block",
+      "target": "compositions/glitch.html"
+    },
+    {
+      "name": "rgb-glitch-text",
+      "type": "hyperframes:component",
+      "target": "compositions/components/rgb-glitch-text.html"
+    },
+    {
+      "name": "camera-shake",
+      "type": "hyperframes:component",
+      "target": "compositions/components/camera-shake.html"
+    },
+    {
+      "name": "confetti",
+      "type": "hyperframes:component",
+      "target": "compositions/components/confetti.html"
+    },
+    {
+      "name": "beat-accent",
+      "type": "hyperframes:component",
+      "target": "compositions/components/beat-accent.html"
+    },
+    {
+      "name": "editorial-flash-overlay",
+      "type": "hyperframes:block",
+      "target": "compositions/editorial-flash-overlay.html"
+    },
+    {
+      "name": "organic-light-leak-overlay",
+      "type": "hyperframes:block",
+      "target": "compositions/organic-light-leak-overlay.html"
+    },
+    {
+      "name": "shimmer-sweep",
+      "type": "hyperframes:component",
+      "target": "compositions/components/shimmer-sweep.html"
+    },
+    {
+      "name": "gloss-sweep",
+      "type": "hyperframes:component",
+      "target": "compositions/components/gloss-sweep.html"
+    },
+    {
+      "name": "vfx-anamorphic-flare",
+      "type": "hyperframes:block",
+      "target": "compositions/vfx-anamorphic-flare.html"
+    },
+    {
+      "name": "spring-pop",
+      "type": "hyperframes:component",
+      "target": "compositions/components/spring-pop.html"
+    },
+    {
+      "name": "headline-slam",
+      "type": "hyperframes:component",
+      "target": "compositions/components/headline-slam.html"
+    },
+    {
+      "name": "char-slam-explode",
+      "type": "hyperframes:component",
+      "target": "compositions/components/char-slam-explode.html"
+    },
+    {
+      "name": "caption-kinetic-slam",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-kinetic-slam.html"
+    },
+    {
+      "name": "logo-sting",
+      "type": "hyperframes:component",
+      "target": "compositions/components/logo-sting.html"
+    },
+    {
+      "name": "weight-wave",
+      "type": "hyperframes:block",
+      "target": "compositions/weight-wave.html"
+    },
+    {
+      "name": "kinetic-center-build",
+      "type": "hyperframes:component",
+      "target": "compositions/components/kinetic-center-build.html"
+    },
+    {
+      "name": "glass-shard-title",
+      "type": "hyperframes:block",
+      "target": "compositions/glass-shard-title/glass-shard-title.html"
+    },
+    {
+      "name": "canopy-part-title",
+      "type": "hyperframes:block",
+      "target": "compositions/canopy-part-title/canopy-part-title.html"
+    },
+    {
+      "name": "matrix-decode",
+      "type": "hyperframes:component",
+      "target": "compositions/components/matrix-decode.html"
+    },
+    {
+      "name": "scramble-reveal",
+      "type": "hyperframes:component",
+      "target": "compositions/components/scramble-reveal.html"
+    },
+    {
+      "name": "particle-text-dissolve",
+      "type": "hyperframes:component",
+      "target": "compositions/components/particle-text-dissolve.html"
+    },
+    {
+      "name": "marker-highlight",
+      "type": "hyperframes:component",
+      "target": "compositions/components/marker-highlight.html"
+    },
+    {
+      "name": "inline-highlight",
+      "type": "hyperframes:component",
+      "target": "compositions/components/inline-highlight.html"
+    },
+    {
+      "name": "hw-callout-circle",
+      "type": "hyperframes:component",
+      "target": "compositions/components/hw-callout-circle.html"
+    },
+    {
+      "name": "hw-arrow",
+      "type": "hyperframes:component",
+      "target": "compositions/components/hw-arrow.html"
+    },
+    {
+      "name": "hw-underline",
+      "type": "hyperframes:component",
+      "target": "compositions/components/hw-underline.html"
+    },
+    {
+      "name": "vox-annotate",
+      "type": "hyperframes:component",
+      "target": "compositions/components/vox-annotate.html"
+    },
+    {
+      "name": "yt-circle-pointer",
+      "type": "hyperframes:component",
+      "target": "compositions/components/yt-circle-pointer.html"
+    },
+    {
+      "name": "outline-draw",
+      "type": "hyperframes:component",
+      "target": "compositions/components/outline-draw.html"
+    },
+    {
+      "name": "strikethrough-replace",
+      "type": "hyperframes:component",
+      "target": "compositions/components/strikethrough-replace.html"
+    },
+    {
+      "name": "mk-callout-highlight",
+      "type": "hyperframes:block",
+      "target": "compositions/mk-callout-highlight.html"
+    },
+    {
+      "name": "lt-bold-block",
+      "type": "hyperframes:block",
+      "target": "compositions/lt-bold-block.html"
+    },
+    {
+      "name": "lower-third-bild",
+      "type": "hyperframes:block",
+      "target": "compositions/lower-third-bild.html"
+    },
+    {
+      "name": "lt-color-block",
+      "type": "hyperframes:block",
+      "target": "compositions/lt-color-block.html"
+    },
+    {
+      "name": "lt-mask-reveal",
+      "type": "hyperframes:block",
+      "target": "compositions/lt-mask-reveal.html"
+    },
+    {
+      "name": "lt-kicker-name",
+      "type": "hyperframes:block",
+      "target": "compositions/lt-kicker-name.html"
+    },
+    {
+      "name": "lt-stack-bars",
+      "type": "hyperframes:block",
+      "target": "compositions/lt-stack-bars.html"
+    },
+    {
+      "name": "lt-neon-border",
+      "type": "hyperframes:block",
+      "target": "compositions/lt-neon-border.html"
+    },
+    {
+      "name": "news-ticker",
+      "type": "hyperframes:block",
+      "target": "compositions/news-ticker.html"
+    },
+    {
+      "name": "caption-highlight",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-highlight.html"
+    },
+    {
+      "name": "caption-pill-karaoke",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-pill-karaoke.html"
+    },
+    {
+      "name": "caption-emoji-pop",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-emoji-pop.html"
+    },
+    {
+      "name": "caption-gradient-fill",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-gradient-fill.html"
+    },
+    {
+      "name": "caption-neon-glow",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-neon-glow.html"
+    },
+    {
+      "name": "caption-particle-burst",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-particle-burst.html"
+    },
+    {
+      "name": "x-post",
+      "type": "hyperframes:block",
+      "target": "compositions/x-post.html"
+    },
+    {
+      "name": "yt-comment-card",
+      "type": "hyperframes:block",
+      "target": "compositions/yt-comment-card.html"
+    },
+    {
+      "name": "instagram-follow",
+      "type": "hyperframes:block",
+      "target": "compositions/instagram-follow.html"
+    },
+    {
+      "name": "yt-lower-third",
+      "type": "hyperframes:block",
+      "target": "compositions/yt-lower-third.html"
+    },
+    {
+      "name": "testimonial-card",
+      "type": "hyperframes:component",
+      "target": "compositions/components/testimonial-card.html"
+    },
+    {
+      "name": "hw-title",
+      "type": "hyperframes:block",
+      "target": "compositions/hw-title.html"
+    },
+    {
+      "name": "hw-pipeline",
+      "type": "hyperframes:block",
+      "target": "compositions/hw-pipeline.html"
+    },
+    {
+      "name": "marker-checklist-card",
+      "type": "hyperframes:component",
+      "target": "compositions/components/marker-checklist-card.html"
+    },
+    {
+      "name": "mk-specs-list",
+      "type": "hyperframes:block",
+      "target": "compositions/mk-specs-list.html"
+    },
+    {
+      "name": "spain-map",
+      "type": "hyperframes:block",
+      "target": "compositions/spain-map.html"
+    },
+    {
+      "name": "us-map-hex",
+      "type": "hyperframes:block",
+      "target": "compositions/us-map-hex.html"
+    },
+    {
+      "name": "scroll-camera-story",
+      "type": "hyperframes:component",
+      "target": "compositions/components/scroll-camera-story.html"
+    },
+    {
+      "name": "pan-stations",
+      "type": "hyperframes:component",
+      "target": "compositions/components/pan-stations.html"
+    },
+    {
+      "name": "camera-rig-depth-stack",
+      "type": "hyperframes:component",
+      "target": "compositions/components/camera-rig-depth-stack.html"
+    },
+    {
+      "name": "directional-wipe",
+      "type": "hyperframes:component",
+      "target": "compositions/components/directional-wipe.html"
+    },
+    {
+      "name": "chromatic-aberration-wipe",
+      "type": "hyperframes:component",
+      "target": "compositions/components/chromatic-aberration-wipe.html"
+    },
+    {
+      "name": "grid-pixelate-wipe",
+      "type": "hyperframes:component",
+      "target": "compositions/components/grid-pixelate-wipe.html"
+    },
+    {
+      "name": "mk-clone-wall-transition",
+      "type": "hyperframes:block",
+      "target": "compositions/mk-clone-wall-transition.html"
+    },
+    {
+      "name": "ridged-burn",
+      "type": "hyperframes:block",
+      "target": "compositions/ridged-burn.html"
+    },
+    {
+      "name": "swirl-vortex",
+      "type": "hyperframes:block",
+      "target": "compositions/swirl-vortex.html"
+    },
+    {
+      "name": "transitions-destruction",
+      "type": "hyperframes:block",
+      "target": "compositions/transitions-destruction.html"
+    },
+    {
+      "name": "beat-freeze-cut",
+      "type": "hyperframes:block",
+      "target": "compositions/beat-freeze-cut.html"
+    },
+    {
+      "name": "transitions-cover",
+      "type": "hyperframes:block",
+      "target": "compositions/transitions-cover.html"
+    },
+    {
+      "name": "transitions-grid",
+      "type": "hyperframes:block",
+      "target": "compositions/transitions-grid.html"
+    },
+    {
+      "name": "transitions-mechanical",
+      "type": "hyperframes:block",
+      "target": "compositions/transitions-mechanical.html"
+    },
+    {
+      "name": "transitions-radial",
+      "type": "hyperframes:block",
+      "target": "compositions/transitions-radial.html"
+    },
+    {
+      "name": "transitions-scale",
+      "type": "hyperframes:block",
+      "target": "compositions/transitions-scale.html"
+    },
+    {
+      "name": "transitions-distortion",
+      "type": "hyperframes:block",
+      "target": "compositions/transitions-distortion.html"
+    },
+    {
+      "name": "chromatic-radial-split",
+      "type": "hyperframes:block",
+      "target": "compositions/chromatic-radial-split.html"
+    },
+    {
+      "name": "cross-warp-morph",
+      "type": "hyperframes:block",
+      "target": "compositions/cross-warp-morph.html"
+    },
+    {
+      "name": "halftone-dissolve",
+      "type": "hyperframes:component",
+      "target": "compositions/components/halftone-dissolve.html"
+    },
+    {
+      "name": "type-match-cut",
+      "type": "hyperframes:component",
+      "target": "compositions/components/type-match-cut.html"
+    },
+    {
+      "name": "ink-bleed-reveal",
+      "type": "hyperframes:component",
+      "target": "compositions/components/ink-bleed-reveal.html"
+    },
+    {
+      "name": "grain-overlay",
+      "type": "hyperframes:component",
+      "target": "compositions/components/grain-overlay.html"
+    },
+    {
+      "name": "yt-screen-warp",
+      "type": "hyperframes:component",
+      "target": "compositions/components/yt-screen-warp.html"
+    },
+    {
+      "name": "light-sweep-pass",
+      "type": "hyperframes:component",
+      "target": "compositions/components/light-sweep-pass.html"
+    },
+    {
+      "name": "echo-trail",
+      "type": "hyperframes:component",
+      "target": "compositions/components/echo-trail.html"
+    },
+    {
+      "name": "freeze-frame-dressing",
+      "type": "hyperframes:block",
+      "target": "compositions/freeze-frame-dressing.html"
+    },
+    {
+      "name": "svg-mask-reveal",
+      "type": "hyperframes:component",
+      "target": "compositions/components/svg-mask-reveal.html"
+    },
+    {
+      "name": "vfx-shatter",
+      "type": "hyperframes:block",
+      "target": "compositions/vfx-shatter.html"
+    },
+    {
+      "name": "vfx-portal",
+      "type": "hyperframes:block",
+      "target": "compositions/vfx-portal.html"
+    },
+    {
+      "name": "logo-outro",
+      "type": "hyperframes:block",
+      "target": "compositions/logo-outro.html"
+    },
+    {
+      "name": "wireframe-portal-title",
+      "type": "hyperframes:block",
+      "target": "compositions/wireframe-portal-title/wireframe-portal-title.html"
+    },
+    {
+      "name": "extruded-logo",
+      "type": "hyperframes:block",
+      "target": "compositions/extruded-logo.html"
+    },
+    {
+      "name": "texture-mask-text",
+      "type": "hyperframes:component",
+      "target": "compositions/components/texture-mask-text/texture-mask-text.html"
+    },
+    {
+      "name": "typewriter",
+      "type": "hyperframes:component",
+      "target": "compositions/components/typewriter.html"
+    },
+    {
+      "name": "top-down-letters",
+      "type": "hyperframes:component",
+      "target": "compositions/components/top-down-letters.html"
+    },
+    {
+      "name": "staggered-fade-up",
+      "type": "hyperframes:component",
+      "target": "compositions/components/staggered-fade-up.html"
+    },
+    {
+      "name": "line-by-line-slide",
+      "type": "hyperframes:component",
+      "target": "compositions/components/line-by-line-slide.html"
+    },
+    {
+      "name": "per-word-rise",
+      "type": "hyperframes:component",
+      "target": "compositions/components/per-word-rise.html"
+    },
+    {
+      "name": "variable-axis-type",
+      "type": "hyperframes:component",
+      "target": "compositions/components/variable-axis-type.html"
+    },
+    {
+      "name": "morph-text",
+      "type": "hyperframes:component",
+      "target": "compositions/components/morph-text.html"
+    },
+    {
+      "name": "colorama-wipe",
+      "type": "hyperframes:component",
+      "target": "compositions/components/colorama-wipe.html"
+    },
+    {
+      "name": "scan-band",
+      "type": "hyperframes:component",
+      "target": "compositions/components/scan-band.html"
+    },
+    {
+      "name": "text-shimmer",
+      "type": "hyperframes:component",
+      "target": "compositions/components/text-shimmer.html"
+    },
+    {
+      "name": "kinetic-type-swap",
+      "type": "hyperframes:component",
+      "target": "compositions/components/kinetic-type-swap.html"
+    },
+    {
+      "name": "shutter-slam",
+      "type": "hyperframes:component",
+      "target": "compositions/components/shutter-slam.html"
+    },
+    {
+      "name": "logo-brand-close",
+      "type": "hyperframes:component",
+      "target": "compositions/components/logo-brand-close.html"
+    },
+    {
+      "name": "cta-close",
+      "type": "hyperframes:component",
+      "target": "compositions/components/cta-close.html"
+    },
+    {
+      "name": "hw-box-label",
+      "type": "hyperframes:component",
+      "target": "compositions/components/hw-box-label.html"
+    },
+    {
+      "name": "yt-feather-highlight",
+      "type": "hyperframes:component",
+      "target": "compositions/components/yt-feather-highlight.html"
+    },
+    {
+      "name": "tracing-beam",
+      "type": "hyperframes:component",
+      "target": "compositions/components/tracing-beam.html"
+    },
+    {
+      "name": "svg-stroke-trace",
+      "type": "hyperframes:component",
+      "target": "compositions/components/svg-stroke-trace.html"
+    },
+    {
+      "name": "radial-surround",
+      "type": "hyperframes:component",
+      "target": "compositions/components/radial-surround.html"
+    },
+    {
+      "name": "lt-accent-underline",
+      "type": "hyperframes:block",
+      "target": "compositions/lt-accent-underline.html"
+    },
+    {
+      "name": "lt-clean-bar",
+      "type": "hyperframes:block",
+      "target": "compositions/lt-clean-bar.html"
+    },
+    {
+      "name": "lt-dark-card",
+      "type": "hyperframes:block",
+      "target": "compositions/lt-dark-card.html"
+    },
+    {
+      "name": "lt-side-rule",
+      "type": "hyperframes:block",
+      "target": "compositions/lt-side-rule.html"
+    },
+    {
+      "name": "lt-soft-pill",
+      "type": "hyperframes:block",
+      "target": "compositions/lt-soft-pill.html"
+    },
+    {
+      "name": "caption-editorial-emphasis",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-editorial-emphasis.html"
+    },
+    {
+      "name": "caption-glitch-rgb",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-glitch-rgb.html"
+    },
+    {
+      "name": "caption-clip-wipe",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-clip-wipe.html"
+    },
+    {
+      "name": "caption-matrix-decode",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-matrix-decode.html"
+    },
+    {
+      "name": "caption-neon-accent",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-neon-accent.html"
+    },
+    {
+      "name": "caption-texture",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-texture.html"
+    },
+    {
+      "name": "caption-weight-shift",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-weight-shift.html"
+    },
+    {
+      "name": "caption-parallax-layers",
+      "type": "hyperframes:component",
+      "target": "compositions/components/caption-parallax-layers.html"
+    },
+    {
+      "name": "reddit-post",
+      "type": "hyperframes:block",
+      "target": "compositions/reddit-post.html"
+    },
+    {
+      "name": "tiktok-follow",
+      "type": "hyperframes:block",
+      "target": "compositions/tiktok-follow.html"
+    },
+    {
+      "name": "x-follow-card",
+      "type": "hyperframes:component",
+      "target": "compositions/components/x-follow-card.html"
+    },
+    {
+      "name": "testimonial-proof-card",
+      "type": "hyperframes:component",
+      "target": "compositions/components/testimonial-proof-card.html"
+    },
+    {
+      "name": "thread-message-stack",
+      "type": "hyperframes:block",
+      "target": "compositions/thread-message-stack.html"
+    },
+    {
+      "name": "macos-notification",
+      "type": "hyperframes:block",
+      "target": "compositions/macos-notification.html"
+    },
+    {
+      "name": "social-proof-card",
+      "type": "hyperframes:component",
+      "target": "compositions/components/social-proof-card.html"
+    },
+    {
+      "name": "flowchart",
+      "type": "hyperframes:block",
+      "target": "compositions/flowchart.html"
+    },
+    {
+      "name": "hw-frame",
+      "type": "hyperframes:block",
+      "target": "compositions/hw-frame.html"
+    },
+    {
+      "name": "hw-text-cloud",
+      "type": "hyperframes:block",
+      "target": "compositions/hw-text-cloud.html"
+    },
+    {
+      "name": "hw-write-title",
+      "type": "hyperframes:block",
+      "target": "compositions/hw-write-title.html"
+    },
+    {
+      "name": "hw-path-text",
+      "type": "hyperframes:block",
+      "target": "compositions/hw-path-text.html"
+    },
+    {
+      "name": "whiteboard-ink",
+      "type": "hyperframes:component",
+      "target": "compositions/components/whiteboard-ink.html"
+    },
+    {
+      "name": "constellation-hub",
+      "type": "hyperframes:component",
+      "target": "compositions/components/constellation-hub.html"
+    },
+    {
+      "name": "carousel-circle-1",
+      "type": "hyperframes:block",
+      "target": "compositions/carousel-circle-1.html"
+    },
+    {
+      "name": "carousel-orbit-1",
+      "type": "hyperframes:block",
+      "target": "compositions/carousel-orbit-1.html"
+    },
+    {
+      "name": "carousel-path-1",
+      "type": "hyperframes:block",
+      "target": "compositions/carousel-path-1.html"
+    },
+    {
+      "name": "carousel-vision-1",
+      "type": "hyperframes:block",
+      "target": "compositions/carousel-vision-1.html"
+    },
+    {
+      "name": "carousel-text-circle-1",
+      "type": "hyperframes:block",
+      "target": "compositions/carousel-text-circle-1.html"
+    },
+    {
+      "name": "cuboid-carousel",
+      "type": "hyperframes:block",
+      "target": "compositions/cuboid-carousel/cuboid-carousel.html"
+    },
+    {
+      "name": "mk-placeholder-grid",
+      "type": "hyperframes:block",
+      "target": "compositions/mk-placeholder-grid.html"
+    },
+    {
+      "name": "stagger-cascade",
+      "type": "hyperframes:component",
+      "target": "compositions/components/stagger-cascade.html"
+    },
+    {
+      "name": "grid-card-assemble",
+      "type": "hyperframes:component",
+      "target": "compositions/components/grid-card-assemble.html"
+    },
+    {
+      "name": "cinemagraph",
+      "type": "hyperframes:block",
+      "target": "compositions/cinemagraph.html"
+    },
+    {
+      "name": "particle-image-reveal",
+      "type": "hyperframes:component",
+      "target": "compositions/components/particle-image-reveal.html"
+    },
+    {
+      "name": "paper-collage-reveal",
+      "type": "hyperframes:component",
+      "target": "compositions/components/paper-collage-reveal.html"
+    },
+    {
+      "name": "glass-hero",
+      "type": "hyperframes:block",
+      "target": "compositions/glass-hero.html"
+    },
+    {
+      "name": "product-turntable",
+      "type": "hyperframes:block",
+      "target": "compositions/product-turntable.html"
+    },
+    {
+      "name": "exploded-stack",
+      "type": "hyperframes:block",
+      "target": "compositions/exploded-stack.html"
+    },
+    {
+      "name": "aurora-drift",
+      "type": "hyperframes:component",
+      "target": "compositions/components/aurora-drift.html"
+    },
+    {
+      "name": "mesh-gradient-bg",
+      "type": "hyperframes:component",
+      "target": "compositions/components/mesh-gradient-bg.html"
+    },
+    {
+      "name": "mk-background",
+      "type": "hyperframes:block",
+      "target": "compositions/mk-background.html"
+    },
+    {
+      "name": "starfield",
+      "type": "hyperframes:block",
+      "target": "compositions/starfield.html"
+    },
+    {
+      "name": "snow",
+      "type": "hyperframes:block",
+      "target": "compositions/snow.html"
+    }
+  ]
+}

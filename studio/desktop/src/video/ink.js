@@ -10,15 +10,18 @@ const path = require("path");
 const log = require("electron-log/main");
 
 const KEY = "F9";
-const DEFAULTS = { enabled: true, halo: true, haloColor: "#facc15", haloSize: 36, big: true, scale: 2 };
+const DEFAULTS = { enabled: false, halo: true, haloColor: "#facc15", haloSize: 36, big: true, scale: 2 };
 // 판서·후광·포인터 크게는 앱을 켤 때마다 다시 켠다 (2026-10-30 사장님 — 기본값). 끈 것은 그때만, 색·크기·배수는 기억
-const ALWAYS_ON = { enabled: true, halo: true, big: true };
+// 판서는 켜야 켜진다 — 기본 끔, 켜고 끈 것을 기억 (2026-12-21 사장님 "판서는 선택하면 켜지도록")
+const ALWAYS_ON = { halo: true, big: true };
 let prefs = null;
 const prefsFile = () => path.join(app.getPath("userData"), "record-ink.json");
 function getPrefs() {
   if (!prefs) {
     try {
-      prefs = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(prefsFile(), "utf8")), ...ALWAYS_ON };
+      const saved = JSON.parse(fs.readFileSync(prefsFile(), "utf8"));
+      if (!saved.v) saved.enabled = false; // 예전엔 늘 켜짐으로 저장됐다 — 한 번은 끔에서 시작
+      prefs = { ...DEFAULTS, ...saved, ...ALWAYS_ON, v: 2 };
     } catch {
       prefs = { ...DEFAULTS };
     }
@@ -26,13 +29,31 @@ function getPrefs() {
   return prefs;
 }
 function setPrefs(p) {
-  prefs = { ...getPrefs(), ...(p || {}) };
+  const was = getPrefs().enabled;
+  prefs = { ...getPrefs(), ...(p || {}), v: 2 };
   try {
     fs.writeFileSync(prefsFile(), JSON.stringify(prefs));
   } catch {}
   send("ink:prefs", prefs);
+  // 녹화 중에 판서를 켜고 끄면 바로 — F9·도구 막대를 그 자리에서 붙이고 뗀다 (2026-12-21 사장님)
+  if (alive(ink) && was !== prefs.enabled) liveEnable(prefs.enabled);
   cursorLoop();
   return prefs;
+}
+function liveEnable(on) {
+  try {
+    if (on) {
+      if (!globalShortcut.isRegistered(KEY) && !globalShortcut.register(KEY, f9)) log.warn(`[판서] ${KEY} 단축키를 쓰지 못함 (다른 프로그램이 쓰는 중)`);
+      toggle(true); // 켜면 바로 그릴 수 있게 (도구 막대도 같이 뜬다)
+    } else {
+      toggle(false);
+      if (globalShortcut.isRegistered(KEY)) globalShortcut.unregister(KEY);
+      if (alive(bar)) bar.close();
+      bar = null;
+    }
+  } catch (e) {
+    log.warn("[판서] 켜고 끄기", e);
+  }
 }
 
 let ink = null; // 판서 판 (녹화에 찍힘)
@@ -114,7 +135,8 @@ function close() {
 /** 마우스 강조가 켜져 있으면 위치를 판에 보낸다 (60번/초, 움직였을 때만) */
 function cursorLoop() {
   const p = getPrefs();
-  const want = alive(ink) && (p.halo || p.big);
+  // 큰 포인터·후광은 판서를 켰을 때만 — 끄면 원래 커서 (2026-12-21 사장님)
+  const want = alive(ink) && p.enabled && (p.halo || p.big);
   if (!want) {
     if (timer) clearInterval(timer);
     timer = null;
@@ -198,6 +220,9 @@ function raiseControls() {
 }
 // 판서 중 마우스가 막대(오른쪽 캡처·녹화, 아래 판서 도구, 녹화 창, 프롬프터) 위에 오면 — 판이 클릭을 그대로 흘려보낸다
 //  (2026-10-28 사장님: 무엇을 고르고 있든 막대 위에서는 보통 마우스로). 창 순서와 상관없이 된다
+// 녹화 창(앱 화면)은 맨 위로 올리지는 않고, 마우스가 그 위에 있으면 클릭만 흘려보낸다 — 앱의 [판서] 단추를 눌러도 판서가 그려지지 않게 (2026-12-21)
+let passOnly = () => [];
+const setPassOnly = (fn) => (passOnly = fn);
 let passTimer = null;
 let passing = false;
 function passLoop(on) {
@@ -208,7 +233,8 @@ function passLoop(on) {
   passTimer = setInterval(() => {
     if (!alive(ink) || !state.drawing) return passLoop(false);
     const pt = screen.getCursorScreenPoint();
-    const over = controlWins().some((w) => {
+    const extra = passOnly().filter((w) => w && w !== ink && !w.isDestroyed() && w.isVisible() && !w.isMinimized());
+    const over = [...controlWins(), ...extra].some((w) => {
       const b = w.getBounds();
       return pt.x >= b.x && pt.x < b.x + b.width && pt.y >= b.y && pt.y < b.y + b.height;
     });
@@ -265,4 +291,4 @@ function register() {
   app.on("will-quit", close);
 }
 
-module.exports = { register, setControls, open, close, toggle, f9, getPrefs, setPrefs, isOpen: () => alive(ink), isDrawing: () => state.drawing };
+module.exports = { register, setControls, setPassOnly, open, close, toggle, f9, getPrefs, setPrefs, isOpen: () => alive(ink), isDrawing: () => state.drawing };

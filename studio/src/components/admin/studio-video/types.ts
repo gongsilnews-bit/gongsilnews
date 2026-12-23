@@ -563,6 +563,7 @@ export type VideoBridge = {
     onPrompterPrefs?: (fn: (o: { cps: number; size: number; opacity?: number; mine: { cps: number; size: number } | null }) => void) => () => void;
     /** 프롬프터가 지금 읽는 줄 — line: 빈 줄 뺀 몇 번째 줄, f: 그 줄을 읽은 정도 0~1 (앱 0.1.18~) */
     onPrompterPos?: (fn: (o: { line: number; f: number; end?: boolean }) => void) => () => void;
+    prompterGoto?: (line: number) => void;
   };
   showFile: (file: string) => Promise<void>;
   /** 완성 영상 SNS 올리기 — 반자동 (앱 0.1.11부터) · [게시]는 회원이 */

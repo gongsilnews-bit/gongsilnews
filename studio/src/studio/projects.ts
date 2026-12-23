@@ -2,14 +2,33 @@
  * 프로젝트 = 영상 하나 (2026-12-18 계획서 2-5). ① 대본 ② 큐시트 ③ 녹화 ④ 편집 ⑤ SNS 를 한 곳에.
  * 글·고른 것은 이 PC 브라우저(localStorage), 사진·동영상은 IndexedDB. 데스크톱 앱에선 나중에 작업 파일 하나로.
  */
+import type { ListingData, TplScene } from "./tpl/types";
+import type { TplPick } from "./tpl/index";
 export type Layout = "news" | "pip" | "lr" | "cam";
 export type CueRow = { media?: number | null; cap?: string; head?: string; want?: string }; // media: 없음=그대로 · 0=모니터 · N=자료 N번 · want=AI가 제안한 화면 자료
 /** 큐시트 장면 하나 — see: 보이는 화면(설명) · say: 읽을 글(대본의 그 부분, 빈칸=말 없는 장면) · sec: 길이(비우면 글자 수로) · src: 화면을 구할 곳 · media: 넣은 자료 번호(0=모니터 화면) */
 export type SceneSrc = "mine" | "ai-image" | "ai-video" | "stock" | "capture" | "screen";
-export type Scene = { id: string; see?: string; say: string; head?: string; img?: string; motion?: string; sec?: number; src?: SceneSrc; media?: number | null; /** 녹화 때 자료 사진 움직임 — "줌인"·"줌아웃"·"오른쪽으로"·"왼쪽으로"·"아래로"·"멈춤" (없으면 자동, 2026-12-18) */ move?: string };
+export type Scene = { id: string; see?: string; say: string; head?: string; img?: string; motion?: string; sec?: number; src?: SceneSrc; media?: number | null; /** 녹화 때 자료 사진 움직임 — "줌인"·"줌아웃"·"오른쪽으로"·"왼쪽으로"·"아래로"·"멈춤" (없으면 자동, 2026-12-18) */ move?: string; /** 제목 자막 윗줄 = 고정 제목(영상 제목) — 비우면 앞 clip 것이 이어짐 (2026-12-21 사장님) */ title?: string; /** 제목 자막 아랫줄 = 소주제 — 주제가 바뀔 때만 쓰고 비우면 앞 것이 이어짐 (2026-12-21 사장님 "왼쪽은 고정 제목, 우측은 바뀌는 소주제") */ title2?: string; /** 화면 전환 — 바로·밀기·위로밀기·확대·닦아내기 (없으면 서서히) */ trans?: string; /** 영상 소리 — 켜면 녹화 때 PC 소리로 나온다 (기본 끔, 2026-12-21 사장님) */ sound?: boolean };
 export const SRC_KO: Record<SceneSrc, string> = { mine: "내 자료", "ai-image": "AI 그림", "ai-video": "AI 영상", stock: "무료 영상", capture: "웹 캡처", screen: "모니터 화면" };
-export type FileMeta = { slot: number; name: string; kind: "image" | "video" };
+export type FileMeta = { slot: number; name: string; kind: "image" | "video"; dur?: number }; // dur — 동영상 길이(초)
 export type Sns = { youtubeTitle?: string; youtubeDesc?: string; tags?: string; insta?: string; short?: string };
+/** ✦ 대화로 만들기 — 대화 한 줄 (2026-12-22). who: me 회원 · ai · app 앱이 한 일(목소리·굽기) */
+export type ChatFind = { title: string; url: string; channel?: string; at?: string; why?: string };
+export type ChatMsg = { id: string; who: "me" | "ai" | "app"; t: string; at: number; script?: { title: string; n: number }; video?: string; err?: boolean; steps?: string[]; finds?: ChatFind[]; pics?: { file: string; cap: string }[]; queued?: boolean; tracks?: FreeTrack[]; /** 회원이 붙인 사진 (AI편집 안 상대 경로) */ att?: string[] };
+export type FreeTrack = { id: string; title: string; by: string; lic: string; sec: number; url: string; page: string };
+export type Chat = { sid?: string; msgs: ChatMsg[]; known?: string; voiceSaid?: string; gv?: number; /** 사용 한도로 멈춤 — 이 때 자동으로 이어서 */ wait?: { until: number; text: string } };
+export type AutoSet = { voice?: string; speed?: number; emotion?: string; pack?: string; mood?: string; find?: string; ai?: string; request?: string; ref?: string;
+  /** 기록에 보여 줄 이름 (고를 때의 이름 그대로) */ voiceName?: string; packLabel?: string; aiName?: string };
+export type AutoRun = {
+  id: string; at: number; end?: number; status: "run" | "done" | "fail"; set: AutoSet;
+  steps: { t: string; at: number }[];
+  pack?: { id: string; label: string; by: "me" | "ai" };
+  groups?: { cap: string; title2: string; real: string[]; en: string[]; cuts: number; say: string }[];
+  shots?: { say: string; slot?: number; name?: string; source?: string; credit?: string; kind?: string; reuse?: boolean }[];
+  voice?: { ok: number; fail: number; err?: string };
+  deco?: string[];
+  gss?: string; err?: string;
+};
 export type Project = {
   id: string;
   title: string;
@@ -26,18 +45,35 @@ export type Project = {
   files: FileMeta[];
   sns: Sns;
   recorded?: boolean;
+  editSrc?: string[]; // 편집할 영상 — 회원 PC 원본 경로(복사 안 함), 첫 대화에서 AI편집/assets/src-NN 로 이음 (2026-12-22)
   autoAi?: boolean; // 첫 화면 [시작] — 대본 화면이 열리면 AI 가 바로 씀 (한 번 쓰면 지움)
   refs?: string[]; // 큐시트 ① 자료 넣기 — 참고 영상 주소 (쓰는 방식은 회의 뒤에)
   scriptNote?: string; // 대본 요청 사항 — AI 로 쓰거나 다듬을 때 지시문에 그대로
   aiStyle?: string; // 큐시트 AI 이미지 스타일 id (없음·"auto" = AI 가 맞춤) · 고른 스타일 (AI 가 고른 것은 aiStyleBy)
   aiStyleBy?: string;
+  /** ✦ AI 자동편집에서 고른 것 — 다음에 열면 그대로 (2026-12-22 사장님 "그 사항이 저장되어도 좋을 것 같은데") */
+  auto?: AutoSet;
+  chat?: Chat;
+  /** ✦ AI 자동편집 기록 — 회차마다 고른 것·편집 계획·받은 자료(출처)·목소리·꾸밈·편집 파일 (최근 5번, 2026-12-22 사장님 "저장을 해 놓는 거지") */
+  autoRuns?: AutoRun[];
   cueNote?: string; // 큐시트 ② 요청 사항 — AI 로 만들 때 지시문에 그대로
   cueMode?: "ai" | "self"; // 큐시트 ② — AI 로 만들기 · 직접 만들기 (고르면 ③ 큐시트 표가 보인다)
   chain?: boolean; // [시작] 자동 만들기 중 — 대본이 끝나면 큐시트까지 이어 간다 (파일에 남겨 화면이 새로 그려져도 끊기지 않게)
   autoCue?: boolean; // [시작] 자동 만들기 2/2 — 대본이 끝나면 큐시트 화면에서 AI 가 바로 채움 (한 번 쓰면 지움)
   length?: string; // 영상 길이 — 빈칸 = 자동(내용에 맞게), 아니면 "3분" 처럼 회원이 고른 것
   folder?: string; // 이 영상의 자료 폴더 (데스크톱 앱) — AI 가 그 안의 사진·문서·음악을 살려 쓴다
-  sources?: { name: string; url?: string }[]; // 대본을 쓸 때 AI 가 참고한 곳
+  sources?: { name: string; url?: string }[];
+  pinned?: boolean; // 왼쪽 최근 프로젝트 맨 위에 고정 (2026-12-19 사장님 "챗GPT 같이")
+  /** 영상 종류 — 없음 = 녹화형(대본→큐시트→녹화), "listing" = 공실 영상(틀형, 2026-12-19) */
+  kind?: "listing";
+  listing?: ListingData; // 공실 영상 — 공실 정보
+  tplPick?: TplPick; // 공실 영상 — 고른 틀
+  tplScenes?: TplScene[]; // 공실 영상 — 장면 (표지 · 매물 정보 · 사진 · 가격 · 끝)
+  made?: string; // 공실 영상 — 만든 MP4 파일 이름 (프로젝트 폴더 안)
+  /** ✦ AI 자동편집으로 만든 완성 MP4 (06 완성영상 안 전체 경로, 2026-12-21) */
+  mp4?: string;
+  /** 큐시트 [영상 찾아 주기]로 받은 무료 자료 — 파일 이름 · 받은 곳 · 만든 사람 · 원래 주소 (출처 표시용, 2026-12-19) */
+  credits?: { name: string; source: string; credit: string; page?: string; /** 화면에 띄울 출처 자막 (비우면 안 띄움, 2026-12-21 사장님 "출처를 보여주고") */ show?: string }[]; // 대본을 쓸 때 AI 가 참고한 곳 · 넣은 자료의 출처
   music?: string; // AI 가 고른 배경 음악 (자료 폴더 안 파일 이름)
   dir?: string; // 데스크톱 앱: 이 프로젝트의 PC 폴더 (저장 위치\프로젝트\날짜 제목) — 기본 자료 폴더
   createdAt: number;
@@ -124,8 +160,9 @@ export function newProject(o: Partial<Project> = {}): Project {
   else saveAll([p, ...listProjects()]);
   return p;
 }
-export function saveProject(p: Project) {
-  const n = { ...p, updatedAt: Date.now(), dir: p.dir || mem?.find((x) => x.id === p.id)?.dir };
+/** keepTime — 고정·이름 바꾸기처럼 내용이 안 바뀐 저장은 순서(고친 때)를 그대로 */
+export function saveProject(p: Project, keepTime?: boolean) {
+  const n = { ...p, updatedAt: keepTime ? p.updatedAt : Date.now(), dir: p.dir || mem?.find((x) => x.id === p.id)?.dir };
   if (mem) putPc(n);
   else saveAll([n, ...listProjects().filter((x) => x.id !== p.id)]);
   return n;
@@ -188,18 +225,28 @@ export function compileCue(p: Project): string {
     let pend: number | undefined;
     let pendMove = "";
     let pendHead = "", lastHead = "";
+    let pendSound = false;
+    let pendTrans = "", curTitle = p.title.trim(), curSub = ""; // 고정 제목 — 안 썼으면 영상 제목 (2026-12-21 사장님 "윗줄은 제목")
     const out: string[] = [];
     for (const x of scenesOf(p)) {
-      if (typeof x.media === "number") { pend = x.media; pendMove = x.move || ""; }
+      if (typeof x.media === "number") { pend = x.media; pendMove = x.move || ""; pendTrans = x.trans && x.trans !== "서서히" ? x.trans : ""; pendSound = !!x.sound; }
       if (x.head?.trim()) pendHead = x.head.trim();
+      if (x.title?.trim()) curTitle = x.title.trim(); // 비우면 앞 제목이 이어진다
+      if (x.title2?.trim()) curSub = x.title2.trim(); // 소주제도 비우면 이어진다
       if (!x.say.trim()) continue;
       // clip 자막 = 아래 큰 자막 띠 (`## 글`, 2026-12-18 사장님 — 위 헤드라인 아님). 빈 clip = 자막 없음 (`## -`)
       const capT = pendHead.split("/").map((h) => h.trim()).filter(Boolean).join(" ");
       const heads = !t.cap ? [] : capT ? (capT !== lastHead ? [`## ${capT}`] : []) : lastHead ? ["## -"] : [];
       if (heads.length) lastHead = capT;
-      out.push([...heads, t.media && pend !== undefined ? `#${two(pend)}${pendMove ? ` ${pendMove}` : ""}` : "", x.say.trim()].filter(Boolean).join("\n"));
+      // 제목 자막 (`# 윗줄` · `# 아랫줄`) — clip 마다 (비운 clip 은 앞 제목을 이어서 다시 적는다 → 녹화 창 큐시트 칸도 clip 마다, 2026-12-21 사장님 "빈칸이 아니라 계속 이어져야지")
+      // 윗줄 = 이어지는 큰 제목 · 아랫줄 = 이 clip 내용 (아랫줄이 없으면 예전처럼 "윗줄 / 아랫줄")
+      const top = curSub ? [curTitle.split("/")[0].trim(), curSub] : curTitle.split("/").map((h) => h.trim());
+      const titles = curTitle || curSub ? top.filter(Boolean).slice(0, 2).map((h) => `# ${h}`) : [];
+      out.push([...titles, ...heads, t.media && pend !== undefined ? `#${two(pend)}${pendMove ? ` ${pendMove}` : ""}${pendTrans ? ` ${pendTrans}` : ""}${pendSound ? " 소리" : ""}` : "", x.say.trim()].filter(Boolean).join("\n"));
       pend = undefined;
       pendMove = "";
+      pendTrans = "";
+      pendSound = false;
       pendHead = "";
     }
     return out.join("\n\n");
@@ -240,10 +287,76 @@ async function idbGet(pid: string, slot: number): Promise<Blob | null> {
   });
 }
 const MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", bmp: "image/bmp", avif: "image/avif", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv: "video/x-matroska", avi: "video/x-msvideo", mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4" };
+/** 확장자 없는 파일 — 첫 바이트로 종류 알기 (예전에 확장자 없이 저장된 자료) */
+function sniff(b: Uint8Array, kind?: string): string {
+  const u = b instanceof Uint8Array ? b : new Uint8Array(b as ArrayBufferLike);
+  const at = (i: number, s: string) => [...s].every((c, j) => u[i + j] === c.charCodeAt(0));
+  if (u[0] === 0xff && u[1] === 0xd8) return "image/jpeg";
+  if (u[0] === 0x89 && at(1, "PNG")) return "image/png";
+  if (at(0, "RIFF") && at(8, "WEBP")) return "image/webp";
+  if (at(0, "GIF8")) return "image/gif";
+  if (at(4, "ftyp")) return "video/mp4";
+  if (u[0] === 0x1a && u[1] === 0x45 && u[2] === 0xdf && u[3] === 0xa3) return "video/webm";
+  return kind === "video" ? "video/mp4" : kind === "image" ? "image/jpeg" : "application/octet-stream";
+}
 export const mimeOf = (name: string) => MIME[name.split(".").pop()!.toLowerCase()] || "application/octet-stream";
+/** 자료 파일의 출처 자막 (화면 구석에 작게) */
+export const creditShow = (p: Project, name: string) => (p.credits || []).find((c) => c.name === name)?.show || "";
+/** 출처 자막 고치기 — 없으면 새로 (회원이 직접 넣은 자료도 출처를 적을 수 있게) */
+export function setCreditShow(p: Project, name: string, show: string): Project {
+  const cr = p.credits || [];
+  const v = show.trim();
+  const has = cr.some((c) => c.name === name);
+  return { ...p, credits: has ? cr.map((c) => (c.name === name ? { ...c, show: v || undefined } : c)) : v ? [...cr, { name, source: "직접", credit: "", show: v }] : cr };
+}
+/** 녹화 창에서 고친 제목 자막(# 윗줄·# 아랫줄)·메인 자막(## 글)을 clip 에 그대로 (2026-12-21 사장님 "저장하면 큐시트하고 일치, 싱크되게")
+ *  compileCue 의 거꾸로 — 말하는 clip 하나 = 빈 줄로 나뉜 덩어리 하나. 덩어리 수가 다르면 건드리지 않는다 */
+export function applyCueText(p: Project, text: string): Project {
+  const sc = scenesOf(p);
+  const talk = sc.map((x, i) => (x.say.trim() ? i : -1)).filter((i) => i >= 0);
+  const blocks = text.replace(/\r/g, "").split(/\n\s*\n/).map((b) => b.split("\n").map((l) => l.trim()).filter(Boolean)).filter((b) => b.length);
+  if (blocks.length !== talk.length) return p;
+  const out = sc.map((x) => ({ ...x }));
+  let head = "";
+  blocks.forEach((ls, k) => {
+    const x = out[talk[k]];
+    const titles = ls.filter((l) => /^#(?!#)\s+/.test(l)).map((l) => l.replace(/^#\s+/, "").trim());
+    const cap = ls.find((l) => /^##\s+/.test(l));
+    if (titles.length) { x.title = titles[0]; x.title2 = titles[1] || ""; }
+    if (cap !== undefined) { const v = cap.replace(/^##\s+/, "").trim(); head = v === "-" ? "" : v; }
+    x.head = head; // ## 줄이 없으면 앞 자막이 이어진 것
+  });
+  // 말 없는 clip 의 자막은 다음 말하는 clip 에 이미 옮겨 적었으니 비운다 (두 번 붙지 않게)
+  out.forEach((x) => { if (!x.say.trim()) x.head = ""; });
+  return { ...p, scenes: out, script: scriptOf(out) };
+}
+/** 자료 번호를 clip 순서대로 다시 매긴다 — clip 1 의 자료가 #01, clip 2 가 #02 … (녹화 창 큐시트 칸이 clip 순서로 나오게, 2026-12-21 사장님 "clip1부터 나와야 하는데 순서가 엉터리")
+ *  데스크톱만 (PC 폴더는 파일 이름으로 읽어 번호를 바꿔도 된다 · 웹은 번호가 저장 열쇠라 그대로). 쓰지 않는 자료는 뒤 번호로 */
+export function renumberByClip(p: Project): Project {
+  if (!pcStore()) return p;
+  const sc = scenesOf(p);
+  // 번호 = clip 번호 그대로 (clip 3 의 자료는 #03). 자료 없는 clip 번호는 비워 둔다 (2026-12-21 사장님 "없으면 번호만 블랭크")
+  const map = new Map<number, number>();
+  sc.forEach((x, i) => { if (typeof x.media === "number" && x.media > 0 && !map.has(x.media)) map.set(x.media, i + 1); });
+  let k = sc.length + 1;
+  for (const f of [...p.files].sort((a, b) => a.slot - b.slot)) if (!map.has(f.slot)) map.set(f.slot, k++);
+  if ([...map].every(([a, b]) => a === b)) return p;
+  const to = (n: number | null | undefined) => (typeof n === "number" && n > 0 ? map.get(n) ?? n : n);
+  const scenes = sc.map((x) => (typeof x.media === "number" && x.media > 0 ? { ...x, media: to(x.media) } : x));
+  return {
+    ...p,
+    files: p.files.map((f) => ({ ...f, slot: to(f.slot) as number })).sort((a, b) => a.slot - b.slot),
+    rows: p.rows.map((r) => (typeof r.media === "number" && r.media > 0 ? { ...r, media: to(r.media) } : r)),
+    scenes,
+    script: scriptOf(scenes),
+  };
+}
 /** 자료 넣기 — 데스크톱은 프로젝트 폴더에 파일로 저장하고 실제 파일 이름을 돌려준다 (같은 이름이면 (2)) */
+const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" };
 export async function putFile(pid: string, slot: number, f: Blob): Promise<string> {
-  const name = (f as File).name || `자료 ${slot}`;
+  let name = (f as File).name || `자료 ${slot}`;
+  // 확장자가 없으면 붙인다 — 없으면 다시 열 때 사진·영상인지 몰라 빈칸이 됐다 (2026-12-21)
+  if (mimeOf(name) === "application/octet-stream" && EXT[f.type]) name = `${name}.${EXT[f.type]}`;
   const st = pcStore();
   if (st && mem) return st.putFile(pid, name, new Uint8Array(await f.arrayBuffer()));
   const db = await idb();
@@ -261,7 +374,7 @@ export async function getFile(pid: string, slot: number): Promise<Blob | null> {
     const f = getProject(pid)?.files.find((x) => x.slot === slot);
     if (!f) return null;
     const b = await st.getFile(pid, f.name);
-    return new Blob([b as BlobPart], { type: mimeOf(f.name) });
+    return new Blob([b as BlobPart], { type: mimeOf(f.name) !== "application/octet-stream" ? mimeOf(f.name) : sniff(b as Uint8Array, f.kind) });
   }
   return idbGet(pid, slot);
 }

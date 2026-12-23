@@ -9,7 +9,7 @@ import { r2Json, r2Ready, r2Url } from "@/lib/r2";
  *  공실뉴스 자료 (2026-10-28) — 우리 드론 영상(R2 비공개 보관함). 장소·샷 이름으로 찾아 맨 앞에. 주소는 서명 주소(몇 시간만)
  *  새 studio 판 (2026-12-18): 사이트 것을 그대로 옮기되 회원 확인만 뺐다 — 지금은 이 PC 개발용. 회원에게 내놓기 전에 회원·공실뉴스부동산 확인을 다시 넣는다
  */
-type Item = { id: string; kind: "image" | "video"; thumb: string; url: string; width: number; height: number; duration?: number; credit: string; source: string; page: string };
+type Item = { id: string; kind: "image" | "video"; thumb: string; url: string; width: number; height: number; duration?: number; credit: string; source: string; page: string; tags?: string };
 
 // 같은 검색은 24시간 저장해 두고 다시 쓴다 — Pixabay 규칙(요청 24시간 캐시)이고, 한도(1분 100번)도 아낀다 (서버 데이터 캐시)
 // 24시간이던 것을 3시간으로 줄였다 (2026-11-06): Pixabay 그림 주소는 받은 뒤 24시간만 열려서, 실제 사이트에서 하루 묵은 결과의 그림이 깨져 보였다
@@ -33,6 +33,42 @@ async function pexels(q: string, type: string, orientation: string, page: number
   return (j.photos || []).map((p: { id: number; width: number; height: number; photographer: string; url: string; src: { large2x: string; medium: string } }) => ({
     id: `pexels-p-${p.id}`, kind: "image", thumb: p.src.medium, url: p.src.large2x, width: p.width, height: p.height, credit: p.photographer, source: "Pexels", page: p.url,
   }));
+}
+
+/* ── 위키미디어 공용 (2026-12-21 사장님 "출처를 보여주고") — 키 없이 공개 API. 사진만.
+ *  자료마다 저작자·사용 조건(CC BY·CC BY-SA·퍼블릭 도메인 …)이 있고, 대부분 "출처를 밝히면 써도 된다" → credit 에 화면에 띄울 출처 글을 담는다 */
+const WM_UA = "GongsilnewsStudio/0.1 (https://www.gongsilnews.com)"; // 위키미디어 규칙: 요청마다 누가 쓰는지 밝힌다
+const stripTags = (h: string) => h.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+async function wikimedia(q: string, type: string, page: number): Promise<Item[]> {
+  if (type === "video") return [];
+  const per = 24;
+  const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap`)}&gsrnamespace=6&gsrlimit=${per}&gsroffset=${(page - 1) * per}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1920&iiextmetadatafilter=Artist|LicenseShortName`;
+  // 위키미디어 검색은 가끔 "바빠요"(오류 글을 200 으로) — 한 번 더 해 보고, 빈 결과는 저장하지 않는다 (no-store)
+  let j: WmAns = {};
+  for (let t = 0; t < 2; t++) {
+    const r = await fetch(u, { headers: { "User-Agent": WM_UA }, cache: "no-store" });
+    if (!r.ok) throw new Error(`Wikimedia ${r.status}`);
+    j = (await r.json()) as WmAns;
+    if (!j.error) break;
+    if (t === 0) await new Promise((ok) => setTimeout(ok, 800));
+  }
+  if (j.error) throw new Error(`Wikimedia ${j.error.code || "오류"}`);
+  return wmItems(j);
+}
+type WmAns = { error?: { code?: string } } & { query?: { pages?: Record<string, { index?: number; title: string; imageinfo?: { thumburl?: string; url: string; width: number; height: number; mime: string; descriptionurl: string; extmetadata?: Record<string, { value?: string }> }[] }> } };
+function wmItems(j: WmAns): Item[] {
+  return Object.values(j.query?.pages || {}).sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).flatMap((p) => {
+    const ii = p.imageinfo?.[0];
+    if (!ii || !/^image\/(jpeg|png|webp)$/.test(ii.mime)) return [];
+    const artist = stripTags(ii.extmetadata?.Artist?.value || "").slice(0, 40);
+    const lic = stripTags(ii.extmetadata?.LicenseShortName?.value || "");
+    const licKo = /public domain|^pd/i.test(lic) ? "퍼블릭 도메인" : lic;
+    const url = ii.thumburl || ii.url;
+    return [{
+      id: `wikimedia-p-${encodeURIComponent(p.title.replace(/^File:/, ""))}`, kind: "image" as const, thumb: url.replace(/\/1920px-/, "/400px-"), url,
+      width: ii.width, height: ii.height, credit: `사진: ${artist ? `${artist} / ` : ""}위키미디어 공용${licKo ? ` (${licKo})` : ""}`, source: "Wikimedia", page: ii.descriptionurl, tags: p.title.replace(/^File:/, "").replace(/\.[a-z]+$/i, ""),
+    }];
+  });
 }
 
 /** 환경 변수 키 — 앞뒤 빈칸·줄바꿈·따옴표를 뗀다 (Vercel 에 붙여 넣을 때 섞이기 쉽다, 2026-11-09) */
@@ -60,12 +96,14 @@ async function pixabay(q: string, type: string, orientation: string, page: numbe
   const j = await pixabayJson(`https://pixabay.com/api/?key=${key}&q=${encodeURIComponent(q)}${lang}&image_type=photo&per_page=30&page=${page}&safesearch=true${o}`);
   return ((j.hits || []) as Parameters<typeof pixabayPhoto>[0][]).map(pixabayPhoto);
 }
-function pixabayVideo(v: { id: number; duration: number; user: string; pageURL: string; videos: Record<string, { url: string; width: number; height: number; thumbnail: string }> }): Item {
-  const f = v.videos.large?.url ? v.videos.large : v.videos.medium;
-  return { id: `pixabay-v-${v.id}`, kind: "video", thumb: f?.thumbnail || v.videos.medium?.thumbnail || "", url: f?.url || "", width: f?.width || 0, height: f?.height || 0, duration: v.duration, credit: v.user, source: "Pixabay", page: v.pageURL };
+function pixabayVideo(v: { id: number; duration: number; user: string; pageURL: string; tags?: string; videos: Record<string, { url: string; width: number; height: number; thumbnail: string }> }): Item {
+  // 1080p 까지만 — large 는 4K·1440p 도 있어 녹화·편집 미리보기가 버벅였다 (2026-12-19). 1080p 이하 중 가장 큰 것
+  const all = [v.videos.large, v.videos.medium, v.videos.small, v.videos.tiny].filter((x) => x?.url);
+  const f = all.find((x) => Math.max(x.width, x.height) <= 1920) || all[all.length - 1];
+  return { id: `pixabay-v-${v.id}`, kind: "video", thumb: f?.thumbnail || v.videos.medium?.thumbnail || "", url: f?.url || "", width: f?.width || 0, height: f?.height || 0, duration: v.duration, credit: v.user, source: "Pixabay", page: v.pageURL, tags: v.tags };
 }
-function pixabayPhoto(p: { id: number; webformatURL: string; largeImageURL: string; imageWidth: number; imageHeight: number; user: string; pageURL: string }): Item {
-  return { id: `pixabay-p-${p.id}`, kind: "image", thumb: p.webformatURL, url: p.largeImageURL, width: p.imageWidth, height: p.imageHeight, credit: p.user, source: "Pixabay", page: p.pageURL };
+function pixabayPhoto(p: { id: number; webformatURL: string; largeImageURL: string; imageWidth: number; imageHeight: number; user: string; pageURL: string; tags?: string }): Item {
+  return { id: `pixabay-p-${p.id}`, kind: "image", thumb: p.webformatURL, url: p.largeImageURL, width: p.imageWidth, height: p.imageHeight, credit: p.user, source: "Pixabay", page: p.pageURL, tags: p.tags };
 }
 
 /* ── 공실뉴스 자료 — R2 catalog/drone.json (올리기: drone 폴더 → R2, 항목 { id, place, shot, dur, w, h, thumb }) ── */
@@ -141,6 +179,15 @@ export async function GET(req: NextRequest) {
     if (!r.ok) return NextResponse.json({ success: false, error: "사진을 찾지 못했어요." }, { status: 404 });
     return new NextResponse(r.body, { headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=86400" } });
   }
+  // 큐시트 [영상 찾아 주기] — 고른 Pixabay 자료를 받아 넘겨 준다 (브라우저가 다른 곳에서 바로 받지 못해서). Pixabay 주소만
+  if (sp0.get("type") === "fetch") {
+    let u: URL;
+    try { u = new URL(sp0.get("url") || ""); } catch { return NextResponse.json({ success: false, error: "주소가 잘못됐어요." }, { status: 400 }); }
+    if (u.protocol !== "https:" || !/^((cdn\.)?pixabay\.com|(upload|thumb)\.wikimedia\.org)$/.test(u.hostname)) return NextResponse.json({ success: false, error: "받을 수 없는 곳이에요." }, { status: 400 });
+    const r = await fetch(u, { cache: "no-store", headers: { "User-Agent": WM_UA } });
+    if (!r.ok || !r.body) return NextResponse.json({ success: false, error: `받지 못했어요 (${r.status}).` }, { status: 502 });
+    return new NextResponse(r.body, { headers: { "Content-Type": r.headers.get("content-type") || "application/octet-stream", "Cache-Control": "no-store" } });
+  }
   if (sp0.get("type") === "gphoto") {
     if (!r2Ready()) return NextResponse.json({ success: false, error: "공실뉴스 사진을 준비 중이에요." });
     const r = await gongsilPhotos(sp0).catch(() => null);
@@ -161,9 +208,7 @@ export async function GET(req: NextRequest) {
     const items = await gongsil((sp0.get("q") || "").trim().slice(0, 80), "drone", 1).catch(() => []);
     return NextResponse.json({ success: true, items }, { headers: { "Cache-Control": "private, max-age=600" } });
   }
-  if (!envKey("PEXELS_API_KEY") && !envKey("PIXABAY_API_KEY")) {
-    return NextResponse.json({ success: false, needKey: true, error: "무료 이미지·비디오 검색 준비 중입니다 (사이트 키 등록 전)." });
-  }
+  // 키가 없어도 위키미디어 공용은 찾는다 (키 없이 쓰는 공개 API, 2026-12-21) — 예전엔 키가 없으면 여기서 "준비 중"으로 끝났다
   const sp = req.nextUrl.searchParams;
   const q = (sp.get("q") || "").trim().slice(0, 80);
   if (!q) return NextResponse.json({ success: true, items: [] });
@@ -172,12 +217,13 @@ export async function GET(req: NextRequest) {
   const page = Math.max(1, Math.min(20, Number(sp.get("page")) || 1));
   const errs: string[] = [];
   const keep = (src: string) => (e: unknown) => { const m = `${src}: ${e instanceof Error ? e.message : String(e)}`; errs.push(m); console.error("[오픈자료]", m); return [] as Item[]; };
-  const [g, a, b] = await Promise.all([gongsil(q, type, page).catch(keep("공실뉴스 드론")), pexels(q, type, orientation, page).catch(keep("Pexels")), pixabay(q, type, orientation, page).catch(keep("Pixabay"))]);
-  // 공실뉴스 자료가 맨 앞, 나머지 두 곳은 번갈아 섞는다
+  const [g, a, b, w] = await Promise.all([gongsil(q, type, page).catch(keep("공실뉴스 드론")), pexels(q, type, orientation, page).catch(keep("Pexels")), pixabay(q, type, orientation, page).catch(keep("Pixabay")), wikimedia(q, type, page).catch(keep("Wikimedia"))]);
+  // 공실뉴스 자료가 맨 앞, 나머지 곳은 번갈아 섞는다
   const items: Item[] = [...g];
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+  for (let i = 0; i < Math.max(a.length, b.length, w.length); i++) {
     if (a[i]) items.push(a[i]);
     if (b[i]) items.push(b[i]);
+    if (w[i]) items.push(w[i]);
   }
   // 하나도 못 찾았는데 실패가 있었으면 이유를 보여 준다 (빈 답은 브라우저에 저장하지 않는다)
   if (!items.length && errs.length) return NextResponse.json({ success: false, error: `오픈자료를 불러오지 못했어요 (${errs.join(" · ").slice(0, 200)})` }, { headers: { "Cache-Control": "no-store" } });

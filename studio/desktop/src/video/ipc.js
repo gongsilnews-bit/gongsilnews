@@ -329,7 +329,9 @@ const send = (e, ch, ...a) => {
 function register(base) {
   baseUrl = base;
   ink.register();
-  ink.setControls(() => [mini, consoleWin, popMini, prompter]); // 판서 중에도 [녹화 끝내기]·프롬프터를 누를 수 있게 판 위로
+  // 녹화하기 창은 판서 판 밑에 둔다 — 그린 것이 늘 맨 위에 보이게, 창 위에서는 클릭만 흘려보낸다 (2026-12-21 사장님)
+  ink.setPassOnly(() => [live && live.win, consoleWin]);
+  ink.setControls(() => [mini, popMini, prompter]); // 판서 중에도 [녹화 끝내기]·프롬프터를 누를 수 있게 판 위로
   try { folders.ensure(); } catch {} // 07 녹화파일\강의영상 · 08 AI생성물\AI보이스 폴더
   server.configure(base);
 
@@ -1307,6 +1309,10 @@ function register(base) {
   ipcMain.on("prompter:prefs", (_e, o) => {
     if (prompterOwner && !prompterOwner.isDestroyed()) prompterOwner.send("video:prompter-prefs", o);
   });
+  // 녹화 창 큐시트 칸을 누르면 프롬프터가 그 줄로 (2026-12-21 사장님)
+  ipcMain.on("video:prompter-goto", (_e, line) => {
+    if (prompter && !prompter.isDestroyed()) prompter.webContents.send("prompter:goto", Number(line) || 0);
+  });
   ipcMain.on("prompter:pos", (_e, o) => {
     if (prompterOwner && !prompterOwner.isDestroyed()) prompterOwner.send("video:prompter-pos", o);
   });
@@ -1359,7 +1365,8 @@ function register(base) {
 /** 화면 녹화 허용 — 편집 화면이 고른 화면(없으면 첫 화면)을 준다. 카메라·마이크 권한도 허용 */
 function setupCapture() {
   session.defaultSession.setDisplayMediaRequestHandler(async (_req, callback) => {
-    const list = await desktopCapturer.getSources({ types: ["screen", "window"] });
+    // 그림(미리보기 사진) 없이 — 예전엔 화면을 바꿀 때마다 모든 창의 사진을 찍어 앱이 무거워졌다 (2026-12-21)
+    const list = await desktopCapturer.getSources({ types: ["screen", "window"], thumbnailSize: { width: 0, height: 0 } });
     const src = list.find((s) => s.id === chosenSource) || list[0];
     callback({ video: src, audio: "loopback" });
   });

@@ -9,7 +9,7 @@
     "start": "next start -p 3002",
     "assets": "node scripts/sync-assets.mjs",
     "typecheck": "tsc --noEmit -p .",
-    "app": "node desktop/scripts/link-modules.mjs && npm --prefix desktop start"
+    "app": "npm --prefix desktop start"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.4.0",

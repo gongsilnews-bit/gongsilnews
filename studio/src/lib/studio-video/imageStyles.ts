@@ -1,4 +1,4 @@
-// 클립별 AI 그림 — 그림 스타일 16가지 (2026-10-19 사장님: 공실뉴스 AI 스튜디오 앱의 스타일·조건값을 바탕으로)
+// 클립별 AI 그림 — 그림 스타일 21가지 (12-21 고화질 실사 5가지 더함) (2026-10-19 사장님: 공실뉴스 AI 스튜디오 앱의 스타일·조건값을 바탕으로)
 //  - 회사·작가 이름(픽사·디즈니·지브리·신카이·미야자키)은 회원용 상품이라 화면 이름·조건에서 빼고, 그림 모양을 설명하는 말로 바꿨다
 //  - 조건 끝에 공통 규칙(글자·한글 금지, 돈 기호 최소)을 붙인다 → imagePrompt()
 export type ImageStyle = {
@@ -31,6 +31,27 @@ export const IMAGE_STYLES: ImageStyle[] = [
   {
     id: "realistic", thumb: "https://picsum.photos/seed/real/400/300", label: "실사", desc: "건축·부동산 사진처럼", bg: "linear-gradient(135deg,#475569,#94a3b8)",
     prompt: "Style: Professional real estate and architectural photography. Natural daylight, true-to-life colors and materials, sharp focus, wide-angle composition, shot on a full-frame camera, 8k, photorealistic.",
+  },
+  // ── 고화질 실사 5가지 (2026-12-21 사장님 "화질을 극대화하는 것들") — 카메라·렌즈·빛 조건까지 넣어 사진처럼 ──
+  {
+    id: "hq-portrait", thumb: "https://picsum.photos/seed/hqportrait/400/300", label: "고화질 인물", desc: "인터뷰·프로필 사진 — 얕은 심도·눈에 초점", bg: "linear-gradient(135deg,#1f2937,#9ca3af)",
+    prompt: "Style: professional portrait photography, shot on Sony A1 with 85mm f/1.4 G Master lens, shallow depth of field, creamy bokeh, soft natural window light, sharp focus on the eyes, realistic skin texture with visible pores, true-to-life colors, photorealistic, ultra detailed, 8k.",
+  },
+  {
+    id: "hq-interior", thumb: "https://picsum.photos/seed/hqinterior/400/300", label: "고화질 실내", desc: "사무실·상가·매물 내부 — 넓게, 세로선 바르게", bg: "linear-gradient(135deg,#e5e7eb,#78716c)",
+    prompt: "Style: professional architectural interior photography, shot on Canon EOS R5 with 16-35mm wide-angle lens at f/8, everything in sharp focus, vertical lines corrected, HDR natural daylight, balanced exposure, clean and true-to-life colors, photorealistic, ultra high resolution, 8k.",
+  },
+  {
+    id: "hq-city", thumb: "https://picsum.photos/seed/hqcity/400/300", label: "고화질 도시", desc: "건물·거리 외관 — 해 질 녘 빛, 또렷한 외벽", bg: "linear-gradient(135deg,#f59e0b,#1e3a8a)",
+    prompt: "Style: cityscape photography at golden hour, shot on Nikon Z9 with 24-70mm f/2.8 lens at f/11, deep depth of field, crisp details on building facades, warm sunlight with long soft shadows, rich dynamic range, natural color grading, photorealistic, ultra detailed, 8k.",
+  },
+  {
+    id: "hq-product", thumb: "https://picsum.photos/seed/hqproduct/400/300", label: "고화질 사물", desc: "썸네일·소품 — 스튜디오 조명 제품 사진", bg: "linear-gradient(135deg,#fafaf9,#a8a29e)",
+    prompt: "Style: commercial product photography, shot on Phase One XF IQ4 with 120mm macro lens, studio softbox lighting, sharp focus on the subject, smooth gradient background, fine texture details, accurate reflections, photorealistic, ultra high resolution, 8k.",
+  },
+  {
+    id: "hq-night", thumb: "https://picsum.photos/seed/hqnight/400/300", label: "고화질 야경", desc: "분위기 컷 — 도시 불빛·차 불빛 궤적", bg: "linear-gradient(135deg,#0f172a,#7c3aed)",
+    prompt: "Style: night photography, shot on Sony A7R V with 35mm f/1.4 lens, long exposure, light trails from cars, glowing city lights with beautiful bokeh, low noise, deep blacks, vivid but natural colors, cinematic atmosphere, photorealistic, ultra detailed, 8k.",
   },
   {
     id: "webtoon", thumb: "https://picsum.photos/seed/cartoon/400/300", label: "K-웹툰", desc: "선명한 한국 웹툰", bg: "linear-gradient(135deg,#60a5fa,#f472b6)",

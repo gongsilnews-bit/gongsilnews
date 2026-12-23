@@ -124,7 +124,8 @@
 
   const cueLabel = (l) => {
     if (!l.startsWith("#")) return null;
-    let m = /^#\s*(\d{1,2})(?:\s+(\S+))?\s*$/.exec(l); // "#04 줌인" — 자료 번호 + 움직임 (2026-12-18)
+    let m = /^#\s*(\d{1,2})((?:\s+\S+){0,3})\s*$/.exec(l); // "#04 줌인 밀기 소리" — 자료 번호 + 움직임·전환·소리 (2026-12-21)
+    if (m) m[2] = m[2].trim().split(/\s+/).filter(Boolean).join(" · ");
     if (m) return { t: (Number(m[1]) === 0 ? "▶ 모니터 화면" : "▶ 자료 " + Number(m[1])) + (m[2] ? " · " + m[2] : "") };
     m = /^##\s*(.+)$/.exec(l);
     if (m) return { t: "자막 · " + m[1].trim(), cap: true };
@@ -181,9 +182,10 @@
     tellPos(n, g);
   };
   // 지금 읽는 줄(몇 번째 줄 · 그 줄을 얼마나 읽었나 0~1)을 녹화 창에 — 뉴스 자막 [대본 따라가기]가 이 자리를 따라간다 (2026-12-18)
-  let posSent = 0, posLast = "";
+  let posSent = 0, posLast = "", posLate = 0;
   const tellPos = (n, g) => {
     if (!window.prompter.pos) return;
+    clearTimeout(posLate);
     let f = 1;
     if (n < lines.length) {
       const h = lines[n].offsetHeight || 1;
@@ -191,7 +193,8 @@
     }
     const k = n + ":" + f.toFixed(2);
     const now = performance.now();
-    if (k === posLast || now - posSent < 90) return;
+    if (k === posLast) return;
+    if (now - posSent < 90) { posLate = setTimeout(() => tellPos(n, g), 100); return; } // 너무 잦으면 조금 뒤에 마지막 자리를 꼭 보낸다 (멈춘 자리가 빠지지 않게)
     posLast = k;
     posSent = now;
     window.prompter.pos({ line: n, f, end: n >= lines.length });
@@ -374,6 +377,13 @@
     apply();
   });
 
+  // 녹화 창 큐시트 칸을 누르면 — 그 줄 첫머리가 읽는 줄에 오게 (흐르던 것은 그대로 흐름, 2026-12-21 사장님)
+  if (window.prompter.onGoto) window.prompter.onGoto((n) => {
+    const el = lines[n];
+    if (!el) return;
+    y = el.offsetTop - size * 0.75 + 5;
+    apply();
+  });
   window.prompter.init().then((o) => {
     o = o || {};
     if (o.rehearse) $("tag").style.display = "inline-block";

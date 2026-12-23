@@ -8,6 +8,42 @@ const allowed = location.protocol === "file:" || location.origin === baseOrigin;
 if (allowed) {
   contextBridge.exposeInMainWorld("gongsilStudio", {
     openConnect: () => ipcRenderer.invoke("studio:open-connect"),
+    // ✦ AI 자동편집 — 하이퍼프레임스로 완성 MP4 (2026-12-21)
+    hf: {
+      probe: (files) => ipcRenderer.invoke("ns:hf-probe", files),
+      ready: () => ipcRenderer.invoke("ns:hf-ready"),
+      setup: () => ipcRenderer.invoke("ns:hf-setup"),
+      pickRef: (projDir) => ipcRenderer.invoke("ns:hf-pick-ref", projDir),
+      preview: (projDir) => ipcRenderer.invoke("ns:hf-preview", projDir),
+      styleSave: (name, md) => ipcRenderer.invoke("ns:style-save", name, md),
+      styles: () => ipcRenderer.invoke("ns:style-list"),
+      fileUrl: (projDir, rel) => ipcRenderer.invoke("ns:hf-file-url", projDir, rel),
+      shots: (projDir, since) => ipcRenderer.invoke("ns:hf-shots", projDir, since),
+      prepare: (opts) => ipcRenderer.invoke("ns:hf-prepare", opts),
+      render: (opts) => ipcRenderer.invoke("ns:hf-render", opts),
+      url: (file) => ipcRenderer.invoke("ns:hf-url", file),
+      show: (file) => ipcRenderer.invoke("ns:hf-show", file),
+      trash: (file) => ipcRenderer.invoke("ns:hf-trash", file), // 완성 영상 → 휴지통
+      pickOwn: (projDir, kind) => ipcRenderer.invoke("ns:hf-pick-own", projDir, kind), // 회원 음악·사진·영상
+      myGuides: () => ipcRenderer.invoke("ns:my-guide-list"), // 내 지침서 [{file, md}]
+      myGuideSave: (md, no) => ipcRenderer.invoke("ns:my-guide-save", md, no), // → "내3"
+      myGuideDel: (no) => ipcRenderer.invoke("ns:my-guide-del", no),
+      guidesPut: (projDir, files) => ipcRenderer.invoke("ns:guides-put", projDir, files), // 대화용 — 프로젝트\지침서
+      attach: (projDir, name, bytes) => ipcRenderer.invoke("ns:hf-attach", projDir, name, bytes), // 대화 첨부 사진
+      musicGet: (projDir, url) => ipcRenderer.invoke("ns:hf-music-get", projDir, url), // 무료 음원
+      editList: () => ipcRenderer.invoke("ns:hf-edit-list"), // 편집할 영상 폴더 목록
+      editOpen: () => ipcRenderer.invoke("ns:hf-edit-open"),
+      pickEdit: () => ipcRenderer.invoke("ns:hf-pick-edit"), // PC 에서 고르기 (경로만)
+      linkSrc: (projDir, files) => ipcRenderer.invoke("ns:hf-link-src", projDir, files), // AI편집/assets/src-NN 로 잇기
+      transcribe: (projDir, rels) => ipcRenderer.invoke("ns:hf-transcribe", projDir, rels), // 받아쓰기 (앱 Whisper)
+      onProgress: (fn) => { const h = (_e, l) => fn(l); ipcRenderer.on("ns:hf-progress", h); return () => ipcRenderer.removeListener("ns:hf-progress", h); },
+    },
+    // 통합회원 구글·카카오 — 크롬에서 계정을 고르면 이 PC 주소로 돌아와 앱이 받는다 (2026-12-21)
+    oauthStart: () => ipcRenderer.invoke("studio:oauth-start"),
+    oauthOpen: (url) => ipcRenderer.invoke("studio:oauth-open", url),
+    onOauthCode: (fn) => { const h = (_e, r) => fn(r); ipcRenderer.on("studio:oauth-code", h); return () => ipcRenderer.removeListener("studio:oauth-code", h); },
+    // 크롬에서 [연결]을 누르면 앱이 받은 연결 신호 (새 studio, 2026-12-21)
+    onConnectCode: (fn) => { const h = (_e, code) => fn(code); ipcRenderer.on("studio:connect-code", h); ipcRenderer.send("studio:connect-ready"); return () => ipcRenderer.removeListener("studio:connect-code", h); },
     info: () => ipcRenderer.invoke("studio:info"),
     helperStatus: () => ipcRenderer.invoke("studio:helper-status"), // 크롬 도우미 연결 상태 { seenAgo } (2026-11-03)
     checkUpdate: () => ipcRenderer.invoke("studio:check-update"), // 새 버전 받기 → 준비되면 [지금 다시 시작]
@@ -389,6 +425,8 @@ if (allowed) {
           ipcRenderer.on("video:prompter-prefs", h);
           return () => ipcRenderer.removeListener("video:prompter-prefs", h);
         },
+        // 프롬프터를 이 줄로 — 녹화 창 큐시트 칸을 누르면 (2026-12-21 사장님)
+        prompterGoto: (line) => ipcRenderer.send("video:prompter-goto", line),
         // 프롬프터가 지금 읽는 줄 (뉴스 자막 [대본 따라가기], 2026-12-18)
         onPrompterPos: (fn) => {
           const h = (_e, o) => fn(o);
@@ -559,6 +597,8 @@ if (allowed) {
     ai: {
       detect: (conn) => ipcRenderer.invoke("ns:ai-detect", conn),
       run: (conn, prompt, opts) => ipcRenderer.invoke("ns:ai-run", conn, prompt, opts),
+      // [■ 정지] — 돌릴 때 준 runId 의 AI 를 멈춤 (2026-12-23)
+      cancel: (runId) => ipcRenderer.invoke("ns:ai-cancel", runId),
       // 실시간 진행 (검색·읽기·쓰는 중) — 돌릴 때 준 runId 것만
       onProgress: (runId, fn) => {
         const h = (_e, id, ev) => { if (id === runId) fn(ev); };

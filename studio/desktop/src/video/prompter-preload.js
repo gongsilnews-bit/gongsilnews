@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("prompter", {
   init: () => ipcRenderer.invoke("prompter:init"),
+  onGoto: (fn) => ipcRenderer.on("prompter:goto", (_e, n) => fn(n)), // 녹화 창 큐시트 칸을 누르면 그 줄로
   close: () => ipcRenderer.send("prompter:close"),
   resizeStart: () => ipcRenderer.send("prompter:resize-start"),
   resize: (dw, dh) => ipcRenderer.send("prompter:resize", dw, dh), // 크기 조절 손잡이

@@ -38,7 +38,12 @@ const masked = (k) => (k ? `${k.slice(0, 4)}…${k.slice(-4)}` : "");
 function errOf(status, body) {
   const d = body && body.detail;
   const msg = (d && (d.message || (typeof d === "string" ? d : ""))) || (body && body.message) || "";
-  if (status === 401) return /permission|missing/i.test(msg) ? "일레븐랩스 키에 권한이 모자라요. 키를 만들 때 Text to Speech · Voices 읽기 권한을 켜 주세요." : "일레븐랩스 키가 맞지 않아요. 키를 다시 확인해 주세요.";
+  if (status === 401 && /permission|missing/i.test(msg)) {
+    // 어느 권한이 빠졌는지 알려 준다 (2026-12-22: 목록은 되는데 목소리만 안 만들어져 헷갈렸다)
+    const what = /text_to_speech/i.test(msg) ? "Text to Speech(목소리 만들기)" : /voices/i.test(msg) ? "Voices(성우 목록)" : "Text to Speech · Voices";
+    return `일레븐랩스 키에 ${what} 권한이 꺼져 있어요. 일레븐랩스 [Developers → API Keys]에서 이 키의 권한을 켜 주세요.`;
+  }
+  if (status === 401) return "일레븐랩스 키가 맞지 않아요. 키를 다시 확인해 주세요.";
   if (status === 402 || /quota|credits/i.test(msg)) return "일레븐랩스 크레딧이 모자라요. 일레븐랩스에서 요금제를 확인해 주세요.";
   if (status === 429) return "일레븐랩스에 요청이 몰렸어요. 잠시 뒤 다시 해 주세요.";
   return `일레븐랩스 오류 (${status})${msg ? `: ${msg}` : ""}`;
@@ -58,6 +63,7 @@ function shape(list) {
       emotions: [],
       type: v.category || "",
       korean: langs.includes("ko") || /korean/i.test(`${lb.language || ""} ${lb.accent || ""}`),
+      own: Boolean(v.is_owner), // 회원이 직접 만든(복제한) 목소리 — 목록 맨 앞 [내 목소리] (2026-12-22 사장님)
     };
   });
 }
@@ -73,8 +79,8 @@ async function fetchVoices(k) {
     if (!body || !body.has_more || !body.next_page_token) break;
     token = body.next_page_token;
   }
-  // 한국어로 확인된 목소리를 앞에
-  return out.sort((a, b) => Number(b.korean) - Number(a.korean));
+  // 내 목소리 → 한국어로 확인된 목소리 차례로 앞에
+  return out.sort((a, b) => Number(b.own) - Number(a.own) || Number(b.korean) - Number(a.korean));
 }
 
 /** 성우 목록 권한이 없을 때 쓰는 일레븐랩스 기본(공개) 성우 — 다국어 모델이라 한국어도 읽는다 */
@@ -113,7 +119,9 @@ async function voices(refresh = false) {
   const o = read();
   const k = key();
   if (!k) return [];
-  if (!refresh && o.voices && Date.now() - (o.at || 0) < 24 * 3600e3) return o.voices;
+  // 예전에 받은 목록(own 칸 없음)은 다시 받는다 — 내 목소리를 맨 앞에 두려고 (2026-12-22)
+  const fresh = (o.voices || []).some((v) => "own" in v);
+  if (!refresh && fresh && Date.now() - (o.at || 0) < 24 * 3600e3) return o.voices;
   try {
     const v = await fetchVoices(k);
     write({ ...o, voices: v, at: Date.now() });

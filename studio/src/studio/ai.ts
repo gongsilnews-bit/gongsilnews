@@ -10,11 +10,11 @@ import { paras, type Project } from "./projects";
 export type AiConn = { id: string; name: string; kind: "cli" | "mcp" | "key" | "newtab"; good: string[]; url?: string; command?: string[]; detect?: string[]; install?: string; note?: string };
 export type AiSettings = { best: boolean; full: boolean };
 /** 실시간 진행 한 줄 — search 웹 검색 · read 웹 페이지 · file 폴더 파일 · look 폴더 살피기 · think 생각 · say AI 가 한 말 · write 쓰는 중(n 글자) · cmd 명령 */
-export type AiProgress = { k: "search" | "read" | "file" | "look" | "think" | "say" | "write" | "cmd"; t?: string; n?: number };
+export type AiProgress = { k: "search" | "read" | "file" | "look" | "think" | "say" | "write" | "cmd" | "session" | "text"; t?: string; n?: number };
 export type FolderItem = { name: string; kind: "image" | "video" | "audio" | "doc" | "other"; size: number };
 type Bridge = {
   copy?: (t: string) => Promise<boolean>;
-  ai?: { detect: (c: AiConn) => Promise<boolean>; run: (c: AiConn, prompt: string, opts?: { folder?: string; runId?: string }) => Promise<string>; onProgress?: (runId: string, fn: (ev: AiProgress) => void) => () => void; settings?: () => Promise<AiSettings>; set?: (p: Partial<AiSettings>) => Promise<AiSettings> };
+  ai?: { detect: (c: AiConn) => Promise<boolean>; run: (c: AiConn, prompt: string, opts?: { folder?: string; runId?: string; edit?: boolean; chat?: boolean; session?: string }) => Promise<string>; cancel?: (runId: string) => Promise<boolean>; onProgress?: (runId: string, fn: (ev: AiProgress) => void) => () => void; settings?: () => Promise<AiSettings>; set?: (p: Partial<AiSettings>) => Promise<AiSettings> };
   folder?: { pick: () => Promise<string | null>; list: (dir: string) => Promise<FolderItem[] | null>; read: (dir: string, name: string) => Promise<Uint8Array>; open: (dir: string) => Promise<void> };
 };
 export const desktop = (): Bridge | null => (typeof window !== "undefined" ? ((window as unknown as { newStudio?: Bridge }).newStudio ?? null) : null);
@@ -29,7 +29,10 @@ let cache: AiConn[] | null = null;
 export async function aiList(): Promise<AiConn[]> {
   if (cache) return cache;
   const r = await fetch("/api/ai").then((x) => x.json()).catch(() => ({ ai: [] }));
-  cache = (r.ai || []) as AiConn[];
+  // 순서 — Codex · Claude Code · ChatGPT(새 탭) · Claude(새 탭) · Gemini(새 탭) (2026-12-21 사장님) — 서버가 옛 순서로 줘도 화면은 이 순서
+  const ORDER = ["codex", "claude-code", "chatgpt-web", "claude-web", "gemini-web"];
+  const rank = (id: string) => { const i = ORDER.indexOf(id); return i < 0 ? ORDER.length : i; };
+  cache = ((r.ai || []) as AiConn[]).slice().sort((x, y) => rank(x.id) - rank(y.id));
   return cache;
 }
 const PICK = "ns:ai";
@@ -49,23 +52,45 @@ export async function firstPick(list: AiConn[]): Promise<string> {
 }
 /** 지금 고른 AI 로 바로 돌릴 수 있나 (cli + 데스크톱 앱) — 아니면 새 탭 방식 */
 export const canRun = (c: AiConn | undefined) => Boolean(c && c.kind === "cli" && desktop()?.ai);
-export async function runAi(c: AiConn, prompt: string, opts?: { folder?: string; onProgress?: (ev: AiProgress) => void }): Promise<string> {
+export async function runAi(c: AiConn, prompt: string, opts?: { folder?: string; onProgress?: (ev: AiProgress) => void; /** ✦ AI 자동편집 — 그 폴더 안에서 파일 쓰기·하이퍼프레임스 검사 (2026-12-21) */ edit?: boolean }): Promise<string> {
   const b = desktop();
   if (!b?.ai || c.kind !== "cli") throw new Error("이 AI 는 데스크톱 앱에서만 바로 돌릴 수 있어요.");
   // 폴더에 자료(사진·문서 등)가 없으면 폴더를 주지 않는다 — 앱 저장 파일(project.json)을 뒤지느라 시간 쓰지 않게
   let folder = opts?.folder;
-  if (folder && b.folder) {
+  if (folder && b.folder && !opts?.edit) {
     const l = await b.folder.list(folder).catch(() => null);
     if (!l || !l.some((x) => x.name !== "project.json" && x.kind !== "other")) folder = undefined;
   }
   const runId = Math.random().toString(36).slice(2);
   const off = opts?.onProgress && b.ai.onProgress ? b.ai.onProgress(runId, opts.onProgress) : null;
   try {
-    return await b.ai.run(c, prompt, { folder, runId });
+    return await b.ai.run(c, prompt, { folder, runId, edit: opts?.edit });
   } finally {
     off?.();
   }
 }
+
+/** ✦ 대화로 만들기 — 그 프로젝트 폴더에서 같은 대화를 이어 간다 (session). 글자는 onProgress 의 text 로 바로바로 (2026-12-22) */
+export async function chatAi(c: AiConn, prompt: string, opts: { folder: string; session?: string; onProgress?: (ev: AiProgress) => void; /** [■ 정지] 에 쓸 번호 */ onRunId?: (runId: string) => void }): Promise<string> {
+  const b = desktop();
+  if (!b?.ai || c.kind !== "cli") throw new Error("대화로 만들기는 데스크톱 앱에서 Claude Code 로 돼요.");
+  const runId = Math.random().toString(36).slice(2);
+  opts.onRunId?.(runId);
+  const off = opts.onProgress && b.ai.onProgress ? b.ai.onProgress(runId, opts.onProgress) : null;
+  try {
+    return await b.ai.run(c, prompt, { folder: opts.folder, runId, chat: true, session: opts.session });
+  } finally {
+    off?.();
+  }
+}
+
+/** [■ 정지] — 돌고 있는 AI 를 멈춘다. 멈추면 run 은 "NS_CANCELLED" 오류로 끝난다 (2026-12-23) */
+export async function cancelAi(runId: string): Promise<boolean> {
+  const b = desktop();
+  if (!b?.ai?.cancel || !runId) return false;
+  return b.ai.cancel(runId).catch(() => false);
+}
+export const isCancelled = (e: unknown) => (e instanceof Error ? e.message : String(e)).includes("NS_CANCELLED");
 
 /* ── 자료 폴더 목록 → 지시문 ── */
 const KIND_KO: Record<FolderItem["kind"], string> = { image: "사진", video: "동영상", audio: "음악·소리", doc: "문서", other: "기타" };
@@ -211,6 +236,46 @@ ${files ? `\n[넣어 둔 화면 자료 — 맞으면 번호로 쓰세요]\n${fil
 [답하는 꼴] JSON 하나만, 다른 말 없이:
 {"scenes":[{"see":"보이는 화면","say":"대본 그대로의 그 부분(말 없으면 빈칸)","src":"ai-video","media":null,"sec":null}]${music ? ',"music":"고른 배경 음악 파일 이름"' : ""}}`;
 }
+/** [✦ AI 큐시트 만들기] — 대본을 문장 번호로 나눠 clip 을 정하고 자막·제목·움직임·전환을 채운다.
+ *  AI 는 글을 다시 쓰지 않고 번호만 답한다 (대본이 바뀌지 않게). 이미지·영상 프롬프트는 따로 (2026-12-21 사장님) */
+export const CUE_MOODS: [string, string][] = [["", "AI가 알아서"], ["calm", "차분하게"], ["dyn", "역동적으로"]];
+export function cueSheetPrompt(r: Recipe | undefined, p: Project, sentences: string[], mood: string, note: string, keep?: boolean) {
+  const list = sentences.map((t, i) => `${i + 1}. ${t}`).join("\n");
+  const moodText = mood === "calm" ? "차분하게 — clip 을 길게(3~5문장), 움직임은 느린 줌인·줌아웃 위주, 전환은 서서히가 대부분"
+    : mood === "dyn" ? "역동적으로 — clip 을 짧게(1~2문장), 움직임을 자주 바꾸고, 전환은 밀기·위로밀기·확대·닦아내기를 섞어서"
+    : "내용과 분위기에 맞게 AI 가 알아서 — 이야기가 바뀌는 곳에서 나누고, 강조할 곳은 짧게";
+  return `뉴스 영상의 큐시트를 만들어 주세요. 대본을 clip(화면 한 장면)으로 나누고, clip 마다 자막·제목·움직임·전환과 화면 자료 검색어를 정합니다.
+영상 종류: ${r?.name || "자유"}
+영상 제목: ${p.title || "(없음)"}
+분위기: ${moodText}
+${note.trim() ? `\n[만든 사람의 요청 — 꼭 따르세요]\n${note.trim()}\n` : ""}${sec(r, "큐시트")}
+${keep ? "[clip — 번호마다 읽는 글]" : "[대본 — 문장 번호]"}
+${list}
+
+${keep ? `[clip 은 이미 나뉘어 있어요]
+- 번호 하나가 이미 clip 하나입니다. 나누거나 합치지 말고, 모든 번호를 from 과 to 가 같게(1~${sentences.length}) 하나씩 답하세요.
+- 글은 고쳐 쓰지 않습니다.
+` : `[나누는 법]
+- 글은 절대 고쳐 쓰지 말고 문장 번호로만 나눕니다. clip 하나 = from 번부터 to 번까지.
+- 1번부터 ${sentences.length}번까지 빠짐없이, 순서대로, 겹치지 않게 (다음 clip 의 from = 앞 clip 의 to + 1).
+- 이야기·화면이 바뀌는 곳에서 나눕니다. 한 clip 은 보통 5~15초(1문장에 3초쯤).
+`}
+[clip 마다 정할 것]
+- cap: 메인 자막 — 화면 아래 띠에 크게 뜨는 헤드라인. 15자 안팎, 길어도 20자. 명사형·짧은 끝맺음, 따옴표·마침표·이모지 없이. 읽는 글을 그대로 옮기지 말고 줄여서.
+- title: 제목 자막 윗줄 — 영상 내내 고정되는 제목(영상 제목을 짧게, 14자 안팎). 첫 clip 에만 쓰고 나머지는 모두 ""(그대로 이어짐).
+- title2: 제목 자막 아랫줄 — 이 clip 에서 말하는 내용을 한눈에(예: "현실 진단" · "에이전트 80%가 AI 사용" · "1단계 AI를 비서로"). 14자 안팎. clip 마다 꼭 쓰고, 내용에 따라 계속 바뀌게. 메인 자막(cap)과 똑같은 말은 피합니다.
+- move: 사진 움직임 — 줌인 · 줌아웃 · 오른쪽으로 · 왼쪽으로 · 아래로 · 멈춤 중 하나, 알아서 번갈게 하려면 "".
+- trans: 이 clip 으로 넘어올 때 화면 전환 — 서서히 · 바로 · 밀기 · 위로밀기 · 확대 · 닦아내기 중 하나.
+- kind · en · ko: 이 clip 화면에 깔 무료 자료(Pixabay)를 찾을 검색어.
+  kind 는 움직이는 화면이 맞으면 "video", 아니면 "photo".
+  en 은 짧은 영어 검색어 2~3개(2~4단어), 구체적인 것부터. 실제로 찍을 수 있는 것(장소·물건·행동·자연·도시·뒷모습)으로 — 유명인·상표·특정 사건은 자료실에 없습니다.
+  ko 는 한국 부동산 사진(아파트·거리·실내·동네 이름)용 한국어 1~3단어, 부동산·건물·거리·한국 장소 이야기가 아니면 "".
+  영상 전체가 같은 느낌(같은 시대·장소)이 되게, 같은 화면이 되풀이되지 않게.
+- 이미지·영상 프롬프트는 쓰지 않습니다. 검색하지 말고, 파일도 열지 말고 바로 답하세요.
+
+[답하는 꼴] JSON 하나만, 다른 말 없이:
+{"clips":[{"from":1,"to":2,"cap":"메인 자막","title":"고정 제목","title2":"소주제","move":"줌인","trans":"서서히","kind":"video","en":["real estate agent laptop","office work"],"ko":""},{"from":3,"to":5,"cap":"메인 자막","title":"","title2":"","move":"","trans":"밀기","kind":"photo","en":["apartment complex korea"],"ko":"아파트 단지"}]}`;
+}
 /** 헤드라인 자막 — 모든 장면에 한 줄씩 (검색·파일 없이 바로) */
 export function headPrompt(r: Recipe | undefined, p: Project, says: string[]) {
   const list = says.map((t, i) => `${i + 1}. ${t.trim() || "(말 없는 장면)"}`).join("\n");
@@ -228,12 +293,61 @@ ${list}
 - 읽는 글을 그대로 옮기지 말고 줄여서. 따옴표·마침표·이모지 쓰지 않습니다.
 - 앞 장면과 같은 이야기가 이어지면 같은 헤드라인을 그대로 써도 됩니다.
 - 말 없는 장면은 앞뒤 흐름에 맞게 쓰거나 빈칸("").
+
+[제목 — 화면 위 띠, titles]
+- 같은 개수로 titles 도 씁니다. 몇 장면씩 묶인 큰 주제(소제목)입니다 — 10자 안팎, 길어도 16자.
+- 주제가 바뀌는 장면에만 쓰고, 앞과 같은 주제가 이어지는 장면은 빈칸("") — 빈칸이면 앞 제목이 그대로 이어집니다.
+- 1번 장면은 꼭 씁니다. 영상 전체에서 3~6번쯤 바뀌면 알맞습니다.
+- 두 줄이 필요하면 "윗줄 / 아랫줄" 처럼 빗금으로.
 - 검색하지 말고, 파일도 열지 말고 바로 답하세요.
 
 [답하는 꼴] JSON 하나만, 다른 말 없이:
-{"heads":["장면 1 헤드라인","장면 2 헤드라인"]}`;
+{"heads":["장면 1 헤드라인","장면 2 헤드라인"],"titles":["장면 1 제목",""]}`;
 }
 /** clip 마다 이미지·영상 프롬프트 한 번에 (동영상studio [AI 이미지·영상] 과 같은 방식) — style 없으면 AI 가 스타일도 고른다 */
+/** 큐시트 [✦ 영상 찾아 주기] — AI 는 clip 마다 무료 자료실 검색어만 만든다. 찾기는 앱이 허락된 곳(Pixabay·공실뉴스 사진)에서 (2026-12-19 사장님 회의) */
+export type FindPlan = { kind: "video" | "photo"; en: string[]; ko: string };
+export function findMediaPrompt(r: Recipe | undefined, p: Project, says: string[]) {
+  const list = says.map((t, i) => `${i + 1}. ${t.trim() || "(no narration — a pause / mood shot)"}`).join("\n");
+  return [
+    "You are a video editor choosing STOCK footage for each clip of a Korean video.",
+    `Video: ${p.title || "(untitled)"}${r?.name ? ` (${r.name})` : ""}`,
+    "For EACH clip below, write search terms for a free stock library (Pixabay):",
+    '  "kind": "video" if moving footage fits better, else "photo".',
+    '  "en": 2 or 3 short ENGLISH search queries (2-4 words each), most specific first, then broader. Describe what can actually be FILMED (places, objects, actions, nature, city, people from behind) — stock libraries have no famous people, no brands, no specific events.',
+    '  "ko": 1-3 Korean words for a Korean real-estate photo library (apartment, street, interior, neighborhood names) — empty string "" if the clip is not about real estate, buildings, streets or a Korean place.',
+    "Keep the visual style consistent across clips (same era / place). Vary the shots so the video does not repeat the same image.",
+    "Do not search the web and do not open any files — answer right away.",
+    "",
+    "[Clips]",
+    list,
+    "",
+    `Answer JSON only: {"clips": [exactly ${says.length} objects {"kind": "video", "en": ["...", "..."], "ko": ""} in the same order]}`,
+  ].join("\n");
+}
+
+/** [✦ 영상 찾아 주기] 2단계 — 앱이 찾은 후보 중 clip 마다 AI 가 하나 고른다 (그림은 못 보니 설명·태그·길이로, 2026-12-21 사장님 "AI가 해줬으면") */
+export type PickCand = { kind: "image" | "video"; sec?: number; desc: string };
+export function pickMediaPrompt(p: Project, clips: { n: number; say: string; c: PickCand[] }[]) {
+  const body = clips.map((x) => [`[clip ${x.n}] ${x.say.trim() || "(말 없는 clip — 분위기 화면)"}`, ...x.c.map((c, i) => `  ${i + 1}. ${c.kind === "video" ? `영상 ${c.sec ? `${Math.round(c.sec)}초` : ""}` : "사진"} — ${c.desc}`)].join("\n")).join("\n\n");
+  return `영상 편집자로서 clip 마다 화면에 쓸 무료 자료를 하나씩 골라 주세요.
+영상 제목: ${p.title || "(없음)"}
+
+clip 마다 읽는 글과, 무료 자료실에서 찾은 후보(번호 · 종류 · 설명 태그)가 있습니다.
+
+${body}
+
+[고르는 법]
+- 읽는 글의 내용·분위기에 가장 잘 맞는 것. 설명 태그로 판단합니다.
+- 한국 이야기면 외국 느낌이 강한 것(외국 국기·외국 글자·외국 도시 이름)은 피합니다.
+- 같은 자료를 여러 clip 에 쓰지 않습니다. 앞뒤 clip 이 비슷한 장면만 되지 않게.
+- 영상 clip 은 되도록 영상, 길이가 읽는 글보다 짧지 않은 것.
+- 맞는 것이 하나도 없으면 0.
+- 검색하지 말고, 파일도 열지 말고 바로 답하세요.
+
+[답하는 꼴] JSON 하나만, 다른 말 없이 — clip 번호와 고른 후보 번호:
+{"picks":[{"clip":${clips[0]?.n ?? 1},"pick":2}]}`;
+}
 export function clipPromptsPrompt(r: Recipe | undefined, p: Project, says: string[], style: ImageStyle | null) {
   const list = says.map((t, i) => `${i + 1}. ${t.trim() || "(no narration — a pause / mood shot)"}`).join("\n");
   const styleLine = style

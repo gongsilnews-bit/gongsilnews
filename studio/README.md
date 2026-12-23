@@ -12,7 +12,7 @@ npm run dev        # 화면 — http://localhost:3002
 npm run app        # 데스크톱 앱 (화면이 3002 에 떠 있어야 함)
 ```
 
-- `npm run app` 은 처음에 `desktop/node_modules`·`desktop/vendor` 를 studio-app 것으로 바로가기(junction) 연결한다. 따로 설치할 필요 없음.
+- 데스크톱 부품은 `desktop` 폴더에 따로 둔다 (2026-12-23, 구 공실뉴스 스튜디오 studio-app 에서 독립). 처음 한 번: `npm --prefix desktop install` · 영상 도구는 `npm --prefix desktop run ffmpeg`·`run whisper` (→ `desktop/vendor`).
 - 데스크톱 개발판은 이름이 "공실뉴스studio (개발)"(띄어쓰기 없음)·저장 공간 "gongsilnews studio (개발)"이라 공실뉴스 스튜디오 앱과 저장 공간·"한 번만 실행"이 겹치지 않는다.
 - 공실뉴스 루트의 `node_modules` 를 같이 쓴다 (`next.config.ts` turbopack.root).
 
@@ -26,7 +26,7 @@ npm run app        # 데스크톱 앱 (화면이 3002 에 떠 있어야 함)
 | `src/studio/` | 새 studio 본체 — 프로젝트·레시피·AI 연결·다섯 단계 화면 |
 | `src/components/admin/…` | 공실뉴스에서 **복사해 온** 포토studio·동영상studio 편집기 (공실뉴스 쪽을 고쳐도 여기엔 안 번진다) |
 | `src/studio/edition.ts` | `REALTY=false` — 복사한 편집기 안의 공실·매물 기능을 숨기는 스위치 |
-| `desktop/` | Electron 데스크톱 앱 (studio-app 복사본). 본체는 `src/main-studio.js`·`src/preload-studio.js` |
+| `desktop/` | Electron 데스크톱 앱 (studio-app 에서 복사해 와 독립). 본체는 `src/main-studio.js`·`src/preload-studio.js` |
 
 ## AI 연결 (계획서 2-7·2-11)
 

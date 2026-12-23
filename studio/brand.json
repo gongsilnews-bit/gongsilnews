@@ -6,5 +6,6 @@
   "appId": "com.newstudio.app",
   "fileExt": "nsp",
   "pcFolder": "gongsilnews studio",
-  "color": "#3a5a8c"
+  "color": "#3a5a8c",
+  "protocol": "gongsilnewsstudio"
 }

@@ -292,10 +292,38 @@ export function Btn({ children, onClick, primary, disabled, small, title, style,
  * 클립 소리 — 무음 켜고 끄기 + 크기(0~200%). 한 번 끄는 동안은 되돌리기 한 번 (first)
  * 미리보기는 100%까지만 크게 들리고, 내보낸 영상에는 200%까지 들어간다
  */
-export function VolumeControl({ muted, value, onMute, onVolume }: { muted: boolean; value: number; onMute: (v: boolean) => void; onVolume: (v: number, first: boolean) => void }) {
+export function VolumeControl({ muted, value, onMute, onVolume, compact }: { muted: boolean; value: number; onMute: (v: boolean) => void; onVolume: (v: number, first: boolean) => void; /** 한 줄 (녹화 창, 2026-12-19) — 무음 단추 · 막대 · % (누르면 50~200% 고르기) */ compact?: boolean }) {
   const first = React.useRef(true);
+  const [presets, setPresets] = React.useState(false);
   const pct = Math.round(value * 100);
   const silent = muted || pct === 0; // 무음이거나 0% 면 빨간 무음 표시
+  if (compact)
+    return (
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <button type="button" onClick={() => onMute(!muted)} title={muted ? "무음 (다시 누르면 소리 켜기)" : "무음"}
+          style={{ width: 28, height: 26, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 5, border: `1px solid ${silent ? C.danger : "transparent"}`, background: silent ? "rgba(239,68,68,0.15)" : "transparent", color: silent ? C.danger : C.text, cursor: "pointer" }}>
+          <Icon name={silent ? "mute" : "volume"} size={16} />
+        </button>
+        <input type="range" min={0} max={2} step={0.05} value={value} disabled={muted}
+          onPointerDown={() => (first.current = true)}
+          onChange={(e) => { onVolume(Number(e.target.value), first.current); first.current = false; }}
+          style={{ flex: 1, minWidth: 0, accentColor: C.accent, opacity: muted ? 0.4 : 1 }} />
+        <button type="button" onClick={() => setPresets(!presets)} title="50%·100%·150%·200% 고르기"
+          style={{ width: 50, height: 26, flexShrink: 0, borderRadius: 5, border: `1px solid ${presets ? C.accent : C.line2}`, background: "transparent", color: silent ? C.danger : C.text, fontSize: 12.5, fontWeight: 800, fontVariantNumeric: "tabular-nums", fontFamily: FONT, cursor: "pointer" }}>
+          {muted ? "0%" : `${pct}%`}
+        </button>
+        {presets && (
+          <div style={{ position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 20, display: "flex", gap: 4, padding: 4, borderRadius: 6, border: `1px solid ${C.line2}`, background: C.panel, boxShadow: "0 6px 18px rgba(0,0,0,0.35)" }}>
+            {[0.5, 1, 1.5, 2].map((v) => (
+              <button key={v} type="button" onClick={() => { if (muted) onMute(false); onVolume(v, true); setPresets(false); }}
+                style={{ height: 26, padding: "0 8px", borderRadius: 4, border: `1px solid ${!muted && Math.abs(value - v) < 0.01 ? C.accent : C.line2}`, background: !muted && Math.abs(value - v) < 0.01 ? C.accentDim : "transparent", color: C.text, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>
+                {Math.round(v * 100)}%
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, opacity: muted ? 0.4 : 1 }}>

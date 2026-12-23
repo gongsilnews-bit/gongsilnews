@@ -8,21 +8,20 @@
   "main": "src/main-studio.js",
   "scripts": {
     "start": "electron .",
-    "link": "node scripts/link-modules.mjs",
     "ffmpeg": "node scripts/fetch-ffmpeg.mjs",
     "whisper": "node scripts/fetch-whisper.mjs",
     "dist": "node scripts/fetch-ffmpeg.mjs && node scripts/fetch-whisper.mjs && electron-builder --win nsis"
   },
   "dependencies": {
-    "animejs": "^4.5.0",
-    "electron-log": "^5.4.3",
-    "lottie-web": "^5.13.0",
-    "playwright-core": "1.63",
-    "qrcode": "^1.5.4"
+    "animejs": "4.5.0",
+    "electron-log": "5.4.4",
+    "lottie-web": "5.13.0",
+    "playwright-core": "1.63.0",
+    "qrcode": "1.5.4"
   },
   "devDependencies": {
-    "electron": "^38.2.0",
-    "electron-builder": "^26.0.12"
+    "electron": "38.8.6",
+    "electron-builder": "26.15.3"
   },
   "build": {
     "appId": "com.newstudio.app",

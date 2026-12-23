@@ -9,7 +9,7 @@ import { STUDIO_EXT_FILES, STUDIO_EXT_VERSION } from "./bundle.generated";
  *  - 로그인한 회원만 (앱 창의 로그인 쿠키)
  *  - 스튜디오 앱에서만 (User-Agent 의 GongsilStudio/ 표시)
  *  - 저장하지 않게 no-store
- * 파일 묶음은 studio-app/scripts/sync-ext.mjs 가 만든다 (bundle.generated.ts).
+ * 파일 묶음은 scripts/sync-ext.mjs 가 만든다 (bundle.generated.ts).
  */
 export async function GET(req: NextRequest) {
   const ua = req.headers.get("user-agent") || "";
