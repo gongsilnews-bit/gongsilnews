@@ -14,7 +14,16 @@
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [{ "name": "next" }],
-    "paths": { "@/*": ["./src/*"], "@studio/*": ["./*"] }
+    "paths": {
+      "@/components/admin/studio-video/*": ["../src/components/admin/studio-video/*"],
+      "@/components/admin/studio-photo/*": ["../src/components/admin/studio-photo/*"],
+      "@/components/admin/studio-web": ["../src/components/admin/studio-web"],
+      "@/components/admin/studio-web/*": ["../src/components/admin/studio-web/*"],
+      "@/lib/studio-video/*": ["../src/lib/studio-video/*"],
+      "@/components/admin/appOnly": ["../src/components/admin/appOnly"],
+      "@/*": ["./src/*"],
+      "@studio/*": ["./*"]
+    }
   },
   "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
   "exclude": ["node_modules", "desktop"]

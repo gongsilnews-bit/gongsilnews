@@ -31,9 +31,9 @@ const bandThumb = (b: string) => {
   }
   return u;
 };
-import { GFX_COLOR, GFX_COLORS, GFX_COL_ROWS, type ColKey, GFX_NAMES, drawNewsGfx, gOn, okCrop, gPos, capAt, gfxItems, mediaCueAt, scriptCapAt, headAt, cueHeadAt, type Trans, TRANS, hasHeadCues, hasCapCues, mediaSpanAt, type Move, scriptCues, scriptLines, hasNewsLogo, okGfx, scriptHeads, setNewsLogoFile, type GKey, type NewsGfx } from "./newsGfx";
+import { GFX_COLOR, GFX_COLORS, GFX_COL_ROWS, type ColKey, GFX_NAMES, drawNewsGfx, gOn, okCrop, gPos, capAt, gfxItems, mediaCueAt, scriptCapAt, headAt, cueHeadAt, type Trans, TRANS, hasHeadCues, hasCapCues, mediaSpanAt, type Move, moveOf, scriptCues, scriptLines, hasNewsLogo, okGfx, scriptHeads, setNewsLogoFile, type GKey, type NewsGfx } from "./newsGfx";
 import { BG_PRESETS, COLOR_DEFAULT, COLOR_SWATCHES, NEWS_IMG_MAX, addNewsBgImageFile, backdropOf, backdropUrl, bgPresetThumb, colorStops, fxStream, getCamFx, getNewsBgImages, setCamFx, useCamFx, camFxOn, removeNewsBgImage } from "./camFx";
-import { CAM_PHOTO_MAX, addCamPhotoFile, camPhotoStream, getCamPhotos, isCamPhoto, isFileSrc, recFileOf, recFileStream, removeCamPhoto, type CamPhoto, type RecFile, type RecMotion } from "./recordFiles";
+import { CAM_PHOTO_MAX, addCamPhotoFile, camPhotoStream, getCamPhotos, isCamPhoto, isFileSrc, recFileOf, recFileStream, removeCamPhoto, setRecFileVolume, type CamPhoto, type RecFile, type RecMotion } from "./recordFiles";
 import { listMyStudioVacancies } from "@/app/actions/studio";
 import { Btn, C, DARK_VARS, FONT, Hint, Icon, Modal, Toggle, VolumeControl, Working, input, label } from "./ui";
 
@@ -256,8 +256,8 @@ export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew:
         )}
       </div>
     );
-  const bigNew = (icon: string, title: string, desc: string, onClick: () => void, primary?: boolean) => (
-    // 2026-12-19 사장님: 대본 단계 "영상 종류(MD지침서)" 카드 느낌으로 — 왼쪽 정렬 제목·회색 설명 두 줄, 둥근 모서리, 큰 아이콘 상자 없음
+  const big = (icon: string, title: string, desc: string, onClick: () => void, primary?: boolean) => (
+    // 2026-12-19 사장님: 대본 단계 "영상 종류(MD지침서)" 카드 느낌으로 · 12-23 웹도 PC 앱과 같게 — 왼쪽 정렬 제목·회색 설명 두 줄, 둥근 모서리, 큰 아이콘 상자 없음
     <button type="button" onClick={onClick}
       style={{ minWidth: 0, display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 8, minHeight: 112, padding: "20px 20px", borderRadius: 12, border: `1px solid ${primary ? C.accent : C.line2}`, background: primary ? "rgba(59,130,246,0.14)" : C.card, color: C.text, cursor: "pointer", fontFamily: FONT, textAlign: "left" }}
       onMouseEnter={(e) => { if (!primary) e.currentTarget.style.borderColor = C.accent; }} onMouseLeave={(e) => { if (!primary) e.currentTarget.style.borderColor = C.line2; }}>
@@ -265,20 +265,11 @@ export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew:
       <span style={{ fontSize: 13, color: C.sub, lineHeight: 1.5 }}>{desc}</span>
     </button>
   );
-  const bigOld = (icon: string, title: string, desc: string, onClick: () => void, primary?: boolean) => (
-    <button type="button" onClick={onClick}
-      style={{ width: 300, height: 220, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, borderRadius: 8, border: `1px solid ${primary ? C.accent : C.line2}`, background: primary ? C.accent : C.card, color: primary ? "#fff" : C.text, cursor: "pointer", fontFamily: FONT }}>
-      <span style={{ width: 52, height: 52, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", border: `1.5px solid ${primary ? "rgba(255,255,255,0.7)" : C.line2}` }}><Icon name={icon} size={28} /></span>
-      <span style={{ fontSize: 21, fontWeight: 800 }}>{title}</span>
-      <span style={{ fontSize: 15, opacity: 0.85, lineHeight: 1.5, padding: "0 24px", textAlign: "center" }}>{desc}</span>
-    </button>
-  );
-  const big = STUDIO ? bigNew : bigOld; // 새 studio 는 대본 단계 카드 느낌 (2026-12-19)
   return (
     <div style={{ flex: 1, overflowY: "auto", background: C.bg, color: C.text, fontFamily: FONT }}>
       {foldersOpen && <FoldersDialog onClose={() => setFoldersOpen(false)} />}
-      <div style={{ maxWidth: 980, margin: "0 auto", padding: STUDIO ? "48px 24px" : "64px 24px" }}>
-        <div style={STUDIO ? { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 } : { display: "flex", justifyContent: "center", gap: 24 }}>
+      <div style={{ maxWidth: 980, margin: "0 auto", padding: "48px 24px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
           {/* 웹·앱 같은 카드 4개 (2026-12-17) — 웹에서 안 되는 링크·가져오기는 누르면 앱 안내 */}
           {big("plus", "새로 만들기", "원하는 방식으로 새 영상을 만들어요", onNew, true)}
           {big("open", "프로젝트 열기", "저장한 프로젝트를 이어서 편집해요", onOpenPick)}
@@ -287,7 +278,7 @@ export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew:
         </div>
         {linkOpen && onLink && <LinkDialog onClose={() => setLinkOpen(false)} onGo={(u) => { setLinkOpen(false); onLink(u); }} />}
         {importOpen && onImported && <ImportDialog onClose={() => setImportOpen(false)} onDone={(p) => { setImportOpen(false); onImported(p); }} />}
-        <div style={{ marginTop: STUDIO ? 40 : 52 }}>
+        <div style={{ marginTop: 40 }}>
           {/* 캡컷처럼 — 검색 · 보기(크게/목록) · 휴지통 */}
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
             {trashView ? (
@@ -1834,6 +1825,18 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     capRef.current = { start: c.start && c.start <= now ? c.start : now, pos: li ? li.at : c.pos, last: now, hold: !prOpenRef.current };
     setCapTick((v) => v + 1);
   };
+  /** 프롬프터를 끄고 녹화하는 중 — clip 을 누르면 그 clip 이 바로 나오고, 나오는 clip 을 다시 누르면 원래 화면 (2026-12-23 사장님) */
+  const cueManGo = (n: number, keep = false) => {
+    setScrHold(false);
+    const on = n > 0 && (keep || cueMan !== n) ? n : -1;
+    setCueMan(on);
+    const id = on > 0 ? cueItemOf(on) : "";
+    const cq = on > 0 ? scriptCues(prTextRef.current).find((c) => c.kind === "media" && c.n === on) : undefined;
+    cueTrRef.current = cq?.tr;
+    if (!id || !isFileSrc(id)) { motionRef.current = null; return; }
+    const kind: Move = cueFxRef.current?.mv === "none" ? "none" : (cq?.mv && moveOf(cq.mv)) || "in";
+    motionRef.current = { id, kind, t0: performance.now(), dur: 8 };
+  };
   const mediaLine = (n: number) => scriptCues(prTextRef.current).find((c) => c.kind === "media" && c.n === n)?.line;
   /** 지금 읽는 자리 — 줄(빈 줄 뺀 줄 번호)·대본 글자 자리. 프롬프터가 알려 주면 그것, 아니면 빠르기로 셈 */
   const posNow = (): { line: number; ch: number } => {
@@ -1871,6 +1874,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   // 큐시트 자료 (2026-12-21 사장님 — 단순하게) — 모니터와 따로인 자료 칸 하나. 번호에 사진·동영상이 있으면 뜨고, 없으면 사라진다
   const [cueN, setCueN] = useState(-1); // 프롬프터가 지금 지난 번호 (0 = 숨김)
   const [cuePrev, setCuePrev] = useState(-1); // 녹화 전 미리보기로 고른 번호
+  const [cueMan, setCueMan] = useState(-1); // 프롬프터 없이 녹화할 때 손으로 고른 번호 (2026-12-23 사장님)
   const [srcCue, setSrcCue] = useState(false); // [소스 선택]에서 큐시트 자료를 고름
   const cueMediaRef = useRef<string>("");
   const motionRef = useRef<(RecMotion & { id: string }) | null>(null); // 지금 자료 사진의 움직임
@@ -2113,7 +2117,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     if (isFileSrc(id)) {
       const f = recFilesRef.current.find((x) => x.id === id);
       if (!f) throw new Error("파일을 찾지 못했어요");
-      if (sound) await b.record.choose(monOf(id)).catch(() => {}); // 작은 녹화 막대·프롬프터는 첫 모니터에
+      if (sound && phase !== "setup") await b.record.choose(monOf(id)).catch(() => {}); // 작은 녹화 막대·프롬프터는 첫 모니터에 (미리보기 땐 고른 화면을 건드리지 않게)
       const m = motionRef.current;
       return recFileStream(f, sound, m && m.id === id ? m : null);
     }
@@ -2836,9 +2840,15 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     window.addEventListener("pointermove", mv);
     window.addEventListener("pointerup", up);
   };
+  /** 녹화에 넣는 PC 소리 크기 — 큐시트 동영상 소리가 나는 동안은 스피커에서 이미 막대만큼 줄었으니 다시 줄이지 않는다
+   *  (들리는 크기 = 녹음 크기, 2026-12-23 사장님 "녹음할 때에도 PC 소리 음량만큼") */
+  const cueSndRecRef = useRef(false);
+  const pcRecGain = () => (pcMuted ? 0 : cueSndRecRef.current ? Math.max(1, pcVol) : pcVol);
   useEffect(() => {
     if (micGain.current) micGain.current.gain.value = micMuted ? 0 : micVol;
-    if (pcGain.current) pcGain.current.gain.value = pcMuted ? 0 : pcVol;
+    if (pcGain.current) pcGain.current.gain.value = pcRecGain();
+    setRecFileVolume(pcMuted ? 0 : pcVol); // 큐시트 동영상이 스피커로 나오는 크기
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [micMuted, micVol, pcMuted, pcVol]);
   const [phase, setPhase] = useState<"setup" | "count" | "rec" | "saving">("setup");
   // 미리보기 그래픽 겹침 — 녹화와 같은 함수로 (빈 글 자리엔 "두 번 눌러 쓰기")
@@ -3267,7 +3277,21 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   cueFxRef.current = curScene.cueFx;
   const cueOnNow = !(curScene.cueOff ?? true) && !curScene.cueHide && !vert916 && !curScene.cueTo && !scrHold; // 녹화할 화면을 고른 동안은 그 화면
   const cueTo = !vert916 && curScene.cueTo && !(scrHold && curScene.cueTo === "scr") && (curScene.cueTo === "scr" ? mode !== "camera" : mode !== "screen") ? curScene.cueTo : undefined;
-  const cueShowN = phase === "setup" && !prOpen ? cuePrev : cueN;
+  const manCue = phase !== "setup" && !prOpen; // 프롬프터 없이 녹화 중 — 큐시트는 손으로
+  const cueShowN = phase === "setup" && !prOpen ? cuePrev : manCue ? cueMan : cueN;
+  // 녹화를 시작하면 미리보기로 골라 둔 clip 부터 (프롬프터 없이 녹화할 때)
+  useEffect(() => {
+    if (phase === "count") cueManGo(prOpen ? -1 : cuePrev, true);
+    if (phase === "setup") setCueMan(-1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+  /** 작은 녹화 창의 [◀ 이전 clip] [다음 clip ▶] — 자료를 넣은 clip 만 차례로 */
+  const manNums = () => [...new Set(recFiles.map((f) => f.slot ?? 0).filter((n) => n > 0))].sort((a, b) => a - b);
+  const manStep = (d: 1 | -1) => {
+    const ns = manNums();
+    const nx = d > 0 ? ns.find((n) => n > cueMan) : [...ns].reverse().find((n) => cueMan < 0 || n < cueMan);
+    cueManGo(nx ?? -1, true);
+  };
   // 화면 3 — 큐시트 자료(번호마다 바뀜) 또는 고정(카메라·모니터·사진 한 장)
   const xSrc = curScene.cueSrc && (!isFileSrc(curScene.cueSrc) || recFiles.some((f) => f.id === curScene.cueSrc)) ? curScene.cueSrc : "";
   const cueId = scrHold && cueTo !== "cam" ? "" : !(cueOnNow || cueTo) ? "" : xSrc && !cueTo ? (xSrc === "cam" ? `cam:${cam}` : xSrc) : cueShowN > 0 ? recFiles.find((f) => f.slot === cueShowN)?.id || "" : "";
@@ -3276,8 +3300,14 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   const cueCredit = (cueId && recFiles.find((f) => f.id === cueId)?.credit) || "";
   const cueCreditRef = useRef("");
   cueCreditRef.current = cueCredit;
-  // 이 번호의 영상 소리 — 큐시트에서 🔊 켠 clip 만, 녹화 중에만 스피커로(PC 소리 막대로 크기 조절) (2026-12-21 사장님)
-  const cueSnd = cueShowN > 0 && scriptCues(pr.text).some((c) => c.kind === "media" && c.n === cueShowN && c.snd);
+  // 이 번호의 영상 소리 — 동영상 clip 은 늘 소리를 낸다 (미리보기부터, PC 소리 막대로 크기 조절) (2026-12-21 · 12-23 사장님)
+  const cueSnd = isFileSrc(cueId) && recFiles.some((f) => f.id === cueId && f.kind === "video");
+  const cueSndRec = phase !== "setup" && cueSnd;
+  cueSndRecRef.current = cueSndRec;
+  useEffect(() => {
+    if (pcGain.current) pcGain.current.gain.value = pcRecGain();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cueSndRec]);
   const cueKey = `${phase === "setup" ? "set" : "rec"}:${cueId}:${cueSnd ? 1 : 0}`;
   useEffect(() => {
     let dead = false;
@@ -3288,7 +3318,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
       try {
         if (cueId.startsWith("cam:")) { st = (recP && comp.current?.camera) || (await openCam(cueId.slice(4))); shared = true; }
         else if (cueId) {
-          st = await screenStream(cueId, 30, recP && cueSnd);
+          st = await screenStream(cueId, 30, cueSnd);
           if (!isFileSrc(cueId)) void b.record.choose(monOf(source)).catch(() => {}); // 작은 막대·프롬프터는 원래 모니터에
         }
       } catch { st = null; }
@@ -3360,7 +3390,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
       }
       if (pcAudio.length) {
         const g = ctx.createGain();
-        g.gain.value = pcMuted ? 0 : pcVol;
+        g.gain.value = pcRecGain();
         ctx.createMediaStreamSource(new MediaStream(pcAudio)).connect(g).connect(dest);
         pcGain.current = g;
         pcAn.current = ctx.createAnalyser();
@@ -3955,7 +3985,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
 
   const miniView = mini && createPortal(
     <div style={{ ...DARK_VARS, display: "contents" }}>
-    <RecordMini mode={mode} setMode={setMode} stream={outVideo.current} sec={sec} levels={levels}
+    <RecordMini clip={manCue && !(curScene.cueOff ?? true) && recFiles.some((f) => (f.slot ?? 0) > 0) ? { n: cueMan, prev: () => manStep(-1), next: () => manStep(1) } : undefined} mode={mode} setMode={setMode} stream={outVideo.current} sec={sec} levels={levels}
       micVol={micVol} micMuted={micMuted} setMicVol={setMicVol} setMicMuted={setMicMuted}
       pcVol={pcVol} pcMuted={pcMuted} setPcVol={setPcVol} setPcMuted={setPcMuted} onStop={() => void stop()} onBig={goBig} onTiny={b.record.tiny ? goTiny : undefined} />
     </div>,
@@ -5896,10 +5926,10 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
                     const live = phase !== "setup" || prOpen; // 읽는 중·녹화 중엔 지금 나오는 번호가 저절로 골라진다 (2026-12-21 사장님)
                     const cq = scriptCues(pr.text).find((c) => c.kind === "media" && c.n === n);
                     const mvT = [cq?.mv ? mvName(cq.mv) : "", cq?.tr ? TRANS.find((x) => x[0] === cq.tr)?.[1] || "" : ""].filter(Boolean).join(" · "); // 큐시트에서 정한 이 번호의 움직임·전환
-                    const on = (live ? cueN : cuePrev) === n;
+                    const on = (manCue ? cueMan : live ? cueN : cuePrev) === n;
                     return (
                       <div key={n} style={{ position: "relative" }} ref={on && live ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}>
-                        <button type="button" disabled={phase !== "setup" && mediaLine(n) === undefined} onClick={() => { const ml = mediaLine(n); if (live && ml !== undefined) return cueGoto(ml); if (phase !== "setup") return; if (f) { if (on) setCuePrev(-1); else if (ml !== undefined) cuePickAt(ml); else { setCuePrev(n); setScrHold(false); } } else put(n); }} title={f ? `clip ${n} ${f.name} — 누르면 미리보기` : `clip ${n} 사진·영상 넣기`}
+                        <button type="button" disabled={manCue ? !f : phase !== "setup" && mediaLine(n) === undefined} onClick={() => { if (manCue) return cueManGo(n); const ml = mediaLine(n); if (live && ml !== undefined) return cueGoto(ml); if (phase !== "setup") return; if (f) { if (on) setCuePrev(-1); else if (ml !== undefined) cuePickAt(ml); else { setCuePrev(n); setScrHold(false); } } else put(n); }} title={f ? `clip ${n} ${f.name} — 누르면 미리보기` : `clip ${n} 사진·영상 넣기`}
                           style={{ width: "100%", padding: 0, borderRadius: propList ? 6 : 8, border: `2px solid ${on ? C.accent : C.line2}`, background: C.card, overflow: "hidden", cursor: "pointer", fontFamily: FONT, textAlign: "left", ...(propList ? { display: "flex", alignItems: "center", gap: 10, paddingRight: 64 } : {}) }}>
                           {propList && <div style={{ width: mvT ? 96 : 34, flexShrink: 0, paddingLeft: 8, fontSize: 12.5, fontWeight: 800, color: on ? C.accent : C.sub }}>clip {n}{mvT && <span style={{ marginLeft: 4, fontWeight: 600, color: C.dim }}>{mvT}</span>}</div>}
                           <div style={{ aspectRatio: "16 / 9", width: propList ? 72 : undefined, flexShrink: 0, background: "#111", display: "flex", alignItems: "center", justifyContent: "center", color: C.sub, fontSize: 12.5, fontWeight: 700 }}>
@@ -6266,7 +6296,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
                             );
                           const pn = mediaN;
                           return (
-                            <tr key={i} onClick={phase !== "setup" || prOpen ? () => cueGoto(c.line) : () => (pn > 0 && cuePrev === pn && cuePick.sub === c.line ? setCuePrev(-1) : cuePickAt(c.line))} title={pn > 0 ? "누르면 위 미리보기에 이 번호 (한 번 더 누르면 끄기)" : undefined}
+                            <tr key={i} onClick={phase !== "setup" || prOpen ? () => { cueGoto(c.line); if (manCue && pn > 0) cueManGo(pn, true); } : () => (pn > 0 && cuePrev === pn && cuePick.sub === c.line ? setCuePrev(-1) : cuePickAt(c.line))} title={pn > 0 ? "누르면 위 미리보기에 이 번호 (한 번 더 누르면 끄기)" : undefined}
                               style={{ borderTop: `1px solid ${C.line2}`, color: bad === "red" ? C.danger : bad === "yellow" ? "#f59e0b" : C.text, cursor: pn > 0 ? "pointer" : undefined, background: pn > 0 && cuePrev === pn ? "rgba(59,130,246,0.10)" : undefined }}>
                               <td style={{ padding: "5px 6px", color: C.sub }}>{tm(charsTo(c.line) / Math.max(1, pr.cps))}</td>
                               <td style={{ padding: "4px 6px" }}>{cell}</td>

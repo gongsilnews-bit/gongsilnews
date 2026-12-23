@@ -48,9 +48,9 @@ const WEB_AI = [
 ];
 // 단지/지역/시세 — 공실 홍보(공실뉴스)와 다른 실거래 시장 기사. 단지 하나 또는 지역(구·동) (2026-11-04 사장님)
 // "공실뉴스"(내 공실뉴스 기사로 쓰기)는 뺌 — 2026-11-10 사장님: "공실뉴스 부분 빼줘" (코드는 남겨 둠)
-// 2026-12-13 사장님: [뉴스 기사] 대신 [유튜브 기사] — 뉴스 기사·자유 주제는 단추만 숨김 (코드는 남겨 둠)
+// 2026-12-13 사장님: [뉴스 기사] 대신 [유튜브 기사] (12-23 인스타·틱톡은 AI가 영상을 못 봐서 넣었다 뺌) — 뉴스 기사·자유 주제는 단추만 숨김 (코드는 남겨 둠)
 const SRCS: [Src, string][] = [["vacancy", "매물 소개"], ["market", "단지/지역/시세"], ["youtube", "유튜브 기사"], ["news", "뉴스 기사"], ["topic", "자유 주제"]];
-const HIDDEN_SRCS: Src[] = ["news", "topic"];
+const HIDDEN_SRCS: Src[] = ["news"]; // 자유 주제는 다시 보임 (2026-12-23 사장님 "단추 보여줘")
 /** 유튜브 기사 규칙 — 영상에 나온 것만 (2026-12-13) */
 const VIDEO_RULES = [
   "[영상] 주소의 유튜브 영상을 직접 열어 처음부터 끝까지 보고 쓴다. [자막]이 있으면 자막을 사실의 기준으로 삼는다.",
@@ -265,15 +265,41 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
     finally { setNewsBusy(false); }
   };
   const [topic, setTopic] = useState("");
+  // 자유 주제에 링크를 넣으면 — 그 페이지 글을 읽어 재료로 (유튜브 주소면 [유튜브 기사]로) (2026-12-23 사장님 "자유주제는 링크 넣으면 읽어주게")
+  const topicLink = /^https?:\/\/\S+$/.test(topic.trim());
+  const [tpage, setTpage] = useState<News | null>(null);
+  const [tpBusy, setTpBusy] = useState(false);
+  const readTopic = async () => {
+    const u = topic.trim();
+    if (!/^https?:\/\/\S+$/.test(u)) return;
+    if (/youtu\.?be/i.test(u)) { /* 유튜브 주소면 [유튜브 기사]로 */ setSrc("youtube"); setYtUrl(u); setYt(null); setTopic(""); void takeYoutube(u); return; }
+    setErr(""); setTpBusy(true); setTpage(null);
+    try {
+      const c = bridge()?.column;
+      if (c) setTpage(await c.fetchNews(u));
+      else {
+        const r = await writingFetchNews(u);
+        if (!r.success) throw new Error(r.error);
+        setTpage(r.data);
+      }
+    } catch (e) {
+      setErr(`${(e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, "")} 로그인이 필요하거나 글을 숨겨 둔 페이지는 읽지 못해요. 본문을 복사해 주제 칸에 붙여 넣어 주세요.`);
+    } finally { setTpBusy(false); }
+  };
+  useEffect(() => {
+    if (src !== "topic" || !topicLink) { setTpage(null); return; }
+    const t = setTimeout(() => void readTopic(), 400);
+    return () => clearTimeout(t);
+  }, [topic, src]); // eslint-disable-line react-hooks/exhaustive-deps
   // 유튜브 기사 — 주소 → 제목·채널 (oEmbed) · 자막은 선택 (ChatGPT·Claude 는 영상을 못 보니 자막이 있어야)
   const [ytUrl, setYtUrl] = useState("");
   const [yt, setYt] = useState<Yt | null>(null);
   const [ytBusy, setYtBusy] = useState(false);
   const [ytScript, setYtScript] = useState("");
-  const takeYoutube = async () => {
+  const takeYoutube = async (u?: string) => {
     setErr(""); setYtBusy(true);
     try {
-      const r = await writingYoutubeInfo(ytUrl.trim());
+      const r = await writingYoutubeInfo((u ?? ytUrl).trim());
       if (!r.success) throw new Error(r.error);
       setYt(r.data); setYtUrl(r.data.url);
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setYt(null); }
@@ -467,7 +493,7 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
     void analyze();
   }, [anaKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ready = src === "topic" ? Boolean(topic.trim()) : Boolean(ana && ana.key === anaKey) && !anaBusy;
+  const ready = src === "topic" ? (topicLink ? Boolean(tpage) && !tpBusy : Boolean(topic.trim())) : Boolean(ana && ana.key === anaKey) && !anaBusy;
 
   /* ── 쓸 AI (대본 작성과 같이 기억) · 질문 만들기 · 답 읽기 ── */
   const [aiSel, setAiSel, aiList] = useAiPick();
@@ -491,7 +517,9 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
   const [installGuide, setInstallGuide] = useState(false);
   useEffect(() => { setIsApp(Boolean(bridge()?.write)); }, []);
   const aiCur = aiUse || (aiDef ? { provider: aiDef.id, mode: aiDef.mode === "api" ? "api" : "account" } : null);
-  const curAnalysis = (): Analysis | null => (src === "topic" ? (topic.trim() ? { key: anaKey, subject: topic.trim(), mats: [], summary: [], complex: null, shots: [] } : null) : ana && ana.key === anaKey ? ana : null);
+  const curAnalysis = (): Analysis | null => (src === "topic" ? (topicLink
+    ? (tpage ? { key: anaKey, subject: `글「${tpage.title}」의 내용을 바탕으로 새로 쓰는 기사. 원문 문장을 옮기지 않는다. "이 기사는 ○○를 바탕으로 작성했다", "○○에 따르면 ○일 게재" 처럼 원문 출처·게재 시각을 밝히는 문장은 쓰지 않는다`, mats: [`[원문 글 — ${tpage.publisher || "웹페이지"}]\n- 제목: ${tpage.title}\n- 본문: ${String(tpage.body || "").slice(0, 4000)}`], summary: [tpage.title], complex: null, shots: [] } : null)
+    : topic.trim() ? { key: anaKey, subject: topic.trim(), mats: [], summary: [], complex: null, shots: [] } : null) : ana && ana.key === anaKey ? ana : null);
   // 단지/지역/시세 — 고른 중심으로 주제를 바꾼다 (지역 종합·시세는 원래 시장 기사 주제 그대로)
   const subjectOf = (a: Analysis) => {
     if (src !== "market" || !a.name) return a.subject;
@@ -853,8 +881,15 @@ export default function ArticleAiTool({ onDraft, hasContent, noVacancy = false, 
             <textarea value={ytScript} onChange={(e) => setYtScript(e.target.value)} rows={3} placeholder="유튜브 영상 아래 […더보기] → [스크립트 표시]의 글을 복사해 붙여 넣으세요" style={{ ...input, height: "auto", padding: 10, lineHeight: 1.5, resize: "vertical", marginTop: 5 }} />
             <div style={{ fontSize: 12, color: ytScript.trim() ? DIM : NAVY, marginTop: 5, lineHeight: 1.5 }}>{ytScript.trim() ? "자막으로 써요 — ChatGPT·Gemini·Claude 모두 돼요" : "자막이 없으면 영상을 직접 보는 Gemini로 열어요 (ChatGPT·Claude는 유튜브 영상을 못 봐요)"}</div>
           </>)}
-          {src === "topic" && (<>{head(n++, "주제")}
-            <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="예: 전세 계약 전 꼭 확인할 것" style={input} />
+          {src === "topic" && (<>{head(n++, "주제 또는 링크 넣기")}
+            <input value={topic} onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && topicLink) void readTopic(); }} placeholder="예: 전세 계약 전 꼭 확인할 것 · 또는 글 링크 https://…" style={input} />
+            {topicLink && (tpBusy ? <div style={{ fontSize: 12.5, color: NAVY, marginTop: 6 }}>링크의 글을 읽는 중…</div> : tpage && (
+              <div style={{ marginTop: 8, padding: 10, border: `1px solid ${NAVY}`, borderRadius: 5, background: "#f5f8fd" }}>
+                <div style={{ fontSize: 13.5, fontWeight: 800, color: TEXT, lineHeight: 1.45 }}>{tpage.title}</div>
+                <div style={{ fontSize: 12, color: SUB, marginTop: 4 }}>{[tpage.publisher, tpage.publishedAt].filter(Boolean).join(" · ")} · 본문 {String(tpage.body || "").length.toLocaleString()}자</div>
+              </div>
+            ))}
+            <div style={{ fontSize: 12, color: DIM, marginTop: 5 }}>{topicLink ? "링크의 글을 읽어 사실만 살려 새로 써요 · 유튜브 주소면 유튜브 기사로 넘어가요" : "링크를 넣으면 그 글을 읽어 기사로 써요"}</div>
           </>)}
           {src === "gongsil" && (<>{head(n++, "공실뉴스 기사 고르기")}
             <div style={{ display: "flex", gap: 5 }}>

@@ -25,6 +25,8 @@ export type MiniProps = {
   onStop: () => void;
   onBig: () => void; // [크게 보기] — 녹화하기 창으로
   onTiny?: () => void; // [더 작게 하기] — 단추만 있는 얇은 막대로
+  /** 프롬프터 없이 녹화할 때 큐시트 clip 바꾸기 (n = 지금 나오는 clip, 0 이하 = 원래 화면) (2026-12-23 사장님) */
+  clip?: { n: number; prev: () => void; next: () => void };
 };
 
 /** 열기 — 스튜디오 창의 글꼴·스타일을 옮겨 담은 빈 창. 닫으면 onGone */
@@ -99,6 +101,7 @@ function SoundRow({ icon, name, level, vol, muted, setVol, setMuted, onSettings 
   );
 }
 
+const clipBtn: React.CSSProperties = { flex: 1, height: 40, borderRadius: 6, border: `1px solid ${C.line2}`, background: C.card, color: C.text, fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" };
 export function RecordMini(p: MiniProps) {
   const b = videoBridge()!;
   const vid = useRef<HTMLVideoElement | null>(null);
@@ -186,6 +189,13 @@ export function RecordMini(p: MiniProps) {
         {/* 4·5. 마이크 · PC 소리 */}
         <SoundRow icon="mic" name="마이크" level={p.levels.mic} vol={p.micVol} muted={p.micMuted} setVol={p.setMicVol} setMuted={p.setMicMuted} onSettings={settings} />
         <SoundRow icon="volume" name="PC 소리" level={p.levels.pc} vol={p.pcVol} muted={p.pcMuted} setVol={p.setPcVol} setMuted={p.setPcMuted} onSettings={settings} />
+        {p.clip && (
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <button type="button" onClick={p.clip.prev} style={clipBtn}>◀ 이전 clip</button>
+            <span style={{ minWidth: 64, textAlign: "center", fontSize: 13.5, fontWeight: 800, color: p.clip.n > 0 ? C.text : C.sub }}>{p.clip.n > 0 ? `clip ${p.clip.n}` : "원래 화면"}</span>
+            <button type="button" onClick={p.clip.next} style={clipBtn}>다음 clip ▶</button>
+          </div>
+        )}
       </div>
       {/* 6. 녹화 중 · 크게 보기 · 녹화 끝내기 */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderTop: `1px solid ${C.line}`, background: "#0b0c0f", flexShrink: 0 }}>

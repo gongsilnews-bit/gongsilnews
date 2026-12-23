@@ -3,8 +3,8 @@
 // 원본은 확장 쪽 하나다. 프롬프트를 고칠 때는 확장 파일을 고치고 이 스크립트를 돌린 뒤 웹을 배포한다.
 //   node scripts/sync-ext.mjs   (npm run dist 도 빌드 전에 부른다)
 //  - gongsil/…   : 기사작성기 gongsilwriter30/shared (+ content-naver.js)
-//  - newsmaker/… : 뉴스메이커 newsmaker10/shared
-//  - interior/… · remodel/… : 인테리어 interior10/shared · 리모델링 remodeling10/shared
+//  - newsmaker/… · interior/… · remodel/… : 저장소 prompts/newsmaker · prompts/interior · prompts/remodel
+//    (2026-12-23 옛 확장 newsmaker10·interior10·remodeling10 을 지우면서 shared 만 옮김, 되살리기: git 태그 old-chrome-extensions-2026-12-23)
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const desk = join(root, "studio", "desktop");
 const extRoot = join(root, "chrome-extension");
+const promptRoot = join(root, "prompts");
 const out = join(root, "src", "app", "api", "studio", "prompts", "bundle.generated.ts");
 
 const GROUPS = {
@@ -23,11 +24,11 @@ const GROUPS = {
   },
   // 인테리어뉴스(interior10) · 리모델링뉴스(remodeling10) — 시뮬레이션 + 결과표로 쓰는 기사·블로그·SNS·대본 (유료 전용)
   interior: {
-    dir: join(extRoot, "interior10", "shared"),
+    dir: join(promptRoot, "interior"),
     files: ["interior-spec.js", "interior-cost.js", "prompt.js", "interior-prompt.js", "article-json.js", "blog-prompt.js", "naver-blog.js", "youtube-prompt.js", "youtube-json.js", "sns-prompt.js", "interior-sheet.js"],
   },
   remodel: {
-    dir: join(extRoot, "remodeling10", "shared"),
+    dir: join(promptRoot, "remodel"),
     files: ["remodel-spec.js", "remodel-cost.js", "prompt.js", "remodel-prompt.js", "article-json.js", "blog-prompt.js", "naver-blog.js", "youtube-prompt.js", "youtube-json.js", "sns-prompt.js", "remodel-sheet.js"],
   },
   // 공실마케팅 AI 채우기 (AI 매물보고서 · AI 온라인전단지) — 확장이 아니라 저장소 marketing/shared
@@ -41,7 +42,7 @@ const GROUPS = {
     files: ["video-script.js"],
   },
   newsmaker: {
-    dir: join(extRoot, "newsmaker10", "shared"),
+    dir: join(promptRoot, "newsmaker"),
     files: ["sections.js", "market-prompt.js", "prompt.js", "blog-prompt.js", "sns-prompt.js", "naver-blog.js", "article-json.js", "youtube-json.js", "youtube-prompt.js", "news-extract.js"],
   },
 };

@@ -6,11 +6,6 @@
     "dev": "next dev",
     "build": "next build",
     "build:all": "node scripts/build-all.js",
-    "studio2:dev": "npm --prefix marketing/studio2 run dev",
-    "studio2:build": "npm --prefix marketing/studio2 run build",
-    "studio2:test": "node scripts/studio2-smoke.cjs",
-    "studio2:render": "npm --prefix marketing/studio2 run render",
-    "studio2:scenes": "npm --prefix marketing/studio2 run scenes",
     "start": "next start",
     "lint": "eslint"
   },

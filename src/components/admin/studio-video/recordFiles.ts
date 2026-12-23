@@ -18,11 +18,18 @@ export function recFileOf(f: File): RecFile | null {
 
 /**
  * 파일 → 영상 줄기. 사진은 1920×1080 판에 비율 그대로(남는 곳은 검정), 동영상은 처음부터 되풀이 재생.
- *  sound: 동영상 소리를 스피커로 낼지 (녹화 중에만 — PC 소리로 녹화에 들어간다). 줄기를 끄면(stop) 재생도 멈춘다.
+ *  sound: 동영상 소리를 스피커로 낼지 (PC 소리로 녹화에 들어간다, 크기는 setRecFileVolume = PC 소리 막대). 줄기를 끄면(stop) 재생도 멈춘다.
  */
 /** 사진 움직임 — kind 대로 t0(ms, performance.now) 부터 dur 초 동안 천천히 (켄 번스, 2026-12-18 사장님) */
 export type RecMotion = { kind: "in" | "out" | "right" | "left" | "down" | "none"; t0: number; dur: number };
 const ease = (p: number) => 0.5 - Math.cos(Math.PI * Math.min(1, Math.max(0, p))) / 2;
+/** 소리 내는 큐시트 동영상의 스피커 크기 — PC 소리 막대를 따른다 (2026-12-23 사장님 "PC 소리에서 볼륨을 조절") */
+let recVol = 1;
+const soundVids = new Set<HTMLVideoElement>();
+export function setRecFileVolume(v: number) {
+  recVol = Math.min(1, Math.max(0, v));
+  soundVids.forEach((x) => (x.volume = recVol));
+}
 export async function recFileStream(f: RecFile, sound: boolean, motion?: RecMotion | null): Promise<MediaStream> {
   if (f.kind === "image") {
     const img = await new Promise<HTMLImageElement>((ok, no) => {
@@ -72,6 +79,10 @@ export async function recFileStream(f: RecFile, sound: boolean, motion?: RecMoti
   v.loop = true;
   v.playsInline = true;
   v.muted = !sound;
+  if (sound) {
+    v.volume = recVol;
+    soundVids.add(v);
+  }
   await new Promise<void>((ok, no) => {
     v.onloadeddata = () => ok();
     v.onerror = () => no(new Error("동영상을 열지 못했어요 (이 형식은 재생이 안 될 수 있어요 — mp4 를 권해요)"));
@@ -81,6 +92,7 @@ export async function recFileStream(f: RecFile, sound: boolean, motion?: RecMoti
   // 소리는 스피커로(PC 소리) — 줄기에는 그림만 넘긴다 (소리 줄은 녹화 소리 섞기와 겹치지 않게 뺀다)
   const out = new MediaStream(st.getVideoTracks());
   onAllStopped(out, () => {
+    soundVids.delete(v);
     v.pause();
     v.removeAttribute("src");
     v.load();

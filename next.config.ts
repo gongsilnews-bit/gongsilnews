@@ -35,7 +35,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/studio', destination: '/marketing', permanent: false },
       { source: '/studio/:path((?!connect|callback).*)', destination: '/marketing/:path', permanent: false },
-      // 공실마케팅 소개 → 공실뉴스부동산 PRO 소개 (/newsrealty) 로 합침 (2026-11-04 사장님). 도구(/marketing/report·ai-detail·studio·studyhtml)는 그대로
+      // 공실마케팅 소개 → 공실뉴스부동산 PRO 소개 (/newsrealty) 로 합침 (2026-11-04 사장님). 도구(/marketing/report·ai-detail)는 그대로 (옛 studio·studyhtml 페이지는 12-23 지움)
       ...SITE_PAGES.map((x) => ({ source: `/marketing${x}`, destination: `/newsrealty${x}`, permanent: false })),
       { source: '/marketing/feature/:slug', destination: '/newsrealty/feature/:slug', permanent: false },
       { source: '/marketing/guide/:id', destination: '/newsrealty/guide/:id', permanent: false },
@@ -80,22 +80,6 @@ function toolRewrites() {
           source: '/marketing/report/:path*',
           destination: 'http://localhost:3006/marketing/report/:path*',
         },
-        {
-          source: '/marketing/studio',
-          destination: 'http://localhost:3009/marketing/studio/',
-        },
-        {
-          source: '/marketing/studio/:path*',
-          destination: 'http://localhost:3009/marketing/studio/:path*',
-        },
-        {
-          source: '/marketing/studyhtml',
-          destination: 'http://localhost:3010/marketing/studyhtml/',
-        },
-        {
-          source: '/marketing/studyhtml/:path*',
-          destination: 'http://localhost:3010/marketing/studyhtml/:path*',
-        },
       ];
     }
     return [
@@ -114,22 +98,6 @@ function toolRewrites() {
       {
         source: '/marketing/report/',
         destination: '/marketing/report/index.html',
-      },
-      {
-        source: '/marketing/studio',
-        destination: '/marketing/studio/index.html',
-      },
-      {
-        source: '/marketing/studio/',
-        destination: '/marketing/studio/index.html',
-      },
-      {
-        source: '/marketing/studyhtml',
-        destination: '/marketing/studyhtml/index.html',
-      },
-      {
-        source: '/marketing/studyhtml/',
-        destination: '/marketing/studyhtml/index.html',
       },
     ];
 }

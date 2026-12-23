@@ -3,9 +3,7 @@ const path = require('path');
 
 const subprojects = [
   'marketing/ai-detail',
-  'marketing/report',
-  'marketing/studio',
-  'marketing/studyhtml'
+  'marketing/report'
 ];
 
 try {

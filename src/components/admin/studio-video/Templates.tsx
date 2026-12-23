@@ -87,8 +87,8 @@ function mk(w: number, h: number) {
   g.lineCap = "round";
   return { c, g };
 }
-const meas = mk(4, 4).g;
-const tw = (font: string, s: string) => { meas.font = fx(font); return meas.measureText(s).width; };
+let measG: CanvasRenderingContext2D | null = null; // 글자 폭 재는 칸 — 처음 쓸 때 만든다 (서버에서 불러도 오류 안 나게)
+const tw = (font: string, s: string) => { const meas = (measG ||= mk(4, 4).g); meas.font = fx(font); return meas.measureText(s).width; };
 const lines = (s: string) => String(s || "").split(/\r?\n/).map((x) => x.trim()).filter((x, i, a) => x || a.length === 1);
 function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   const k = Math.max(0, Math.min(r, w / 2, h / 2));

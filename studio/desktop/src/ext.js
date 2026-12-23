@@ -30,9 +30,9 @@ function configure(url) {
 /* 개발용: 확장 폴더에서 바로 읽기 */
 const LOCAL = {
   gongsil: path.join("gongsilwriter30", "shared"),
-  newsmaker: path.join("newsmaker10", "shared"),
-  interior: path.join("interior10", "shared"),
-  remodel: path.join("remodeling10", "shared"),
+  newsmaker: path.join("..", "prompts", "newsmaker"), // 2026-12-23 옛 확장을 지우면서 저장소 prompts/ 로 옮김
+  interior: path.join("..", "prompts", "interior"),
+  remodel: path.join("..", "prompts", "remodel"),
   marketing: path.join("..", "marketing", "shared"),
   video: path.join("..", "studio", "desktop", "prompts"),
   ai: path.join("gongsilwriter30", "shared"), // AI 사이트 넣기·보내기·읽기 (기사작성기와 같은 코드)
