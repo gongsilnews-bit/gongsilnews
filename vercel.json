@@ -91,7 +91,7 @@
     },
     {
       "path": "/api/cron/apt-prices/round?mode=geo",
-      "schedule": "*/30 3-14 * * *"
+      "schedule": "0 4 * * *"
     },
     {
       "path": "/api/cron/region-agg",

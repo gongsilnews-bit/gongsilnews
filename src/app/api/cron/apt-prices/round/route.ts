@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   }
   const params = new URL(req.url).searchParams;
   // ?mode=geo — 위치(좌표)가 빈 단지 채우기 (2026-11-05 사장님: "빌라도 다 해야지")
-  //  낮 12:00~23:55 (크론이 쉬는 때) 30분마다 (2026-12-23 Vercel 요금 줄이기, 예전 5분). 아직 안 찾아본 빌라가 있는 시군구를 하나씩 골라 syncGeo (카카오 하루 한도에 걸리면 멈추고 다음에 이어서)
+  //  하루 한 번 낮 1시 (2026-12-23 빌라 위치·단지 정보 다 채움 → 빠진 것만 보기, 예전 낮 5분마다). 아직 안 찾아본 빌라가 있는 시군구를 하나씩 골라 syncGeo (카카오 하루 한도에 걸리면 멈추고 다음에 이어서)
   if (params.get("mode") === "geo") return geoRound();
   const mode = params.get("mode") === "full" ? "full" : "recent";
   const kst = new Date(Date.now() + 9 * 3600_000);
