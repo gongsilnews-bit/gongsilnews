@@ -297,7 +297,7 @@ export default function Header({ topFullBanners, headerTextBanners, navCounts, h
         <div className="top-bar">
         <div className="top-bar-left">
           <div className="top-logo" onClick={() => window.location.href = "/"} style={{ cursor: "pointer" }}>공실뉴스</div>
-          <div className="top-desc" style={{ marginRight: '16px' }}>11만 부동산과 임대인을 위한 무료 정보 채널</div>
+          <div className="top-desc" style={{ marginRight: '16px' }}>{/* 모바일과 같게 — 앞쪽 노란색 (2026-12-23 사장님) */}<span style={{ color: '#fcd34d', fontWeight: 800 }}>11만 부동산/임대인</span> 무료 정보 채널</div>
 
         </div>
         <div className="top-bar-right" style={{ gap: "14px" }}>
