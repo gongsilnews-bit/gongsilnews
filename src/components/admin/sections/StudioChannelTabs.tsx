@@ -55,7 +55,7 @@ const loadAll = (kind: string, free = false): AllOpts => {
     ? { article: { on: true, kind: "column", length: "normal" }, blog: { on: true, style: "expert", length: "normal" }, sns: { on: true, tone: "polite" }, youtube: { on: false, videoType: "info", tone: "friendly" } }
     : { article: { on: true, kind: "news", length: "normal" }, blog: { on: true, style: "", length: "normal" }, sns: { on: true, tone: "polite" }, youtube: { on: kind === "gongsil" } };
   let o = d;
-  try { const v = JSON.parse(localStorage.getItem(ALL_KEY) || "null"); if (v) o = { story: v.story, article: { ...d.article, ...v.article }, blog: { ...d.blog, ...v.blog }, sns: { ...d.sns, ...v.sns }, youtube: { ...d.youtube, ...v.youtube } }; } catch { /* */ }
+  try { const v = JSON.parse(localStorage.getItem(ALL_KEY) || "null"); if (v) o = { story: undefined /* [어떤 이야기로] 뺌 — 늘 기본 이야기 (2026-12-23) */, article: { ...d.article, ...v.article }, blog: { ...d.blog, ...v.blog }, sns: { ...d.sns, ...v.sns }, youtube: { ...d.youtube, ...v.youtube } }; } catch { /* */ }
   // 공실은 열 때마다 기사부터 6개 모두 켠 채로 시작 — 스타일·분량·문체만 기억 (2026-11-21 사장님: "기사부터 6개 자동으로 작성되게, 기사도 선택하게 처음에")
   if (kind === "gongsil") o = { ...o, article: { ...o.article, on: true }, blog: { ...o.blog, on: true }, sns: { ...o.sns, on: true, chs: undefined }, youtube: { ...o.youtube, on: true } };
   return o;
@@ -538,7 +538,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
       const chs = { instagram: true, threads: true, facebook: true, ...(all.sns.on ? all.sns.chs : { instagram: false, threads: false, facebook: false }), [c]: !chOn(c) };
       keepAll({ ...all, sns: { ...all.sns, chs, on: Object.values(chs).some(Boolean) } });
     };
-    const count = (all.article.on ? 1 : 0) + (all.blog.on ? 1 : 0) + channels.filter((c) => chOn(c.id)).length + (all.youtube.on ? 1 : 0);
+    const count = (all.article.on && !noArticle ? 1 : 0) + (all.blog.on ? 1 : 0) + channels.filter((c) => chOn(c.id)).length + (all.youtube.on ? 1 : 0);
     const toggle = (on: boolean, flip: () => void) => (
       <span role="switch" aria-checked={on} onClick={(e) => { e.stopPropagation(); if (!allBusy) flip(); }} title={on ? "함께 쓰기 — 끄기" : "함께 쓰기 — 켜기"}
         style={{ marginLeft: 8, width: 18, height: 18, borderRadius: 4, border: `1.5px solid ${on ? navy : theme.darkMode ? "#6b7280" : "#c4cad3"}`, background: on ? navy : "transparent", color: theme.darkMode ? "#111827" : "#fff",
@@ -619,27 +619,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
             {head}
             <StepTitle theme={theme} n={2} label="쓸 글 고르기" state={article || blog || hasYoutube || Object.values(snsData?.channels || {}).some((c) => c?.post) ? "done" : "now"} style={{ margin: "20px 0 8px" }}
               title="켜 둔 글을 [한 번에 쓰기]로 함께 씁니다. 줄을 누르면 그 글의 설정이 펼쳐집니다." />
-            {/* 어떤 이야기로 — 한 번 고르면 기사·블로그·SNS·쇼츠가 같은 이야기로 이어진다 (2026-11-09) */}
-            {storyChoices(kind).length > 0 && (() => {
-              const list = storyChoices(kind);
-              const cur = all.story !== undefined && list.some((x) => x.id === all.story) ? all.story : list[0].id;
-              return (
-                <div style={{ marginBottom: 10 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 800, color: theme.textSecondary, marginBottom: 6 }}>어떤 이야기로 <span style={{ fontWeight: 500 }}>· 모든 글이 같은 이야기로 이어져요</span></div>
-                  <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-                    {list.map((x) => {
-                      const on = cur === x.id;
-                      return (
-                        <button key={x.id || "flow"} type="button" onClick={() => keepAll({ ...all, story: x.id })} title={x.desc}
-                          style={{ height: 32, padding: "0 12px", borderRadius: 6, border: `1px solid ${on ? (theme.darkMode ? "#93c5fd" : "#1a3a6b") : theme.border}`, background: on ? (theme.darkMode ? "#93c5fd" : "#1a3a6b") : theme.cardBg, color: on ? (theme.darkMode ? "#111827" : "#fff") : theme.textPrimary, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
-                          {x.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
+            {/* [어떤 이야기로] 줄은 뺐다 — 늘 기본 이야기로 쓴다 (2026-12-23 사장님 "필요 없어 빼줘") */}
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {rows.filter((r) => !(noArticle && r.id === "article")).map((row) => {
                 const open = openRow === row.id;
@@ -757,7 +737,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
         {oneShot && (
           <button type="button" onClick={() => void runAll()} disabled={Boolean(allBusy)} title="☑ 한 탭의 글을 각 탭에서 고른 스타일로 한 번에 씁니다"
             style={{ flexShrink: 0, marginBottom: 6, padding: "9px 18px", borderRadius: 8, border: 0, background: allBusy ? "#94a3b8" : "#16a34a", color: "#fff", fontSize: 14, fontWeight: 800, cursor: allBusy ? "default" : "pointer", whiteSpace: "nowrap" }}>
-            {allBusy ? "쓰는 중…" : `☑ ${(all.article.on ? 1 : 0) + (all.blog.on ? 1 : 0) + (all.sns.on ? channels.length : 0) + (all.youtube.on ? 1 : 0)}개 한 번에 쓰기`}
+            {allBusy ? "쓰는 중…" : `☑ ${(all.article.on && !noArticle ? 1 : 0) + (all.blog.on ? 1 : 0) + (all.sns.on ? channels.length : 0) + (all.youtube.on ? 1 : 0)}개 한 번에 쓰기`}
           </button>
         )}
       </div>

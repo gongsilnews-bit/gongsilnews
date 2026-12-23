@@ -55,7 +55,7 @@ const REALTY_MENU: MenuItem[] = [
   // 보고서·홍보지(매물보고서·홍보지) — 웹에서도 (2026-11-04 사장님)
   { key: "marketing", label: "보고서·전단지", icon: <IconSend /> },
   // 뉴스·SNS자동화 — 앱의 공실뉴스 부분을 웹에서도 (2026-11-03 사장님: 기사관리 아래). 회원 AI 복사·붙여넣기 · 작업은 이 브라우저에
-  { key: "sns", label: "뉴스·SNS자동화", icon: <IconSend /> },
+  { key: "sns", label: "SNS뉴스발행", icon: <IconSend /> },
   // 포토studio — 웹에서도 (2026-11-04 사장님). 앱과 같은 화면, 메뉴를 열 때만 불러온다(lazy). AI·PC 저장·전용 글꼴은 앱
   { key: "photo", label: "포토studio", icon: <IconImage /> },
   // 고객관리 — 웹에서도 (2026-11-04 사장님). 광고관리는 아직 스튜디오 메뉴에만 (2026-10-26)
@@ -83,7 +83,7 @@ const STUDIO_MAIN_MENU: MenuItem[] = [
   { key: "article", label: "기사관리", icon: <IconArticle /> },
   { key: "homepage", label: "공실홈페이지", icon: <IconHomepage /> }, // 2026-12-17 사장님: 앱도 웹 관리자 메뉴처럼 기사관리 아래
   { key: "marketing", label: "보고서·전단지", icon: <IconSend /> },
-  { key: "sns", label: "뉴스·SNS자동화", icon: <IconSend /> },
+  { key: "sns", label: "SNS뉴스발행", icon: <IconSend /> },
   { key: "photo", label: "포토studio", icon: <IconImage /> },
   { key: "video", label: "동영상studio", icon: <IconFilm /> },
   { key: "customer", label: "고객관리", icon: <IconCustomer /> },

@@ -436,9 +436,9 @@ export default function MemberArticleSection({
       return (
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, color: textSecondary, textAlign: "center", lineHeight: 1.7 }}>
           <div style={{ fontSize: 16, fontWeight: 700, color: textPrimary }}>{writePermission.error || "기사 작성 권한이 없습니다."}</div>
-          <div style={{ fontSize: 14 }}>새 기사 등록만 다음 달까지 쉬어요.<br />블로그 · SNS · 쇼츠릴스 대본은 <b>뉴스·SNS자동화</b>에서 내 공실이나 이미 쓴 기사로 계속 만들 수 있어요.</div>
+          <div style={{ fontSize: 14 }}>새 기사 등록만 다음 달까지 쉬어요.<br />블로그 · SNS · 쇼츠릴스 대본은 <b>SNS뉴스발행</b>에서 내 공실이나 이미 쓴 기사로 계속 만들 수 있어요.</div>
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" onClick={() => router.push("?menu=sns")} style={{ padding: "10px 18px", border: "none", borderRadius: 6, background: "#1e3a8a", color: "#fff", fontWeight: 700, cursor: "pointer" }}>뉴스·SNS자동화로 가기</button>
+            <button type="button" onClick={() => router.push("?menu=sns")} style={{ padding: "10px 18px", border: "none", borderRadius: 6, background: "#1e3a8a", color: "#fff", fontWeight: 700, cursor: "pointer" }}>SNS뉴스발행로 가기</button>
             <button type="button" onClick={() => router.push("?menu=article")} style={{ padding: "10px 18px", border: "none", borderRadius: 6, background: "#374151", color: "#fff", cursor: "pointer" }}>기사관리로 돌아가기</button>
           </div>
         </div>

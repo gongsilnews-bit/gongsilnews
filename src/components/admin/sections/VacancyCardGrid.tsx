@@ -482,7 +482,7 @@ export default function VacancyCardGrid({ theme, memberId, onMenuChange, keyword
               <CardTools style={{ top: 22, right: 22 }} fav={favs.includes(v.id)} onFav={() => toggleFav(v.id)}
                 onMore={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ v, x: r.left, y: r.bottom + 4 }); }} />
               {/* 카드 위쪽(제목·가격·사진)을 누르면 뉴스·SNS발행에서 그 공실 (2026-10-28 사장님) */}
-              <div role="button" title="뉴스·SNS자동화에서 이 공실 열기" onClick={() => openStep(v, "article")} style={{ display: "flex", gap: 10, cursor: "pointer" }}>
+              <div role="button" title="SNS뉴스발행에서 이 공실 열기" onClick={() => openStep(v, "article")} style={{ display: "flex", gap: 10, cursor: "pointer" }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
                     {v.commission && <span style={{ fontSize: 11, color: v.home || v.landlord ? "#fff" : "#fa5252", background: v.home ? "#1a3a6b" : v.landlord ? "#7048e8" : "transparent", border: `1px solid ${v.home ? "#1a3a6b" : v.landlord ? "#7048e8" : "#fa5252"}`, padding: "1px 5px", borderRadius: 4, fontWeight: 700, whiteSpace: "nowrap" }}>{v.commission}</span>}

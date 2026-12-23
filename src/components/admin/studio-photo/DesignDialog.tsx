@@ -527,12 +527,12 @@ ${f.memo.slice(0, 5000)}`;
                       <span style={{ fontSize: 12, color: C.sub }}>{[v.trade_type, v.address].filter(Boolean).join(" · ")}</span>
                     </span>
                   </button>
-                ))) : artSrc === "free" ? (frees === null ? <span style={{ color: C.sub, fontSize: 13 }}>불러오는 중…</span> : !frees.length ? <span style={{ color: C.sub, fontSize: 13, lineHeight: 1.6 }}>자유 글쓰기로 쓴 글이 없어요.<br />[뉴스·SNS자동화] › 자유 글쓰기에서 쓴 글이 여기에 나와요.</span> : frees.map((f) => (
+                ))) : artSrc === "free" ? (frees === null ? <span style={{ color: C.sub, fontSize: 13 }}>불러오는 중…</span> : !frees.length ? <span style={{ color: C.sub, fontSize: 13, lineHeight: 1.6 }}>자유 글쓰기로 쓴 글이 없어요.<br />[SNS뉴스발행] › 자유 글쓰기에서 쓴 글이 여기에 나와요.</span> : frees.map((f) => (
                   <button key={f.id} type="button" style={row(pick === f.id)} onClick={() => chooseFree(f)}>
                     {f.thumb ? <img src={f.thumb} alt="" style={{ width: 56, height: 42, objectFit: "cover", borderRadius: 4, flexShrink: 0 }} /> : <span style={{ width: 56, height: 42, background: C.card, borderRadius: 4, flexShrink: 0 }} />}
                     <span style={{ minWidth: 0 }}><b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.title}</b><span style={{ fontSize: 12, color: C.sub }}>{f.date} · 내 글 {f.memo.length.toLocaleString("ko-KR")}자</span></span>
                   </button>
-                ))) : (arts === null ? <span style={{ color: C.sub, fontSize: 13 }}>불러오는 중…</span> : !arts.length ? <span style={{ color: C.sub, fontSize: 13, lineHeight: 1.6 }}>발행된 내 기사·칼럼이 없어요.<br />[기사관리]나 [뉴스·SNS자동화]에서 쓴 글이 발행되면 여기에 나와요.</span> : arts.map((a) => (
+                ))) : (arts === null ? <span style={{ color: C.sub, fontSize: 13 }}>불러오는 중…</span> : !arts.length ? <span style={{ color: C.sub, fontSize: 13, lineHeight: 1.6 }}>발행된 내 기사·칼럼이 없어요.<br />[기사관리]나 [SNS뉴스발행]에서 쓴 글이 발행되면 여기에 나와요.</span> : arts.map((a) => (
                   <button key={a.id} type="button" style={row(pick === a.id)} onClick={() => void chooseArt(a)}>
                     {a.thumb ? <img src={a.thumb} alt="" style={{ width: 56, height: 42, objectFit: "cover", borderRadius: 4, flexShrink: 0 }} /> : <span style={{ width: 56, height: 42, background: C.card, borderRadius: 4, flexShrink: 0 }} />}
                     <span style={{ minWidth: 0 }}><b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.title}</b><span style={{ fontSize: 12, color: C.sub }}>{a.date} · {a.author}</span></span>

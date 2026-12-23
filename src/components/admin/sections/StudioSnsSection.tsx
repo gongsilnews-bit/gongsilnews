@@ -309,10 +309,10 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
       setError("");
       setResult(null);
       // 카드에서 눌렀으면 공실 고르기 없이 그 공실 작업 화면을 바로 연다 → 누른 탭 (2026-11-21 사장님: "공실고르기를 하면 안되고 그 공실이 나와야지")
-      // 처음부터 화면 캡처·분석까지 (2026-12-10 사장님: "처음할때 그렇게 해줘" — 예전엔 공실 정보·등록 사진만)
+      // 공실 정보·등록 사진만 먼저 보여 주고, 분석·캡처는 [분석·캡처 시작]을 눌렀을 때 (2026-12-23 사장님: "누르자마자 분석부터 하면 뜬금없어")
       setFromCard(true);
       setMode("");
-      void analyze(p);
+      void analyze(p, false);
     }
   };
   /* 작업해 둔 공실 열기 — 분석·캡처는 다시 하지 않는다 */
@@ -366,7 +366,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
         setPicked(saved!.picked);
         if (saved!.tab) setTab(saved!.tab);
         setFromCard(true); setMode(""); // 불러오는 동안 ① 공실 고르기 칸은 숨긴다 (2026-11-21)
-        await analyze(saved!.picked); // 처음부터 화면 캡처까지 (2026-12-10 사장님)
+        await analyze(saved!.picked, false); // 공실 정보만 먼저, 분석·캡처는 단추로 (2026-12-23 사장님)
         return;
       }
       // .gsn 에서 연 작업은 고른 공실 정보가 없다 — 불러온 공실 정보로 채운다 (2026-10-23)
@@ -410,7 +410,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
     setFromCard(false);
     setMode("new");
     choose(v);
-    if (!works?.some((w) => w.vacancyId === v.id)) void analyze(v);
+    if (!works?.some((w) => w.vacancyId === v.id)) void analyze(v, false); // 정보만 먼저 (2026-12-23)
   };
   /* 공실열람 새 창 — 앱에서는 평소 크롬 새 창, 웹에서는 새 탭 */
   // 경매·공매도 지도에서 고르기 (2026-12-10 사장님) — 새 창 공실열람(?auctionPick=sns)에서 물건 상세 아래 [이 물건으로 SNS 글 쓰기]
@@ -491,9 +491,10 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
   const captured = Boolean(result?.media.some((m) => ["proof", "map", "roadview", "capture"].includes(String(m.kind))));
   const mediaNote = result ? (captured ? `사진·화면 ${result.media.length}장 · 화면 캡처 완료` : `공실 정보 불러옴 · 등록 사진 ${result.media.length}장`) : "";
   const desk = (category === "gongsil" || category === "auction") && Boolean(result) && mode === "";
-  const netNoArticle = category === "gongsil" && owned === "network"; // 네트워크공실 — 공실뉴스 기사 칸 없음 (2026-12-10 사장님)
+  const netNoArticle = category === "gongsil"; // 공실 — 공실뉴스 기사 칸 없음 (네트워크공실 2026-12-10, 내 물건도 2026-12-23 사장님 "공실뉴스기사는 없애줘") · 블로그·SNS·쇼츠만
   // 뉴스칼럼·내 영상 홍보도 작업대 모양일 때는 여백 없이 꽉 채운다 (2026-11-03 사장님: 공실뉴스 디자인으로)
   const [subDesk, setSubDesk] = useState(false);
+  const [listCall, setListCall] = useState(0); // 내 기사·단지시세정보 작업 화면 → 위 줄 [← 목록] (2026-12-23)
   // 자유 글쓰기로 만든 글을 연 작업 화면 — 뉴스칼럼 작업 화면을 같이 쓰지만 메뉴는 자유 글쓰기에 그대로 (2026-11-06 사장님: "자유글쓰기 클릭하면 뉴스칼럼으로 들어가네")
   const [freeOpen, setFreeOpen] = useState<string | null>(null);
   useEffect(() => { if (category !== "free") setFreeOpen(null); }, [category]);
@@ -554,7 +555,6 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
             style={{ flex: 1, padding: "7px 0", borderRadius: 8, border: 0, background: navy, color: "#fff", fontSize: 12.5, fontWeight: 800, cursor: busy ? "default" : "pointer" }}>
             {busy ? <>분석 중<BusyDots /></> : captured ? "↻ 다시 분석" : "화면 캡처·분석"}
           </button>
-          <button onClick={openList} title="다른 공실 고르기" style={{ flex: 1.5, padding: "7px 0", borderRadius: 8, border: `1px solid ${theme.border}`, background: soft, color: theme.textPrimary, fontSize: 12.5, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>{category === "auction" ? "다른 물건 고르기" : "다른 공실 고르기"}</button>
         </div>
         {error && <div style={{ marginTop: 8, fontSize: 12.5, color: "#c53030" }}>{error}</div>}
       </div>
@@ -645,7 +645,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
       {<aside style={{ width: 210, flexShrink: 0, background: theme.cardBg, borderRight: `1px solid ${theme.border}`, padding: "22px 14px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
         {/* 웹 — 홈 위쪽과 같은 [AI 설정] · [자동화 도우미] 두 칸을 메뉴 맨 위에 (2026-12-10 사장님) */}
         {web && <StudioStatusPills theme={theme} />}
-        <h2 style={{ margin: "0 4px", fontSize: 19, fontWeight: 800, color: theme.textPrimary }}>뉴스·SNS자동화</h2>
+        <h2 style={{ margin: "0 4px", fontSize: 19, fontWeight: 800, color: theme.textPrimary }}>SNS뉴스발행</h2>
           {/* 연결되면 초록, 아니면 회색 — 누르면 [내 AI 연결] 창 (앱만 — 웹은 왼쪽 큰 메뉴의 [AI 설정]) */}
           {!web && <button onClick={() => bridge()?.openAiConnect()} title="내 AI 연결"
             style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "9px 12px", borderRadius: 10, cursor: "pointer", fontSize: 13, fontWeight: 700,
@@ -692,7 +692,8 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
       {/* 오른쪽 — 위 줄(제목 · 이용 횟수 · [파일 ▾]) + 작업 공간 (2026-11-03 사장님: 메뉴는 원래대로 왼쪽에) */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
       <div style={{ height: 56, flexShrink: 0, display: "flex", alignItems: "center", gap: 12, padding: "0 24px", background: theme.cardBg, borderBottom: `1px solid ${theme.border}` }}>
-        <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: theme.textPrimary, whiteSpace: "nowrap" }}>{web && category === "column" ? "내 기사" : web && category === "news" ? "공실뉴스 기사" : web && category === "complex" ? "단지시세정보" : web && category === "auction" ? "경매·공매" : web && category === "gongsil" ? (owned === "network" ? "네트워크공실" : "내 물건") : web && WEB_CATEGORIES.length === 1 ? "뉴스·SNS자동화" : NEWS_CATEGORIES.find((c) => c.id === category)?.label}</h3>
+        {(desk || (fullDesk && category !== "myvideo")) && <button type="button" onClick={() => { if (desk) openList(); else setListCall((n) => n + 1); }} title={category === "auction" ? "물건 목록으로" : desk ? "공실 목록으로" : "목록으로"} style={{ border: 0, background: "transparent", padding: "4px 2px", color: theme.textSecondary, fontSize: 14, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "inherit" }}>← 목록</button>}
+        <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: theme.textPrimary, whiteSpace: "nowrap" }}>{web && category === "column" ? "내 기사" : web && category === "news" ? "공실뉴스 기사" : web && category === "complex" ? "단지시세정보" : web && category === "auction" ? "경매·공매" : web && category === "gongsil" ? (owned === "network" ? "네트워크공실" : "내 물건") : web && WEB_CATEGORIES.length === 1 ? "SNS뉴스발행" : NEWS_CATEGORIES.find((c) => c.id === category)?.label}</h3>
         <div style={{ flex: 1 }} />
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "nowrap" }}>
           {(() => {
@@ -732,7 +733,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
 
       {desk && result ? (<>
         {/* 네트워크공실은 공실뉴스 기사를 쓰지 않는다 — 남의 부동산 물건을 내 이름 기사로 내지 않게 (2026-12-10 사장님: "기사 작성은 빼줘"), 블로그·SNS·쇼츠만 */}
-        <StepLine theme={theme} tab={netNoArticle && tab === "article" ? "blog" : tab} onTab={chooseTab} onFirst={() => chooseTab("source")} first={category === "auction" ? "물건 고르기" : "공실 고르기"} />
+        <StepLine theme={theme} tab={netNoArticle && tab === "article" ? "blog" : tab} onTab={chooseTab} onFirst={openList} first={category === "auction" ? "물건 고르기" : "공실 고르기"} />
         <StudioChannelTabs key={result.vacancyId} layout="desk" head={head} analysis={analysisView} theme={theme} workId={result.vacancyId} kind="gongsil" tab={netNoArticle && tab === "article" ? "blog" : tab} onTab={chooseTab} onUsed={loadUsage} noArticle={netNoArticle} />
       </>) : (
       <div style={fullDesk ? { flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 } : { flex: 1, overflowY: "auto", padding: 24 }}>
@@ -784,7 +785,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
           }} />
         )}
         {category === "free" && freeOpen && (
-          <StudioColumnSource key={freeOpen} theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork}
+          <StudioColumnSource listCall={listCall} key={freeOpen} theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork}
             onListView={(on) => { if (on) { setFreeOpen(null); setSubDesk(false); } }} onDesk={setSubDesk} memberId={memberId} />
         )}
 
@@ -796,7 +797,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
           ? <ProCover what="단지시세정보!" message={<>국토부 실거래로 우리 동네 단지 시세 글을 바로 쓰는<br />공실뉴스부동산 전용 기능!</>} button="공실뉴스부동산 신청하기 >>" onUpgrade={askUp}><StudioComplexSource theme={theme} memberId={memberId} onOpenWork={() => {}} /></ProCover>
           : <StudioComplexSource theme={theme} memberId={memberId} onOpenWork={openSrcWork} />)}
         {srcCat && srcOpen && (
-          <StudioColumnSource key={srcOpen} theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork} noArticle={category === "news" /* 공실뉴스 기사는 기사로 다시 쓰지 않는다 · 단지시세정보는 기사 씀 (2026-12-10 사장님) */}
+          <StudioColumnSource listCall={listCall} key={srcOpen} theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork} noArticle /* 공실뉴스 기사·단지시세정보 둘 다 공실뉴스 기사 칸 없음 (2026-12-10, 단지시세정보는 2026-12-23 사장님 "필요없어") */
             onListView={(on) => { if (on) { setSrcOpen(null); setSubDesk(false); } }} onDesk={setSubDesk} memberId={memberId} />
         )}
 
@@ -805,11 +806,11 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
         {/* 뉴스칼럼 — 무료 회원에게는 화면을 보이고 흰 막 + 안내 (2026-11-10 사장님: "반투명으로 보여줘") */}
         {category === "column" && pro === false && (
           <ProCover what={web ? "내 기사!" : "뉴스칼럼"} message={web ? <>내가 쓴 공실뉴스 기사로 블로그·SNS·쇼츠 대본을 만드는<br />공실뉴스부동산 전용 기능!</> : "공실뉴스부동산이 되시면 내 공실뉴스 기사로 블로그·SNS·쇼츠 대본을 만드실 수 있습니다."} button="공실뉴스부동산 신청하기 >>" onUpgrade={askUp}>
-            <StudioColumnSource theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork} onListView={setWideList} onDesk={setSubDesk} memberId={memberId} noArticle={web} noListing={web} />
+            <StudioColumnSource listCall={listCall} theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork} onListView={setWideList} onDesk={setSubDesk} memberId={memberId} noArticle={web} noListing={web} />
           </ProCover>
         )}
         {category === "column" && pro !== false && (
-          <StudioColumnSource theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork} onListView={setWideList} onDesk={setSubDesk} memberId={memberId} noArticle={web} noListing={web} />
+          <StudioColumnSource listCall={listCall} theme={theme} tab={columnTab} onTab={setColumnTab} onUsed={loadUsage} onOpenWork={setColWork} onListView={setWideList} onDesk={setSubDesk} memberId={memberId} noArticle={web} noListing={web} />
         )}
 
         {(category === "interior" || category === "remodel") && (
@@ -921,7 +922,7 @@ export default function StudioSnsSection({ theme, memberId }: { theme: Theme; me
                 <span style={{ fontSize: 15, fontWeight: 700, color: theme.textPrimary }}>{vacancyLabel(picked)}</span>
                 <button onClick={() => void analyze(picked)} disabled={busy}
                   style={{ padding: "10px 18px", background: busy ? "#1a3a6b" : "#16a34a", color: "#fff", border: 0, borderRadius: 8, fontSize: 14, fontWeight: 800, cursor: busy ? "default" : "pointer" }}>
-                  {busy ? <>분석·캡처 중<BusyDots /></> : error ? "다시 시도" : "🔍 분석·캡처 시작"}
+                  {busy ? <>분석·캡처 중<BusyDots /></> : error ? "다시 시도" : "분석·캡처 시작"}
                 </button>
               </div>
               <div style={{ marginTop: 8, fontSize: 13, color: theme.textSecondary }}>{web ? "등록 사진 전부와 실제 화면 5장(공실열람·매물 정보·로드뷰·스카이뷰·주변 지도)을 모읍니다. 30초쯤 걸립니다." : "등록 사진 전부와 화면 3장(공실열람 검증·지도·로드뷰)을 모읍니다. 10초쯤 걸립니다."}</div>

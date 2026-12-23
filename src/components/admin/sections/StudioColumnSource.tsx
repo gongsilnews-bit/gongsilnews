@@ -67,7 +67,7 @@ const tidy = (n: News): News => ({ ...n, publishedAt: n.publishedAt ? shortDate(
 /** [내 기사] 아래 "다른 뉴스·주제로 만든 칼럼" 칸 — 2026-12-17 사장님 숨김 (앱·웹 모두) */
 const SHOW_OTHER_COLUMNS = false;
 
-export default function StudioColumnSource({ theme, tab, onTab, onUsed, onListView, onDesk, memberId, onOpenWork, noArticle, noListing }: { theme: Theme; /** 공실뉴스 기사 칸 빼기 (2026-12-10) */ noArticle?: boolean; /** 매물 기사 카드 빼기 — [내 기사] (2026-12-10) */ noListing?: boolean; tab: string; onTab: (id: string) => void; onUsed: () => void; /** 지금 열린 작업 번호 — 위 줄 "자동 저장됨"·[다른 이름으로 저장] (2026-11-10) */ onOpenWork?: (id: string | null) => void; /** 목록 화면인지 — 위에서 폭을 넓힌다 */ onListView?: (on: boolean) => void; /** 작업대 화면인지 — 위에서 여백 없이 꽉 채운다 (2026-11-03 사장님: 공실뉴스 디자인으로) */ onDesk?: (on: boolean) => void; memberId?: string }) {
+export default function StudioColumnSource({ theme, tab, onTab, onUsed, onListView, onDesk, memberId, onOpenWork, noArticle, noListing, listCall }: { theme: Theme; /** 위 줄 [← 목록]을 누를 때마다 1씩 커진다 (2026-12-23) */ listCall?: number; /** 공실뉴스 기사 칸 빼기 (2026-12-10) */ noArticle?: boolean; /** 매물 기사 카드 빼기 — [내 기사] (2026-12-10) */ noListing?: boolean; tab: string; onTab: (id: string) => void; onUsed: () => void; /** 지금 열린 작업 번호 — 위 줄 "자동 저장됨"·[다른 이름으로 저장] (2026-11-10) */ onOpenWork?: (id: string | null) => void; /** 목록 화면인지 — 위에서 폭을 넓힌다 */ onListView?: (on: boolean) => void; /** 작업대 화면인지 — 위에서 여백 없이 꽉 채운다 (2026-11-03 사장님: 공실뉴스 디자인으로) */ onDesk?: (on: boolean) => void; memberId?: string }) {
   const router = useRouter();
   const [column, setColumn] = useState<Column | null>(null);
   // "" = 지금 칼럼(한 줄 요약) · list = [소재 바꾸기] 칼럼 목록 · new = [+ 새로 작성] ① 소재 고르기 (공실뉴스와 같다, 2026-10-24 사장님)
@@ -221,6 +221,7 @@ export default function StudioColumnSource({ theme, tab, onTab, onUsed, onListVi
     setView("list");
     bridge()?.column.list(200).then(setRecent).catch(() => {});
   };
+  useEffect(() => { if (listCall) openList(); }, [listCall]); // eslint-disable-line react-hooks/exhaustive-deps
   // "무엇을 그릴까요?" 추천 — 소재 제목·주제로 바로 (AI 안 씀)
   const columnIdeas = (c: Column): string[] => {
     const t = (c.source.mode === "news" ? c.source.news?.title : c.source.topic?.subject) || c.label || "";
@@ -275,7 +276,6 @@ export default function StudioColumnSource({ theme, tab, onTab, onUsed, onListVi
                 <button onClick={() => onTab("source")} style={small}><span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4" /></svg>원문·재료</span></button>
                 {column.canRecapture && bridge()?.column.recapture && <button onClick={() => void recapture()} disabled={refetching} title="내 홈페이지 화면을 새로 찍습니다" style={{ ...small, border: 0, background: NAVY, color: "#fff", fontWeight: 800 }}>{refetching ? "분석 중…" : "↻ 다시 분석"}</button>}
                 {isNews && !column.canRecapture && bridge()?.column.refetch && <button onClick={() => void refetch()} disabled={refetching} title="같은 기사 주소로 본문·기사 화면을 새로 받습니다" style={{ ...small, border: 0, background: NAVY, color: "#fff", fontWeight: 800 }}>{refetching ? "받는 중…" : "↻ 다시 가져오기"}</button>}
-                <button onClick={openList} title="다른 소재 고르기" style={{ ...small, flex: 1.5, whiteSpace: "nowrap" }}>다른 소재 고르기</button>
               </div>
               {error && !refetching && <div style={{ marginTop: 8, fontSize: 12.5, color: "#c53030" }}>{error}</div>}
             </div>
@@ -361,7 +361,7 @@ export default function StudioColumnSource({ theme, tab, onTab, onUsed, onListVi
           </div>
         );
         return (<>
-          <StepLine theme={theme} tab={tab} onTab={onTab} onFirst={() => onTab("source")} first="소재 고르기" />
+          <StepLine theme={theme} tab={tab} onTab={onTab} onFirst={openList} first="소재 고르기" />
           <StudioChannelTabs key={column.id} layout="desk" head={head} analysis={analysis} theme={theme} workId={column.id} kind="column" tab={tab} onTab={onTab} onUsed={onUsed} noArticle={noArticle} />
         </>);
       })()}

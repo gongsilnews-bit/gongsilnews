@@ -947,7 +947,7 @@ function MobileVacancyAdmin() {
             ) : (
               <>
                 <div style={{ fontSize: 18, fontWeight: 800, color: "#111827", marginBottom: 10 }}>SNS 올리기는 PC에서 할 수 있어요</div>
-                <div style={{ fontSize: 14.5, color: "#4b5563", lineHeight: 1.6, marginBottom: 20 }}>PC에서 공실뉴스에 로그인한 뒤<br />관리 화면 › 뉴스·SNS자동화에서 올려 주세요.</div>
+                <div style={{ fontSize: 14.5, color: "#4b5563", lineHeight: 1.6, marginBottom: 20 }}>PC에서 공실뉴스에 로그인한 뒤<br />관리 화면 › SNS뉴스발행에서 올려 주세요.</div>
                 <button onClick={() => setSnsGuide(null)} style={{ width: "100%", height: 50, borderRadius: 12, border: "none", background: "#102c57", color: "#fff", fontSize: 16, fontWeight: 800, cursor: "pointer" }}>확인</button>
               </>
             )}

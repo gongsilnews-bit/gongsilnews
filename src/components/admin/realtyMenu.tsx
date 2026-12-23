@@ -20,7 +20,7 @@ export const REALTY_MENU_CATALOG: MenuItem[] = [
   { key: "article", label: "기사관리", icon: <IconArticle /> },
   { key: "marketing", label: "보고서·전단지", icon: <IconMegaphone /> },
   // 대본 작성 — 유튜브 대본만 쓰는 곳 (2026-11-03 사장님). 뉴스·SNS자동화 바로 위
-  { key: "sns", label: "뉴스·SNS자동화", icon: <IconSend /> },
+  { key: "sns", label: "SNS뉴스발행", icon: <IconSend /> },
   { key: "write", label: "대본 작성", icon: <IconPen /> }, // 뉴스·SNS자동화 다음 (2026-11-03 사장님)
   // 라이브대본(live)은 메뉴에서 뺌 (2026-12-22 사장님: "라이브 대본 없애줘") — 화면 파일 LiveScriptSection 은 남겨 둠
   { key: "photo", label: "포토studio", icon: <IconImage /> },

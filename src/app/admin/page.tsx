@@ -81,7 +81,7 @@ const MENU_GROUPS: AdminMenuGroup[] = [
     items: [
       { key: "promo", label: "홍보 달력·현황", icon: <IconMegaphone /> },
       { key: "report_flyer", label: "보고서·전단지", icon: <IconArticle /> }, // 매물보고서·전단지·실내/건물외관인테리어 (2026-12-22 사장님: "최고관리자에서도")
-      { key: "sns", label: "뉴스·SNS자동화", icon: <IconSend /> },
+      { key: "sns", label: "SNS뉴스발행", icon: <IconSend /> },
       { key: "photo", label: "포토studio", icon: <IconImage /> },
       { key: "video", label: "동영상studio", icon: <IconFilm /> },
     ],

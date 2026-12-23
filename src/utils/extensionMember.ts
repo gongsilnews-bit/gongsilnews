@@ -62,7 +62,7 @@ export function trialMonth(now = new Date()): string {
 }
 
 /* 2026-11-04 사장님: "크롬 확장에서 한 달에 3번 · Pro는 무제한" — 무료는 블로그·SNS·유튜브를 합쳐 한 달 3번 (기능마다 3번이 아니라).
-   웹 뉴스·SNS자동화 쓰기(studioUsage, 같은 표)와도 합쳐 센다 — 웹이든 확장이든 무료는 한 달 3번 */
+   웹 SNS뉴스발행 쓰기(studioUsage, 같은 표)와도 합쳐 센다 — 웹이든 확장이든 무료는 한 달 3번 */
 async function countTrialUse(memberId: string, feature: TrialFeature, month: string): Promise<number> {
   void feature;
   const { count, error } = await getAdminClient()

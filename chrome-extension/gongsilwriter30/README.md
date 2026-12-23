@@ -1,3 +1,7 @@
+> **2026-12-23 v4.3.0 — 공실뉴스 도우미로 바뀜.** 오른쪽 작업창(panel·blog·sns·youtube.js)과 공실열람·기사쓰기·ChatGPT·Gemini 자동 조작(content-*.js)은 뺐다.
+> 남은 일은 helper/ 뿐(AI [복사] 가져오기·네이버·SNS·유튜브 채우기·유튜브 캡처). 아이콘 = 공실뉴스 SNS뉴스발행 열기.
+> shared/ 와 content-naver.js 는 웹·앱 글쓰기 지시문 원본(scripts/sync-ext.mjs)이라 남겨 둔다. 옛 작업창 되살리기: git 태그 old-gongsilwriter-panel-2026-12-23
+
 # 공실뉴스 AI 기사 & 블로그·SNS·유튜브 작성기 (gongsilwriter30)
 
 > **V30 개발판 (v4.0.0)** — gongsilwriter20 v3.0.2 를 복사해 시작했다. 3번 탭을 [블로그·SNS]로 넓혀

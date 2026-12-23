@@ -1023,7 +1023,7 @@ export default function StudioVrewLanding({ part = "main" }: { part?: "main" | "
               {/* 2026-12-08 사장님: 노트북 옆에 공실뉴스 앱 화면 — 공실홈페이지 첫 칸과 같은 틀 */}
               <div className="vid hp-devs">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="pc" src="/studio-shots/sns-laptop.png" alt="노트북 화면에 띄운 뉴스·SNS자동화 — 블로그·인스타그램·스레드·쇼츠 글을 한 번에" />
+                <img className="pc" src="/studio-shots/sns-laptop.png" alt="노트북 화면에 띄운 SNS뉴스발행 — 블로그·인스타그램·스레드·쇼츠 글을 한 번에" />
                 <div className="mo">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/images/newsrealty/sns-hero-app.webp" alt="공실뉴스 앱 화면" />

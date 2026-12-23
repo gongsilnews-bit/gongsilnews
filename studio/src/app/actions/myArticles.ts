@@ -13,7 +13,7 @@ import type { PromoChannel } from "@/utils/vacancyPromos";
  */
 
 // links — 이 기사로 쓴 채널별 글 주소 (기사 홍보현황 article_promos, 2026-10-28)
-export type MyArticleCard = { id: string; no: string; title: string; status: string; at: string; thumb: string | null; links: Partial<Record<PromoChannel, string>>; /** 매물 기사 (공실을 붙인 기사) — 뉴스·SNS자동화 [내 기사]에서는 뺀다 (2026-12-10) */ listing?: boolean };
+export type MyArticleCard = { id: string; no: string; title: string; status: string; at: string; thumb: string | null; links: Partial<Record<PromoChannel, string>>; /** 매물 기사 (공실을 붙인 기사) — SNS뉴스발행 [내 기사]에서는 뺀다 (2026-12-10) */ listing?: boolean };
 
 function admin() {
   return createAdminSupabase(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
