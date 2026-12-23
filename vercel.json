@@ -75,7 +75,7 @@
     },
     {
       "path": "/api/cron/smartstore-sync",
-      "schedule": "*/10 * * * *"
+      "schedule": "0 23,0-10 * * *"
     },
     {
       "path": "/api/cron/reels-cleanup",

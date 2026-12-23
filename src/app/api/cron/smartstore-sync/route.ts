@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { syncSmartstoreOrders } from "@/lib/smartstoreSync";
 
 /**
- * 스마트스토어 결제 자동 연동 Cron Job (5분마다)
+ * 스마트스토어 결제 자동 연동 Cron Job — 한국 시간 오전 8시~저녁 7시, 1시간에 1번 (2026-12-23 사장님, 예전 5분마다)
+ *  밤사이 결제는 다음 날 8시에 잡힌다 (지난 확인 때부터 이어 보고, 한 번에 24시간까지)
  * 결제된 공실스터디 수강권 주문을 가져와 공실스터디부동산 멤버십을 켜고, 취소되면 되돌린다.
  */
 export const maxDuration = 60;
