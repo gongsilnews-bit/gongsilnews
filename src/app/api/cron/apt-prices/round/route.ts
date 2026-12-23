@@ -1,7 +1,7 @@
 // 공실열람 지도 시세 — 전국 아파트·오피스텔을 매일 밤 차례로 (2026-11-03 사장님: 일단 아파트·오피스텔만)
 //  크론 하나가 시각으로 자기 차례를 안다 (어디까지 했는지 따로 적지 않는다). 시각은 한국 시간.
 //  ?mode=recent  새벽 2:00~6:55, 5분마다 60번 — 모든 시군구 × 아파트·오피스텔·빌라를 60 덩이로 나눠 최근 3개월만 (aptMap.syncRecent)
-//                07:00~11:55 에 같은 것을 한 바퀴 더 (2026-11-04: 밤에 마포 등 30여 곳이 안 바뀌어 있었다 — 바뀐 것만 쓰니 두 번째는 가볍다)
+//                (07:00~11:55 두 번째 바퀴는 2026-12-23 뺌 — Vercel 요금, 11-11 시간 부족 고친 뒤 첫 바퀴로 충분)
 //  ?mode=full    밤 0:00~1:55, 5분마다 24번 — 그날 차례인 시군구 하나씩 36개월 전체 (28일에 한 바퀴, aptMap.syncTrades)
 //  손으로 시험: ?mode=recent&slot=3  ·  ?mode=full&slot=0&day=5  ·  ?mode=recent&lawd=11680&kind=offi
 import { createClient as createSupabase } from "@supabase/supabase-js";
@@ -99,7 +99,7 @@ export async function GET(req: Request) {
     await sb.from("agent_chats").insert({ channel_id: "apt_sync_log", role: "agent", content: JSON.stringify({ mode, slot, total: RECENT_JOBS.length, manual: params.has("slot") || Boolean(one), jobs: log }) }).then(() => null, () => null);
   }
   // 찜한 단지·부동산 새 소식 🔔 (새 실거래·공실·기사 — 같은 알림은 한 번만, utils/starAlerts)
-  // 새 실거래 알림은 한 바퀴가 끝날 때만 (06:55 · 11:55 — 하루 두 번, 회원이 많아도 가볍게). 공실·기사 알림은 올라오는 그때 따로
+  // 새 실거래 알림은 한 바퀴가 끝날 때만 (06:55 — 하루 한 번, 회원이 많아도 가볍게). 공실·기사 알림은 올라오는 그때 따로
   const alerts = mode === "recent" && slot === RECENT_SLOTS - 1 ? await import("@/utils/starAlerts").then(async (m) => ({ sent: await m.alertTrades(14), pruned: await m.pruneNotifications(90) })).catch(() => null) : null;
   return NextResponse.json({ success: true, mode, slot, jobs: jobs.length, done, alerts });
 }
