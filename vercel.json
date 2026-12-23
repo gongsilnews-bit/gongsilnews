@@ -79,7 +79,7 @@
     },
     {
       "path": "/api/cron/reels-cleanup",
-      "schedule": "15 * * * *"
+      "schedule": "15 19 * * *"
     },
     {
       "path": "/api/cron/apt-prices/round?mode=full",

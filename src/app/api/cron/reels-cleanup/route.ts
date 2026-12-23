@@ -1,4 +1,4 @@
-// 공실 릴스 정리 (매시간): 24시간 지난 완성 영상, 30일 안 쓴 올린 영상(변환본)을 저장소에서 지운다.
+// 공실 릴스 정리 (하루 한 번 새벽 4:15 — 2026-12-23 Vercel 요금, 예전 매시간): 24시간 지난 완성 영상, 30일 안 쓴 올린 영상(변환본)을 저장소에서 지운다.
 import { NextResponse } from "next/server";
 import { purgeUnusedMedia } from "@/lib/reels/media";
 import { purgeUnusedMusic } from "@/lib/reels/music";
