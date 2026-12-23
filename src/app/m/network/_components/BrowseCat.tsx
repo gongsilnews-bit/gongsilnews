@@ -349,7 +349,6 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
   // 우리동네뉴스는 지금 보는 종류의 기사만 — 아파트 칸이면 공실뉴스›아파트 기사만
   const loadLayers = useCallback((r: Region, L: typeof layers) => {
     const s0 = r.latitude - r.latitudeDelta / 2, n0 = r.latitude + r.latitudeDelta / 2, w0 = r.longitude - r.longitudeDelta / 2, e0 = r.longitude + r.longitudeDelta / 2;
-    const tooWide = r.latitudeDelta > 0.3;
     const kinds = (["apt", "offi", "villa"] as const).filter((k) => L[k]);
     const z = zoomOf(r.latitudeDelta);
     setZoomLv(z);
@@ -378,20 +377,22 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
         if (list.some((c) => !vacCount.has(c.id))) withVacancyCounts(list).then((l) => fresh() && setComplexes(l));
       });
     }
-    if (!L.news || tooWide) setNewsPins([]);
-    // 공실뉴스 칸 · 발행된 것 · 화면 안 300개
+    // 뉴스는 지도를 넓혀도 공실처럼 늘 보이게 (2026-12-23 사장님) — 위치 있는 기사가 아직 수백 건이라 넓게 봐도 가벼움
+    if (!L.news) setNewsPins([]);
+    // 공실뉴스 칸 · 발행된 것 · 화면 안 1000개
     else {
       let nq = supabase.from("articles").select("id, article_no, title, subtitle, section2, lat, lng, thumbnail_url, published_at, author_name").eq("status", "APPROVED").eq("is_deleted", false)
         .eq("section1", "공실뉴스");
       if (cat !== "all") nq = nq.in("section2", section2Names(CATS[cat].name)); // [전체]는 공실뉴스 기사 모두
       void nq.lte("published_at", new Date().toISOString())
-      .gte("lat", s0).lte("lat", n0).gte("lng", w0).lte("lng", e0).order("published_at", { ascending: false }).limit(300)
+      .gte("lat", s0).lte("lat", n0).gte("lng", w0).lte("lng", e0).order("published_at", { ascending: false }).limit(1000)
       .then(({ data }) => setNewsPins(((data as NewsPin[]) || []).filter((x) => x.lat && x.lng)));
     }
     // 분양은 [신축/분양/재건축] 칸에서만 (2026-12-06 사장님)
     if (cat !== "sale" || !(L.psLive || L.psDone) || r.latitudeDelta > 4) setPresalePins([]);
     else fetchPresalePins(s0, w0, n0, e0).then((l) => fresh() && setPresalePins(l.filter((x) => (presaleStage(x).done ? L.psDone : L.psLive))));
-    if (!L.agency || tooWide) setAgencyPins([]);
+    // 부동산은 확대했을 때만 (구 단위보다 가까이) — 넓게 볼 땐 공실·뉴스만, 가까이 모이면 지도에서 숫자로 묶임 (2026-12-23 사장님)
+    if (!L.agency || r.latitudeDelta > 0.3) setAgencyPins([]);
     else supabase.from("agencies").select("owner_id, name, lat, lng").gte("lat", s0).lte("lat", n0).gte("lng", w0).lte("lng", e0).limit(150)
       .then(({ data }) => setAgencyPins(((data as AgencyPin[]) || []).filter((x) => x.lat && x.lng && x.owner_id)));
   }, [cat]);

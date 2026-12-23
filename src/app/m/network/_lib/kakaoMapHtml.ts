@@ -46,7 +46,7 @@ kakao.maps.load(function(){
   // 확대·축소 중에는 단지 상자·공실 동그라미를 건드리지 않고, 지도가 멈춘 뒤 한 번만 다시 그린다 (2026-11-17 사장님: 출렁거림)
   var zoomed=false;
   kakao.maps.event.addListener(map,'zoom_changed',function(){zoomed=true;});
-  kakao.maps.event.addListener(map,'idle',function(){if(zoomed){zoomed=false;declutter();vdraw();ndraw();}region();});
+  kakao.maps.event.addListener(map,'idle',function(){if(zoomed){zoomed=false;declutter();vdraw();ndraw();adraw();}region();});
   // 칸 크기가 늦게 정해져도 가운데가 맞게 — 크기가 바뀌면 지도에 다시 알리고, 움직이지 않는 위치 지도는 처음 자리로 다시 맞춘다
   // (2026-11-16: 단지 화면 작은 지도가 가끔 단지 자리를 왼쪽 위로 밀어 보이던 것 — 0 크기로 만들어진 뒤 다시 계산하지 않아서)
   var home=new kakao.maps.LatLng(${lat},${lng});
@@ -109,6 +109,16 @@ function vdraw(){var st={pts:vpts,cl:vcl};gdraw(st,vnode,4);vcl=st.cl;}
 // 우리동네뉴스도 공실과 똑같이 묶고 흩어진다 (2026-11-18 사장님) — 주황 동그라미, 누르면 그 기사 목록
 var ns={pts:[],cl:[],key:''};
 function ndraw(){gdraw(ns,nnode,3);}
+// 부동산도 묶어서 갯수로 (2026-12-23 사장님) — 한 곳이면 남색 이름표, 여럿이면 남색 숫자 동그라미(누르면 그 자리로 두 단계 확대)
+var as={pts:[],cl:[],key:''};
+function adraw(){gdraw(as,anode,3);}
+function anode(g){var d=document.createElement('div');d.className='vg';
+  if(g.n===1){d.innerHTML='<div class="pin" style="background:#1a2e5a">'+esc(g.nm)+'</div>';
+    d.addEventListener('click',function(e){e.stopPropagation();send({type:'tap',kind:'agency',id:g.ids[0]});});return d;}
+  var s=g.n>=30?50:g.n>=10?46:40,t=g.n.toLocaleString('ko-KR');
+  d.innerHTML='<div class="dot" style="width:'+s+'px;height:'+s+'px;background:#1a2e5a"><b style="font-size:'+(t.length>=3?13:15)+'px">'+t+'</b></div>';
+  d.addEventListener('click',function(e){e.stopPropagation();map.setLevel(Math.max(1,map.getLevel()-2),{anchor:new kakao.maps.LatLng(g.lat,g.lng),animate:{duration:300}});});
+  return d;}
 function nnode(g){var s=g.n>=30?50:g.n>=10?46:g.n>=2?40:34,t=g.n.toLocaleString('ko-KR');
   var d=document.createElement('div');d.className='vg';
   d.innerHTML='<div class="nwc" style="width:'+s+'px;height:'+s+'px;font-size:'+(t.length>=3?13:14)+'px">'+t+'</div>';
@@ -205,7 +215,9 @@ window.cmd=function(c){
       '<div style="font-size:9.5px;font-weight:800;color:'+(x.done?'#6b7280':k)+'">'+esc(x.stage)+'</div></div>'+
       '<div style="width:9px;height:9px;margin:-6px auto 2px;background:#fff;border-right:2px solid '+k+';border-bottom:2px solid '+k+';transform:rotate(45deg)"></div></div>',
       function(){send({type:'tap',kind:'presale',id:x.id})}),1,3);});
-  (c.agencies||[]).forEach(function(x){add(x.lat,x.lng,el('<div class="pin" style="background:#1a2e5a">'+esc(x.name)+'</div>',function(){send({type:'tap',kind:'agency',id:x.id})}),.5,3);});
+  // 부동산 — 뉴스와 같은 방식(adraw): 바뀐 때만 다시 묶고, 확대·축소 때는 idle 에서 흩어지고 모인다
+  (function(){var pts=(c.agencies||[]).map(function(x){return {id:x.id,lat:x.lat,lng:x.lng,nm:x.name};}).sort(function(a,b){return b.lat-a.lat||a.lng-b.lng;}),k=pts.map(function(x){return x.id}).join(',');
+    if(k!==as.key){as.key=k;as.pts=pts;adraw();}})();
   // 공실 점이 바뀐 때만 다시 묶는다 (같은 자료가 다시 오면 그대로)
   if(c.points){var pts=c.points.slice().sort(function(a,b){return b.lat-a.lat||a.lng-b.lng;}),k=(c.vcolor||'')+'|'+pts.map(function(x){return x.id}).join(',');
     if(k!==vkey){vkey=k;vpts=pts;if(c.vcolor&&c.vcolor!==vcol){vcol=c.vcolor;vcl.forEach(function(g){if(g.o)g.o.setMap(null)});vcl=[];}vdraw();}}
