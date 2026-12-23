@@ -73,10 +73,11 @@ type Props = {
   ai?: { last?: { id: string; label: string }; styles: { id: string; label: string; desc: string; thumb?: string; bg: string }[]; onPick: (id: string) => void };
 };
 
-type Item = { icon: string; label: string; desc: string; on?: boolean; off?: boolean; sub?: boolean; danger?: boolean; run: () => void };
+type Pg = "" | "fit" | "flip" | "range" | "order" | "volume" | "motion" | "size" | "speed" | "ai";
+type Item = { icon: string; label: string; desc: string; on?: boolean; off?: boolean; sub?: boolean; danger?: boolean; run: () => void; /** 마우스를 올리면 옆에 펼칠 쪽 */ pg?: Pg };
 
 export default function MediaMenu(p: Props) {
-  const [page, setPage] = React.useState<"" | "fit" | "flip" | "range" | "order" | "volume" | "motion" | "size" | "speed" | "ai">("");
+  const [page, setPage] = React.useState<Pg>("");
   const [mScope, setMScope] = React.useState<"one" | "sel" | "all">("one");
   const [hover, setHover] = React.useState<{ desc: string; top: number } | null>(null);
   const [na, setNa] = React.useState(String(p.range.a));
@@ -99,7 +100,8 @@ export default function MediaMenu(p: Props) {
 
   const what = p.what || (p.kind === "clip" ? "화면" : "사진");
   const { a, b, cur, total } = p.range;
-  const go = (pg: typeof page) => () => setPage(pg);
+  const go = (pg: Pg) => () => setPage(pg);
+  const [subTop, setSubTop] = React.useState(0);
   const done = (f: () => void) => () => {
     f();
     p.onClose();
@@ -112,27 +114,29 @@ export default function MediaMenu(p: Props) {
     p.onClose();
   };
 
+  // 2026-12-23 사장님: 마우스를 올리면 바로 옆에 하위 메뉴가 펼쳐진다 (누르지 않아도)
+  const build = (page: Pg): { head: string; items: Item[] } => {
   let head = "";
   let items: Item[] = [];
   if (page === "") {
     // 모든 애셋이 같은 차례: ① 그 종류만의 것 → ② 애니메이션 → ③ 적용 범위 → ④ 순서 → 삭제 (회의 2026-10-19)
     items = [
       ...(p.extra || []).map((x) => ({ ...x, run: done(x.run) })),
-      ...(p.sliders?.length || p.toggles?.length ? [{ icon: "ratio", label: p.what === "글자" ? "글자 크기" : p.what === "음악" || p.what === "효과음" ? "소리 크기" + (p.toggles?.length ? "·페이드" : "") : "크기·진하기", desc: "끌개로 바로 바꿔요 (미리보기에 바로 보여요)", sub: true, run: go("size") }] : []),
-      ...(p.fit && p.onFit ? [{ icon: FIT_INFO[p.fit].icon, label: "채우기", desc: "화면에 어떻게 채울지 골라요", sub: true, run: go("fit") }] : []),
-      ...(p.onFlip ? [{ icon: "flipH", label: "반전", desc: "거울처럼 좌우나 위아래를 뒤집어요", sub: true, run: go("flip") }] : []),
+      ...(p.sliders?.length || p.toggles?.length ? [{ icon: "ratio", label: p.what === "글자" ? "글자 크기" : p.what === "음악" || p.what === "효과음" ? "소리 크기" + (p.toggles?.length ? "·페이드" : "") : "크기·진하기", desc: "끌개로 바로 바꿔요 (미리보기에 바로 보여요)", sub: true, pg: "size" as Pg, run: go("size") }] : []),
+      ...(p.fit && p.onFit ? [{ icon: FIT_INFO[p.fit].icon, label: "채우기", desc: "화면에 어떻게 채울지 골라요", sub: true, pg: "fit" as Pg, run: go("fit") }] : []),
+      ...(p.onFlip ? [{ icon: "flipH", label: "반전", desc: "거울처럼 좌우나 위아래를 뒤집어요", sub: true, pg: "flip" as Pg, run: go("flip") }] : []),
       ...(p.onAnim ? [{ icon: "transition", label: "애니메이션", desc: "나타날 때·사라질 때 움직임, 강조, 천천히 커지기를 넣어요 (오른쪽 칸)", run: done(p.onAnim) }] : []),
-      ...(p.motion ? [{ icon: "zoom", label: `움직임 · ${MOTION_INFO.find((x) => x.id === p.motion!.value)?.label || "자동"}`, desc: "사진이 줌인·좌우·상하로 천천히 움직여요. 기본은 자동", sub: true, run: go("motion") }] : []),
+      ...(p.motion ? [{ icon: "zoom", label: `움직임 · ${MOTION_INFO.find((x) => x.id === p.motion!.value)?.label || "자동"}`, desc: "사진이 줌인·좌우·상하로 천천히 움직여요. 기본은 자동", sub: true, pg: "motion" as Pg, run: go("motion") }] : []),
       ...(p.onStart ? [p.trim
         ? { icon: "cut", label: "시작·끝 자르기", desc: "영상 앞뒤를 잘라 쓸 부분만 남겨요 (프리미어·캡컷처럼). 소리·자막도 같이 잘려요", run: done(p.onStart) }
         : { icon: "video", label: "비디오 시작점 변경", desc: "영상의 어느 부분부터 쓸지 골라요. 고르지 않으면 처음부터 나가요", run: done(p.onStart) }] : []),
-      ...(p.speedCtl ? [{ icon: "play", label: `속도 · ${+p.speedCtl.value.toFixed(2)}배`, desc: "영상을 빠르게·느리게 (소리·자막도 같이). 1배가 원래 속도", sub: true, run: go("speed") }] : []),
-      ...(p.sound ? [{ icon: p.sound.muted ? "mute" : "volume", label: "볼륨 조절", desc: "이 클립의 소리를 끄거나 크게·작게 해요", sub: true, run: go("volume") }] : []),
+      ...(p.speedCtl ? [{ icon: "play", label: `속도 · ${+p.speedCtl.value.toFixed(2)}배`, desc: "영상을 빠르게·느리게 (소리·자막도 같이). 1배가 원래 속도", sub: true, pg: "speed" as Pg, run: go("speed") }] : []),
+      ...(p.sound ? [{ icon: p.sound.muted ? "mute" : "volume", label: "볼륨 조절", desc: "이 클립의 소리를 끄거나 크게·작게 해요", sub: true, pg: "volume" as Pg, run: go("volume") }] : []),
       ...(p.onReplace ? [{ icon: "swap", label: "교체", desc: `다른 ${p.what === "그래픽" ? "그래픽으" : "사진·영상으"}로 바꿔요. 자리·범위는 그대로예요`, run: done(p.onReplace) }] : []),
       ...(p.ai?.last ? [{ icon: "ai", label: `${p.ai.last.label} 스타일로 다시 만들기`, desc: "지난번에 고른 스타일로 이 클립 대사에 맞는 그림을 바로 그려요", run: done(() => p.ai!.onPick(p.ai!.last!.id)) }] : []),
-      ...(p.ai ? [{ icon: "ai", label: "AI 이미지 생성하기", desc: "스타일을 고르면 이 클립 대사에 맞는 그림을 그려 화면을 바꿔요 (30초~1분)", sub: true, run: go("ai") }] : []),
-      { icon: "range", label: "적용 범위 변경", desc: p.kind === "clip" ? "이 화면을 다른 클립에도 똑같이 써요" : `이 ${what}이(가) 몇 번 클립부터 몇 번 클립까지 나올지 정해요`, sub: true, run: go("range") },
-      ...(p.kind === "layer" && p.order ? [{ icon: "layers", label: "순서", desc: "그래픽·사진·글자가 겹칠 때 어느 것을 위에 둘지 정해요", sub: true, off: !p.order.up && !p.order.down, run: go("order") }] : []),
+      ...(p.ai ? [{ icon: "ai", label: "AI 이미지 생성하기", desc: "스타일을 고르면 이 클립 대사에 맞는 그림을 그려 화면을 바꿔요 (30초~1분)", sub: true, pg: "ai" as Pg, run: go("ai") }] : []),
+      { icon: "range", label: "적용 범위 변경", desc: p.kind === "clip" ? "이 화면을 다른 클립에도 똑같이 써요" : `이 ${what}이(가) 몇 번 클립부터 몇 번 클립까지 나올지 정해요`, sub: true, pg: "range" as Pg, run: go("range") },
+      ...(p.kind === "layer" && p.order ? [{ icon: "layers", label: "순서", desc: "그래픽·사진·글자가 겹칠 때 어느 것을 위에 둘지 정해요", sub: true, off: !p.order.up && !p.order.down, pg: "order" as Pg, run: go("order") }] : []),
       ...(p.extraEnd || []).map((x) => ({ ...x, run: done(x.run) })),
       { icon: "trash", label: "삭제", desc: p.kind === "clip" ? "이 클립의 화면만 지워요. 글·목소리·자막은 그대로예요" : `이 ${what}을(를) 지워요`, danger: true, off: !p.canRemove, run: done(p.onRemove) },
     ];
@@ -177,118 +181,129 @@ export default function MediaMenu(p: Props) {
     ];
   }
 
+  return { head, items };
+  };
+  const main = build("").items;
+  const sub = page ? build(page) : null;
   const W = 250;
   const left = Math.max(8, Math.min(p.x, (typeof window !== "undefined" ? window.innerWidth : 1600) - W - 260));
   const top = Math.max(8, Math.min(p.y, (typeof window !== "undefined" ? window.innerHeight : 900) - 360));
+  const row = (it: Item, i: number, top: boolean) => (
+    <React.Fragment key={it.label}>
+      {it.danger && <div style={{ height: 1, background: C.line, margin: "4px 6px" }} />}
+      <button type="button" disabled={it.off} onClick={it.run} title={top ? undefined : it.desc}
+        onMouseEnter={(e) => {
+          if (!top) return;
+          const el = e.currentTarget as HTMLElement;
+          if (it.pg && !it.off) { setPage(it.pg); setSubTop(el.offsetTop - 6); setHover(null); }
+          else { setPage(""); setHover({ desc: it.desc, top: el.offsetTop }); }
+        }}
+        style={{ ...rowStyle, color: it.off ? C.dim : it.danger ? C.danger : C.text, cursor: it.off ? "default" : "pointer", background: it.on || (top && it.pg && it.pg === page) ? C.accentDim : "transparent" }}
+        onMouseOver={(e) => { if (!it.off && !it.on && !(top && it.pg === page)) (e.currentTarget as HTMLElement).style.background = C.cardHover; }}
+        onMouseOut={(e) => { if (!it.on && !(top && it.pg === page)) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+        data-i={i}>
+        <Icon name={it.icon} size={17} />
+        <span style={{ flex: 1, textAlign: "left" }}>{it.label}</span>
+        {it.on && <Icon name="check" size={15} color={C.accent} />}
+        {it.sub && <Icon name="chevron" size={14} color={C.sub} />}
+      </button>
+    </React.Fragment>
+  );
+  const vh = typeof window !== "undefined" ? window.innerHeight : 900;
   return (
     <>
       <div ref={boxRef} onClick={(e) => e.stopPropagation()} onMouseLeave={() => setHover(null)}
         style={{ position: "fixed", left, top, zIndex: 70, width: W, padding: 6, background: C.panel, border: `1px solid ${C.line2}`, borderRadius: 8, boxShadow: "0 12px 36px rgba(0,0,0,0.45)", fontFamily: FONT, color: C.text }}>
-        {head ? (
-          <button type="button" onClick={go("")} style={{ ...rowStyle, fontWeight: 800, color: C.text }}>
-            <Icon name="back" size={16} color={C.sub} />
-            {head}
-          </button>
-        ) : (
-          <div style={{ padding: "6px 10px 8px", fontSize: 12.5, color: C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</div>
-        )}
-        {items.map((it, i) => (
-          <React.Fragment key={it.label}>
-            {it.danger && <div style={{ height: 1, background: C.line, margin: "4px 6px" }} />}
-            <button type="button" disabled={it.off} onClick={it.run}
-              onMouseEnter={(e) => setHover({ desc: it.desc, top: (e.currentTarget as HTMLElement).offsetTop })}
-              style={{ ...rowStyle, color: it.off ? C.dim : it.danger ? C.danger : C.text, cursor: it.off ? "default" : "pointer", background: it.on ? C.accentDim : "transparent" }}
-              onMouseOver={(e) => { if (!it.off && !it.on) (e.currentTarget as HTMLElement).style.background = C.cardHover; }}
-              onMouseOut={(e) => { if (!it.on) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
-              data-i={i}>
-              <Icon name={it.icon} size={17} />
-              <span style={{ flex: 1, textAlign: "left" }}>{it.label}</span>
-              {it.on && <Icon name="check" size={15} color={C.accent} />}
-              {it.sub && <Icon name="chevron" size={14} color={C.sub} />}
-            </button>
-          </React.Fragment>
-        ))}
-        {page === "motion" && p.motion && (
-          <div style={{ padding: "8px 10px 6px", borderTop: `1px solid ${C.line}`, marginTop: 4 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>크기</div>
-            <div style={{ display: "flex", gap: 5, marginBottom: 10 }}>
-              {["low", "mid", "high"].map((pw) => (
-                <button key={pw} type="button" onClick={() => p.motion!.onPower(pw, mScope)} style={{ ...chipStyle(p.motion!.power === pw), flex: 1 }}>{POWER_LABEL[pw]}</button>
-              ))}
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>적용 범위 <span style={{ color: C.dim, fontWeight: 600, fontSize: 11.5 }}>· 고르고 위에서 움직임을 누르세요</span></div>
-            <div style={{ display: "flex", gap: 5 }}>
-              <button type="button" onClick={() => setMScope("one")} style={{ ...chipStyle(mScope === "one"), flex: 1 }}>이 클립에만</button>
-              <button type="button" disabled={p.motion.selCount < 2} onClick={() => setMScope("sel")} style={{ ...chipStyle(mScope === "sel"), flex: 1, opacity: p.motion.selCount < 2 ? 0.4 : 1 }}>선택 ({p.motion.selCount})</button>
-              <button type="button" onClick={() => setMScope("all")} style={{ ...chipStyle(mScope === "all"), flex: 1 }}>모든 사진 ({p.motion.allCount})</button>
-            </div>
-          </div>
-        )}
-        {page === "ai" && p.ai && (
-          <div style={{ padding: "6px 4px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, maxHeight: 340, overflowY: "auto" }}>
-            {p.ai.styles.map((s) => (
-              <button key={s.id} type="button" title={s.desc} onClick={done(() => p.ai!.onPick(s.id))}
-                style={{ position: "relative", height: 46, borderRadius: 6, border: 0, outline: p.ai!.last?.id === s.id ? `2px solid ${C.accent}` : "none", outlineOffset: -2, background: s.thumb ? `center / cover no-repeat url("${s.thumb}"), ${s.bg}` : s.bg, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                <span style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.45)" }} />
-                <span style={{ position: "relative", color: "#fff", fontSize: 12.5, fontWeight: 800, fontFamily: FONT, textShadow: "0 1px 3px rgba(0,0,0,.6)" }}>{s.label}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {page === "speed" && p.speedCtl && (
-          <div style={{ padding: "6px 10px 6px" }}>
-            <div style={{ display: "flex", fontSize: 13, fontWeight: 700, marginBottom: 4 }}><span style={{ flex: 1 }}>빠르기</span><span style={{ color: C.sub }}>{+p.speedCtl.value.toFixed(2)}배</span></div>
-            <input type="range" min={0.25} max={4} step={0.05} value={Math.min(4, Math.max(0.25, p.speedCtl.value))} onChange={(e) => p.speedCtl!.onChange(+Number(e.target.value).toFixed(2))} style={{ width: "100%", accentColor: C.accent }} />
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 5, marginTop: 6 }}>
-              {[0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4].map((v) => (
-                <button key={v} type="button" onClick={() => p.speedCtl!.onChange(v)} style={chipStyle(Math.abs(p.speedCtl!.value - v) < 0.001)}>{v}배</button>
-              ))}
-            </div>
-            <div style={{ fontSize: 11.5, color: C.dim, marginTop: 8, lineHeight: 1.5 }}>빠르게 하면 클립이 짧아지고, 느리게 하면 길어져요. 소리 높낮이는 그대로예요.</div>
-          </div>
-        )}
-        {page === "size" && (
-          <div style={{ padding: "6px 10px 6px" }}>
-            {(p.sliders || []).map((s) => (
-              <div key={s.label} style={{ marginBottom: 10 }}>
-                <div style={{ display: "flex", fontSize: 13, fontWeight: 700, marginBottom: 4 }}><span style={{ flex: 1 }}>{s.label}</span><span style={{ color: C.sub }}>{s.show}</span></div>
-                <input type="range" min={s.min} max={s.max} step={s.step} value={s.value} onChange={(e) => s.onChange(Number(e.target.value))} style={{ width: "100%", accentColor: C.accent }} />
-              </div>
-            ))}
-            {(p.toggles || []).map((t) => (
-              <label key={t.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, padding: "5px 0", cursor: "pointer" }}>
-                <input type="checkbox" checked={t.on} onChange={(e) => t.set(e.target.checked)} style={{ width: 16, height: 16, accentColor: C.accent }} />{t.label}
-              </label>
-            ))}
-          </div>
-        )}
-        {page === "volume" && p.sound && (
-          <div style={{ padding: "8px 10px 6px" }}>
-            {p.sound.none ? (
-              <div style={{ fontSize: 13.5, color: C.dim, padding: "6px 2px" }}>이 영상에는 소리가 없어요.</div>
-            ) : (
-              <VolumeControl muted={p.sound.muted} value={p.sound.value} onMute={p.sound.onMute} onVolume={p.sound.onVolume} />
-            )}
-            {p.sound.note && <div style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>{p.sound.note}</div>}
-          </div>
-        )}
-        {page === "range" && (
-          <div style={{ padding: "8px 10px 6px", borderTop: `1px solid ${C.line}`, marginTop: 4 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>직접 입력 <span style={{ color: C.dim, fontWeight: 600 }}>· 지금 {a}~{b}번</span></div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5 }}>
-              클립
-              <input value={na} onChange={(e) => setNa(e.target.value.replace(/[^0-9]/g, ""))} onKeyDown={(e) => e.key === "Enter" && applyNum()} inputMode="numeric" style={numStyle} />
-              ~
-              <input value={nb} onChange={(e) => setNb(e.target.value.replace(/[^0-9]/g, ""))} onKeyDown={(e) => e.key === "Enter" && applyNum()} inputMode="numeric" style={numStyle} />
-              <button type="button" onClick={applyNum} style={{ height: 32, padding: "0 10px", borderRadius: 5, border: 0, background: C.accent, color: "#fff", fontSize: 13, fontWeight: 800, fontFamily: FONT, cursor: "pointer" }}>적용</button>
-            </div>
-          </div>
-        )}
-        {page === "" && <div style={{ padding: "6px 10px 2px", fontSize: 11.5, color: C.dim }}>{what} 메뉴 · Esc 로 닫기</div>}
-        {/* 마우스를 올린 항목 설명 — 메뉴 바로 옆에 */}
-        {hover && (
+        <div style={{ padding: "6px 10px 8px", fontSize: 12.5, color: C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</div>
+        {main.map((it, i) => row(it, i, true))}
+        <div style={{ padding: "6px 10px 2px", fontSize: 11.5, color: C.dim }}>{what} 메뉴 · Esc 로 닫기</div>
+        {/* 마우스를 올린 항목 설명 — 메뉴 바로 옆에 (하위 메뉴가 없는 항목만) */}
+        {hover && !page && (
           <div style={{ position: "absolute", left: W + 6, top: hover.top, width: 230, padding: "8px 10px", borderRadius: 6, background: "#111", border: `1px solid ${C.line2}`, color: "#eee", fontSize: 12.5, lineHeight: 1.5, pointerEvents: "none", boxShadow: "0 6px 18px rgba(0,0,0,0.4)" }}>
             {hover.desc}
+          </div>
+        )}
+        {/* 하위 메뉴 — 메뉴 바로 오른쪽에 펼침 */}
+        {sub && (
+          <div style={{ position: "absolute", left: W - 2, top: Math.max(0, Math.min(subTop, vh - top - 380)), width: W, maxHeight: Math.max(240, vh - top - 16), overflowY: "auto", padding: 6, background: C.panel, border: `1px solid ${C.line2}`, borderRadius: 8, boxShadow: "0 12px 36px rgba(0,0,0,0.45)" }}>
+            <div style={{ padding: "6px 10px 6px", fontSize: 12.5, fontWeight: 800, color: C.sub }}>{sub.head}</div>
+            {sub.items.map((it, i) => row(it, i, false))}
+            {page === "motion" && p.motion && (
+              <div style={{ padding: "8px 10px 6px", borderTop: `1px solid ${C.line}`, marginTop: 4 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>크기</div>
+                <div style={{ display: "flex", gap: 5, marginBottom: 10 }}>
+                  {["low", "mid", "high"].map((pw) => (
+                    <button key={pw} type="button" onClick={() => p.motion!.onPower(pw, mScope)} style={{ ...chipStyle(p.motion!.power === pw), flex: 1 }}>{POWER_LABEL[pw]}</button>
+                  ))}
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>적용 범위 <span style={{ color: C.dim, fontWeight: 600, fontSize: 11.5 }}>· 고르고 위에서 움직임을 누르세요</span></div>
+                <div style={{ display: "flex", gap: 5 }}>
+                  <button type="button" onClick={() => setMScope("one")} style={{ ...chipStyle(mScope === "one"), flex: 1 }}>이 클립에만</button>
+                  <button type="button" disabled={p.motion.selCount < 2} onClick={() => setMScope("sel")} style={{ ...chipStyle(mScope === "sel"), flex: 1, opacity: p.motion.selCount < 2 ? 0.4 : 1 }}>선택 ({p.motion.selCount})</button>
+                  <button type="button" onClick={() => setMScope("all")} style={{ ...chipStyle(mScope === "all"), flex: 1 }}>모든 사진 ({p.motion.allCount})</button>
+                </div>
+              </div>
+            )}
+            {page === "ai" && p.ai && (
+              <div style={{ padding: "6px 4px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, maxHeight: 340, overflowY: "auto" }}>
+                {p.ai.styles.map((s) => (
+                  <button key={s.id} type="button" title={s.desc} onClick={done(() => p.ai!.onPick(s.id))}
+                    style={{ position: "relative", height: 46, borderRadius: 6, border: 0, outline: p.ai!.last?.id === s.id ? `2px solid ${C.accent}` : "none", outlineOffset: -2, background: s.thumb ? `center / cover no-repeat url("${s.thumb}"), ${s.bg}` : s.bg, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                    <span style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.45)" }} />
+                    <span style={{ position: "relative", color: "#fff", fontSize: 12.5, fontWeight: 800, fontFamily: FONT, textShadow: "0 1px 3px rgba(0,0,0,.6)" }}>{s.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {page === "speed" && p.speedCtl && (
+              <div style={{ padding: "6px 10px 6px" }}>
+                <div style={{ display: "flex", fontSize: 13, fontWeight: 700, marginBottom: 4 }}><span style={{ flex: 1 }}>빠르기</span><span style={{ color: C.sub }}>{+p.speedCtl.value.toFixed(2)}배</span></div>
+                <input type="range" min={0.25} max={4} step={0.05} value={Math.min(4, Math.max(0.25, p.speedCtl.value))} onChange={(e) => p.speedCtl!.onChange(+Number(e.target.value).toFixed(2))} style={{ width: "100%", accentColor: C.accent }} />
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 5, marginTop: 6 }}>
+                  {[0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4].map((v) => (
+                    <button key={v} type="button" onClick={() => p.speedCtl!.onChange(v)} style={chipStyle(Math.abs(p.speedCtl!.value - v) < 0.001)}>{v}배</button>
+                  ))}
+                </div>
+                <div style={{ fontSize: 11.5, color: C.dim, marginTop: 8, lineHeight: 1.5 }}>빠르게 하면 클립이 짧아지고, 느리게 하면 길어져요. 소리 높낮이는 그대로예요.</div>
+              </div>
+            )}
+            {page === "size" && (
+              <div style={{ padding: "6px 10px 6px" }}>
+                {(p.sliders || []).map((s) => (
+                  <div key={s.label} style={{ marginBottom: 10 }}>
+                    <div style={{ display: "flex", fontSize: 13, fontWeight: 700, marginBottom: 4 }}><span style={{ flex: 1 }}>{s.label}</span><span style={{ color: C.sub }}>{s.show}</span></div>
+                    <input type="range" min={s.min} max={s.max} step={s.step} value={s.value} onChange={(e) => s.onChange(Number(e.target.value))} style={{ width: "100%", accentColor: C.accent }} />
+                  </div>
+                ))}
+                {(p.toggles || []).map((t) => (
+                  <label key={t.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, padding: "5px 0", cursor: "pointer" }}>
+                    <input type="checkbox" checked={t.on} onChange={(e) => t.set(e.target.checked)} style={{ width: 16, height: 16, accentColor: C.accent }} />{t.label}
+                  </label>
+                ))}
+              </div>
+            )}
+            {page === "volume" && p.sound && (
+              <div style={{ padding: "8px 10px 6px" }}>
+                {p.sound.none ? (
+                  <div style={{ fontSize: 13.5, color: C.dim, padding: "6px 2px" }}>이 영상에는 소리가 없어요.</div>
+                ) : (
+                  <VolumeControl muted={p.sound.muted} value={p.sound.value} onMute={p.sound.onMute} onVolume={p.sound.onVolume} />
+                )}
+                {p.sound.note && <div style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>{p.sound.note}</div>}
+              </div>
+            )}
+            {page === "range" && (
+              <div style={{ padding: "8px 10px 6px", borderTop: `1px solid ${C.line}`, marginTop: 4 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>직접 입력 <span style={{ color: C.dim, fontWeight: 600 }}>· 지금 {a}~{b}번</span></div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5 }}>
+                  클립
+                  <input value={na} onChange={(e) => setNa(e.target.value.replace(/[^0-9]/g, ""))} onKeyDown={(e) => e.key === "Enter" && applyNum()} inputMode="numeric" style={numStyle} />
+                  ~
+                  <input value={nb} onChange={(e) => setNb(e.target.value.replace(/[^0-9]/g, ""))} onKeyDown={(e) => e.key === "Enter" && applyNum()} inputMode="numeric" style={numStyle} />
+                  <button type="button" onClick={applyNum} style={{ height: 32, padding: "0 10px", borderRadius: 5, border: 0, background: C.accent, color: "#fff", fontSize: 13, fontWeight: 800, fontFamily: FONT, cursor: "pointer" }}>적용</button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -318,41 +333,43 @@ export function QuickMenu({ title, what, x, y, items, onClose, z = 70 }: { title
   const left = Math.max(8, Math.min(x, (typeof window !== "undefined" ? window.innerWidth : 1600) - W - 260));
   const top = Math.max(8, Math.min(y, (typeof window !== "undefined" ? window.innerHeight : 900) - 360));
   const cur = page >= 0 ? items[page] : null;
+  const [subTop, setSubTop] = React.useState(0);
+  const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+  // 2026-12-23 사장님: 마우스를 올리면 바로 옆에 하위 메뉴가 펼쳐진다 (누르지 않아도)
   return (
     <div ref={boxRef} onClick={(e) => e.stopPropagation()} onMouseLeave={() => setHover(null)}
       style={{ position: "fixed", left, top, zIndex: z, width: W, padding: 6, background: C.panel, border: `1px solid ${C.line2}`, borderRadius: 8, boxShadow: "0 12px 36px rgba(0,0,0,0.45)", fontFamily: FONT, color: C.text }}>
-      {cur ? (
-        <>
-          <button type="button" onClick={() => setPage(-1)} style={{ ...rowStyle, fontWeight: 800, color: C.text }}>
-            <Icon name="back" size={16} color={C.sub} />
-            {cur.label}
+      <div style={{ padding: "6px 10px 8px", fontSize: 12.5, color: C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</div>
+      {items.map((it, i) => (
+        <React.Fragment key={it.label}>
+          {it.danger && <div style={{ height: 1, background: C.line, margin: "4px 6px" }} />}
+          <button type="button" onClick={() => { if (it.page) setPage(i); else { it.run?.(); onClose(); } }}
+            onMouseEnter={(e) => {
+              const el = e.currentTarget as HTMLElement;
+              if (it.page) { setPage(i); setSubTop(el.offsetTop - 6); setHover(null); }
+              else { setPage(-1); setHover({ desc: it.desc, top: el.offsetTop }); }
+            }}
+            style={{ ...rowStyle, color: it.danger ? C.danger : C.text, background: it.on || page === i ? C.accentDim : "transparent" }}
+            onMouseOver={(e) => { if (!it.on && page !== i) (e.currentTarget as HTMLElement).style.background = C.cardHover; }}
+            onMouseOut={(e) => { if (!it.on && page !== i) (e.currentTarget as HTMLElement).style.background = "transparent"; }}>
+            {it.iconEl ? <span style={{ width: 17, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{it.iconEl}</span> : <Icon name={it.icon} size={17} />}
+            <span style={{ flex: 1, textAlign: "left" }}>{it.label}</span>
+            {it.on && <Icon name="check" size={15} color={C.accent} />}
+            {it.page && <Icon name="chevron" size={14} color={C.sub} />}
           </button>
-          <div style={{ padding: "6px 10px 6px" }}>{cur.page?.()}</div>
-        </>
-      ) : (
-        <>
-          <div style={{ padding: "6px 10px 8px", fontSize: 12.5, color: C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</div>
-          {items.map((it, i) => (
-            <React.Fragment key={it.label}>
-              {it.danger && <div style={{ height: 1, background: C.line, margin: "4px 6px" }} />}
-              <button type="button" onClick={() => { if (it.page) setPage(i); else { it.run?.(); onClose(); } }}
-                onMouseEnter={(e) => setHover({ desc: it.desc, top: (e.currentTarget as HTMLElement).offsetTop })}
-                style={{ ...rowStyle, color: it.danger ? C.danger : C.text, background: it.on ? C.accentDim : "transparent" }}
-                onMouseOver={(e) => { if (!it.on) (e.currentTarget as HTMLElement).style.background = C.cardHover; }}
-                onMouseOut={(e) => { if (!it.on) (e.currentTarget as HTMLElement).style.background = "transparent"; }}>
-                {it.iconEl ? <span style={{ width: 17, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{it.iconEl}</span> : <Icon name={it.icon} size={17} />}
-                <span style={{ flex: 1, textAlign: "left" }}>{it.label}</span>
-                {it.on && <Icon name="check" size={15} color={C.accent} />}
-                {it.page && <Icon name="chevron" size={14} color={C.sub} />}
-              </button>
-            </React.Fragment>
-          ))}
-          <div style={{ padding: "6px 10px 2px", fontSize: 11.5, color: C.dim }}>{what} 메뉴 · Esc 로 닫기</div>
-        </>
-      )}
+        </React.Fragment>
+      ))}
+      <div style={{ padding: "6px 10px 2px", fontSize: 11.5, color: C.dim }}>{what} 메뉴 · Esc 로 닫기</div>
       {hover && !cur && (
         <div style={{ position: "absolute", left: W + 6, top: hover.top, width: 230, padding: "8px 10px", borderRadius: 6, background: "#111", border: `1px solid ${C.line2}`, color: "#eee", fontSize: 12.5, lineHeight: 1.5, pointerEvents: "none", boxShadow: "0 6px 18px rgba(0,0,0,0.4)" }}>
           {hover.desc}
+        </div>
+      )}
+      {/* 하위 메뉴 — 메뉴 바로 오른쪽에 펼침 */}
+      {cur && (
+        <div style={{ position: "absolute", left: W - 2, top: Math.max(0, Math.min(subTop, vh - top - 380)), width: W, maxHeight: Math.max(240, vh - top - 16), overflowY: "auto", padding: 6, background: C.panel, border: `1px solid ${C.line2}`, borderRadius: 8, boxShadow: "0 12px 36px rgba(0,0,0,0.45)" }}>
+          <div style={{ padding: "6px 10px 6px", fontSize: 12.5, fontWeight: 800, color: C.sub }}>{cur.label}</div>
+          <div style={{ padding: "0 10px 6px" }}>{cur.page?.()}</div>
         </div>
       )}
     </div>

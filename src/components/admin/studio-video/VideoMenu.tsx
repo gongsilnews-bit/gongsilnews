@@ -14,7 +14,7 @@ type NewStudio = { ai: { detect: (c: { id: string }) => Promise<boolean> } };
 const newStudio = (): NewStudio | null => (typeof window !== "undefined" ? ((window as unknown as { newStudio?: NewStudio }).newStudio ?? null) : null);
 const aiBridge = (): AiBridge | null => (typeof window !== "undefined" ? ((window as unknown as { gongsilStudio?: AiBridge }).gongsilStudio ?? null) : null);
 
-export type VideoView = "home" | "myvoice" | "aivoice";
+export type VideoView = "home" | "myvoice" | "aivoice" | "script"; // script — [대본 쓰고 편집] 대본 화면 (2026-12-23 옛 왼쪽 [대본 작성])
 
 /** AI 설정 상자 — 앱·SNS발행과 같다 (누르면 [내 AI 연결] 창). 동영상제작·이미지 편집 왼쪽 메뉴에 쓴다 */
 /** light = 흰 바탕 칸에 놓을 때 (글자·테두리를 어둡게) */
@@ -72,7 +72,7 @@ export default function VideoMenu({ view, onView, onMethod, web, onAuto }: { vie
       {STUDIO && onAuto && <button type="button" onClick={onAuto} title="대본을 넣고 테마를 고르면 성우·자막·음악까지 한 번에" style={item(false)}><Icon name="star" size={17} />테마로 영상 만들기</button>}
       {/* [대본 쓰고 편집]은 뺌 — 공실뉴스studio 는 첫 화면 대본→큐시트 단계가 그 일을 한다 (2026-12-18 사장님 "필요 없어") */}
       {METHODS.filter((m) => m.id !== "record" && (!STUDIO || m.id !== "text")).map((m) => (
-        <button key={m.id} type="button" title={m.desc} style={item(false)}
+        <button key={m.id} type="button" title={m.desc} style={item(m.id === "text" && view === "script")}
           onClick={() => {
             if (m.id === "audio" && askApp("videoAudio")) return;
             onMethod(m.id);

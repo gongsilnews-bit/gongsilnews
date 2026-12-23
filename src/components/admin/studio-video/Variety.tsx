@@ -41,37 +41,41 @@ export function FancyText({ look, px, text, k = 1 }: { look: TextLook; px: numbe
 }
 
 /** 예능 자막 고르기 — 분류(13가지) · 칸마다 견본 */
-export function VarietyGrid({ value, onPick, star, animOf, sample }: { value: Partial<TextLook>; onPick: (look: TextLook, meta: { group: string; index: number }) => void; star?: LookStar; animOf?: (group: string, index: number) => LayerAnim; sample?: string }) {
+export function VarietyGrid({ value, onPick, star, animOf, sample, flat }: { value: Partial<TextLook>; onPick: (look: TextLook, meta: { group: string; index: number }) => void; star?: LookStar; animOf?: (group: string, index: number) => LayerAnim; sample?: string; /** 묶음 단추 없이 전부 한 칸에 (텍스트 새로 넣기 › 꾸민 글자 아래, 2026-12-23 사장님 "예능자막 1개로 통일") */ flat?: boolean }) {
   const [group, setGroup] = useState<string>(() => {
     try { return localStorage.getItem(GROUP_KEY) || VARIETY_PRESETS[1].group; } catch { return VARIETY_PRESETS[1].group; }
   });
   const [noImg, setNoImg] = useState<Record<string, boolean>>({});
   const [hov, setHov] = useState(""); // 마우스를 올린 칸만 — 지금 글로 움직임 미리보기 (2026-10-21 사장님)
   const sampleText = (sample || "").replace(/\s+/g, " ").trim().slice(0, 8) || "예능자막";
-  const g = VARIETY_PRESETS.find((x) => x.group === group) || VARIETY_PRESETS[0];
+  const picked = VARIETY_PRESETS.find((x) => x.group === group) || VARIETY_PRESETS[0];
+  // flat 이면 모든 묶음을 한 줄로 — 칸마다 원래 묶음(gOf)으로 움직임·별표를 찾는다
+  const g = flat ? { group: "", items: VARIETY_PRESETS.flatMap((x) => x.items) } : picked;
+  const gOf = (id: string) => (flat ? VARIETY_PRESETS.find((x) => x.items.some((y) => y.id === id)) || picked : picked);
+  const idxOf = (id: string) => gOf(id).items.findIndex((y) => y.id === id);
   // 고른 칸 표시 — 모양 값이 모두 같을 때만 (글꼴·색만 보면 여러 칸이 함께 켜짐, 2026-10-21)
   const norm = (v: unknown) => (v === undefined || v === null || v === false || v === 0 || v === "" ? "" : String(v).toUpperCase());
   const same = (lk: Partial<TextLook>) => (["font", "color", "outline", "outlineWidth", "outline2", "outline2Width", "bg", "bgColor", "shadow", "shadowColor", "glow", "gradTo", "gradType", "gradAngle"] as (keyof TextLook)[])
     .every((k) => (k === "outline" && !lk.outlineWidth) || (k === "outline2" && !lk.outline2Width) || (k === "shadowColor" && !lk.shadow) || (k === "bgColor" && !lk.bg) || norm(lk[k]) === norm(value[k]));
   return (
-    <div style={{ padding: "12px 16px" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 10 }}>
+    <div style={{ padding: flat ? 0 : "12px 16px" }}>
+      {!flat && <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 10 }}>
         {VARIETY_PRESETS.map((x) => (
           <button key={x.group} type="button" onClick={() => { setGroup(x.group); try { localStorage.setItem(GROUP_KEY, x.group); } catch {} }}
             style={{ height: 28, padding: "0 10px", borderRadius: 14, border: `1px solid ${x.group === g.group ? C.accent : C.line2}`, background: x.group === g.group ? C.accentDim : "transparent", color: x.group === g.group ? C.text : C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>
             {x.group} {x.items.length}
           </button>
         ))}
-      </div>
+      </div>}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
         {g.items.map((it) => {
           const on = same(it.look);
           return (
             <span key={it.id} style={{ position: "relative", display: "block" }}>
-            <button type="button" title={it.label} onClick={() => onPick(it.look, { group: g.group, index: g.items.indexOf(it) })}
+            <button type="button" title={it.label} onClick={() => onPick(it.look, { group: gOf(it.id).group, index: idxOf(it.id) })}
               onMouseEnter={() => animOf && setHov(it.id)} onMouseLeave={() => animOf && setHov("")}
               style={{ width: "100%", height: 58, borderRadius: 7, border: `2px solid ${on ? C.accent : "transparent"}`, background: "#3a3f4b", cursor: "pointer", padding: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              {(() => { const live = Boolean(animOf) && hov === it.id; const pa = live ? tplPreviewStyles(animOf!(g.group, g.items.indexOf(it))) : null; return (
+              {(() => { const live = Boolean(animOf) && hov === it.id; const pa = live ? tplPreviewStyles(animOf!(gOf(it.id).group, idxOf(it.id))) : null; return (
               <span style={{ ...(pa ? pa.outer : {}), maxWidth: "94%", maxHeight: "86%", display: "flex", alignItems: "center", justifyContent: "center" }}><span style={{ ...(pa ? pa.inner : {}), display: "flex", alignItems: "center", justifyContent: "center", maxHeight: "100%" }}>
               {live ? (
                 <FancyText look={it.look} px={Math.max(16, Math.min(22, Math.round(150 / sampleText.length)))} text={sampleText} k={0.4} />
@@ -83,7 +87,7 @@ export function VarietyGrid({ value, onPick, star, animOf, sample }: { value: Pa
               )}
               </span></span>); })()}
             </button>
-            {star && <StarBtn on={star.has(`${g.group}:${it.id}`)} onClick={() => star.toggle(`${g.group}:${it.id}`, it.look, { group: g.group, index: g.items.indexOf(it) }, it.label)} />}
+            {star && <StarBtn on={star.has(`${gOf(it.id).group}:${it.id}`)} onClick={() => star.toggle(`${gOf(it.id).group}:${it.id}`, it.look, { group: gOf(it.id).group, index: idxOf(it.id) }, it.label)} />}
             </span>
           );
         })}

@@ -19,7 +19,7 @@ import { tplAnim } from "./templateAnims";
 import { tplPreviewStyles } from "./tplPreviewAnim";
 
 // 2026-10-21 사장님: 1차 탭 [내 자막] 없앰 → [디자인] 맨 앞 [내 디자인], [템플릿] 맨 앞 [내 템플릿] · 템플릿은 [텍스트] 안으로
-type Tab = "text" | "anim";
+type Tab = "text" | "anim" | "tpl"; // 2026-12-23 사장님: 템플릿은 [속성] 안이 아니라 [애니메이션] 옆 큰 탭
 
 /** 숫자 칸 + − 단추 (캡컷 문자 간격·줄 간격처럼) */
 function Stepper({ title, value, min, max, step, onChange }: { title: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
@@ -40,7 +40,7 @@ function Stepper({ title, value, min, max, step, onChange }: { title: string; va
   );
 }
 // 2026-10-21 사장님: 기본디자인·고급디자인을 [디자인] 하나로 합치고, 1차 탭 [템플릿]을 [텍스트] 안 고급디자인 자리로 내림
-type Sub = "basic" | "design" | "tpl";
+type Sub = "basic" | "design";
 // 마지막에 보던 탭 — 다른 글자를 골라도 그대로 (앱을 켠 동안)
 const last: { tab: Tab; sub: Sub } = { tab: "text", sub: "basic" };
 const remember = (k: "tab" | "sub", v: string) => { (last as Record<string, string>)[k] = v; };
@@ -82,8 +82,8 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
   bubble?: React.ReactNode;
   onClose: () => void;
 }) {
-  const [tab, setTabS] = useState<Tab>(anim && last.tab === "anim" ? "anim" : "text");
-  const [sub, setSubS] = useState<Sub>((["basic", "design", "tpl"] as string[]).includes(last.sub) ? last.sub : "basic");
+  const [tab, setTabS] = useState<Tab>(anim && last.tab === "anim" ? "anim" : last.tab === "tpl" ? "tpl" : "text");
+  const [sub, setSubS] = useState<Sub>(last.sub === "design" ? "design" : "basic");
   const setTab = (t: Tab) => { remember("tab", t); setTabS(t); };
   const setSub = (t: Sub) => { remember("sub", t); setSubS(t); };
   useEffect(() => {
@@ -95,7 +95,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
   // 내 자막 칸 글꼴 미리 받기 — 담아 온 템플릿과 똑같이 보이게 (2026-10-21 사장님)
   const [fontTick, setFontTick] = useState(0);
   useEffect(() => {
-    if (!(tab === "text" && (sub === "design" || sub === "tpl"))) return;
+    if (!((tab === "text" && sub === "design") || tab === "tpl")) return;
     let live = true;
     const fams = [...new Set(my.map((x) => x.look.font).filter(Boolean) as string[])];
     Promise.all(fams.map((f) => loadFont(f).catch(() => {}))).then(() => { if (live) setFontTick((n) => n + 1); });
@@ -173,8 +173,12 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
     </div>
   );
   /** 템플릿 고르기 — 모양 + 어울리는 움직임 (2026-10-20 사장님) */
-  const pickTpl = (lk: TextLook, m: { group: string; index: number }) => {
+  /** 모양만 — 디자인 칸 (예능 자막도 이중 테두리·그라데이션 값을 비우고 덮는다) */
+  const pickLook = (lk: TextLook) => {
     onPresetLook({ font: "Pretendard", color: "#FFFFFF", outline: "#000000", outlineWidth: 3, bg: false, bgColor: "#000000", bgOpacity: 0.62, bold: true, shadow: 0, shadowColor: "#000000", glow: "", outline2: undefined, outline2Width: 0, gradTo: "", gradType: undefined, gradAngle: undefined, gradA: undefined, gradB: undefined, glowSize: undefined, glowAlpha: undefined, textAlpha: undefined, shadowAlpha: undefined, outlineAlpha: undefined, ...lk } as SubLook);
+  };
+  const pickTpl = (lk: TextLook, m: { group: string; index: number }) => {
+    pickLook(lk);
     if (anim) {
       const t = tplAnim(m.group, m.index);
       anim.onChange((x) => ({ ...x, in: t.in, out: t.out, emph: t.emph, grow: undefined, dur: t.dur } as LayerAnim), false);
@@ -460,7 +464,19 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
   );
 
   /** 디자인·템플릿 안 묶음 제목 — 칩으로 나누지 않고 내 것 · 기본 · 예능을 위에서 아래로 다 보인다 (2026-10-21 사장님) */
-  const [basicGroup, setBasicGroup] = useState(() => { try { const g = localStorage.getItem("gsv-basic-tpl-group"); return g && [...BASIC_GROUPS, ...EFFECT_GROUPS].includes(g) ? g : BASIC_GROUPS[0]; } catch { return BASIC_GROUPS[0]; } });
+  const [basicGroup, setBasicGroup] = useState(() => { try { const g = localStorage.getItem("gsv-basic-tpl-group"); return g && [...BASIC_GROUPS, ...EFFECT_GROUPS, VARIETY_TAB].includes(g) ? g : BASIC_GROUPS[0]; } catch { return BASIC_GROUPS[0]; } });
+  const [designGroup, setDesignGroup] = useState(() => { try { const g = localStorage.getItem("gsv-design-group"); return g && [...BASIC_GROUPS, ...EFFECT_GROUPS, VARIETY_TAB].includes(g) ? g : BASIC_GROUPS[0]; } catch { return BASIC_GROUPS[0]; } });
+  /** 묶음 단추 — 디자인·템플릿 같은 모양 (기본 … 뉴스 자막 바 · 예능 자막) */
+  const chips = (cur: string, set: (g: string) => void, key: string) => (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 5, margin: "2px 0 10px" }}>
+      {[...BASIC_GROUPS, ...EFFECT_GROUPS, VARIETY_TAB].map((gn) => (
+        <button key={gn} type="button" onClick={() => { set(gn); try { localStorage.setItem(key, gn); } catch {} }}
+          style={{ height: 28, padding: "0 10px", borderRadius: 14, border: `1px solid ${gn === cur ? C.accent : C.line2}`, background: gn === cur ? C.accentDim : "transparent", color: gn === cur ? C.text : C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>
+          {gn} {gn === VARIETY_TAB ? VARIETY_COUNT : SUB_PRESETS.find((g) => g.group === gn)?.items.length || 0}
+        </button>
+      ))}
+    </div>
+  );
   const head = (t: string, n?: number) => (
     <div style={{ padding: "16px 16px 2px", fontSize: 14, fontWeight: 800, color: C.text, borderTop: `1px solid ${C.line}`, marginTop: 4 }}>{t}{n ? <span style={{ fontSize: 12, color: C.dim, fontWeight: 600 }}> {n}</span> : null}</div>
   );
@@ -469,7 +485,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
       footer={footerTop}>
       {/* 큰 탭 */}
       <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
-        {([["text", kindTabs ? "속성" : "텍스트"], ["anim", "애니메이션"]] as const).filter(([k]) => k !== "anim" || anim).map(([k, l]) => (
+        {([["text", kindTabs ? "속성" : "텍스트"], ["anim", "애니메이션"], ["tpl", "템플릿"]] as const).filter(([k]) => k !== "anim" || anim).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setTab(k)}
             style={{ flex: 1, height: 42, border: 0, borderBottom: `2px solid ${tab === k ? C.accent : "transparent"}`, background: "transparent", color: tab === k ? C.text : C.sub, fontSize: 14.5, fontWeight: 800, fontFamily: FONT, cursor: "pointer" }}>
             {l}{k === "anim" && anim?.value && Object.keys(anim.value).length ? " •" : ""}
@@ -481,7 +497,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
         <>
           <div style={{ padding: "12px 16px 0" }}>
             <div style={{ display: "flex", borderRadius: 7, background: C.card, padding: 3 }}>
-              {([["basic", "기본"], ["design", "디자인"], ["tpl", "템플릿"]] as const).map(([k, l]) => ( // 2026-10-21 사장님: 기본디자인+고급디자인 → 디자인, 템플릿은 1차 탭에서 여기로
+              {([["basic", "기본"], ["design", "디자인"]] as const).map(([k, l]) => ( // 2026-12-23 사장님: 속성 = 기본·디자인(모양만), 템플릿은 위 큰 탭
                 <button key={k} type="button" onClick={() => setSub(k)}
                   style={{ flex: 1, height: 32, border: 0, borderRadius: 5, background: sub === k ? C.panel2 : "transparent", color: sub === k ? C.text : C.sub, fontSize: 14, fontWeight: 800, fontFamily: FONT, cursor: "pointer" }}>
                   {l}
@@ -499,7 +515,11 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
               {myList(mySet, false)}
               {head("기본디자인")}
               <div style={{ ...col, borderBottom: 0, paddingTop: 0 }}>
-                <SubPresetGrid value={look} onPick={(lk, m) => { onPresetLook(lk); setLastName(presetName(m)); }} groups={[...BASIC_GROUPS, ...EFFECT_GROUPS]} star={starOf(false)} />
+                {/* 템플릿과 같은 묶음 단추 · 끝에 예능 자막 (모양만, 2026-12-23 사장님) */}
+                {chips(designGroup, setDesignGroup, "gsv-design-group")}
+                {designGroup === VARIETY_TAB
+                  ? <VarietyGrid flat value={look} onPick={(lk, m) => { pickLook(lk); setLastName(presetName(m, true)); }} star={starOf(false)} sample={sample} />
+                  : <SubPresetGrid value={look} onPick={(lk, m) => { onPresetLook(lk); setLastName(presetName(m)); }} groups={[designGroup]} star={starOf(false)} />}
               </div>
             </>
           )}
@@ -508,27 +528,19 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
 
       {tab === "anim" && anim && <><AnimBody {...anim} look={look} />{saveBoxOf(true)}</>}
 
-      {/* 템플릿 — [텍스트] 안 세 번째 칸 (모양 + 어울리는 움직임) */}
-      {tab === "text" && sub === "tpl" && (
+      {/* 템플릿 — [애니메이션] 옆 큰 탭 (모양 + 어울리는 움직임, 2026-12-23 사장님) */}
+      {tab === "tpl" && (
         <>
           {anim && <div style={{ fontSize: 12, color: C.dim, padding: "12px 16px 0", lineHeight: 1.5 }}>누르면 모양과 어울리는 움직임이 함께 들어가요. 움직임은 [애니메이션]에서 바꿀 수 있어요.</div>}
           {head("내 템플릿", myTpl.length)}
           {myList(myTpl, true)}
           {head("기본템플릿")}
           <div style={{ ...col, borderBottom: 0, paddingTop: 0 }}>
-            {/* 기본템플릿 — 예능템플릿처럼 묶음 탭으로 (2026-10-22 사장님) */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 5, margin: "2px 0 10px" }}>
-              {[...BASIC_GROUPS, ...EFFECT_GROUPS].map((gn) => (
-                <button key={gn} type="button" onClick={() => { setBasicGroup(gn); try { localStorage.setItem("gsv-basic-tpl-group", gn); } catch {} }}
-                  style={{ height: 28, padding: "0 10px", borderRadius: 14, border: `1px solid ${gn === basicGroup ? C.accent : C.line2}`, background: gn === basicGroup ? C.accentDim : "transparent", color: gn === basicGroup ? C.text : C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>
-                  {gn} {SUB_PRESETS.find((g) => g.group === gn)?.items.length || 0}
-                </button>
-              ))}
-            </div>
-            <SubPresetGrid value={look} onPick={(lk, m) => { pickTpl(lk, m); setLastName(presetName(m)); }} groups={[basicGroup]} star={starOf(true)} animOf={tplAnim} sample={sample} />
+            {chips(basicGroup, setBasicGroup, "gsv-basic-tpl-group")}
+            {basicGroup === VARIETY_TAB
+              ? <VarietyGrid flat value={look} onPick={(lk, m) => { pickTpl(lk, m); setLastName(presetName(m, true)); }} star={starOf(true)} animOf={tplAnim} sample={sample} />
+              : <SubPresetGrid value={look} onPick={(lk, m) => { pickTpl(lk, m); setLastName(presetName(m)); }} groups={[basicGroup]} star={starOf(true)} animOf={tplAnim} sample={sample} />}
           </div>
-          {head("예능템플릿")}
-          <VarietyGrid value={look} onPick={(lk, m) => { pickTpl(lk, m); setLastName(presetName(m, true)); }} star={starOf(true)} animOf={tplAnim} sample={sample} />
         </>
       )}
     </Side>
@@ -537,6 +549,9 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
 
 /** 내 자막 칸 — 담아 온 곳과 똑같은 모양으로 (2026-10-20 사장님: 회색 칸에 글자만 나와 헛갈림)
  *  예능템플릿에서 담은 것은 그 그림 그대로, 이중 테두리·그라데이션이 있는 모양은 꾸민 글자로, 나머지는 사전설정 칸과 같게 */
+// 기본템플릿 묶음 단추 맨 끝(뉴스 자막 바 옆)에 예능 자막 한 묶음 (2026-12-23 사장님)
+const VARIETY_TAB = "예능 자막";
+const VARIETY_COUNT = VARIETY_PRESETS.reduce((n, g) => n + g.items.length, 0);
 const VARIETY_IDS = new Set(VARIETY_PRESETS.flatMap((g) => g.items.map((x) => x.id)));
 function MyTile({ pr, onClick, sample }: { pr: MyPreset; onClick: () => void; sample?: string }) {
   const [noImg, setNoImg] = useState(false);

@@ -28,6 +28,9 @@ export const APP_ONLY = {
   pcFonts: { title: "내 PC 글꼴", why: "내 PC에 깔린 글꼴은 PC 앱에서 쓸 수 있어요." },
   print: { title: "프린터 인쇄", why: "PC에 연결된 프린터로 바로 인쇄해요." },
   sim: { title: "예측 시뮬레이션 보고서", why: "인테리어·리모델링 예측 그림을 내 AI 계정으로 만들어요." },
+  // 2026-12-23 사장님: 웹에서는 영상 만들기·편집을 막고 앱으로 — 웹은 SNS뉴스발행 › 내 물건 쇼츠 대본 쓰기만
+  video: { title: "동영상studio", why: "영상 만들기·편집(AI 성우·자막·테마·녹화)은 PC 앱에서 해요. 웹에서는 SNS뉴스발행 › 내 물건에서 쇼츠 대본을 쓸 수 있어요." },
+  shorts: { title: "쇼츠 대본", why: "내 기사·단지시세정보로 쓰는 쇼츠 대본과 영상은 PC 앱에서 만들어요." },
   // 2026-12-23 사장님: 웹(온라인 PC)은 쇼츠·릴스(9:16)만, 가로 유튜브(16:9)·정사각형 등은 앱
   wide: { title: "가로·정사각형 영상", why: "웹에서는 쇼츠·릴스(세로 9:16) 영상을 만들어요. 유튜브 가로(16:9)·정사각형·인스타 피드 같은 다른 비율은 PC 앱에서 만들고 열 수 있어요." },
 } as const;
@@ -58,6 +61,24 @@ export function LockMark({ k, size = 12 }: { k: AppOnlyKey; size?: number }) {
   useEffect(() => setOn(locked(k)), [k]);
   if (!on) return null;
   return <span title="PC 앱에서 되는 기능" aria-label="PC 앱 전용" style={{ marginLeft: 4, fontSize: size, opacity: 0.8 }}>🔒</span>;
+}
+
+/** 웹에서 메뉴 전체가 앱 전용일 때 (2026-12-23 동영상studio) — 기능 화면(children)은 다 보이고, 그 위에 안내 창이 뜬다 (사장님: "기능을 다 보여주고 위에 뜨게") */
+export function AppOnlyPage({ k, children, off = false }: { k: AppOnlyKey; children?: React.ReactNode; /** true 면 안내 창 없이 화면만 (내 물건 쇼츠로 들어왔을 때) */ off?: boolean }) {
+  const c = APP_ONLY[k];
+  return (
+    <div style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, display: "flex" }}>
+      {children}
+      {!off && <div style={{ position: "absolute", inset: 0, zIndex: 50, background: "rgba(15,23,42,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+      <div style={{ width: "100%", maxWidth: 560, maxHeight: "100%", overflowY: "auto", background: "#fff", borderRadius: 14, padding: "26px 26px 22px", boxShadow: "0 20px 50px rgba(0,0,0,0.3)", wordBreak: "keep-all" }}>
+        <div style={{ fontSize: 13, fontWeight: 800, color: "#b45309" }}>PC 앱에서 되는 기능이에요</div>
+        <h3 style={{ margin: "6px 0 8px", fontSize: 22, fontWeight: 800, color: "#111827" }}>{c.title}</h3>
+        <p style={{ margin: "0 0 16px", fontSize: 14.5, lineHeight: 1.7, color: "#4b5563" }}>{c.why}</p>
+        {STUDIO ? <div style={{ fontSize: 13.5, color: "#6b7280" }}>데스크톱 앱은 준비 중이에요.</div> : <StudioAppDownload />}
+      </div>
+      </div>}
+    </div>
+  );
 }
 
 /** 관리자 화면에 한 번 붙여 두는 안내 창 */

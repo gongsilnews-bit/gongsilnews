@@ -146,7 +146,7 @@ export default function WebAutoFlow({ onCancel, onDone, seed }: { onCancel: () =
       const has = new Set(yt);
       setVacs(r.success ? r.data.map((v) => ({ id: v.id, label: `[${v.trade_type || "-"}] ${v.building_name || v.property_type || "공실"} · ${v.address}${has.has(v.id) ? " · 쇼츠 대본 있음" : ""}`, photo: v.photo, no: Number(v.vacancy_no) || 0, building: v.building_name || null })) : []);
       const first = yt.find((id) => r.success && r.data.some((v) => v.id === id));
-      if (first && !seed?.vacancyId) setVac((cur) => cur || first);
+      if (first && !seed?.vacancyId && !seed?.script) setVac((cur) => cur || first); // 공실 없는 대본(뉴스·자유 주제)을 들고 왔으면 다른 공실로 바꾸지 않는다 (2026-12-23)
     }).catch(() => setVacs([]));
     // 뉴스칼럼 · 자유 글쓰기로 만든 글도 대본으로 (2026-11-06 사장님: "공실뉴스 · 뉴스칼럼 · 자유 글쓰기 이렇게 가져올 수 있게")
     ensureStudioWebMember()
@@ -386,7 +386,7 @@ export default function WebAutoFlow({ onCancel, onDone, seed }: { onCancel: () =
         {head("② 테마 — 누르면 성우·자막·음악까지 한 번에 · 꾸밈 없이는 [자유편집]")}
         <WebThemePick theme={theme} disabled={Boolean(busy)}
           free={free} onFree={() => { setFree(true); setAiOn(false); setTheme((t) => ({ ...t, music: "", musicName: "" })); }}
-          ai={aiOn} onAi={() => { setFree(true); setAiOn(true); setTheme((t) => ({ ...t, music: "", musicName: "" })); }}
+          ai={aiOn} /* [AI편집] 칸은 뺌 — 자유편집 하나만 (2026-12-23 사장님 "AI편집은 필요 없어") */
           onTheme={(t, fromTile) => { setTheme(t); if (fromTile) { setFree(false); setAiOn(false); rememberTheme(t.id); voicePicked.current = false; if (voices?.length) setVoiceId(voiceOf(t, voices)); } }}
           photo={info?.photos[0] || ""} place={info ? [info.intro.place, info.intro.kind].filter(Boolean).join(" · ") : "우리 동네 · 빌라"}
           sample="바로 입주 가능해요"

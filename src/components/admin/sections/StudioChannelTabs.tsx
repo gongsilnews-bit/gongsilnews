@@ -3,6 +3,7 @@
 import { MARKET_STORIES, VACANCY_STORIES } from "@/utils/storyFlows";
 import { isWebStudio, prepareWebArticleDraft, studioBridge } from "../studio-web";
 import { openHelperStore } from "@/components/admin/studioLight";
+import { askApp, locked } from "../appOnly";
 import React, { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -89,6 +90,9 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
   onTab: (id: string) => void;
   onUsed: () => void;
 }) {
+  // 내 기사·단지시세정보(kind column) 쇼츠는 웹에서 앱 안내 (2026-12-23 사장님: "클릭하면 다운받으라고")
+  const [ytLock, setYtLock] = useState(false);
+  useEffect(() => { setYtLock(kind === "column" && locked("shorts")); }, [kind]); // eslint-disable-line react-hooks/set-state-in-effect
   const aiName = useStudioWriter(); // 고른 글쓰기 AI (ChatGPT · Gemini)
   const router = useRouter();
   // [기사쓰기 화면으로 보내기] — 웹은 이 브라우저에 둔 기사를 기사쓰기 화면이 읽는 자리에 먼저 놓는다 (2026-11-03)
@@ -196,7 +200,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
     if (snsOnly) only = "sns";
     const b = bridge();
     if (!b?.sns.writeAll) return setAllMsg("앱을 새 버전으로 다시 켜 주세요.");
-    const pick: AllOpts = ((p: AllOpts) => (noArticle ? { ...p, article: { ...p.article, on: false } } : p))(only
+    const pick: AllOpts = ((p: AllOpts) => { const q = noArticle ? { ...p, article: { ...p.article, on: false } } : p; return ytLock ? { ...q, youtube: { ...q.youtube, on: false } } : q; })(only
       ? { ...all, article: { ...all.article, on: only === "article" }, blog: { ...all.blog, on: only === "blog" }, sns: { ...all.sns, on: only === "sns" }, youtube: { ...all.youtube, on: only === "youtube" } }
       : all);
     // 인스타·스레드·페북을 따로 켜고 끈다 (2026-11-03 사장님) — 몇 채널만 켰으면 그 채널 글만 바꾼다
@@ -538,7 +542,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
       const chs = { instagram: true, threads: true, facebook: true, ...(all.sns.on ? all.sns.chs : { instagram: false, threads: false, facebook: false }), [c]: !chOn(c) };
       keepAll({ ...all, sns: { ...all.sns, chs, on: Object.values(chs).some(Boolean) } });
     };
-    const count = (all.article.on && !noArticle ? 1 : 0) + (all.blog.on ? 1 : 0) + channels.filter((c) => chOn(c.id)).length + (all.youtube.on ? 1 : 0);
+    const count = (all.article.on && !noArticle ? 1 : 0) + (all.blog.on ? 1 : 0) + channels.filter((c) => chOn(c.id)).length + (all.youtube.on && !ytLock ? 1 : 0);
     const toggle = (on: boolean, flip: () => void) => (
       <span role="switch" aria-checked={on} onClick={(e) => { e.stopPropagation(); if (!allBusy) flip(); }} title={on ? "함께 쓰기 — 끄기" : "함께 쓰기 — 켜기"}
         style={{ marginLeft: 8, width: 18, height: 18, borderRadius: 4, border: `1.5px solid ${on ? navy : theme.darkMode ? "#6b7280" : "#c4cad3"}`, background: on ? navy : "transparent", color: theme.darkMode ? "#111827" : "#fff",
@@ -598,7 +602,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
             {/* "○○도 같은 문체로" 단추는 뺐다 — 채널마다 맞는 문체가 달라서 늘 따로 고른다 (2026-11-06 사장님) */}
           </div>
         ) })),
-      { id: "youtube", label: "쇼츠릴스 대본", sum: ytSum, on: all.youtube.on, flip: () => keepAll({ ...all, youtube: { ...all.youtube, on: !all.youtube.on } }),
+      { id: "youtube", label: "쇼츠릴스 대본", sum: ytLock ? "PC 앱에서 만들어요" : ytSum, on: all.youtube.on && !ytLock, flip: ytLock ? () => { askApp("shorts"); } : () => keepAll({ ...all, youtube: { ...all.youtube, on: !all.youtube.on } }),
         body: <StudioYoutubePanel view="settings" theme={theme} vacancyId={workId} onUsed={onUsed} oneShot remembered={all.youtube} onPick={(p) => keepAll({ ...all, youtube: { ...all.youtube, ...p } })} /> },
     ];
     const tabs = [
@@ -608,7 +612,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
       { id: "youtube", label: "쇼츠릴스 대본", done: hasYoutube },
     ];
     const cur0 = tab === "source" && !analysis ? "article" : tab;
-    const cur = noArticle && cur0 === "article" ? "blog" : cur0;
+    const cur = (noArticle && cur0 === "article") || (ytLock && cur0 === "youtube") ? "blog" : cur0;
     return (
       <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
         {/* 작업 파일 — 위 줄 오른쪽 자리(#gs-workfile-slot)에 그린다 */}
@@ -625,7 +629,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
                 const open = openRow === row.id;
                 return (
                   <div key={row.id} style={{ borderRadius: 6, background: theme.cardBg, border: `1px solid ${open ? (theme.darkMode ? "#93c5fd" : "#1a3a6b") : theme.border}` }}>
-                    <div role="button" tabIndex={0} onClick={() => { setOpenRow(open ? "" : row.id); if (!open) onTab(row.id); }} onKeyDown={(e) => { if (e.key === "Enter") { setOpenRow(open ? "" : row.id); if (!open) onTab(row.id); } }}
+                    <div role="button" tabIndex={0} onClick={() => { if (ytLock && row.id === "youtube") { askApp("shorts"); return; } setOpenRow(open ? "" : row.id); if (!open) onTab(row.id); }} onKeyDown={(e) => { if (e.key === "Enter") { if (ytLock && row.id === "youtube") { askApp("shorts"); return; } setOpenRow(open ? "" : row.id); if (!open) onTab(row.id); } }}
                       style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 50, padding: "6px 12px", cursor: "pointer", userSelect: "none" }}>
                       {icon(row.id)}
                       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.3 }}>
@@ -661,7 +665,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
               const on = cur === t.id;
               const src = t.id === "source";
               return (
-                <button key={t.id} type="button" onClick={() => { onTab(t.id); if (rows.some((r) => r.id === t.id)) setOpenRow(t.id); }}
+                <button key={t.id} type="button" onClick={() => { if (ytLock && t.id === "youtube") { askApp("shorts"); return; } onTab(t.id); if (rows.some((r) => r.id === t.id)) setOpenRow(t.id); }}
                   style={{ display: "flex", alignItems: "center", gap: 5, height: 40, padding: "0 14px", border: 0, borderBottom: `3px solid ${on ? (theme.darkMode ? "#ffffff" : "#1a3a6b") : "transparent"}`, marginBottom: -1, background: "transparent", cursor: "pointer", fontSize: 14, whiteSpace: "nowrap",
                     fontWeight: on ? 700 : 500, color: on ? (theme.darkMode ? "#ffffff" : "#1a3a6b") : theme.textSecondary }}>
                   {src && <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4" /></svg>}{/* 이모지 대신 SVG (2026-12-10 사장님) */}
@@ -737,7 +741,7 @@ export default function StudioChannelTabs({ theme, workId, kind, tab, onTab, onU
         {oneShot && (
           <button type="button" onClick={() => void runAll()} disabled={Boolean(allBusy)} title="☑ 한 탭의 글을 각 탭에서 고른 스타일로 한 번에 씁니다"
             style={{ flexShrink: 0, marginBottom: 6, padding: "9px 18px", borderRadius: 8, border: 0, background: allBusy ? "#94a3b8" : "#16a34a", color: "#fff", fontSize: 14, fontWeight: 800, cursor: allBusy ? "default" : "pointer", whiteSpace: "nowrap" }}>
-            {allBusy ? "쓰는 중…" : `☑ ${(all.article.on && !noArticle ? 1 : 0) + (all.blog.on ? 1 : 0) + (all.sns.on ? channels.length : 0) + (all.youtube.on ? 1 : 0)}개 한 번에 쓰기`}
+            {allBusy ? "쓰는 중…" : `☑ ${(all.article.on && !noArticle ? 1 : 0) + (all.blog.on ? 1 : 0) + (all.sns.on ? channels.length : 0) + (all.youtube.on && !ytLock ? 1 : 0)}개 한 번에 쓰기`}
           </button>
         )}
       </div>

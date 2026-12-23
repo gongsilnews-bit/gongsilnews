@@ -1,6 +1,7 @@
 "use client";
 
 import { isWebStudio, studioBridge } from "../studio-web";
+import { askApp } from "../appOnly";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import StudioReviseBar from "./StudioReviseBar";
@@ -154,6 +155,8 @@ export default function StudioYoutubePanel({ theme, vacancyId, onUsed, onScript,
   };
   /** [이 대본으로 동영상 만들기] — 고친 대본을 저장하고 동영상제작 › 대본 작성으로 (공실·대본을 넘긴다) */
   const toVideo = async () => {
+    // 웹에서 영상까지 되는 건 내 물건(공실) 쇼츠 하나 (2026-12-23 사장님: "PC에서는 이거 하나만 가능") — 내 기사·단지시세정보(col-…)는 앱 안내
+    if (/^col-/.test(vacancyId) && typeof window !== "undefined" && !window.location.pathname.startsWith("/admin") && askApp("shorts")) { await persist({ title, narration: paragraphs() }); return; }
     await persist({ title, narration: paragraphs() });
     try { sessionStorage.setItem("gs-video-seed", JSON.stringify({ vacancyId, title, script: paragraphs().join("\n\n"), at: Date.now() })); } catch {}
     // 최고관리자 화면에서 누르면 최고관리자 쇼츠릴스studio 로 (2026-11-09 사장님: 홈으로 가던 것 — /realty_admin 은 최고관리자를 홈으로 돌려보낸다)

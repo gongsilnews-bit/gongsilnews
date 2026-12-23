@@ -240,6 +240,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   const [media, setMedia] = useState<{ kind: "clip" | "layer"; id: string; x: number; y: number } | null>(null); // 사진·영상 메뉴
   // 메인 화면 잠금 — 미리보기에서 기본은 안 잡힘. 이 클립 id 일 때만 옮기기·크기 (2026-10-21 사장님: 다른 요소를 고르다 자꾸 잡히고 사진 움직임이 풀림)
   const [visualOpen, setVisualOpen] = useState("");
+  const [xfScope, setXfScope] = useState<"one" | "sel" | "all">("one"); // 클립 화면 [크기·위치] 적용 범위 (2026-12-23)
   const [previewMenu, setPreviewMenu] = useState<{ x: number; y: number; target: string; clipId: string } | null>(null); // 미리보기 오른쪽 클릭
   const [ratioMenu, setRatioMenu] = useState<{ x: number; y: number } | null>(null); // 위쪽 화면 비율 단추 (2026-10-21 사장님)
   const [quick, setQuick] = useState<{ kind: "sub" | "trans"; id: string; x: number; y: number } | null>(null); // 메인자막·화면전환 아이콘 메뉴 (2026-10-21)
@@ -992,6 +993,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       setSubClip(id);
       setSelLayer("");
       setSubPick({ clipId: id, n: Date.now() });
+      focusTextBasic(); // 자막을 누르면 [속성 › 기본]부터 — 전에 보던 템플릿 칸이 남지 않게 (2026-12-23 사장님 "클릭을 하면 속성이 나와야지")
       setPanel("subtitle");
     },
     toggleVisualLock: (id) => { if (visualOpen === id) setVisualOpen(""); else openVisualXf(id); },
@@ -3935,8 +3937,45 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     if (!a || !it) return null;
     const tau = time >= it.start - 0.001 && time <= it.start + it.dur + 0.001 ? Math.max(0, Math.min(it.dur, time - it.start)) : null;
     const norm = (r: number) => (((r % 360) + 540) % 360) - 180;
+    // 크기·위치 — 미리보기에서 끄는 것과 같은 값(box), 적용 범위대로 (2026-12-23 사장님)
+    const box0 = c.box || player.current?.visualBox?.(c.id) || { x: 0.5, y: 0.5, w: 1 };
+    const xfIds = (p: Project) => {
+      const items = flatten(p).items.filter((x) => x.clip.visual || (x.clip.type !== "voice" && x.clip.src));
+      if (xfScope === "all") return items.map((x) => x.clip.id);
+      if (xfScope === "sel" && selected.length > 1) return items.map((x) => x.clip.id).filter((id) => selected.includes(id) || id === c.id);
+      return [c.id];
+    };
+    const setBox = (patch: Partial<{ x: number; y: number; w: number }>, first = true) => change((p) => {
+      const nb = { ...box0, ...patch };
+      for (const id of xfIds(p)) { const x = findClip(p, id)?.clip; if (x) x.box = { ...nb }; }
+    }, first);
+    const resetBox = () => { change((p) => { for (const id of xfIds(p)) { const x = findClip(p, id)?.clip; if (x) delete x.box; } }); say("채우기대로 돌렸어요"); };
+    const scopeChip = (k: "one" | "sel" | "all", l: string, dis = false) => (
+      <button key={k} type="button" disabled={dis} onClick={() => setXfScope(k)}
+        style={{ flex: 1, height: 28, borderRadius: 5, border: `1px solid ${xfScope === k ? C.accent : C.line2}`, background: xfScope === k ? C.accentDim : "transparent", color: dis ? C.dim : xfScope === k ? C.text : C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: dis ? "default" : "pointer" }}>{l}</button>
+    );
     return (
       <>
+        {!c.kf?.length && (
+          <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text }}>크기·위치 <span style={{ fontSize: 12, color: C.dim, fontWeight: 600 }}>· 미리보기에서 끌어도 돼요</span></div>
+            <div style={{ display: "flex", gap: 5 }}>
+              {scopeChip("one", "이 클립")}
+              {scopeChip("sel", selected.length > 1 ? `선택 클립 ${selected.length}` : "선택 클립", selected.length < 2)}
+              {scopeChip("all", "모든 클립")}
+            </div>
+            <KfBar title="크기" value={Math.round(box0.w * 100)} min={10} max={300} step={1} show={`${Math.round(box0.w * 100)}%`}
+              onChange={(v, first) => setBox({ w: v / 100 }, first)} onReset={resetBox} />
+            <KfBar title="가로 위치" value={Math.round(box0.x * 100)} min={-50} max={150} step={1} show={`${Math.round(box0.x * 100)}`}
+              onChange={(v, first) => setBox({ x: v / 100 }, first)} onReset={() => setBox({ x: 0.5 })} />
+            <KfBar title="세로 위치" value={Math.round(box0.y * 100)} min={-50} max={150} step={1} show={`${Math.round(box0.y * 100)}`}
+              onChange={(v, first) => setBox({ y: v / 100 }, first)} onReset={() => setBox({ y: 0.5 })} />
+            <div style={{ display: "flex", gap: 6 }}>
+              <Btn small onClick={() => setBox({ x: 0.5, y: 0.5 })}>가운데로</Btn>
+              <Btn small onClick={resetBox}>원래대로 (채우기)</Btn>
+            </div>
+          </div>
+        )}
         {!c.kf?.length && (
           <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 10 }}>
             <KfBar title="돌리기" value={Math.round(Number(c.rot) || 0)} min={-180} max={180} step={1} show={`${Math.round(Number(c.rot) || 0)}°`}
@@ -5495,7 +5534,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           const n = pos.get(c.id) || 1;
           const a = c.visual ? project.assets[c.visual.asset] : c.src ? project.assets[c.src.asset] : null;
           return <MediaMenu key={"c" + c.id} title={`클립 ${n} · ${a?.name || "화면"}`} x={media.x} y={media.y} kind="clip"
-            extra={c.visual || c.src ? [{ icon: "lock", label: "미리보기에서 옮기기·크기", desc: "메인 화면은 미리보기에서 잠겨 있어요. 누르면 이 클립 화면만 잠금이 풀려 끌어 옮기고 모서리로 크기를 바꿔요 (미리보기에서 두 번 눌러도 돼요)", run: () => openVisualXf(c.id) }] : undefined}
+            extra={c.visual || c.src ? [{ icon: "lock", label: "크기·위치 조절", desc: "미리보기에서 끌어 옮기고 모서리로 크기를 바꿔요. 오른쪽 칸에서 숫자로 맞추고 적용 범위도 골라요 (미리보기에서 두 번 눌러도 돼요)", run: () => { openVisualXf(c.id); setVisualClip(c.id); setPanel("visual"); } }] : undefined}
             fit={c.fill || project.settings.fill} fits={["contain", "cover", "blur"]} flipX={c.flipX} flipY={c.flipY}
             range={{ a: n, b: n, cur: n, total }} canRemove={Boolean(c.visual)}
             onFit={(f) => clipFit(c.id, f)} onFlip={(ax) => clipFlip(c.id, ax)} onReplace={() => actions.openVisual(c.id)}

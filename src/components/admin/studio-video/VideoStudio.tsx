@@ -5,7 +5,6 @@
 import { STUDIO } from "@/studio/edition"; // 새 studio 판 스위치 (2026-12-23 웹·studio 소스 맞춤)
 import { useInnerHistory } from "@/utils/useInnerHistory";
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { LibItem, Method, Project, Recover } from "./types";
 import { appVideoBridge, errText, isRecover, setWebVideo, videoBridge } from "./types";
 import WebAutoFlow from "./WebAutoFlow";
@@ -13,6 +12,8 @@ import Editor from "./Editor";
 import TextWizard from "./TextWizard";
 import { AudioFlow, Home, LongformFlow, NewDialog, RecordFlow, VideoFlow, loadPrompter, savePrompter } from "./Flows";
 import { askApp, ratioLocked } from "../appOnly";
+// [대본 쓰고 편집] 대본 화면 — 옛 왼쪽 [대본 작성] 메뉴 화면 그대로 (2026-12-23)
+const ScriptSection = React.lazy(() => import("../writing/ScriptSection"));
 import { Btn, C, FONT, Icon, Modal, ModalPage, useStudioTheme } from "./ui";
 import VideoMenu, { type VideoView } from "./VideoMenu";
 import { MyVoicePane } from "./MyVoice";
@@ -28,7 +29,7 @@ const AUTO_TEXT = STUDIO;
 let lastProject: Project | null = null;
 
 /** bare — 새 스튜디오 녹화 단계에서: 첫 화면·메뉴 없이 녹화 창만 그 화면 위에 띄운다 (편집으로 넘어가면 편집 화면). onExit = 녹화 창을 닫았을 때, onProject = 편집 화면이 열렸는지 (2026-12-18) */
-export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolean; onExit?: () => void; onProject?: (open: boolean, dir?: string) => void } = {}) {
+export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolean; onExit?: () => void; onProject?: (open: boolean, dir?: string, vacancyId?: string) => void } = {}) {
   useStudioTheme(); // 밝은/어두운 화면 (2026-10-23)
   // 웹 체험판 (2026-11-05 사장님: 브루 웹처럼) — 앱이 아니면 이 화면이 열려 있는 동안 웹 통로(webBridge)를 쓴다
   const web = typeof window !== "undefined" && !appVideoBridge();
@@ -41,18 +42,20 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
   useInnerHistory("video-edit", Boolean(project), () => setProject(null), () => { if (lastProject) setProject(lastProject); },
     () => (window as unknown as { __gsvGuard?: (next: () => void) => void }).__gsvGuard);
   const [flow, setFlow] = useState<"" | "new" | "auto" | Method>("");
-  const router = useRouter();
   // [대본 쓰고 편집] = 왼쪽 큰 메뉴 [대본 작성] 하나로 (2026-12-17 사장님: "1개로 통일") — 중개사 관리 화면에서만. 다 쓰면 [동영상studio에서 이어서] → 초안 꾸미기
+  // 2026-12-23 사장님: 왼쪽 [대본 작성] 칸을 따로 두지 말고 동영상studio [대본 쓰고 편집] 자리에 → 이 화면 안에서 대본 화면(view "script")
+  // 웹만 — 앱은 예전처럼 대본 쓰고 편집(초안 꾸미기까지 한 화면)
+  const [scriptResume, setScriptResume] = useState<Project | null>(null); // 쓰던 대본 초안을 대본 화면으로
   const toScript = () => {
-    if (typeof window === "undefined" || !window.location.pathname.startsWith("/realty_admin")) return false;
-    router.push("?menu=write", { scroll: false });
+    if (STUDIO || appVideoBridge()) return false;
+    setFlow(""); setScriptResume(null); setView("script");
     return true;
   };
   const goNew = () => setFlow("new"); // 웹·앱 같은 [새로 만들기] 창 (2026-12-17) — 웹 대본 쓰고 편집은 공실로 자동 만들기로
   const [recorded, setRecorded] = useState<LibItem | null>(null);
   const [recScript, setRecScript] = useState(""); // 녹화할 때 프롬프터로 읽은 대본 → 자막
   const [err, setErr] = useState("");
-  const [view, setView] = useState<VideoView>("home");
+  const [view, setView] = useState<VideoView>(() => (typeof window !== "undefined" && !STUDIO && !appVideoBridge() && new URLSearchParams(window.location.search).get("v") === "script" ? "script" : "home"));
   const [menuPeek, setMenuPeek] = useState(false); // 대본 쓰고 편집 페이지에서 둘째 메뉴 펴기 (기본은 숨김, 2026-10-23 사장님) // 왼쪽 메뉴 칸 (편집 화면 밖에서만)
   // .gss 를 열었는데 저장 안 한 고친 내용이 남아 있으면 — [이어서 열기 / 마지막 저장 상태로 열기]
   const [recover, setRecover] = useState<Recover | null>(null);
@@ -80,7 +83,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
       sessionStorage.removeItem("gs-video-flow");
     } catch {}
   }, []);
-  useEffect(() => { onProject?.(Boolean(project), project?.file || project?.dir); }, [project, onProject]); // .gss 파일 주소 (없으면 작업 폴더)
+  useEffect(() => { onProject?.(Boolean(project), project?.file || project?.dir, project?.vacancyId); }, [project, onProject]); // .gss 파일 주소 (없으면 작업 폴더)
   const started = React.useRef(false); // bare — 녹화 창이 한 번 열린 뒤 닫히면(취소) 녹화 단계로
   const finishing = React.useRef(false); // [편집 시작]을 눌러 편집 화면을 여는 중 (flow 는 비었지만 project 는 아직)
   useEffect(() => {
@@ -103,7 +106,11 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
   const take = (r: Project | Recover | null) => {
     if (!r) return;
     if (isRecover(r)) setRecover(r);
-    else if ((r as unknown as { draft?: unknown }).draft) { setResume(r); setFlow("text"); }
+    else if ((r as unknown as { draft?: unknown }).draft) {
+      // 웹 — 쓰던 대본도 같은 대본 화면 하나로 (2026-12-23 사장님: 두 화면 겹침)
+      if (!STUDIO && !appVideoBridge()) { setFlow(""); setScriptResume(r); setView("script"); }
+      else { setResume(r); setFlow("text"); }
+    }
     else showProject(r);
   };
   // 탐색기에서 .gss 파일을 두 번 눌러 앱을 열었으면 — 그 파일을 바로 연다 (앱이 켜져 있을 때 눌러도)
@@ -227,7 +234,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
               style={{ width: 18, flexShrink: 0, border: 0, borderRight: `1px solid ${C.line}`, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800, padding: 0 }}>›</button>
           ) : (
             <div style={{ display: "flex", flexShrink: 0, position: "relative" }}>
-              <VideoMenu web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === "text" && toScript()) return; if (m === flow) return; if (leaveFlow()) { setFlow((web || AUTO_TEXT) && m === "text" ? "auto" : m); setMenuPeek(false); } }} />
+              <VideoMenu web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === "text" && !STUDIO && !appVideoBridge()) { if (leaveFlow()) { toScript(); setMenuPeek(false); } return; } if (m === flow) return; if (leaveFlow()) { setFlow((web || AUTO_TEXT) && m === "text" ? "auto" : m); setMenuPeek(false); } }} />
               {pageFlow && <button type="button" onClick={() => setMenuPeek(false)} title="메뉴 숨기기" style={{ position: "absolute", right: 6, top: 18, width: 26, height: 26, border: `1px solid ${C.line2}`, borderRadius: 6, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800 }}>‹</button>}
             </div>
           )}
@@ -235,6 +242,10 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
             <ModalPage.Provider value={true}>
               <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex" }}>{flowEl}</div>
             </ModalPage.Provider>
+          ) : view === "script" ? (
+            <React.Suspense fallback={null}><ScriptSection key={scriptResume?.dir || "new"} initial={scriptResume || undefined}
+              onRecord={(script) => { if (askApp("record")) return; savePrompter({ ...loadPrompter(), on: true, text: script }); setView("home"); setFlow("record"); }}
+              onVoice={(script, vacancyId, title) => { setSeed({ vacancyId, script, title }); setView("home"); setFlow("auto"); }} /></React.Suspense>
           ) : view === "aivoice" ? (
             <AiVoiceStudio />
           ) : view === "myvoice" ? (

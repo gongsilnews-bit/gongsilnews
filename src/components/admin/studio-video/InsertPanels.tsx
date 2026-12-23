@@ -15,7 +15,7 @@ import { tplAnim } from "./templateAnims";
 export function TextInsertPanel({ onAdd, onClose, kindTabs }: { onAdd: (look: TextLook, anim?: LayerAnim) => void; onClose: () => void; onTemplates?: () => void; /** 제목 아래 [메인자막][텍스트] 탭 */ kindTabs?: React.ReactNode }) {
   // 글자 칸과 같은 순서 (2026-10-20 사장님): 기본 글자 → 내 설정(모양) → 템플릿(모양 + 움직임: 꾸민 글자 · 예능 자막 · 내 템플릿)
   const [my] = useState(() => loadMyPresets());
-  const [t, setT] = useState<"deco" | "variety" | "mine">("deco");
+  const [t, setT] = useState<"deco" | "mine">("deco");
   const mySet = my.filter((x) => !x.anim);
   const myTpl = my.filter((x) => x.anim);
   const head: React.CSSProperties = { fontSize: 14, fontWeight: 800, margin: "16px 0 8px" };
@@ -42,15 +42,21 @@ export function TextInsertPanel({ onAdd, onClose, kindTabs }: { onAdd: (look: Te
         )}
         <div style={head}>템플릿 <span style={{ fontSize: 12, color: C.dim, fontWeight: 600 }}>· 모양 + 움직임, 누르면 바로 넣기</span></div>
         <div style={{ display: "flex", borderRadius: 7, background: C.card, padding: 3, marginBottom: 8 }}>
-          {([["deco", "꾸민 글자"], ["variety", "예능 자막"], ["mine", "내 템플릿"]] as const).map(([k, l]) => (
+          {([["deco", "꾸민 글자"], ["mine", "내 템플릿"]] as const).map(([k, l]) => (
             <button key={k} type="button" onClick={() => setT(k)}
               style={{ flex: 1, height: 30, border: 0, borderRadius: 5, background: t === k ? C.panel2 : "transparent", color: t === k ? C.text : C.sub, fontSize: 13.5, fontWeight: 800, fontFamily: FONT, cursor: "pointer" }}>
               {l}{k === "mine" && myTpl.length ? ` ${myTpl.length}` : ""}
             </button>
           ))}
         </div>
-        {t === "deco" && <SubPresetGrid value={{}} onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} />}
-        {t === "variety" && <div style={{ margin: "0 -16px" }}><VarietyGrid value={{}} onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} /></div>}
+        {/* 예능 자막은 탭을 따로 두지 않고 꾸민 글자 맨 아래(뉴스 자막 바 다음)에 한 묶음으로 (2026-12-23 사장님) */}
+        {t === "deco" && (
+          <>
+            <SubPresetGrid value={{}} noNote onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} />
+            <div style={{ fontSize: 12.5, color: C.sub, fontWeight: 700, margin: "6px 0" }}>예능 자막</div>
+            <VarietyGrid value={{}} flat onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} />
+          </>
+        )}
         {t === "mine" && (myTpl.length ? tiles(myTpl) : <div style={{ fontSize: 13.5, color: C.sub, lineHeight: 1.7 }}>아직 저장한 템플릿이 없어요. 글자를 넣고 [애니메이션]을 입힌 뒤 [템플릿 › 내 템플릿]에서 저장하세요.</div>)}
       </div>
     </Side>

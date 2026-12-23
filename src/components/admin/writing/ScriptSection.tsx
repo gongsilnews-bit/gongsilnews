@@ -12,18 +12,21 @@ import TextWizard from "@/components/admin/studio-video/TextWizard";
 import { ModalPage, C, LIGHT } from "@/components/admin/studio-video/ui";
 import { appVideoBridge, setWebVideo, videoBridge } from "@/components/admin/studio-video/types";
 
-export default function ScriptSection() {
+/** 동영상studio 안 대본 화면 (2026-12-23 사장님: 두 화면 → 하나) — initial 쓰던 초안 · onRecord 직접 녹화 · onVoice 영상 만들기 창으로 */
+export default function ScriptSection({ initial, onRecord, onVoice }: { initial?: Project; onRecord?: (script: string) => void; onVoice?: (script: string, vacancyId: string, title: string) => void } = {}) {
   const router = useRouter();
   // 웹도 같은 화면 (2026-12-17 사장님: [대본 작성] 웹·앱 하나로) — 앱이 아니면 웹 통로(이 브라우저 저장 · 회원 AI 새 탭)를 켠다
   const web = typeof window !== "undefined" && !appVideoBridge();
   if (web) setWebVideo(true);
-  useEffect(() => { if (web) setWebVideo(true); return () => { if (web) setWebVideo(false); }; }, [web]);
+  // 동영상studio 안에 들어가 있으면(onVoice) 웹 통로는 동영상studio 것 — 닫을 때 끄지 않는다 (2026-12-23: 끄면 내 프로젝트 화면이 "reading 'web'" 오류)
+  const embedded = Boolean(onVoice);
+  useEffect(() => { if (web) setWebVideo(true); return () => { if (web && !embedded) setWebVideo(false); }; }, [web, embedded]);
   const [k, setK] = useState(0);
   // [불러오기] — 쓰던 대본(작성 중 초안 .gss)을 다시 연다 (2026-11-03 사장님: "내가 쓰던 대본은 어디에? 불러올 수가 없네")
   type Recent = { dir: string; name: string; updatedAt?: string; method?: string; draft?: number };
   const vb = () => videoBridge()?.project as { recent?: () => Promise<Recent[]>; open?: (dir: string, choice?: string) => Promise<unknown> } | undefined;
   const [list, setList] = useState<Recent[] | null>(null);
-  const [resume, setResume] = useState<Project | undefined>(undefined);
+  const [resume, setResume] = useState<Project | undefined>(initial);
   const [err, setErr] = useState("");
   const openList = async () => { setErr(""); try { const l = (await vb()?.recent?.()) || []; setList(l.filter((r) => r.draft && r.method === "text")); } catch { setList([]); } };
   const openOne = async (r: Recent) => {
@@ -49,6 +52,7 @@ export default function ScriptSection() {
         <TextWizard key={k} scriptOnly resume={resume} onCancel={() => {}} onDone={() => {}}
           onLoad={vb()?.recent ? () => void openList() : undefined}
           onNew={resume ? () => { setResume(undefined); setK((x) => x + 1); } : undefined}
+          onRecord={onRecord} onVoice={onVoice}
           onContinue={(file) => {
             try { sessionStorage.setItem("gs-video-open", JSON.stringify({ file, at: Date.now() })); } catch {}
             router.push("?menu=video", { scroll: false });

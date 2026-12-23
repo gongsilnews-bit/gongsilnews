@@ -47,11 +47,11 @@ function Mini({ t, photo, place, sample, w }: { t: ShortsTheme; photo: string; p
   const h = Math.round((w * 16) / 9);
   const sub = t.sub;
   const frame = useAptFrame(t, place);
-  const fs = Math.max(9, Math.round(w * 0.105));
+  const fs = Math.max(9, Math.round(w * 0.105 * Math.min(1, (Number(t.sub.size) || 118) / 118))); // 자막 크기를 줄인 테마는 미리보기도 작게 (2026-12-23)
   return (
     <div style={{ position: "relative", width: w, height: h, borderRadius: 8, overflow: "hidden", background: photo ? `#222 url("${photo}") center/cover` : "linear-gradient(160deg,#4b5675,#1f2433)" }}>
       {frame && <img src={frame} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
-      {!frame && <div style={{ position: "absolute", left: "50%", top: "8%", transform: "translateX(-50%)", maxWidth: "88%", padding: "2px 6px", borderRadius: 3, background: t.title.boxColor, color: t.title.color, fontFamily: fontCss(t.title.font), fontWeight: 800, fontSize: Math.max(7, Math.round(w * 0.075)), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{place}</div>}
+      {!frame && <div style={{ position: "absolute", left: "50%", top: "8%", transform: "translateX(-50%)", maxWidth: "88%", padding: "2px 6px", borderRadius: 3, background: t.kit?.titleStyle?.box === false ? "transparent" : t.title.boxColor, color: t.title.color, fontFamily: fontCss(t.title.font), fontWeight: 800, fontSize: Math.max(7, Math.round(w * 0.075)), ...(t.kit?.titleStyle?.box === false ? stroke(t.kit.titleStyle as typeof sub, Math.max(7, Math.round(w * 0.075))) : {}), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{place}</div>}
       <div style={{ position: "absolute", left: "6%", right: "6%", top: frame ? "70%" : "66%", textAlign: "center", lineHeight: 1.25 }}>
         <span style={{ fontFamily: fontCss(sub.font), fontWeight: sub.bold === false ? 500 : 800, fontSize: fs, color: sub.color || "#fff", padding: sub.bg ? "1px 5px" : 0, borderRadius: 3,
           background: sub.bg ? hexA(sub.bgColor || "#000", sub.bgOpacity ?? 0.62) : undefined, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", ...stroke(sub, fs) }}>{sample}</span>
@@ -63,7 +63,10 @@ function Mini({ t, photo, place, sample, w }: { t: ShortsTheme; photo: string; p
 function stroke(sub: ShortsTheme["sub"], fs: number): React.CSSProperties {
   const ow = sub.bg ? 0 : Number(sub.outlineWidth ?? 3);
   const sh = !sub.bg && Number(sub.shadow) > 0 ? `${Math.max(1, fs * 0.08)}px ${Math.max(1, fs * 0.08)}px 0 ${sub.shadowColor || "#000"}` : undefined;
-  return { ...(ow > 0 ? { WebkitTextStroke: `${Math.min(3, Math.max(0.8, ow * fs * 0.035))}px ${sub.outline || "#000"}`, paintOrder: "stroke fill" } : {}), textShadow: sh };
+  // 빛(glow) — 일본예능처럼 글자 둘레 색 빛도 미리보기에 (2026-12-23 사장님: "색이 적용되지 않았는데")
+  const gs = Number((sub as { glowSize?: number }).glowSize ?? 1) || 1;
+  const gl = !sub.bg && sub.glow ? `0 0 ${Math.max(2, fs * 0.22 * gs)}px ${sub.glow}, 0 0 ${Math.max(1, fs * 0.1 * gs)}px ${sub.glow}` : undefined;
+  return { ...(ow > 0 ? { WebkitTextStroke: `${Math.min(3, Math.max(0.8, ow * fs * 0.035))}px ${sub.outline || "#000"}`, paintOrder: "stroke fill" } : {}), textShadow: [gl, sh].filter(Boolean).join(", ") || undefined };
 }
 function hexA(hex: string, a: number) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex);
@@ -188,7 +191,7 @@ export default function WebThemePick({ theme, onTheme, photo, place, sample, voi
           const H = Math.round(((W - 5) * 16) / 9);
           const half = (on: boolean, icon: string, name: string, sub: string, onClick: () => void, tip: string) => (
             <button type="button" disabled={disabled} onClick={onClick} title={tip}
-              style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, width: W, height: Math.round((H - 6) / 2) + 5, padding: 0, borderRadius: 10, border: `2.5px solid ${on ? C.accent : C.line2}`, background: C.card, color: C.text, cursor: "pointer", fontFamily: FONT, textAlign: "center" }}>
+              style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, width: W, height: onAi ? Math.round((H - 6) / 2) + 5 : H + 5, padding: 0, /* AI편집이 없으면 자유편집 한 칸이 테마 칸 높이 그대로 (2026-12-23) */ borderRadius: 10, border: `2.5px solid ${on ? C.accent : C.line2}`, background: C.card, color: C.text, cursor: "pointer", fontFamily: FONT, textAlign: "center" }}>
               {on && <span style={{ position: "absolute", left: 6, top: 6, width: 20, height: 20, borderRadius: 10, background: C.accent, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="check" size={11} /></span>}
               <Icon name={icon} size={20} />
               <span style={{ fontSize: 14, fontWeight: 800 }}>{name}</span>

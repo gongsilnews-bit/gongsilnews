@@ -16,7 +16,7 @@ import { gradCss, patternCss, subLookCss, withAlpha } from "./SubPresets";
 import { TplMotion, isMotionStyle } from "./Templates";
 import { StkMotion, isStickerMotion, type Sticker } from "./Stickers";
 
-export type PlayerHandle = { play: () => void; pause: () => void; toggle: () => void; seek: (t: number) => void; time: () => number; playing: () => boolean };
+export type PlayerHandle = { play: () => void; pause: () => void; toggle: () => void; seek: (t: number) => void; time: () => number; playing: () => boolean; /** 지금 보이는 클립 화면 자리 (가운데·폭, 0~1) — 오른쪽 [크기·위치] 막대의 처음 값 */ visualBox?: (clipId: string) => { x: number; y: number; w: number } | null };
 
 type Props = {
   project: Project;
@@ -128,6 +128,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   const boxRef = useRef<HTMLDivElement>(null);
   const [W, H] = RATIO_SIZE[project.ratio] || RATIO_SIZE["16:9"];
   const boxW = width;
+  const vboxRef = useRef<{ id: string; x: number; y: number; w: number } | null>(null);
   const boxH = Math.round((width * H) / W);
   const k = boxW / W;
   const flat = useMemo(() => flatten(project), [project]);
@@ -496,6 +497,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     seek,
     time: () => tRef.current,
     playing: () => playRef.current,
+    visualBox: (id: string) => (vboxRef.current && vboxRef.current.id === id ? { x: vboxRef.current.x, y: vboxRef.current.y, w: vboxRef.current.w } : null),
   }));
 
   // 프로젝트가 바뀌면 (편집) 지금 화면을 다시 맞춘다
@@ -784,6 +786,8 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     }
     return { left: (boxW - w) / 2, top: (boxH - h) / 2, width: w, height: h };
   })();
+  // eslint-disable-next-line react-hooks/refs
+  vboxRef.current = clip && visual ? { id: clip.id, x: +((vRect.left + vRect.width / 2) / boxW).toFixed(4), y: +((vRect.top + vRect.height / 2) / boxH).toFixed(4), w: +(vRect.width / boxW).toFixed(4) } : null;
   // 화면 키프레임·돌리기·진하기 (2026-10-20, 캡컷처럼) — 처음 네모(채우기 자리) 가운데를 축으로 옮기기·돌리기·키우기 (굽기 render.js 와 같은 계산)
   const xfOf = (c: Clip | null | undefined, loc: number) => {
     if (!c) return null;

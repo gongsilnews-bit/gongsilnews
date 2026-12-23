@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { MenuItem } from "@/components/admin/sections/types";
-import { IconDashboard, IconBuilding, IconArticle, IconAd, IconStudy, IconCustomer, IconManual, IconPoint, IconHomepage, IconSend, IconFilm, IconImage, IconMegaphone, IconPen } from "@/components/admin/sections/AdminIcons";
+import { IconDashboard, IconBuilding, IconArticle, IconAd, IconStudy, IconCustomer, IconManual, IconPoint, IconHomepage, IconSend, IconFilm, IconImage, IconMegaphone } from "@/components/admin/sections/AdminIcons";
 import { SHOW_STUDY } from "@/utils/siteFlags";
 
 /**
@@ -21,7 +21,7 @@ export const REALTY_MENU_CATALOG: MenuItem[] = [
   { key: "marketing", label: "보고서·전단지", icon: <IconMegaphone /> },
   // 대본 작성 — 유튜브 대본만 쓰는 곳 (2026-11-03 사장님). 뉴스·SNS자동화 바로 위
   { key: "sns", label: "SNS뉴스발행", icon: <IconSend /> },
-  { key: "write", label: "대본 작성", icon: <IconPen /> }, // 뉴스·SNS자동화 다음 (2026-11-03 사장님)
+  // 대본 작성(write)은 왼쪽 메뉴에서 뺌 — 동영상studio › [대본 쓰고 편집] 자리로 (2026-12-23 사장님). 옛 ?menu=write 는 그리로 보낸다
   // 라이브대본(live)은 메뉴에서 뺌 (2026-12-22 사장님: "라이브 대본 없애줘") — 화면 파일 LiveScriptSection 은 남겨 둠
   { key: "photo", label: "포토studio", icon: <IconImage /> },
   { key: "video", label: "동영상studio", icon: <IconFilm /> },

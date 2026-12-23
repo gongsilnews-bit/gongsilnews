@@ -166,7 +166,8 @@ const siteName = (url: string) => {
 };
 const columnBridge = () => (window as unknown as { gongsilStudio?: { column?: ColumnBridge } }).gongsilStudio?.column;
 
-export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, link, scriptOnly = false, onContinue, onLoad, onNew }: {
+export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, link, scriptOnly = false, onContinue, onVoice, onLoad, onNew }: {
+  /** 동영상studio 안 대본 화면 (2026-12-23 사장님 "화면 하나로") — [AI 보이스로 만들고 편집] → 이 대본·공실로 영상 만들기 창 */ onVoice?: (script: string, vacancyId: string, title: string) => void;
   /** [링크로 만들기] 주소 — 뉴스 기사로 읽고 대본까지 저절로 (앱, 2026-11-11 사장님) */ link?: string;
   /** [대본 작성] 아래 단추 줄 — [불러오기] · [새 대본] (2026-11-03 사장님: 저장 옆에) */ onLoad?: () => void; onNew?: () => void; onCancel: () => void; onDone: (p: Project) => void; onRecord?: (script: string) => void;
   /** [대본 작성] 메뉴 (2026-11-03 사장님) — ①~⑧ 대본만 쓰고 멈춘다. 영상은 [동영상studio에서 이어서]로 (그 초안 .gss 를 넘긴다) */ scriptOnly?: boolean; onContinue?: (file: string) => void; /** 작성 중 초안(.gss)을 열었으면 — 그 단계에서 이어서 */ resume?: Project;
@@ -1627,11 +1628,18 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
       {/* [대본 작성] 메뉴 — 대본만. 영상은 동영상studio 로 넘겨 이어서 (2026-11-03 사장님) */}
       {scriptOnly && step === 1 && (<>
         <Btn onClick={async () => { try { await navigator.clipboard.writeText(script); setErr(""); setTextSaved("복사했어요"); } catch { setErr("복사하지 못했어요."); } }} disabled={!script.trim()}><Icon name="copy" size={15} />복사</Btn>
-        <Btn primary disabled={!script.trim()} title="이 대본을 동영상studio에서 열어 AI 보이스로 만들거나 직접 녹화해요"
+        {/* 동영상studio 안 — [이어서] 대신 바로 다음 (2026-12-23 사장님: 두 화면이 겹침 → 하나로) */}
+        {onVoice && onRecord && (
+          <Btn onClick={() => { void saveNow(); onRecord(script.trim()); }} disabled={!script.trim()} title="이 대본을 프롬프터에 띄우고 내가 직접 읽으며 녹화해요. 녹화가 끝나면 편집 화면으로 가요">
+            <Icon name="record" size={16} />직접 녹화·녹음하고 편집
+          </Btn>
+        )}
+        {onVoice && <Btn primary onClick={() => { void saveNow(); onVoice(script.trim(), src === "vacancy" ? vacId : "", projName || ""); }} disabled={!script.trim()} title="이 대본으로 영상 만들기 창(테마 고르기)을 열어요. AI 성우가 읽고 사진·자막·음악을 붙여요" style={{ height: 46, padding: "0 22px", fontSize: 15.5 }}><Icon name="mic" size={16} />AI 보이스로 만들고 편집 <Icon name="chevron" size={16} /></Btn>}
+        {!onVoice && <Btn primary disabled={!script.trim()} title="이 대본을 동영상studio에서 열어 AI 보이스로 만들거나 직접 녹화해요"
           onClick={async () => { await saveNow(); const f = (draftRef.current as unknown as { file?: string } | null)?.file || (draftRef.current?.dir?.startsWith("web:") ? draftRef.current.dir : ""); /* 웹 초안은 파일 대신 이 브라우저 자리(dir) — 2026-12-17 */ if (f && onContinue) onContinue(f); else setErr("먼저 저장이 되어야 해요. 잠시 뒤 다시 눌러 주세요."); }}
           style={{ height: 46, padding: "0 22px", fontSize: 15.5 }}>
           <Icon name="video" size={17} />동영상studio에서 이어서 (AI 보이스·녹화) <Icon name="chevron" size={16} />
-        </Btn>
+        </Btn>}
       </>)}
       {!scriptOnly && step === 1 && onRecord && (
         <Btn onClick={() => onRecord(script.trim())} disabled={!script.trim()} title="이 대본을 프롬프터에 띄우고 내가 직접 읽으며 녹화해요. 녹화가 끝나면 편집 화면으로 가요">

@@ -54,14 +54,14 @@ const M = (url: string) => ({ music: url, musicName: SHORTS_MUSIC.find((m) => m.
 
 export const SHORTS_THEMES: ShortsTheme[] = [
   {
-    id: "navy", name: "깔끔 남색",
-    sub: { font: "Gungsuh", color: "#FFFFFF", outline: "#000000", outlineWidth: 3, bg: false, bold: true, shadow: 0.05, shadowColor: "#000000", glow: "#FFFF7F", glowSize: 1.0, ...TREND, anim: undefined }, // 2026-12-23 사장님: 메인자막 일본예능 01 모양으로 · // 기본형 — 메인자막 애니메이션 없음 (앞 설정의 애니메이션도 지우게 undefined) (2026-11-09 사장님: 너무 복잡해서)
-    title: { font: "Pretendard", color: "#FFFFFF", boxColor: "#1E2A4A" },
+    id: "navy", name: "일본예능", // 2026-12-23 사장님: 옛 "깔끔 남색" → 자막·위 제목 모두 일본예능 모양
+    sub: { font: "Cafe24 Danjunghae", color: "#000000", bg: true, bgColor: "#FFFF7F", bgOpacity: 1, outlineWidth: 0, bold: true, shadow: 0, glow: "", ...TREND, anim: undefined }, // 2026-12-23 사장님: 메인자막 일본예능 09 (노란 상자·검은 글자) — 남긴 하나 · // 기본형 — 메인자막 애니메이션 없음 (앞 설정의 애니메이션도 지우게 undefined) (2026-11-09 사장님: 너무 복잡해서)
+    title: { font: "Cafe24 Danjunghae", color: "#000000", boxColor: "#FFFF7F" }, // 위 제목도 일본예능 09 — 노란 상자·검은 글자 (2026-12-23)
     office: { font: "Pretendard", color: "#FFFFFF", boxColor: "#E8890C" },
     ...M("/reels-assets/bgm/lib/rm-018.mp3"),
     voice: "el_uyVNoMrnUku1dZyVEXwD", // 애나 김 (2026-11-05 사장님: "테마1번 성우는 애나김")
     kit: {
-      titleStyle: { pos: "top", size: 90, bold: true, box: true, boxOpacity: 0.9, anim: { in: "drop" } },
+      titleStyle: { pos: "top", size: 90, bold: true, box: true, boxOpacity: 1, anim: { in: "pop", emph: "bounce" } },
       // 2026-11-08 사장님: 첫 클립 "추천합니다"(노랑 말딱지) · 6번째 클립 "실화?!"(하늘색 굵은 글자) — 11클립 기준 자리
       graphics: [
         { ...G(0, "추천합니다", "slant", "#FFD400", { y: 0.33, w: 0.46 }), n: 11 },

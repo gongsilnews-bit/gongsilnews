@@ -269,11 +269,11 @@ export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew:
     <div style={{ flex: 1, overflowY: "auto", background: C.bg, color: C.text, fontFamily: FONT }}>
       {foldersOpen && <FoldersDialog onClose={() => setFoldersOpen(false)} />}
       <div style={{ maxWidth: 980, margin: "0 auto", padding: "48px 24px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
           {/* 웹·앱 같은 카드 4개 (2026-12-17) — 웹에서 안 되는 링크·가져오기는 누르면 앱 안내 */}
           {big("plus", "새로 만들기", "원하는 방식으로 새 영상을 만들어요", onNew, true)}
           {big("open", "프로젝트 열기", "저장한 프로젝트를 이어서 편집해요", onOpenPick)}
-          {(canLink || web) && big("link", "링크로 만들기", "뉴스·보도자료·블로그 주소만 넣으면 읽고 요약해 대본까지 써요", () => { if (!askApp("videoLink")) setLinkOpen(true); })}
+          {/* [링크로 만들기] 카드는 뺌 — 카드 3개: 새로 만들기 · 프로젝트 열기 · 가져오기 (2026-12-23 사장님) */}
           {(b.project.importList || web) && big("ai", "가져오기", "캡컷 프로젝트 · 프리미어·다빈치 XML 을 열어 마무리해요", () => { if (!askApp("videoImport") && onImported) setImportOpen(true); })}
         </div>
         {linkOpen && onLink && <LinkDialog onClose={() => setLinkOpen(false)} onGo={(u) => { setLinkOpen(false); onLink(u); }} />}

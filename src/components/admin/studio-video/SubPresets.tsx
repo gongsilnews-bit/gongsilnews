@@ -240,7 +240,7 @@ export function LookTile({ look, on, title, onClick, big }: { look: TextLook; on
   );
 }
 
-export function SubPresetGrid({ value, onPick, groups, star, animOf, sample }: { value: Partial<SubtitleSettings>; onPick: (look: SubLook, meta: { group: string; index: number }) => void; groups?: string[]; star?: LookStar; /** 템플릿 — 칸 안에서 그 움직임으로 (2026-10-21) */ animOf?: (group: string, index: number) => LayerAnim; /** 미리보기 글 — 지금 자막·글자 (없으면 가나) */ sample?: string }) {
+export function SubPresetGrid({ value, onPick, groups, star, animOf, sample, noNote }: { value: Partial<SubtitleSettings>; onPick: (look: SubLook, meta: { group: string; index: number }) => void; groups?: string[]; star?: LookStar; /** 템플릿 — 칸 안에서 그 움직임으로 (2026-10-21) */ animOf?: (group: string, index: number) => LayerAnim; /** 미리보기 글 — 지금 자막·글자 (없으면 가나) */ sample?: string; /** 아래 안내 글 숨김 (뒤에 다른 칸이 이어질 때) */ noNote?: boolean }) {
   const [hov, setHov] = useState(""); // 템플릿 — 마우스를 올린 칸만 움직임 미리보기 (2026-10-21 사장님)
   const sampleText = (sample || "").replace(/\s+/g, " ").trim().slice(0, 10) || "가나";
   // 사전설정에 쓰는 글꼴 미리 받기
@@ -278,7 +278,7 @@ export function SubPresetGrid({ value, onPick, groups, star, animOf, sample }: {
           </div>
         </div>
       ))}
-      <div style={{ fontSize: 12, color: C.dim, fontFamily: FONT, lineHeight: 1.5 }}>누르면 글꼴·색·테두리·상자가 한 번에 바뀌어요. 크기·자리는 그대로예요.</div>
+      {!noNote && <div style={{ fontSize: 12, color: C.dim, fontFamily: FONT, lineHeight: 1.5 }}>누르면 글꼴·색·테두리·상자가 한 번에 바뀌어요. 크기·자리는 그대로예요.</div>}
     </div>
   );
 }

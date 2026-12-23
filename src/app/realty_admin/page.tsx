@@ -37,7 +37,6 @@ const CustomerSection = lazy(() => import("@/components/admin/sections/CustomerS
 const InquiryBoardSection = lazy(() => import("@/components/admin/sections/InquiryBoardSection"));
 const StudySection = lazy(() => import("@/components/admin/sections/StudySection"));
 const ManualFrame = lazy(() => import("@/components/admin/sections/ManualFrame"));
-const ScriptSection = lazy(() => import("@/components/admin/writing/ScriptSection"));
 const StudioMarketingSection = lazy(() => import("@/components/admin/sections/StudioMarketingSection"));
 const StudioSnsSection = lazy(() => import("@/components/admin/sections/StudioSnsSection"));
 const VideoStudio = lazy(() => import("@/components/admin/studio-video/VideoStudio"));
@@ -124,6 +123,8 @@ function RealtyAdminContent() {
   }
 
   const [activeMenu, setActiveMenu] = useState(initialMenu);
+  // 옛 [대본 작성] 주소 → 동영상studio 의 [대본 쓰고 편집] (2026-12-23 사장님: "따로 카테고리 빼지 말고")
+  useEffect(() => { if (menuParam === "write") { setActiveMenu("video"); router.replace("?menu=video&v=script", { scroll: false }); } }, [menuParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (isMenuKey(menuParam)) {
@@ -654,9 +655,8 @@ function RealtyAdminContent() {
           {/* 뉴스·SNS자동화 — 웹도 (2026-11-03 사장님: 앱의 공실뉴스 부분, 회원 AI 복사·붙여넣기 · 도우미로 채우기) */}
           {activeMenu === "sns" && memberId && <StudioSnsSection theme={theme} memberId={memberId} />}
           {/* 대본 작성 — 앱 전용 (회원 AI · 내 PC 저장, 2026-11-03) */}
-          {activeMenu === "write" && memberId && <ScriptSection />} {/* 웹도 같은 화면 — AI 는 회원 AI 새 탭 (2026-12-17) */}
           {activeMenu === "marketing" && shown("marketing") && <StudioMarketingSection theme={theme} dev={isSuperAdmin} />}
-          {activeMenu === "video" && !studioApp.isApp && (studioPaid ? <VideoStudio /> : <ProCover what="동영상studio" message="공실뉴스부동산이 되시면 영상을 만드실 수 있습니다." onUpgrade={askUpgrade}><VideoStudio /></ProCover>)} {/* 웹 체험판 — 공실로 자동 만들기 · 1분 내외 (2026-11-05) */}
+          {activeMenu === "video" && !studioApp.isApp && <VideoStudio />} {/* 2026-12-23 사장님 "동영상 스튜디오 일단 열어줘" — 웹에서도 막지 않음, 앱 받기 안내 창 뺌 */}
           {activeMenu === "video" && studioApp.isApp && (studioPaid ? <VideoStudio /> : <StudioOnlyLock theme={theme} what="동영상studio" detail="영상 편집 · AI 성우 · 자동 자막은 공실뉴스부동산부터 쓸 수 있어요." onUpgrade={askUpgrade} />)}
           {activeMenu === "photo" && (studioPaid ? <PhotoStudio menu={null} /> : <ProCover what="포토studio" message="공실뉴스부동산이 되시면 공실 사진 편집 · 홍보 이미지 디자인 · AI 편집을 쓰실 수 있습니다." onUpgrade={askUpgrade}><PhotoStudio menu={null} /></ProCover>)}
           {activeMenu === "studio" && <StudioPromoSection theme={theme} onTryPhoto={() => selectMenu("photo")} />}
