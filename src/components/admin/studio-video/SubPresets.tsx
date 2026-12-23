@@ -143,7 +143,7 @@ export const SUB_PRESETS: { group: string; items: Preset[] }[] = [
     ],
   },
   {
-    group: "뉴스 자막 바", items: [
+    group: "뉴스 자막", items: [ // 메인자막에서는 녹화와 같은 뉴스 자막 목록(NewsPick)으로 (2026-12-23)
       P("nbs-blue", "뉴스 바 · 파랑", { font: "Pretendard", color: "#0B1F4D", outlineWidth: 0, bg: true, bgColor: "#FFFFFF", bgOpacity: 1, bold: true , tag: "NEWS", tagColor: "#1D4ED8"}),
       P("nbs-red", "뉴스 바 · 빨강", { font: "Pretendard", color: "#111111", outlineWidth: 0, bg: true, bgColor: "#FFFFFF", bgOpacity: 1, bold: true , tag: "NEWS", tagColor: "#C62828"}),
       P("nbs-navy", "뉴스 바 · 남색", { font: "Pretendard", color: "#0B1F4D", outlineWidth: 0, bg: true, bgColor: "#FFFFFF", bgOpacity: 1, bold: true , tag: "NEWS", tagColor: "#0B1F4D"}),
@@ -196,7 +196,7 @@ export function subLookCss(s: Partial<SubtitleSettings>, px: number, k: number):
 
 /** 글자 칸 [텍스트 › 기본] 에 보이는 묶음 / [텍스트 › 편집효과] 에 보이는 묶음 (회의 3-28) */
 export const BASIC_GROUPS = ["기본", "글꼴", "상자"];
-export const EFFECT_GROUPS = ["네온·빛", "예능·유튜브", "다큐·뉴스", "제목·채널명", "뉴스 자막 바"];
+export const EFFECT_GROUPS = ["네온·빛", "예능·유튜브", "다큐·뉴스", "제목·채널명", "뉴스 자막"];
 
 /* ── 내 사전설정 — 내가 만든 글자 (모양 + 애니메이션). 이 PC 에 저장 (나중에 계정에 올려 다른 PC 에서도) ── */
 export type MyPreset = { id: string; name: string; look: TextLook; anim?: LayerAnim; at: number; /** ☆로 담은 것 — 어느 사전설정에서 ("기본:plain" 등) */ src?: string };

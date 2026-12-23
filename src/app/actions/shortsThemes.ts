@@ -40,10 +40,10 @@ export async function canEditShortsThemes() {
 
 /** 최고관리자·공실마케팅 계정만 — i: 0~4, theme: null 이면 처음 테마로 되돌리기 */
 export async function saveShortsTheme(i: number, theme: Record<string, unknown> | null) {
-  if (!(await canEdit())) return { success: false as const, error: "기본 테마는 최고관리자만 바꿀 수 있어요." };
-  if (!Number.isInteger(i) || i < 0 || i >= SLOTS) return { success: false as const, error: "테마 칸을 다시 골라 주세요." };
+  if (!(await canEdit())) return { success: false as const, error: "기본 템플릿은 최고관리자만 바꿀 수 있어요." };
+  if (!Number.isInteger(i) || i < 0 || i >= SLOTS) return { success: false as const, error: "템플릿 칸을 다시 골라 주세요." };
   const json = theme ? JSON.stringify(theme) : "";
-  if (json.length > 200_000) return { success: false as const, error: "테마가 너무 커요." };
+  if (json.length > 200_000) return { success: false as const, error: "템플릿이 너무 커요." };
   const slots = await read();
   slots[i] = theme ? JSON.parse(json) : null;
   const { error } = await db().from("agent_settings").upsert({ id: ID, settings: { slots }, updated_at: new Date().toISOString() });

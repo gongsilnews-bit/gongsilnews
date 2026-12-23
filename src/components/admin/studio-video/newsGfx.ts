@@ -51,8 +51,11 @@ export const PART_KEYS: PartKey[] = ["h1", "h2", "name", "sub", "sub2", "txt"];
 export const PART_BASE: Record<PartKey, number> = { h1: 35.5, h2: 33.5, name: 37, sub: 102, sub2: 102, txt: 60 };
 /** 부분마다 띠 색 칸 · 글자 기본색 */
 export const PART_BG: Record<PartKey, ColKey> = { h1: "h1Bg", h2: "h2Bg", name: "nameBg", sub: "subBg", sub2: "subBg", txt: "txtBg" };
+/** 밝은 띠(흰·노랑·NEWS 상자) — 글자를 따로 정하지 않았으면 검게 (2026-12-23) */
+export const lightBand = (b?: string) => b === "s:white" || b === "s:yellow" || Boolean(b && b.startsWith("s:nb-"));
 export const partFg = (g: NewsGfx | undefined, k: PartKey) => {
   const c = g?.cols || {};
+  if ((k === "sub" || k === "sub2") && !c.subFg && lightBand(g?.band?.sub)) return "#111111";
   return k === "h1" ? c.h1Fg || "#fff3d9" : k === "h2" ? c.h2Fg || "#151515" : k === "name" ? c.nameFg || "#f6e9e4" : k === "sub" || k === "sub2" ? c.subFg || "#ffffff" : c.txtFg || "#ffffff";
 };
 const szOf = (lk?: TextLook) => Math.max(0.4, Math.min(2.6, (lk?.size ?? 100) / 100));
@@ -444,7 +447,9 @@ function paintLook(g: CanvasRenderingContext2D, t0: string, x: number, y: number
 }
 
 /* ── 글 뒤 배경(띠) — 샘플 그림 · 내 사진 (2026-12-21 사장님) ── */
-export const BAND_SAMPLES: [string, string][] = [["s:red", "빨강 사선"], ["s:white", "흰 사선"], ["s:dark", "검정 띠"], ["s:blue", "파랑 사선"], ["s:navy", "남색 상자"], ["s:glass", "반투명 검정"], ["s:yellow", "노랑 상자"]];
+export const BAND_SAMPLES: [string, string][] = [["s:red", "빨강 사선"], ["s:white", "흰 사선"], ["s:dark", "검정 띠"], ["s:blue", "파랑 사선"], ["s:navy", "남색 상자"], ["s:glass", "반투명 검정"], ["s:yellow", "노랑 상자"],
+  // 편집기 "뉴스 자막 바" 5개를 합침 — 흰 상자 + 왼쪽 위 NEWS 딱지 (2026-12-23 사장님: "녹화형과 뉴스자막바를 합쳐")
+  ["s:nb-1D4ED8", "NEWS 파랑"], ["s:nb-C62828", "NEWS 빨강"], ["s:nb-0B1F4D", "NEWS 남색"], ["s:nb-0F766E", "NEWS 초록"], ["s:nb-111111", "NEWS 검정"]];
 export type BandImg = { id: string; url: string };
 export const BAND_IMG_MAX = 12;
 const KEY_BAND = "gsv:bandImgs";
@@ -500,7 +505,31 @@ function bandEl(id: string): HTMLImageElement | null {
   return im.complete && im.naturalWidth ? im : null;
 }
 /** 배경 그리기 — 사진은 양 끝(높이의 절반 넓이)은 그대로, 가운데만 늘려 사선·둥근 끝이 찌그러지지 않게 */
-export function drawBand(g: CanvasRenderingContext2D, b: string, x: number, y: number, w: number, h: number, flat = false) {
+/** 이름표 꼬리표 — 메인 자막 띠 왼쪽 위에 붙는 작은 띠, 띠마다 어울리는 색 (2026-12-23 사장님 "뉴스자막을 이렇게 틀을") */
+export function nameTabOf(sub: string | undefined, col = GFX_COLOR): { bg: string; fg: string; slant: boolean } {
+  if (sub?.startsWith("s:nb-")) return { bg: "#" + sub.slice(5), fg: "#ffffff", slant: false };
+  if (sub?.startsWith("c:")) return { bg: mix(sub.slice(2), 0, 0.4), fg: "#ffffff", slant: true };
+  switch (sub?.slice(2)) {
+    case "red": return { bg: mix("#c8341f", 0, 0.5), fg: "#ffffff", slant: true };
+    case "white": return { bg: "#151515", fg: "#ffffff", slant: true };
+    case "blue": return { bg: mix("#1f4fa8", 0, 0.5), fg: "#ffffff", slant: true };
+    case "navy": return { bg: "#2f6bff", fg: "#ffffff", slant: false };
+    case "glass": return { bg: "rgba(0,0,0,0.85)", fg: "#ffffff", slant: false };
+    case "yellow": return { bg: "#151515", fg: "#ffd21f", slant: false };
+  }
+  return { bg: col, fg: "#ffffff", slant: true }; // 처음(검정 띠)·내 사진 — 녹화 기본 빨강
+}
+export function drawNameTab(g: CanvasRenderingContext2D, sub: string | undefined, x: number, y: number, w: number, h: number, col?: string) {
+  const t = nameTabOf(sub, col);
+  const sl = t.slant ? Math.min(h * 0.75, w * 0.2) : 0;
+  g.save();
+  g.fillStyle = t.bg;
+  poly(g, [[x, y], [x + w - sl, y], [x + w, y + h], [x, y + h]]);
+  g.fill();
+  g.restore();
+  return t;
+}
+export function drawBand(g: CanvasRenderingContext2D, b: string, x: number, y: number, w: number, h: number, flat = false, noTag = false) {
   if (b === "none" || w <= 0 || h <= 0) return;
   g.save();
   if (b.startsWith("u:")) {
@@ -530,6 +559,22 @@ export function drawBand(g: CanvasRenderingContext2D, b: string, x: number, y: n
   const box = (c: string, r: number) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, flat ? 0 : r); g.fill(); };
   // 자유 색상 — "c:#rrggbb", 빨강 샘플과 같은 모양에 고른 색 (2026-12-21 사장님)
   if (b.startsWith("c:")) { const c = b.slice(2); slant(mix(c, 0, 0.18), mix(c, 255, 0.1)); g.restore(); return; }
+  // NEWS 상자 — 흰 상자 + 왼쪽 위에 걸친 색 딱지 "NEWS"
+  if (b.startsWith("s:nb-")) {
+    const tc = "#" + b.slice(5);
+    box("#ffffff", flat ? 0 : h * 0.06);
+    if (noTag) { g.restore(); return; } // 이름표가 있으면 NEWS 딱지 자리에 이름표 꼬리표
+    const th = Math.max(10, h * 0.26), tw = th * 3.1;
+    g.fillStyle = tc;
+    g.fillRect(x, y - th * 0.7, tw, th);
+    g.fillStyle = "#ffffff";
+    g.font = `900 ${th * 0.72}px ${FONT}`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("NEWS", x + tw / 2, y - th * 0.7 + th / 2 + th * 0.04);
+    g.restore();
+    return;
+  }
   switch (b.slice(2)) {
     case "red": slant(mix("#c8341f", 0, 0.25), mix("#c8341f", 255, 0.15)); break;
     case "white": slant("#ffffff", "#f1f1f1"); break;
@@ -605,11 +650,12 @@ export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: bool
   }
 
   /** 글 뒤 배경 — 고른 것이 없으면 처음 샘플(def) */
+  const nameShown = Boolean(gOn(gfx, "name") && gOn(gfx, "sub") && gfx?.name);
   const bandOf = (k: PartKey) => gfx?.band?.[k] ?? (gfx?.noBand?.[k] ? "none" : undefined);
   const band = (g: CanvasRenderingContext2D, k: PartKey, x: number, y: number, w: number, h: number, def: () => void, shape?: number[][]) => {
     const b = bandOf(k);
     if (b === undefined) return def();
-    if (!shape || b === "none") return drawBand(g, b, x, y, w, h);
+    if (!shape || b === "none") return drawBand(g, b, x, y, w, h, false, k === "sub" && nameShown);
     // 틀 모양이 정해진 곳(제목 두 줄) — 고른 배경을 그 틀 모양으로 잘라 두 줄이 한 모양으로 이어지게 (2026-12-21 사장님 "제목 모양을 1자로")
     g.save();
     poly(g, shape);
@@ -739,10 +785,11 @@ export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: bool
         g.save();
         g.font = `800 ${fs}px ${FONT}`;
         g.textBaseline = "middle";
-        g.shadowColor = "rgba(0,0,0,0.6)";
+        const lightB = !cl.subFg && lightBand(gfx?.band?.sub); // 밝은 띠는 검은 글자, 그림자 없이
+        g.shadowColor = lightB ? "transparent" : "rgba(0,0,0,0.6)";
         g.shadowBlur = 6 * s;
         g.shadowOffsetY = 2 * s;
-        g.fillStyle = cl.subFg || "#ffffff";
+        g.fillStyle = cl.subFg || (lightB ? "#111111" : "#ffffff");
         g.fillText(t, x + pad, cy);
         g.restore();
       });
@@ -775,18 +822,24 @@ export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: bool
       empty: false,
       draw: (g) => {
         g.save();
+        // 따로 고른 배경이 없으면 — 메인 자막 띠에 어울리는 꼬리표 (빨강 사선엔 진한 빨강, 흰 사선엔 검정, NEWS 상자엔 딱지 색…)
+        let tabFg = "#f6e9e4";
         band(g, "name", x, y, NW, nh, () => {
-          const nc = cl.nameBg || col;
-          const gr = g.createLinearGradient(x, y, x + NW, y);
-          gr.addColorStop(0, mix(nc, 0, 0.55));
-          gr.addColorStop(0.75, mix(nc, 0, 0.15));
-          gr.addColorStop(1, nc);
-          g.fillStyle = gr;
-          poly(g, [[x, y], [x + NW - sl, y], [x + NW, y + nh], [x, y + nh]]);
-          g.fill();
+          if (cl.nameBg) {
+            const nc = cl.nameBg;
+            const gr = g.createLinearGradient(x, y, x + NW, y);
+            gr.addColorStop(0, mix(nc, 0, 0.55));
+            gr.addColorStop(0.75, mix(nc, 0, 0.15));
+            gr.addColorStop(1, nc);
+            g.fillStyle = gr;
+            poly(g, [[x, y], [x + NW - sl, y], [x + NW, y + nh], [x, y + nh]]);
+            g.fill();
+            return;
+          }
+          tabFg = drawNameTab(g, bandOf("sub"), x, y, NW, nh, col).fg;
         });
         text(g, "name", nt, x + npad, x + (NW - sl) / 2, x + NW - sl - npad, y + nh / 2 + 1, pn, 600, "left", s, () => {
-          g.fillStyle = cl.nameFg || "#f6e9e4";
+          g.fillStyle = cl.nameFg || tabFg;
           g.font = `600 ${pn}px ${FONT}`;
           g.textBaseline = "middle";
           g.fillText(nt, x + npad, y + nh / 2 + 1);

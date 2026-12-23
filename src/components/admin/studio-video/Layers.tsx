@@ -38,6 +38,8 @@ export function computeLanes(p: Project, items: FlatItem[]): { entries: LaneEntr
   const spans = (p.layers || [])
     // 단어 구간으로 넣은 사진·글자는 왼쪽 줄에 안 그린다 (단어 앞 작은 표시로 보인다)
     .filter((layer) => typeof layer.w0 !== "number")
+    // 저절로 만든 것 — 템플릿 메인 영상 자리(cam)·뉴스 자막 그림(news)은 클립 메인 화면·자막 설정이 원본이라 줄·카드에 따로 안 보인다 (2026-12-23 사장님 "왜 2개가 생기는 거야?")
+    .filter((layer) => !layer.cam && !layer.news)
     .map((layer) => {
       const cov = layerItems(p, layer, items, order);
       return cov.length ? { layer, a: pos.get(cov[0].clip.id)!, b: pos.get(cov[cov.length - 1].clip.id)! } : null;

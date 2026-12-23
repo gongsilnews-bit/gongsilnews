@@ -1,6 +1,7 @@
 "use client";
 
 // 미리보기 — 굽기(render.js)와 같은 규칙으로 화면·성우·원본 소리·음악·자막을 맞춰 보여 준다 (PC 파일을 바로 재생)
+import { newsOn } from "./newsSub";
 import React, { useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef } from "react";
 import type { Clip, Layer, Project } from "./types";
 import { ShapeDeco, shapeClip } from "./ShapeDeco";
@@ -515,7 +516,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   const st0 = subStyleOf(project.settings, clip);
   const subK = clip?.subKf?.length ? kfAt(clip.subKf, local, typeof st0.x === "number" && typeof st0.y === "number" ? { x: st0.x, y: st0.y, s: 1, r: Number(st0.rot) || 0, o: 1 } : { s: 1, r: Number(st0.rot) || 0, o: 1 }) : null;
   const st = subK ? { ...st0, x: subK.x, y: subK.y, size: (st0.size || 100) * subK.s, rot: subK.r } : st0;
-  const lines = clip && item ? subtitleLines(clip, item.dur, project.settings, W, H) : [];
+  const lines = clip && item && !newsOn(project) ? subtitleLines(clip, item.dur, project.settings, W, H) : []; // 뉴스 자막이면 그림(news 레이어)으로
   const line = lines.find((l) => local >= l.s && local < l.e + 0.001) || null;
   const fontPx = Math.min(W, H) * 0.062 * ((st.size || 100) / 100) * k;
   const posStyle: React.CSSProperties =
@@ -647,8 +648,10 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     const w0 = r0 ? r0.width / boxW : el.width / box.width;
     // 화면을 다 덮는 그림이면 옮겨도 빈 곳이 생기지 않게 (가장자리가 화면 밖에 머물도록) — 작은 그림은 자유롭게
     const h0 = (w0 * boxW) / vAr / boxH;
-    const panX = (x: number) => (w0 >= 0.999 ? clamp(x, 1 - w0 / 2, w0 / 2) : clamp(x, 0, 1));
-    const panY = (y: number) => (h0 >= 0.999 ? clamp(y, 1 - h0 / 2, h0 / 2) : clamp(y, 0, 1));
+    //  화면을 위아래·양옆 모두 덮을 때만 (세로 사진처럼 양옆이 빈 그림은 위아래로도 자유롭게, 2026-12-23 사장님 "왜 위아래로 안 움직이지?")
+    const covers = w0 >= 0.999 && h0 >= 0.999;
+    const panX = (x: number) => (covers ? clamp(x, 1 - w0 / 2, w0 / 2) : clamp(x, 0, 1));
+    const panY = (y: number) => (covers ? clamp(y, 1 - h0 / 2, h0 / 2) : clamp(y, 0, 1));
     const right = mode === "ne" || mode === "se";
     const down = mode === "sw" || mode === "se";
     const fx = right ? el.left : el.right;

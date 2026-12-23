@@ -47,7 +47,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
   // 웹만 — 앱은 예전처럼 대본 쓰고 편집(초안 꾸미기까지 한 화면)
   const [scriptResume, setScriptResume] = useState<Project | null>(null); // 쓰던 대본 초안을 대본 화면으로
   const toScript = () => {
-    if (STUDIO || appVideoBridge()) return false;
+    // 2026-12-23 사장님: 앱에서도 동영상studio 안에서 대본 쓰기 ("여기서")
     setFlow(""); setScriptResume(null); setView("script");
     return true;
   };
@@ -224,7 +224,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
     );
   }
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, background: C.bg }}>
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, background: C.bg }}>
       {project ? (
         <Editor key={project.dir} initial={project} onHome={() => setProject(null)} onNew={goNew} onOpen={openPick} onSwitch={showProject} />
       ) : (
@@ -234,7 +234,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
               style={{ width: 18, flexShrink: 0, border: 0, borderRight: `1px solid ${C.line}`, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800, padding: 0 }}>›</button>
           ) : (
             <div style={{ display: "flex", flexShrink: 0, position: "relative" }}>
-              <VideoMenu web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === "text" && !STUDIO && !appVideoBridge()) { if (leaveFlow()) { toScript(); setMenuPeek(false); } return; } if (m === flow) return; if (leaveFlow()) { setFlow((web || AUTO_TEXT) && m === "text" ? "auto" : m); setMenuPeek(false); } }} />
+              <VideoMenu web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === "text") { if (leaveFlow()) { toScript(); setMenuPeek(false); } return; } if (m === flow) return; if (leaveFlow()) { setFlow(m); setMenuPeek(false); } }} />
               {pageFlow && <button type="button" onClick={() => setMenuPeek(false)} title="메뉴 숨기기" style={{ position: "absolute", right: 6, top: 18, width: 26, height: 26, border: `1px solid ${C.line2}`, borderRadius: 6, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800 }}>‹</button>}
             </div>
           )}

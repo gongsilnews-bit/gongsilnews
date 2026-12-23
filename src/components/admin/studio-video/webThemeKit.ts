@@ -30,6 +30,8 @@ export type ThemeKit = {
   drone?: number[];
   /** 끝 장면 부동산 표시광고 — 디자인 이름 · 색 · 자리 */
   legal?: { label: string; color?: string; layer: Rec } | null;
+  /** 유튜브 템플릿 화면 배치 (camLayout.ts CAM_TPLS id) — 메인 영상 = 카메라 자리 (2026-12-23) */
+  cam?: string;
   /** 단지소개 — 아파트 그래픽 배경 (2026-11-06 사장님: "단지소개 그래픽 배경을 사용해도 좋을 것 같은데")
    *  단지 이름으로 브랜드를 알아내 그 브랜드 색·로고 배경 · 모르는 브랜드면 쇼츠배경(fb) 디자인
    *  span all = 끝 장면 앞까지 내내 / first = 첫 장면만 · tag = 배경 위쪽 머리표 */

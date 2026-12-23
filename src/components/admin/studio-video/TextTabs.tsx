@@ -52,7 +52,10 @@ export const resetTextTabs = () => { remember("tab", "text"); remember("sub", "b
 const FOCUS_EVT = "studio-text-basic";
 export const focusTextBasic = () => { resetTextTabs(); window.dispatchEvent(new Event(FOCUS_EVT)); };
 
-export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, anim, bubble, onClose, footerTop, pxPer100 = 67, titleExtra, posEl, basicBottom, sample, kindTabs }: {
+export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, anim, bubble, onClose, footerTop, pxPer100 = 67, titleExtra, posEl, basicBottom, sample, kindTabs, newsEl, newsCount }: {
+  /** 메인자막 [뉴스 자막] 묶음 — 녹화와 같은 뉴스 자막 고르기 (2026-12-23). 있으면 그 묶음에서 이것을 보인다 */
+  newsEl?: React.ReactNode;
+  newsCount?: number;
   /** 제목 자리 — "텍스트" + 지금 고치는 것 (2026-10-25) */
   kindTabs?: React.ReactNode;
   /** 템플릿 칸 미리보기 글 — 지금 자막·글자 (2026-10-21) */
@@ -289,7 +292,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
               </div>
               {posEl}
               {/* 말머리 (옛 이름 머리 딱지, 2026-10-31 사장님) — 자막 위 왼쪽 작은 글 (NEWS·속보 …), 자막과 같이 움직인다 (2026-10-22 사장님) */}
-              {(kind === "sub" || kind === "photo") && (
+              {kind === "photo" && /* 메인자막에선 뺌 (2026-12-23 사장님 "말머리 없애줘") */ (
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
                   <span style={{ ...label, margin: 0, flexShrink: 0 }}>말머리</span>
                   <Toggle on={Boolean(look.tag)} onChange={(v) => onLook({ tag: v ? "NEWS" : "", ...(v && !look.tagColor ? { tagColor: "#1D4ED8" } : {}) })} />
@@ -464,15 +467,15 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
   );
 
   /** 디자인·템플릿 안 묶음 제목 — 칩으로 나누지 않고 내 것 · 기본 · 예능을 위에서 아래로 다 보인다 (2026-10-21 사장님) */
-  const [basicGroup, setBasicGroup] = useState(() => { try { const g = localStorage.getItem("gsv-basic-tpl-group"); return g && [...BASIC_GROUPS, ...EFFECT_GROUPS, VARIETY_TAB].includes(g) ? g : BASIC_GROUPS[0]; } catch { return BASIC_GROUPS[0]; } });
-  const [designGroup, setDesignGroup] = useState(() => { try { const g = localStorage.getItem("gsv-design-group"); return g && [...BASIC_GROUPS, ...EFFECT_GROUPS, VARIETY_TAB].includes(g) ? g : BASIC_GROUPS[0]; } catch { return BASIC_GROUPS[0]; } });
+  const [basicGroup, setBasicGroup] = useState(() => { try { const g = localStorage.getItem("gsv-basic-tpl-group"); return g && TPL_GROUPS.includes(g) ? g : BASIC_GROUPS[0]; } catch { return BASIC_GROUPS[0]; } });
+  const [designGroup, setDesignGroup] = useState(() => { try { const g = localStorage.getItem("gsv-design-group"); return g && TPL_GROUPS.includes(g) ? g : BASIC_GROUPS[0]; } catch { return BASIC_GROUPS[0]; } });
   /** 묶음 단추 — 디자인·템플릿 같은 모양 (기본 … 뉴스 자막 바 · 예능 자막) */
   const chips = (cur: string, set: (g: string) => void, key: string) => (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 5, margin: "2px 0 10px" }}>
-      {[...BASIC_GROUPS, ...EFFECT_GROUPS, VARIETY_TAB].map((gn) => (
+      {TPL_GROUPS.map((gn) => (
         <button key={gn} type="button" onClick={() => { set(gn); try { localStorage.setItem(key, gn); } catch {} }}
           style={{ height: 28, padding: "0 10px", borderRadius: 14, border: `1px solid ${gn === cur ? C.accent : C.line2}`, background: gn === cur ? C.accentDim : "transparent", color: gn === cur ? C.text : C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>
-          {gn} {gn === VARIETY_TAB ? VARIETY_COUNT : SUB_PRESETS.find((g) => g.group === gn)?.items.length || 0}
+          {gn} {gn === VARIETY_TAB ? VARIETY_COUNT : gn === NEWS_TAB && newsEl ? newsCount || 0 : SUB_PRESETS.find((g) => g.group === gn)?.items.length || 0}
         </button>
       ))}
     </div>
@@ -517,7 +520,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
               <div style={{ ...col, borderBottom: 0, paddingTop: 0 }}>
                 {/* 템플릿과 같은 묶음 단추 · 끝에 예능 자막 (모양만, 2026-12-23 사장님) */}
                 {chips(designGroup, setDesignGroup, "gsv-design-group")}
-                {designGroup === VARIETY_TAB
+                {designGroup === NEWS_TAB && newsEl ? newsEl : designGroup === VARIETY_TAB
                   ? <VarietyGrid flat value={look} onPick={(lk, m) => { pickLook(lk); setLastName(presetName(m, true)); }} star={starOf(false)} sample={sample} />
                   : <SubPresetGrid value={look} onPick={(lk, m) => { onPresetLook(lk); setLastName(presetName(m)); }} groups={[designGroup]} star={starOf(false)} />}
               </div>
@@ -537,7 +540,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
           {head("기본템플릿")}
           <div style={{ ...col, borderBottom: 0, paddingTop: 0 }}>
             {chips(basicGroup, setBasicGroup, "gsv-basic-tpl-group")}
-            {basicGroup === VARIETY_TAB
+            {basicGroup === NEWS_TAB && newsEl ? newsEl : basicGroup === VARIETY_TAB
               ? <VarietyGrid flat value={look} onPick={(lk, m) => { pickTpl(lk, m); setLastName(presetName(m, true)); }} star={starOf(true)} animOf={tplAnim} sample={sample} />
               : <SubPresetGrid value={look} onPick={(lk, m) => { pickTpl(lk, m); setLastName(presetName(m)); }} groups={[basicGroup]} star={starOf(true)} animOf={tplAnim} sample={sample} />}
           </div>
@@ -551,6 +554,9 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
  *  예능템플릿에서 담은 것은 그 그림 그대로, 이중 테두리·그라데이션이 있는 모양은 꾸민 글자로, 나머지는 사전설정 칸과 같게 */
 // 기본템플릿 묶음 단추 맨 끝(뉴스 자막 바 옆)에 예능 자막 한 묶음 (2026-12-23 사장님)
 const VARIETY_TAB = "예능 자막";
+const NEWS_TAB = "뉴스 자막";
+/** 템플릿·디자인 묶음 — 뉴스 자막은 메인자막 [속성 › 기본]의 뉴스 자막 칸 하나로 (2026-12-23 사장님 "기본 템플릿에서 뉴스 자막 없애줘") */
+const TPL_GROUPS = [...BASIC_GROUPS, ...EFFECT_GROUPS, VARIETY_TAB].filter((g) => g !== NEWS_TAB);
 const VARIETY_COUNT = VARIETY_PRESETS.reduce((n, g) => n + g.items.length, 0);
 const VARIETY_IDS = new Set(VARIETY_PRESETS.flatMap((g) => g.items.map((x) => x.id)));
 function MyTile({ pr, onClick, sample }: { pr: MyPreset; onClick: () => void; sample?: string }) {

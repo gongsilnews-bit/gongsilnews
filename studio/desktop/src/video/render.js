@@ -345,6 +345,7 @@ function subtitleLines(clip, dur, settings, W, H = Math.round((W * 9) / 16)) {
   const custom = typeof clip.subText === "string";
   const text = tl.subtitleText(clip).trim();
   if (!st.on || !text || (clip.type === "silence" && !custom) || clip.sub === false) return [];
+  if (settings.news && settings.news.on && Math.abs(W / H - 16 / 9) < 0.01) return []; // 뉴스 자막 — 그림 레이어로 굽는다 (2026-12-23)
   // 한 줄 — 실제 글자 폭(글꼴마다)으로 줄 너비에 들어가는 만큼 (timeline.ts 와 같은 계산)
   const cap = tl.capEm(st, W, H);
   const fit = (k = 1) => (s) => tl.textEm(s, st) <= cap * k;
@@ -713,8 +714,9 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     const op = Math.max(0.05, Math.min(1, Number(l.opacity ?? 1)));
     const ph = a.width && a.height ? Math.round((pw * a.height) / a.width) : pw;
     // 화면 밖으로 나가지 않게 (미리보기 Player.tsx 와 같은 계산)
-    const x0 = Math.round(Math.max(0, Math.min(W - pw, W * Number(l.x ?? 0.5) - pw / 2)));
-    const y0 = Math.round(Math.max(0, Math.min(H - ph, H * Number(l.y ?? 0.5) - ph / 2)));
+    const free = Boolean(l.cam || l.camFit); // 템플릿 배치 칸은 화면 밖까지 (잘라서 칸을 채운다, 2026-12-23)
+    const x0 = Math.round(free ? W * Number(l.x ?? 0.5) - pw / 2 : Math.max(0, Math.min(W - pw, W * Number(l.x ?? 0.5) - pw / 2)));
+    const y0 = Math.round(free ? H * Number(l.y ?? 0.5) - ph / 2 : Math.max(0, Math.min(H - ph, H * Number(l.y ?? 0.5) - ph / 2)));
     const rot = (Number(l.rot) || 0) * Math.PI / 180;
     const lcr = tl.cropOf(l.crop);
     const lpre = lcr ? `format=rgba,${cropChain(lcr)},` : ""; // 자르기 — 원본 기준, 반전 전

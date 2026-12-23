@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AiEditCatalog, Asset, Clip, Layer, LayerAnim, LibItem, Project, StockItem } from "./types";
-import { RATIO_LABEL, autoSubPosition, errText, isStopped, uid, videoBridge, type Ratio } from "./types";
+import { RATIO_LABEL, RATIO_PICK, autoSubPosition, errText, isStopped, uid, videoBridge, type Ratio } from "./types";
 import { askApp, ratioLocked } from "../appOnly"; // 웹은 9:16 만 (2026-12-23)
 import { flatten, clipText, regroupScenes, SFX_LIST } from "./timeline";
 import { SUB_PRESETS } from "./SubPresets";
@@ -1688,7 +1688,7 @@ export function AiEditPanel({ project, selected, ensureAsset, apply, keep, onUnd
         <QuickMenu z={6000} title={topMenu.what === "kind" ? "영상 종류" : "화면 비율"} what={topMenu.what === "kind" ? "영상 종류" : "화면 비율"} x={topMenu.x} y={topMenu.y} onClose={() => setTopMenu(null)}
           items={topMenu.what === "kind"
             ? (Object.keys(KIND_LABEL) as Kind[]).map((k) => ({ icon: KIND_ICON[k], label: KIND_LABEL[k], desc: KIND_DESC[k], on: kind === k, run: () => pickKind(k) }))
-            : (Object.keys(RATIO_LABEL) as Ratio[]).map((r) => ({ icon: "ratio", iconEl: <RatioBox ratio={r} />, label: `${RATIO_LABEL[r]} (${r})${ratioLocked(r) ? " · 앱" : ""}`, desc: r === "9:16" ? "세로 영상 — 쇼츠·릴스·틱톡" : r === "16:9" ? "가로 영상 — 유튜브" : r === "1:1" ? "정사각형 — 피드" : r === "4:5" ? "인스타그램 피드 세로" : "예전 TV 화면 비율", on: project.ratio === r, run: () => { if (ratioLocked(r) && askApp("wide")) return; pickRatio(r); } }))} />
+            : RATIO_PICK.map((r) => ({ icon: "ratio", iconEl: <RatioBox ratio={r} />, label: `${RATIO_LABEL[r]} (${r})${ratioLocked(r) ? " · 앱" : ""}`, desc: r === "9:16" ? "세로 영상 — 쇼츠·릴스·틱톡" : r === "16:9" ? "가로 영상 — 유튜브" : r === "1:1" ? "정사각형 — 피드" : r === "4:5" ? "인스타그램 피드 세로" : "예전 TV 화면 비율", on: project.ratio === r, run: () => { if (ratioLocked(r) && askApp("wide")) return; pickRatio(r); } }))} />
       )}
       {/* 화면 편집판 — 클립 화면 바꾸기 메뉴 (클립 메뉴와 같은 모양) */}
       {menu && (() => {

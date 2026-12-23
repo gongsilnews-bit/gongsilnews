@@ -237,6 +237,24 @@ export const SHORTS_THEMES: ShortsTheme[] = [
   },
 ];
 
+/* ── 유튜브(16:9) 기본 템플릿 5개 = 녹화 세팅 1~5 화면 배치 (2026-12-23 사장님: "화면배치만 이렇게 · 카메라 자리에 메인영상") ──
+   모니터 · 카메라 · 뉴스 · 좌우 반반 · 작은 원. 자막·제목은 다섯 다 같은 차분한 모양 (배치만 다르다) — 배치는 camLayout.ts CAM_TPLS */
+const YT_BASE = {
+  sub: { font: "Pretendard", color: "#FFFFFF", bg: false, outline: "#000000", outlineWidth: 4, bold: true, shadow: 0.05, shadowColor: "#000000", glow: "", position: "bottom" as const, size: 96, maxLines: 2 as const, length: "long" as const, anim: undefined },
+  title: { font: "Pretendard", color: "#FFFFFF", boxColor: "#111111" },
+  office: { font: "Pretendard", color: "#FFFFFF", boxColor: "#111111" },
+  ...M("/reels-assets/bgm/lib/corporate.mp3"),
+  voice: "el_uyVNoMrnUku1dZyVEXwD",
+};
+const ytKit = (cam: string) => ({ titleStyle: { pos: "top", size: 70, bold: true, box: true, boxOpacity: 0.85, x: 0.24, y: 0.09, anim: { in: "fade" } }, graphics: [], trans: [T("fade", 0.35)], drone: [1], legal: { label: "명함형", layer: { x: 0.5, y: 0.5, w: 0.5, opacity: 1 } }, cam });
+export const YT_THEMES: ShortsTheme[] = [
+  // 모니터·카메라는 뺌 (2026-12-23 사장님: "2개를 빼자 필요 없어")
+  { id: "yt_news", name: "뉴스", ...YT_BASE, kit: ytKit("news") },
+  { id: "yt_lr", name: "좌우 반반", ...YT_BASE, kit: ytKit("lr") },
+  { id: "yt_pip", name: "작은 원", ...YT_BASE, kit: ytKit("pip") },
+];
+export const isYtTheme = (id: string) => id.startsWith("yt_");
+
 /* ── 기본 테마 칸 — 최고관리자가 편집한 영상으로 바꾼 것(서버)이 있으면 그것 (2026-11-05) ── */
 let baseCache: Promise<ShortsTheme[]> | null = null;
 export function loadBaseThemes(fresh = false): Promise<ShortsTheme[]> {
@@ -305,7 +323,7 @@ export function themeFromProject(p: { settings: { subtitle: Record<string, unkno
 }
 export function saveMyThemeAt(i: number, t: ShortsTheme) {
   const list = loadMyThemes();
-  const saved = { ...t, id: `my${i + 1}-${Date.now().toString(36)}`, name: `내 테마 ${i + 1}`, mine: true };
+  const saved = { ...t, id: `my${i + 1}-${Date.now().toString(36)}`, name: `내 템플릿 ${i + 1}`, mine: true };
   list[i] = saved;
   saveMyThemes(list);
   rememberTheme(saved.id);

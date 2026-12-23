@@ -10,7 +10,11 @@ import MotionAutoDialog, { type AutoRun } from "./MotionAutoDialog";
 import { STYLE_PACKS, outroOfIntro, packOfIntro } from "./stylePacks";
 import { SUB_PRESETS } from "./SubPresets";
 import { MUSIC_PICKABLE as MUSIC_LIBRARY } from "@/lib/reels/music-catalog";
-import { DRAG_MEDIA, DRAG_STICKER, RATIO_LABEL, RATIO_SIZE, autoSubPosition, errText, fmtTime, isStopped, stickerDrag, uid, videoBridge } from "./types";
+import CamTplPanel from "./CamTplPanel";
+import NewsPick, { NEWS_LIST, NewsBasic } from "./NewsPick";
+import { buildNews, newsLookOf, newsPxPer100, newsUpToDate, putNews, saveRecNews, type NewsPart, type NewsSet } from "./newsSub";
+import { applyCamTpl, layCam } from "./camLayout";
+import { DRAG_MEDIA, DRAG_STICKER, RATIO_LABEL, RATIO_PICK, RATIO_SIZE, autoSubPosition, errText, fmtTime, isStopped, stickerDrag, uid, videoBridge } from "./types";
 import { IMAGE_STYLES, imagePrompt } from "@/lib/studio-video/imageStyles";
 import { chainVisuals, layLeads, tailGap, layRolls, zLayers, gapOf, voiceGap, clipOrder, clipText, flatten, isPhotoClip, layerSpan, subtitleLines, keepRanges, layerItems, layersAt, speedOf, splitScript, srcSpeed, subStyleOf, wordTimes, layerRange, kfAt, kfUpsert, kfIndexAt, kfSort, kfAny, kfHasAt, kfSetProps, kfToggleProp, kfClearProps, kfMoveProps, cropOf, KF_PROPS, clipKeyBase, clipBaseRect, imgRect, clipDuration, sourceTimeAt } from "./timeline";
 import Timeline, { AudioMeter, type Pick, type TlTool, type TrackOp } from "./TimelineView";
@@ -54,7 +58,7 @@ import { isSticker, isVideoLayer, layerIcon, layerName, LANE_W, zCan, zReorder, 
 /** 타임라인 편집 왼쪽 자료 칸에 뜨는 칸 */
 const LIB_KINDS: string[] = ["library", "project", "text", "sticker", "tplText", "tplSticker", "sfx", "music", "aiedit", "aimake"];
 
-type PanelKind = "" | "library" | "project" | "voice" | "subtitle" | "ratio" | "music" | "layer" | "visual" | "timing" | "source" | "trans" | "anim" | "subanim" | "aiedit" | "aimake" | "sticker" | "text" | "sfx" | "tplText" | "tplSticker" | "thumb";
+type PanelKind = "" | "library" | "project" | "voice" | "subtitle" | "ratio" | "music" | "layer" | "visual" | "timing" | "source" | "trans" | "anim" | "subanim" | "aiedit" | "aimake" | "sticker" | "text" | "sfx" | "tplText" | "tplSticker" | "thumb" | "camTpl";
 type RibbonBtn = { icon: string; label: string; onClick?: () => void; disabled?: boolean; title?: string } | { node: React.ReactNode } | "|";
 
 const TABS = ["파일", "홈", "편집", "자막", "서식", "삽입", "AI 목소리", "효과", "도움말"] as const;
@@ -230,6 +234,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   const [work, setWork] = useState<{ title: string; detail?: string; frac?: number | null } | null>(null);
   const [selLayer, setSelLayer] = useState("");
   const [subPick, setSubPick] = useState<{ clipId: string; n: number } | null>(null); // 자막 아이콘으로 미리보기 자막 고르기
+  const [newsPart, setNewsPart] = useState<NewsPart>("sub"); // 메인자막 [기본] 뉴스 자막 — 배경·글자 모양을 고칠 곳 (2026-12-23)
   const [subClip, setSubClip] = useState(""); // 오른쪽 메인자막 속성이 보여 주는 클립 — 메인자막 아이콘을 누른 그 클립 (클립을 옮겨도 따라가지 않는다, 2026-10-25 사장님)
   const [pop, setPop] = useState<{ id: string; x: number; y: number } | null>(null); // 아이콘 옆 작은 메뉴
   const [visualClip, setVisualClip] = useState(""); // 오른쪽 화면 속성 칸의 클립
@@ -256,6 +261,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   const listRef = useRef<HTMLDivElement>(null);
   const [big, setBig] = useState(false);
   const [win, setWin] = useState({ w: 1440, h: 900 });
+  const rootRef = useRef<HTMLDivElement>(null);
   // 왼쪽 미리보기 칸 너비 — 경계선을 끌어 크게·작게 (이 PC에 기억)
   const [leftW, setLeftW] = useState(412);
   useEffect(() => {
@@ -273,14 +279,19 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     // 위 머리줄이 보이면 그 높이만큼 뺀다 (메뉴를 완전히 숨기면 머리줄도 숨는다, 2026-10-24)
     const on = () => {
       const head = document.querySelector<HTMLElement>("[data-admin-head]");
-      setWin({ w: window.innerWidth, h: window.innerHeight - (head?.offsetHeight || 0) });
+      // 너비는 편집 화면 자리 그대로 재서 (+ 왼쪽 메뉴 몫 72) — 앱은 왼쪽 메뉴가 따로 있고 화면 배율도 달라 창 너비로 재면 오른쪽 칸이 밖으로 밀렸다 (2026-12-23 사장님 "한 화면에 다 보여야 함")
+      const r = rootRef.current?.getBoundingClientRect().width;
+      setWin({ w: r ? Math.round(r) + (railHidden ? 0 : 72) : window.innerWidth, h: window.innerHeight - (head?.offsetHeight || 0) });
     };
     on();
     const raf = requestAnimationFrame(on);
     window.addEventListener("resize", on);
+    const ro = typeof ResizeObserver !== "undefined" && rootRef.current ? new ResizeObserver(on) : null;
+    if (ro && rootRef.current) ro.observe(rootRef.current);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", on);
+      ro?.disconnect();
     };
   }, [railHidden]);
 
@@ -304,6 +315,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     chainVisuals(next); // 화면 영상 이어 붙이기 — 클립 길이가 바뀌어도 이어지게
     layLeads(next); // 앞 클립 모자란 끝을 이 클립 영상으로 앞당겨 채우기
     layRolls(next); // 영상 이어 깔기 — 클립 길이가 바뀌어도 시간 순서대로 다시 깐다
+    layCam(next); // 템플릿 카메라 배치 — 자료를 얹은 구간만 얼굴 작은 화면 (2026-12-23)
     setProject(next, history);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -2522,6 +2534,13 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   /* ── 메인자막 서식 — 전체 / 고른 클립만 ── */
   const subSel = subMode === "sel" && selected.length > 0;
   /** 서식 바꾸기 — 고른 클립만이면 그 클립들에 바꾼 항목만 따로 (값이 undefined 면 그 항목을 지운다) */
+  /** 뉴스 자막 켜기·바꾸기·끄기 — 메인자막 [기본]·[디자인] 칸 하나로 (녹화 창에도 같은 모양을 남긴다, 2026-12-23) */
+  const setNews = (n: NewsSet | null, quiet = false) => {
+    const was = Boolean(project.settings.news?.on);
+    change((p) => { if (n) p.settings.news = n; else if (p.settings.news) p.settings.news = { ...p.settings.news, on: false }; });
+    if (n) saveRecNews(n);
+    if (!quiet && was !== Boolean(n)) say(n ? "뉴스 자막으로 바꿨어요 — 녹화와 같은 모양이에요" : "뉴스 자막을 껐어요");
+  };
   const applySub = (patch: Partial<Project["settings"]["subtitle"]>, history = true, all = false) => change((p) => {
     if (!subSel || all) {
       p.settings.subtitle = { ...p.settings.subtitle, ...patch };
@@ -2887,6 +2906,34 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       setWork(null);
     }
   };
+  // 뉴스 자막 — 글·디자인이 바뀌면 그림을 다시 그려 얹는다 (녹화와 같은 그림, 2026-12-23). 한 번에 하나씩, 끝나면 다시 맞는지 본다
+  // 메인자막 말머리 없앰 (2026-12-23 사장님 "말머리 없애줘") — 켜 두었던 프로젝트도 열 때 지운다 (끌 칸이 없어지므로)
+  useEffect(() => {
+    const has = (o?: { tag?: string }) => Boolean(o?.tag);
+    if (!has(project.settings.subtitle as { tag?: string }) && !flatten(project).items.some((x) => has(x.clip.subStyle as { tag?: string }))) return;
+    change((p) => {
+      delete (p.settings.subtitle as { tag?: string }).tag;
+      for (const it of flatten(p).items) if (it.clip.subStyle) delete (it.clip.subStyle as { tag?: string }).tag;
+    }, false);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const newsBusy = useRef(false);
+  const [newsTick, setNewsTick] = useState(0);
+  useEffect(() => {
+    if (newsBusy.current || newsUpToDate(project)) return;
+    const t = setTimeout(async () => {
+      newsBusy.current = true;
+      try {
+        const r = await buildNews(pref.current, b as unknown as Parameters<typeof buildNews>[1]);
+        change((p) => putNews(p, r), false);
+        newsBusy.current = false;
+        setNewsTick((x) => x + 1); // 그리는 동안 바뀐 것이 있으면 한 번 더
+      } catch (e) {
+        newsBusy.current = false; // 실패하면 다음에 고칠 때 다시 (되풀이하지 않게)
+        say(errText(e));
+      }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [project, newsTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const insertAnchor = useRef(""); // 자료 칸에서 방금 넣은 클립 — 다음 넣기는 그 뒤에
   useEffect(() => { if (selected.length) insertAnchor.current = ""; }, [selected]); // 클립을 직접 고르면 그 클립 기준
   const onPick = async (item: LibItem, action: LibPickAction, opt?: { range?: SrcRange | null; hold?: number }) => {
@@ -4141,6 +4188,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
             setPanel(keep); // 이어서 더 넣을 수 있게
           }} />}
         {kind === "thumb" && <ThumbPanel project={project} onClose={() => setPanel("")} say={say} />}
+        {kind === "camTpl" && <CamTplPanel cur={project.camTpl || null} onClose={() => setPanel("")} onPick={(id) => { change((p) => applyCamTpl(p, id)); say(id ? "템플릿을 넣었어요 — 화면 가득 사진·영상을 얹으면 그 구간만 얼굴이 작은 화면으로 나와요" : "템플릿을 뺐어요"); }} />}
         {kind === "sfx" && <SfxInsertPanel dir={project.dir} onAdd={addSfx} onClose={() => setPanel("")} />}
         {kind === "aiedit" && <AiEditPanel mode="auto" onSwitch={(to) => setPanel(to === "make" ? "aimake" : "aiedit")} project={project} selected={selected} ensureAsset={ensureAsset} apply={(fn) => change(fn)} keep={(fn) => change(fn, false)} onUndo={undo} onClose={() => setPanel("")} autoStart={aiAuto && Boolean(project.settings.aiAuto)} />}
         {kind === "aimake" && <AiEditPanel mode="make" onSwitch={(to) => setPanel(to === "make" ? "aimake" : "aiedit")} project={project} selected={selected} ensureAsset={ensureAsset} apply={(fn) => change(fn)} keep={(fn) => change(fn, false)} onUndo={undo} onClose={() => setPanel("")} />}
@@ -4167,7 +4215,22 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           const it = flat.items.find((x) => x.clip.id === subClip) || (selected.length === 1 && flat.items.find((x) => x.clip.id === selected[0])) || cur;
           const sc = it ? { id: it.clip.id, n: flat.items.indexOf(it) + 1, text: typeof it.clip.subText === "string" ? it.clip.subText : clipText(it.clip), custom: typeof it.clip.subText === "string" } : null;
           const own = flat.items.filter((x) => x.clip.subStyle && Object.keys(x.clip.subStyle).length).length;
-          return <SubtitlePanel kindTabs={textHead(sc ? `메인자막 · 클립 ${sc.n}` : "메인자막", true)} onDetach={detachSub} settings={project.settings} onChange={(patch) => applySub(patch)} onPreset={applyPreset} onClose={() => setPanel("")}
+          return <SubtitlePanel kindTabs={textHead(sc ? `메인자막 · 클립 ${sc.n}` : "메인자막", true)} onDetach={detachSub} settings={project.settings} onChange={(patch) => applySub(patch)} onClose={() => setPanel("")}
+            onPreset={(lk) => { if (project.settings.news?.on) { change((p) => { if (p.settings.news) p.settings.news.on = false; }); say("뉴스 자막을 끄고 이 모양으로 바꿨어요"); } applyPreset(lk); }}
+            newsCount={NEWS_LIST.length}
+            newsEl={<NewsPick news={project.settings.news} ratio={project.ratio} part={newsPart} onPart={setNewsPart} onChange={(n) => setNews(n)} />}
+            lines={{
+              v: project.settings.news?.on && project.ratio === "16:9" ? project.settings.news.lines : subNow().maxLines === 1 || (!subNow().maxLines && subNow().length === "short") ? 1 : 2,
+              set: (n) => { applySub({ maxLines: n }); const ns = project.settings.news; if (ns?.on) setNews({ ...ns, lines: n }, true); },
+            }}
+            newsTop={<NewsBasic news={project.settings.news} ratio={project.ratio} part={newsPart} onPart={setNewsPart} onChange={(n) => setNews(n)} />}
+            newsLook={(() => {
+              const n = project.settings.news;
+              if (!n?.on || project.ratio !== "16:9") return undefined;
+              const k: NewsPart = newsPart === "name" && n.name ? "name" : "sub";
+              const put = (lk: Record<string, unknown> | undefined) => { const l = { ...(n.looks || {}) }; if (lk) l[k] = lk; else delete l[k]; setNews({ ...n, looks: l }, true); };
+              return { look: newsLookOf(n, k), pxPer100: newsPxPer100(n, k), onLook: (patch) => put({ ...(n.looks?.[k] || {}), ...patch }), onPreset: (lk) => put({ ...lk, size: n.looks?.[k]?.size }) };
+            })()}
             clip={sc} onSubText={(id, t) => actions.editSub(id, t)} anim={subAnimProps()} pxPer100={Math.round(Math.min(...RATIO_SIZE[project.ratio]) * 0.062)} ratio={project.ratio}
             range={{ mode: subSel ? "sel" : "all", selCount: selected.length, own, style: subNow(), onMode: setSubMode,
               onReset: () => { change((p) => { for (const id of selected) { const c = findClip(p, id)?.clip; if (c) delete c.subStyle; } }); say("고른 클립 자막을 전체 서식으로 되돌렸어요"); } }} />;
@@ -4935,7 +4998,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     </div>
   );
   return (
-    <div className="sv-dark" style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, background: C.bg, color: C.text, fontFamily: FONT }}>
+    <div ref={rootRef} className="sv-dark" style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, overflowX: "hidden", background: C.bg, color: C.text, fontFamily: FONT }}>
       {/* 다크 모드 스크롤바 — 진한 회색 (편집 화면 안과 그 위에 뜨는 창들) */}
       <style>{`
         .sv-dark ::-webkit-scrollbar, body:has(.sv-dark) ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -4982,33 +5045,33 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         {/* 웹 — 편집한 모양(자막·제목 상자·음악·성우)을 내 테마로 (2026-11-05 사장님) */}
         {(b as { web?: boolean }).web && (
           <span style={{ position: "relative", marginRight: 8 }}>
-            <Btn small onClick={() => setThemeSave((v) => !v)} title="지금 영상의 자막·제목 상자·음악·성우를 내 테마로 저장해요 — 다음 [쇼츠 만들기]에서 그 테마를 누르면 같은 모양으로 만들어져요"><Icon name="star" size={15} />내 테마로 저장</Btn>
+            <Btn small onClick={() => setThemeSave((v) => !v)} title="지금 영상의 자막·제목 상자·음악·성우를 내 템플릿으로 저장해요 — 다음 [쇼츠 만들기]에서 그 템플릿을 누르면 같은 모양으로 만들어져요"><Icon name="star" size={15} />내 템플릿으로 저장</Btn>
             {themeSave && (
               <div style={{ position: "absolute", right: 0, top: 38, zIndex: 80, width: 240, padding: 10, borderRadius: 8, border: `1px solid ${C.line2}`, background: C.panel, boxShadow: "0 10px 30px rgba(0,0,0,0.45)", fontFamily: FONT }}>
                 <div style={{ fontSize: 13, color: C.sub, marginBottom: 8, lineHeight: 1.5 }}>어느 칸에 저장할까요?</div>
                 {loadMyThemes().map((m, i) => (
                   <button key={i} type="button" onClick={() => {
-                    if (m && !window.confirm(`내 테마 ${i + 1}을(를) 지금 영상 모양으로 바꿀까요?`)) return;
+                    if (m && !window.confirm(`내 템플릿 ${i + 1}을(를) 지금 영상 모양으로 바꿀까요?`)) return;
                     saveMyThemeAt(i, themeFromProject(pref.current as never));
                     setThemeSave(false);
-                    say(`내 테마 ${i + 1}에 저장했어요 — [쇼츠 만들기]에서 고르면 이 모양으로 만들어져요`);
+                    say(`내 템플릿 ${i + 1}에 저장했어요 — [쇼츠 만들기]에서 고르면 이 모양으로 만들어져요`);
                   }} style={{ display: "block", width: "100%", textAlign: "left", height: 36, marginBottom: 6, padding: "0 10px", borderRadius: 6, border: `1px solid ${C.line2}`, background: "transparent", color: C.text, fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>
-                    내 테마 {i + 1} <span style={{ color: C.dim, fontWeight: 600, fontSize: 12.5 }}>{m ? "· 저장됨 (바꾸기)" : "· 비어 있음"}</span>
+                    내 템플릿 {i + 1} <span style={{ color: C.dim, fontWeight: 600, fontSize: 12.5 }}>{m ? "· 저장됨 (바꾸기)" : "· 비어 있음"}</span>
                   </button>
                 ))}
                 {themeAdmin && (<>
-                  <div style={{ fontSize: 12.5, color: C.dim, margin: "10px 0 6px", lineHeight: 1.5 }}>기본 테마 (모든 회원) — 이 영상 모양으로 바꾸기</div>
+                  <div style={{ fontSize: 12.5, color: C.dim, margin: "10px 0 6px", lineHeight: 1.5 }}>기본 템플릿 (모든 회원) — 이 영상 모양으로 바꾸기</div>
                   {SHORTS_THEMES.map((t, i) => (
                     <button key={t.id} type="button" onClick={async () => {
-                      if (!window.confirm(`기본 테마 ${i + 1} "${t.name}"을(를) 지금 영상 모양으로 바꿀까요? 모든 회원에게 바로 바뀌어요.`)) return;
+                      if (!window.confirm(`기본 템플릿 ${i + 1} "${t.name}"을(를) 지금 영상 모양으로 바꿀까요? 모든 회원에게 바로 바뀌어요.`)) return;
                       const th = themeFromProject(pref.current as never, t);
                       const r = await saveShortsTheme(i, { ...th, id: t.id, name: t.name, mine: false } as never);
                       setThemeSave(false);
                       if (!r.success) return say(r.error);
                       void loadBaseThemes(true);
-                      say(`기본 테마 ${i + 1} "${t.name}"을(를) 이 영상 모양으로 바꿨어요`);
+                      say(`기본 템플릿 ${i + 1} "${t.name}"을(를) 이 영상 모양으로 바꿨어요`);
                     }} style={{ display: "block", width: "100%", textAlign: "left", height: 34, marginBottom: 5, padding: "0 10px", borderRadius: 6, border: `1px solid ${C.accent}`, background: "transparent", color: C.text, fontSize: 13.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>
-                      기본 테마 {i + 1} · {t.name}
+                      기본 템플릿 {i + 1} · {t.name}
                     </button>
                   ))}
                 </>)}
@@ -5073,7 +5136,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
               { icon: "bell", label: "효과음", on: panel === "sfx" || selL?.type === "sfx", title: "효과음 — 클립(단어) 시작에 한 번", go: () => setPanel(panel === "sfx" ? "" : "sfx") },
               // [썸] 칸은 뺐다 (2026-10-30 사장님) — 썸네일은 포토studio 에서. 칸 그리기(ThumbPanel)는 남겨 둔다
               { icon: "music", label: "배경음악", on: panel === "music" || selL?.type === "music", title: "배경 음악", go: () => (panel === "music" ? setPanel("") : openMusic("")) },
-              { icon: "palette", label: "테마", on: false, off: true, title: "테마 — 영상 전체 분위기 한 번에 (준비 중)", go: () => {} },
+              { icon: "palette", label: "템플릿", on: panel === "camTpl", title: "템플릿 — 메인 클립(카메라) 위에 자료를 얹으면 얼굴이 작은 화면으로 저절로", go: () => setPanel(panel === "camTpl" ? "" : "camTpl") },
             ];
             return el.map((x) => (
               <button key={x.label} type="button" onClick={x.go} disabled={x.off} aria-label={x.label}
@@ -5500,7 +5563,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         ]} />;
       })()}
       {ratioMenu && <QuickMenu title="화면 비율 — 누르면 바로 바뀌어요" what="화면 비율" x={ratioMenu.x} y={ratioMenu.y} onClose={() => setRatioMenu(null)}
-        items={[...(Object.keys(RATIO_LABEL) as Ratio[]).map((r) => ({ icon: "ratio", iconEl: <RatioBox ratio={r} />, label: `${RATIO_LABEL[r]} (${r})${ratioLocked(r) ? " · 앱" : ""}`, desc: r === "9:16" ? "세로 영상 — 쇼츠·릴스·틱톡" : r === "16:9" ? "가로 영상 — 유튜브" : r === "1:1" ? "정사각형 — 피드" : r === "4:5" ? "인스타그램 피드 세로" : "예전 TV 화면 비율", on: project.ratio === r, run: () => { if (ratioLocked(r) && askApp("wide")) return; setRatio(r); } })),
+        items={[...RATIO_PICK.map((r) => ({ icon: "ratio", iconEl: <RatioBox ratio={r} />, label: `${RATIO_LABEL[r]} (${r})${ratioLocked(r) ? " · 앱" : ""}`, desc: r === "9:16" ? "세로 영상 — 쇼츠·릴스·틱톡" : r === "16:9" ? "가로 영상 — 유튜브" : r === "1:1" ? "정사각형 — 피드" : r === "4:5" ? "인스타그램 피드 세로" : "예전 TV 화면 비율", on: project.ratio === r, run: () => { if (ratioLocked(r) && askApp("wide")) return; setRatio(r); } })),
           { icon: "gear", label: "채우기·자세히", desc: "사진·영상을 화면에 어떻게 채울지 (오른쪽 칸)", run: () => setPanel("ratio") }]} />}
       {/* 클립 아이콘 메뉴 — 메인자막 · 화면전환 (사진·글자·효과음 메뉴와 같은 생김새, 2026-10-21 사장님) */}
       {quick && (() => {

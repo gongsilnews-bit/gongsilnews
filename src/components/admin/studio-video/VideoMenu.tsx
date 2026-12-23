@@ -1,7 +1,6 @@
 "use client";
 
 // [동영상제작] 왼쪽 메뉴 칸 — 앱처럼 제목 + AI 설정 상자 + 세부 메뉴 (2026-10-18 사장님). 편집 화면에서는 숨긴다
-import { STUDIO } from "@/studio/edition"; // 새 studio 판 스위치 (2026-12-23 웹·studio 소스 맞춤)
 import React, { useCallback, useEffect, useState } from "react";
 import type { Method } from "./types";
 import { METHODS } from "./Flows";
@@ -68,10 +67,12 @@ export default function VideoMenu({ view, onView, onMethod, web, onAuto }: { vie
       {/* 웹·앱 같은 메뉴 (2026-12-17 사장님: "하나로 통일 · 안 되는 건 막자") — 웹에서 안 되는 것은 🔒 누르면 앱 안내 (appOnly.tsx) */}
       <AiSettingsBox light={theme === "light"} />
       <button type="button" onClick={() => onView("home")} style={item(view === "home")}><Icon name="folder" size={17} />내 프로젝트</button>
+      {/* [내 프로젝트] 바로 아래 [대본 쓰고 편집] — 웹·앱 모두 이 자리에서 대본 화면 (2026-12-23 사장님 "왜 안 보이냐") */}
+      {(() => { const m = METHODS.find((x) => x.id === "text")!; return <button type="button" title={m.desc} style={item(view === "script")} onClick={() => onMethod("text")}><Icon name={m.icon} size={17} />{m.title.replace(/하기$/, "")}</button>; })()}
       {/* 새 studio — 영상 만들기 창(② 테마: 기본 5 · 내 테마 3)을 바로 (2026-12-23 사장님 "넣어줘") */}
-      {STUDIO && onAuto && <button type="button" onClick={onAuto} title="대본을 넣고 테마를 고르면 성우·자막·음악까지 한 번에" style={item(false)}><Icon name="star" size={17} />테마로 영상 만들기</button>}
+      {onAuto && <button type="button" onClick={onAuto} title="대본을 넣고 템플릿을 고르면 성우·자막·음악까지 한 번에" style={item(false)}><Icon name="star" size={17} />템플릿으로 영상 만들기</button>}
       {/* [대본 쓰고 편집]은 뺌 — 공실뉴스studio 는 첫 화면 대본→큐시트 단계가 그 일을 한다 (2026-12-18 사장님 "필요 없어") */}
-      {METHODS.filter((m) => m.id !== "record" && (!STUDIO || m.id !== "text")).map((m) => (
+      {METHODS.filter((m) => m.id !== "record" && m.id !== "text").map((m) => ( // 2026-12-23 사장님 "메뉴를 같게" — 웹도 PC 앱 메뉴 그대로, 다만 웹은 따로 대본 칸이 없어 [대본 쓰고 편집]은 남김
         <button key={m.id} type="button" title={m.desc} style={item(m.id === "text" && view === "script")}
           onClick={() => {
             if (m.id === "audio" && askApp("videoAudio")) return;

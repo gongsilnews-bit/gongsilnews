@@ -5,7 +5,7 @@ import { VoiceAvatar, koVoice } from "./voiceKo";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { LibTag, Asset, Layer, LibItem, Project, ProjBins, Ratio, Fill, StockItem, Settings } from "./types";
 import { AiImagesTab } from "./AiImages";
-import { DRAG_MEDIA, blankDragImage, mediaDrag, RATIO_LABEL, autoSubPosition, errText, videoBridge, fmtTime } from "./types";
+import { DRAG_MEDIA, blankDragImage, mediaDrag, RATIO_LABEL, RATIO_PICK, autoSubPosition, errText, videoBridge, fmtTime } from "./types";
 import { STUDIO_VOICES, VOICE_MOODS, voicePhoto, findVoice, MY_VOICE_ID, isTypecast, isEleven } from "@/lib/studio-video/voices";
 import { ElevenMark, ElevenTab, FavStar, TypecastMark, TypecastTab, useVoiceFavs } from "./TypecastVoices";
 import { MyVoicePane } from "./MyVoice";
@@ -13,7 +13,7 @@ import { MUSIC_MOODS, MUSIC_PICKABLE } from "@/lib/reels/music-catalog";
 import { listMyStudioVacancies } from "@/app/actions/studio";
 import { useStudioImager } from "@/components/admin/sections/useStudioWriter";
 import { Btn, C, FONT, Hint, Icon, Toggle, input, label } from "./ui";
-import { type SubLook } from "./SubPresets";
+import { type SubLook, type TextLook } from "./SubPresets";
 import { TextTabs } from "./TextTabs";
 import type { AnimBodyProps } from "./Anim";
 import { askApp, ratioLocked } from "../appOnly"; // 웹은 9:16 만 (2026-12-23)
@@ -1243,7 +1243,16 @@ export function VoicePanel({ project, initial, pickLabel, targetCount, wordCount
 }
 
 /* ── 메인자막 (자막 서식) ── */
-export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onSubText, range, anim, pxPer100, ratio, kfEl, kindTabs, onDetach }: {
+export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onSubText, range, anim, pxPer100, ratio, kfEl, kindTabs, onDetach, newsEl, newsCount, newsTop, newsLook, lines }: {
+  /** 줄 수 — 메인자막 한 화면 1줄·2줄 (일반 자막·뉴스 자막 같이, 2026-12-23 사장님) */
+  lines?: { v: 1 | 2; set: (n: 1 | 2) => void };
+  /** [기본] 맨 위 — 녹화 창과 같은 뉴스 자막 칸 (켜기·줄 수·이름표·배경, 2026-12-23) */
+  newsTop?: React.ReactNode;
+  /** 뉴스 자막이 켜져 있으면 — 글자 모양 칸이 고른 곳(자막·이름표)을 고친다 */
+  newsLook?: { look: TextLook; onLook: (patch: TextLook) => void; onPreset: (look: SubLook) => void; pxPer100: number };
+  /** 디자인 › [뉴스 자막] — 녹화와 같은 뉴스 자막 (2026-12-23) */
+  newsEl?: React.ReactNode;
+  newsCount?: number;
   /** 제목 아래 [메인자막][텍스트] 탭 */
   kindTabs?: React.ReactNode;
   /** 이 클립 자막을 같은 모양의 텍스트로 떼어 내기 (2026-10-25 사장님) */
@@ -1308,7 +1317,16 @@ export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onS
           </div>
         </div>
       )}
-      {kfEl}
+      {lines && (
+        <div style={row}>
+          <span style={{ ...label, flex: 1 }}>줄 수</span>
+          <div style={{ display: "flex", gap: 6 }}>
+            {([1, 2] as const).map((n) => <button key={n} type="button" onClick={() => lines.set(n)} style={chip(lines.v === n)}>{n}줄</button>)}
+          </div>
+        </div>
+      )}
+      {newsTop}
+      {!newsLook && kfEl}
     </>
   );
   // 위치 — [기본]에서 색상 아래, 문자 간격 위 (2026-10-19 사장님)
@@ -1340,7 +1358,7 @@ export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onS
     </>
   );
   return (
-    <TextTabs title="메인자막" kind="sub" kindTabs={kindTabs} onClose={onClose} basicTop={top} anim={anim} posEl={posEl} sample={draft}
+    <TextTabs title="메인자막" kind="sub" kindTabs={kindTabs} onClose={onClose} basicTop={top} anim={anim} posEl={newsLook ? undefined : posEl} sample={draft} newsEl={newsEl} newsCount={newsCount}
       footerTop={range && (() => {
         // 적용 범위 — 맨 아래 고정 줄 [전체 적용][선택 클립 적용][↺] (2026-10-19 사장님)
         const b = (icon: string, on: boolean, ok: boolean, text: string, title: string, go: () => void) => (
@@ -1351,16 +1369,17 @@ export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onS
         );
         return (
           <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-            {b("applyAll", range.mode === "all", true, "전체 클립 적용", `바꾸는 서식·애니메이션을 영상 전체 자막에${range.own > 0 ? ` (따로 바꾼 클립 ${range.own}개는 바꾼 항목만 그대로)` : ""}`, () => range.onMode("all"))}
-            {b("applySel", range.mode === "sel", range.selCount > 0, `선택 클립 적용 (${range.selCount})`, range.selCount ? `고른 클립 ${range.selCount}개에만` : "클립을 먼저 골라 주세요 (카드 왼쪽 네모 칸)", () => range.onMode("sel"))}
-            <button type="button" onClick={range.onReset} disabled={range.mode !== "sel"} title="고른 클립을 전체 서식으로 (되돌리기)"
+            {b("applyAll", newsLook ? true : range.mode === "all", true, "전체 클립 적용", `바꾸는 서식·애니메이션을 영상 전체 자막에${range.own > 0 ? ` (따로 바꾼 클립 ${range.own}개는 바꾼 항목만 그대로)` : ""}`, () => range.onMode("all"))}
+            {b("applySel", !newsLook && range.mode === "sel", !newsLook && range.selCount > 0, `선택 클립 적용 (${range.selCount})`, newsLook ? "뉴스 자막은 영상 전체가 같은 모양이에요" : range.selCount ? `고른 클립 ${range.selCount}개에만` : "클립을 먼저 골라 주세요 (카드 왼쪽 네모 칸)", () => range.onMode("sel"))}
+            <button type="button" onClick={range.onReset} disabled={Boolean(newsLook) || range.mode !== "sel"} title="고른 클립을 전체 서식으로 (되돌리기)"
               style={{ width: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 6, border: `1px solid ${C.line2}`, background: "transparent", color: range.mode === "sel" ? C.text : C.dim, opacity: range.mode === "sel" ? 1 : 0.45, cursor: range.mode === "sel" ? "pointer" : "default", padding: 0 }}>
               <Icon name="undo" size={16} />
             </button>
           </div>
         );
-      })()} pxPer100={pxPer100}
-      look={s} onLook={(patch) => onChange(patch as Partial<Settings["subtitle"]>)} onPresetLook={(look) => (onPreset ? onPreset(look) : onChange({ ...look, on: true }))} />
+      })()} pxPer100={newsLook ? newsLook.pxPer100 : pxPer100}
+      look={newsLook ? newsLook.look : s} onLook={(patch) => (newsLook ? newsLook.onLook(patch) : onChange(patch as Partial<Settings["subtitle"]>))}
+      onPresetLook={(look) => (newsLook ? newsLook.onPreset(look) : onPreset ? onPreset(look) : onChange({ ...look, on: true }))} />
   );
 }
 
@@ -1369,7 +1388,7 @@ export function RatioPanel({ ratio, fill, onRatio, onFill, onClose }: { ratio: R
   return (
     <Side title="화면 비율" onClose={onClose}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, padding: 14 }}>
-        {(Object.keys(RATIO_LABEL) as Ratio[]).map((r) => { // 앱은 모든 비율 · 웹은 9:16 만 (2026-12-23)
+        {RATIO_PICK.map((r) => { // 앱은 모든 비율 · 웹은 9:16 만 (2026-12-23)
           const [w, h] = r.split(":").map(Number);
           const s = 30 / Math.max(w, h);
           return (

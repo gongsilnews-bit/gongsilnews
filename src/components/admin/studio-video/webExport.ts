@@ -7,6 +7,7 @@
  *  웹에서 담는 것: 사진·영상 화면(채우기·사진 움직임), 메인자막, 화면 글자, 사진 레이어, 배경음악·효과음, 클립 목소리(AI·녹음)
  *  그래픽·화면 글자 움직임 (animAt) · 화면전환 (mixTrans) · 한 단어씩 자막 (wordState). 아직 앱에서만: 키프레임
  */
+import { newsOn } from "./newsSub";
 import { Muxer, ArrayBufferTarget } from "mp4-muxer";
 import type { Clip, Layer, Project } from "./types";
 import { RATIO_SIZE } from "./types";
@@ -534,7 +535,7 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
       }
     }
     // 메인자막
-    const lines = subtitleLines(c, it.dur, p.settings, W, H);
+    const lines = newsOn(p) ? [] : subtitleLines(c, it.dur, p.settings, W, H); // 뉴스 자막이면 그림(news 레이어)으로
     const li = lines.findIndex((x) => local >= x.s && local < x.e + 0.001);
     const line = li >= 0 ? lines[li] : null;
     const wfx = line ? subWordOf(p, c) : null;

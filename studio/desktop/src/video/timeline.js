@@ -393,7 +393,7 @@ function imgRect(l, a, W, H) {
   const pw = Math.max(0.03, Math.min(4, l.w ?? 0.35)) * W;
   const ph = a && a.width && a.height ? (pw * a.height) / a.width : pw;
   const cx = (l.x ?? 0.5) * W, cy = (l.y ?? 0.5) * H;
-  if (l.kf && l.kf.length) return { left: cx - pw / 2, top: cy - ph / 2, width: pw, height: ph };
+  if ((l.kf && l.kf.length) || l.cam || l.camFit) return { left: cx - pw / 2, top: cy - ph / 2, width: pw, height: ph }; // 템플릿 배치 칸 (2026-12-23)
   return { left: Math.max(0, Math.min(W - pw, cx - pw / 2)), top: Math.max(0, Math.min(H - ph, cy - ph / 2)), width: pw, height: ph };
 }
 /** 클립 화면 네모 (0~1) — 웹 clipBaseRect 와 같다 */

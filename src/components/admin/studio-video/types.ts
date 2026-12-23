@@ -148,6 +148,15 @@ export type Layer = {
   type: LayerType;
   /** 영상 이어 깔기 묶음 id (Project.rolls) — 이 레이어는 묶음에서 저절로 만들어진다 (손으로 고치면 다음에 다시 만들어져 사라짐) */
   roll?: string;
+  /** 템플릿 카메라 배치 — 자료를 얹은 구간의 얼굴 작은 화면 (이 클립 id, camLayout.ts layCam 이 저절로 만든다) */
+  cam?: string;
+  /** 템플릿을 고를 때 넣은 제목 칸 — 템플릿을 바꾸거나 없애면 같이 빠진다 */
+  camTitle?: boolean;
+  /** 뉴스 자막 그림 (newsSub.ts 가 저절로 만든다 — 글·디자인 열쇠) */
+  news?: string;
+  /** 템플릿 배치가 자리를 맞춘 자료 (뉴스·좌우 반반 칸에 꽉 차게) — camOrig 는 맞추기 전 자리 (배치를 바꾸면 되돌린다) */
+  camFit?: boolean;
+  camOrig?: { x?: number; y?: number; w?: number; fit?: Layer["fit"]; crop?: Crop };
   /** 앞당겨 채우기 조각 — 이 클립 id 의 visualLead 로 저절로 만들어진다 */
   lead?: string;
   from: string; // 시작 클립 id
@@ -272,6 +281,8 @@ export type SubtitleSettings = {
 export type Settings = {
   fill: Fill;
   subtitle: SubtitleSettings;
+  /** 뉴스 자막 — 녹화와 같은 그림 자막 (newsSub.ts, 2026-12-23). 켜면 메인 자막은 그림(news 레이어)으로 */
+  news?: import("./newsSub").NewsSet;
   voice: { id: string; speed: number; volume: number; gap?: number /* 문장 사이 쉼 (초, 기본 0.4) */ };
   music: { on: boolean; mood?: string; file: string; url?: string; name: string; volume: number };
   sourceVolume: number;
@@ -318,6 +329,8 @@ export type Project = {
   bins?: ProjBins;
   scenes: Scene[];
   layers?: Layer[];
+  /** 템플릿 (camLayout.ts CAM_TPLS id) — 메인 클립 = 카메라, 자료를 얹으면 얼굴이 작은 화면으로 (2026-12-23) */
+  camTpl?: string;
   /** 1 = 겹치는 순서를 layers 배열 순서 그대로 (뒤→앞, 스티커·사진·화면 글자 함께). 없으면 예전대로 사진 먼저·글자 위 (회의 3-26) */
   layerZ?: number;
   /** 타임라인 트랙 (2026-10-20, 프리미어처럼) — v: V 트랙 수(1 = 메인만), a: A 트랙 수(2 = 메인 소리·AI 목소리), 이름·잠금 (화면 결과와는 상관없음) */
@@ -360,6 +373,8 @@ export type StockItem = { id: string; kind: "image" | "video"; thumb: string; ur
 export const autoSubPosition = (r?: string): "middle-low" | "bottom" => (r === "9:16" || r === "4:5" ? "middle-low" : "bottom");
 export const RATIO_SIZE: Record<Ratio, [number, number]> = { "16:9": [1920, 1080], "9:16": [1080, 1920], "1:1": [1080, 1080], "4:5": [1080, 1350], "4:3": [1440, 1080] };
 export const RATIO_LABEL: Record<Ratio, string> = { "16:9": "유튜브", "9:16": "쇼츠·릴스", "1:1": "정방형", "4:5": "인스타그램", "4:3": "클래식" };
+/** 고르는 칸에 보이는 비율 — 4:3 클래식은 뺌 (2026-12-23 사장님: "클래식 빼줘"). 예전 4:3 프로젝트는 그대로 열린다 */
+export const RATIO_PICK: Ratio[] = ["16:9", "9:16", "1:1", "4:5"];
 
 /* 앱 통로 (preload gongsilStudio.video) */
 export type VideoBridge = {

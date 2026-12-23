@@ -5,7 +5,7 @@
 import { REALTY } from "@/studio/edition"; // 새 studio — 부동산 기능 스위치
 import React, { useEffect, useMemo, useRef, useState , useCallback } from "react";
 import type { LibItem, Project, Ratio, Fill, Clip, Layer, StockItem } from "./types";
-import { RATIO_LABEL, datedName, errText, isStopped, uid, videoBridge } from "./types";
+import { RATIO_LABEL, RATIO_PICK, datedName, errText, isStopped, uid, videoBridge } from "./types";
 import { askApp, ratioLocked, webRatio } from "../appOnly"; // 웹은 9:16 만 (2026-12-23)
 import { IMAGE_STYLES, imagePrompt } from "@/lib/studio-video/imageStyles";
 import { splitScript, estimateSeconds, mergeSingleScenes } from "./timeline";
@@ -1634,7 +1634,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
             <Icon name="record" size={16} />직접 녹화·녹음하고 편집
           </Btn>
         )}
-        {onVoice && <Btn primary onClick={() => { void saveNow(); onVoice(script.trim(), src === "vacancy" ? vacId : "", projName || ""); }} disabled={!script.trim()} title="이 대본으로 영상 만들기 창(테마 고르기)을 열어요. AI 성우가 읽고 사진·자막·음악을 붙여요" style={{ height: 46, padding: "0 22px", fontSize: 15.5 }}><Icon name="mic" size={16} />AI 보이스로 만들고 편집 <Icon name="chevron" size={16} /></Btn>}
+        {onVoice && <Btn primary onClick={() => { void saveNow(); onVoice(script.trim(), src === "vacancy" ? vacId : "", projName || ""); }} disabled={!script.trim()} title="이 대본으로 영상 만들기 창(템플릿 고르기)을 열어요. AI 성우가 읽고 사진·자막·음악을 붙여요" style={{ height: 46, padding: "0 22px", fontSize: 15.5 }}><Icon name="mic" size={16} />AI 보이스로 만들고 편집 <Icon name="chevron" size={16} /></Btn>}
         {!onVoice && <Btn primary disabled={!script.trim()} title="이 대본을 동영상studio에서 열어 AI 보이스로 만들거나 직접 녹화해요"
           onClick={async () => { await saveNow(); const f = (draftRef.current as unknown as { file?: string } | null)?.file || (draftRef.current?.dir?.startsWith("web:") ? draftRef.current.dir : ""); /* 웹 초안은 파일 대신 이 브라우저 자리(dir) — 2026-12-17 */ if (f && onContinue) onContinue(f); else setErr("먼저 저장이 되어야 해요. 잠시 뒤 다시 눌러 주세요."); }}
           style={{ height: 46, padding: "0 22px", fontSize: 15.5 }}>
@@ -2283,7 +2283,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
             {/* 영상 꾸미기 (2026-10-20 사장님) — 번호 순서, 화면 자료·AI 다 꾸미기·채우기는 편집 화면에서. 저장 칸은 맨 아래 */}
             <div style={{ ...row, flexWrap: "wrap" }}>
               <div style={{ width: "100%" }}>{head("화면 비율")}</div>
-              {(Object.keys(RATIO_LABEL) as Ratio[]).map((r) => <button key={r} type="button" onClick={() => { if (ratioLocked(r) && askApp("wide")) return; setRatio(r); setSubLines(r === "9:16" ? 1 : 2); }} style={chip(ratio === r)}>{r}{ratioLocked(r) ? " · 앱" : ""}</button>)}
+              {RATIO_PICK.map((r) => <button key={r} type="button" onClick={() => { if (ratioLocked(r) && askApp("wide")) return; setRatio(r); setSubLines(r === "9:16" ? 1 : 2); }} style={chip(ratio === r)}>{r}{ratioLocked(r) ? " · 앱" : ""}</button>)}
             </div>
             {!aiFlow && subBlock(head("자막", true))}
             {!aiFlow && (<>

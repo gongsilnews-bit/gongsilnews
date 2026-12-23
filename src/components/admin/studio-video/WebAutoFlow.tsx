@@ -9,6 +9,7 @@
  *  → 대본 한 문단 = 클립 하나 = 사진 한 장 (문장이 자막, AI 목소리면 문장마다 저절로 읽는다)
  *  첫 장면 동네·종류 · 마지막 사무소 화면 · 배경음악은 저절로
  */
+import { layCam, visualsToMaterial } from "./camLayout";
 import React, { useEffect, useRef, useState } from "react";
 import type { Clip, Layer, Project, Ratio, TypecastVoice } from "./types";
 import { datedName, errText, uid, videoBridge } from "./types";
@@ -316,9 +317,10 @@ export default function WebAutoFlow({ onCancel, onDone, seed }: { onCancel: () =
       // 테마 꾸러미 — 그래픽·화면 전환·드론·끝 장면 표시광고 (2026-11-05 사장님)
       let notes: string[] = [];
       if (theme.kit) {
-        setBusy("테마(그래픽·전환·드론·표시광고)를 넣는 중…");
+        setBusy("템플릿(그래픽·전환·드론·표시광고)를 넣는 중…");
         notes = await applyKit(p, theme.kit, { b, info, clips, officeClip: last, say: setBusy, title: hookTitle || seed?.title || "" });
       }
+      if (!free && theme.kit?.cam) { p.camTpl = theme.kit.cam; visualsToMaterial(p); layCam(p); } // 유튜브 템플릿 = 화면 배치 (편집에서 자료를 얹으면 그 배치로, 2026-12-23)
       await b.project.save(p);
       if (notes.length) window.alert(notes.join("\n"));
       onDone(p);
@@ -383,8 +385,8 @@ export default function WebAutoFlow({ onCancel, onDone, seed }: { onCancel: () =
           ))}
         </div>
         <div style={{ fontSize: 12.5, color: C.dim, marginTop: 4 }}>관련 있는 것만 넣어요. 그래도 모자라면 앞 장면 사진을 이어 써요.</div>
-        {head("② 테마 — 누르면 성우·자막·음악까지 한 번에 · 꾸밈 없이는 [자유편집]")}
-        <WebThemePick theme={theme} disabled={Boolean(busy)}
+        {head("② 템플릿 — 누르면 성우·자막·음악까지 한 번에 · 꾸밈 없이는 [자유편집]")}
+        <WebThemePick theme={theme} wide={ratio === "16:9"} disabled={Boolean(busy)}
           free={free} onFree={() => { setFree(true); setAiOn(false); setTheme((t) => ({ ...t, music: "", musicName: "" })); }}
           ai={aiOn} /* [AI편집] 칸은 뺌 — 자유편집 하나만 (2026-12-23 사장님 "AI편집은 필요 없어") */
           onTheme={(t, fromTile) => { setTheme(t); if (fromTile) { setFree(false); setAiOn(false); rememberTheme(t.id); voicePicked.current = false; if (voices?.length) setVoiceId(voiceOf(t, voices)); } }}

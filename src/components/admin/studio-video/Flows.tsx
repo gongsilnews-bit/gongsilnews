@@ -6,7 +6,7 @@ import { askApp, ratioLocked, webRatio } from "../appOnly";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Clip, Folders, LibItem, Method, Project, Ratio, Recent, TrashItem } from "./types";
-import { RATIO_LABEL, errText, fmtTime, uid, videoBridge, datedName, ymd } from "./types";
+import { RATIO_LABEL, RATIO_PICK, errText, fmtTime, uid, videoBridge, datedName, ymd } from "./types";
 import { splitScript } from "./timeline";
 import { useStudioWriter } from "@/components/admin/sections/useStudioWriter";
 import { RecordMini, openMiniWindow } from "./RecordMini";
@@ -527,7 +527,7 @@ export function NewDialog({ onPick, onClose }: { onPick: (m: Method) => void; on
     } catch {}
     onPick(m);
   };
-  const shown = METHODS.filter((m) => !STUDIO || m.id !== "text"); // 대본 쓰고 편집은 뺌 (2026-12-18 사장님 — 공실뉴스studio 대본→큐시트 단계가 대신)
+  const shown = METHODS.filter((m) => m.id !== "text"); // 웹도 PC 앱과 같게 (2026-12-23 사장님) // 대본 쓰고 편집은 뺌 (2026-12-18 사장님 — 공실뉴스studio 대본→큐시트 단계가 대신)
   const lastM = shown.find((m) => m.id === last);
   return (
     <Modal title="새로 만들기" onClose={onClose} width={860}>
@@ -561,7 +561,7 @@ export function NewDialog({ onPick, onClose }: { onPick: (m: Method) => void; on
 export function RatioPick({ value, onChange }: { value: Ratio; onChange: (r: Ratio) => void }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 10 }}>
-      {(Object.keys(RATIO_LABEL) as Ratio[]).map((r) => { // 앱은 모든 비율 · 웹은 9:16 만 (2026-12-23 사장님, 다른 비율은 "· 앱" 표시 → 앱 안내)
+      {RATIO_PICK.map((r) => { // 앱은 모든 비율 · 웹은 9:16 만 (2026-12-23 사장님, 다른 비율은 "· 앱" 표시 → 앱 안내)
         const [w, h] = r.split(":").map(Number);
         const s = 40 / Math.max(w, h);
         return (
