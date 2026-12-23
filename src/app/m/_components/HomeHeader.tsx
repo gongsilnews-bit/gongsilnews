@@ -21,7 +21,7 @@ interface HomeHeaderProps {
 export default function HomeHeader({
   bgColor = '#102142',
   logoText = '공실뉴스',
-  sloganPrefix = '11만 부동산과 임대인을 위한',
+  sloganPrefix = '11만 부동산/임대인', // 짧게 한 줄로 (2026-12-23 사장님)
   sloganHighlight = '무료 정보 채널',
   highlightColor = '#fcd34d',
   homeUrl = '/m'
@@ -101,7 +101,8 @@ export default function HomeHeader({
             </span>
           </Link>
           <span style={{ display: 'inline-block', color: 'rgba(255,255,255,0.95)', fontSize: '13px', fontWeight: 600, letterSpacing: '-0.5px', animation: 'sloganFadeIn 1s ease-out forwards' }}>
-            {sloganPrefix} <span style={{ color: highlightColor, fontWeight: 800 }}>{sloganHighlight}</span>
+            {/* 노란 글씨는 앞쪽 "11만 부동산/임대인" (2026-12-23 사장님) */}
+            <span style={{ color: highlightColor, fontWeight: 800 }}>{sloganPrefix}</span> {sloganHighlight}
           </span>
         </div>
 

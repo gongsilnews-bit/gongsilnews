@@ -32,7 +32,9 @@ export default function VacancyCard({ v }: { v: Vacancy }) {
   const site = useNetworkSite();
   const base = useSiteBase();
   const mine = !!site && (v as { owner_id?: string }).owner_id === site.ownerId;
-  const href = `${base}/m/gongsil/detail/${v.id}`;
+  // 경매·공매는 원래 경공매 상세(/m/auction?id=, 세부·재산·입찰·인근시세 탭)로 — 공실 상세로 가면 공실 모양이라 (2026-12-23 사장님)
+  //  중개사 홈페이지 안에는 경공매 화면이 없어 공실 상세 그대로
+  const href = v.trade_type === "경매" && !site ? `/m/auction?id=${v.id}` : `${base}/m/gongsil/detail/${v.id}`;
   if (v.trade_type === "경매") {
     // 사이트 경공매 카드와 같게 — 배지 · 주소 · 감정가 · 최저입찰가 ▼% · 입찰일 | 종류 | 면적
     const a = auctionPrices(v);

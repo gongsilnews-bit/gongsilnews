@@ -771,7 +771,11 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
             <>
               <button className="nw-press" style={{ ...listBtn, background: C.navy }} onClick={() => openList("공실광고", visible)}>공실 {comma(visible.length)} ›</button>
               {aucShown && (aucRaw ? (
-                <button className="nw-press" style={{ ...listBtn, background: C.navy }} onClick={() => mapRef.current?.moveTo({ ...region, latitudeDelta: AUC_NEAR, longitudeDelta: AUC_NEAR })}>경공매 {comma(aucWideN)} · 가까이 ›</button>
+                <button className="nw-press" style={{ ...listBtn, background: C.navy }} onClick={() => mapRef.current?.moveTo({ ...region, latitudeDelta: AUC_NEAR, longitudeDelta: AUC_NEAR })}>
+
+                  {/* "확대해서 보기" 글은 뺌 — 누르면 그대로 한 단계 가까이 (2026-12-23 사장님) */}
+                  경공매 {comma(aucWideN)} ›
+                </button>
               ) : (
                 <button className="nw-press" style={{ ...listBtn, background: C.navy }} onClick={() => openList("경공매", aucVisible)}>경공매 {comma(aucVisible.length)} ›</button>
               ))}
@@ -779,7 +783,7 @@ export default function BrowseCat({ cat, goto, aptId }: { cat: CatKey; goto: Got
           ) : auction && aucRaw ? (
             // 넓게 볼 때는 목록 대신 한 단계 가까이 (건수가 수천이라)
             <button className="nw-press" style={{ ...listBtn, background: C.auction }} onClick={() => mapRef.current?.moveTo({ ...region, latitudeDelta: AUC_NEAR, longitudeDelta: AUC_NEAR })}>
-              지도 위 경공매 {comma(aucWideN)}건 · 가까이 보기 ›
+              지도 위 경공매 {comma(aucWideN)}건 ›
             </button>
           ) : (
             <button className="nw-press" style={{ ...listBtn, background: auction ? C.auction : C.navy }} onClick={() => openList(auction ? "경공매" : "공실광고", visible)}>
