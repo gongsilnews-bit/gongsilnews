@@ -55,7 +55,7 @@ const M = (url: string) => ({ music: url, musicName: SHORTS_MUSIC.find((m) => m.
 export const SHORTS_THEMES: ShortsTheme[] = [
   {
     id: "navy", name: "깔끔 남색",
-    sub: { font: "Pretendard", color: "#FFFFFF", outline: "#000000", outlineWidth: 5, bg: false, bold: true, shadow: 0, glow: "", ...TREND, anim: undefined }, // 기본형 — 메인자막 애니메이션 없음 (앞 설정의 애니메이션도 지우게 undefined) (2026-11-09 사장님: 너무 복잡해서)
+    sub: { font: "Gungsuh", color: "#FFFFFF", outline: "#000000", outlineWidth: 3, bg: false, bold: true, shadow: 0.05, shadowColor: "#000000", glow: "#FFFF7F", glowSize: 1.0, ...TREND, anim: undefined }, // 2026-12-23 사장님: 메인자막 일본예능 01 모양으로 · // 기본형 — 메인자막 애니메이션 없음 (앞 설정의 애니메이션도 지우게 undefined) (2026-11-09 사장님: 너무 복잡해서)
     title: { font: "Pretendard", color: "#FFFFFF", boxColor: "#1E2A4A" },
     office: { font: "Pretendard", color: "#FFFFFF", boxColor: "#E8890C" },
     ...M("/reels-assets/bgm/lib/rm-018.mp3"),
@@ -69,7 +69,7 @@ export const SHORTS_THEMES: ShortsTheme[] = [
       ],
       // 가격 장면 상호·전화 — 상자 없이 노랑 굵은 글자 + 검은 테두리 (2026-11-08 사장님)
       priceStyle: { box: false, color: "#FFD400", font: "GmarketSans", bold: true, outline: "#111111", outlineWidth: 5, shadow: 0.05, shadowColor: "#000000" },
-      trans: [T("fade"), T("zoomin")],
+      trans: [T("x_whipl", 0.25, "whoosh-short"), T("x_zoomin", 0.25, "whoosh")], // 화면전환은 고급 효과 — 휙 넘기기·줌 인 (2026-12-23 사장님)
       drone: [1],
       legal: { label: "네이비 클래식", layer: { x: 0.5, y: 0.5, w: 0.86, opacity: 1 } },
     },

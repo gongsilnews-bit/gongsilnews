@@ -6,6 +6,7 @@ import { REALTY } from "@/studio/edition"; // 새 studio — 부동산 기능 �
 import React, { useEffect, useMemo, useRef, useState , useCallback } from "react";
 import type { LibItem, Project, Ratio, Fill, Clip, Layer, StockItem } from "./types";
 import { RATIO_LABEL, datedName, errText, isStopped, uid, videoBridge } from "./types";
+import { askApp, ratioLocked, webRatio } from "../appOnly"; // 웹은 9:16 만 (2026-12-23)
 import { IMAGE_STYLES, imagePrompt } from "@/lib/studio-video/imageStyles";
 import { splitScript, estimateSeconds, mergeSingleScenes } from "./timeline";
 import { findVoice, voicePhoto } from "@/lib/studio-video/voices";
@@ -298,7 +299,8 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
   const [capping, setCapping] = useState(false);
   const useCaps = true;
   // ③ 꾸미기
-  const [ratio, setRatio] = useState<Ratio>("16:9");
+  const [ratio, setRatio0] = useState<Ratio>(() => webRatio("16:9" as Ratio));
+  const setRatio = (r: Ratio) => setRatio0(webRatio(r)); // 웹은 9:16 만 (2026-12-23)
   const [projName, setProjName] = useState<string | null>(null); // null = 정하지 않음 (스타일 이름_날짜, 없으면 무제)
   const [folder, setFolder] = useState("");
   const [subOn, setSubOn] = useState(true);
@@ -2273,7 +2275,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
             {/* 영상 꾸미기 (2026-10-20 사장님) — 번호 순서, 화면 자료·AI 다 꾸미기·채우기는 편집 화면에서. 저장 칸은 맨 아래 */}
             <div style={{ ...row, flexWrap: "wrap" }}>
               <div style={{ width: "100%" }}>{head("화면 비율")}</div>
-              {(Object.keys(RATIO_LABEL) as Ratio[]).map((r) => <button key={r} type="button" onClick={() => { setRatio(r); setSubLines(r === "9:16" ? 1 : 2); }} style={chip(ratio === r)}>{r}</button>)}
+              {(Object.keys(RATIO_LABEL) as Ratio[]).map((r) => <button key={r} type="button" onClick={() => { if (ratioLocked(r) && askApp("wide")) return; setRatio(r); setSubLines(r === "9:16" ? 1 : 2); }} style={chip(ratio === r)}>{r}{ratioLocked(r) ? " · 앱" : ""}</button>)}
             </div>
             {!aiFlow && subBlock(head("자막", true))}
             {!aiFlow && (<>

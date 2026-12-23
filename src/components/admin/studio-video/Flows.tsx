@@ -1,6 +1,6 @@
 "use client";
 import { REALTY, STUDIO } from "@/studio/edition"; // 새 studio — 부동산 기능·모양 스위치
-import { askApp } from "../appOnly";
+import { askApp, ratioLocked, webRatio } from "../appOnly";
 
 // 처음 화면(새로 만들기 · 프로젝트 열기) · 새로 만들기 창(만들 방법 4가지) · 촬영 영상 편집 · 롱폼→숏폼 · 녹화
 import React, { useEffect, useRef, useState } from "react";
@@ -561,14 +561,14 @@ export function NewDialog({ onPick, onClose }: { onPick: (m: Method) => void; on
 export function RatioPick({ value, onChange }: { value: Ratio; onChange: (r: Ratio) => void }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 10 }}>
-      {(Object.keys(RATIO_LABEL) as Ratio[]).map((r) => { // 웹도 모든 비율 (2026-11-11 사장님: "가로·정사각형도 가능하게, 앱과 같은 스타일") — 예전엔 9:16만
+      {(Object.keys(RATIO_LABEL) as Ratio[]).map((r) => { // 앱은 모든 비율 · 웹은 9:16 만 (2026-12-23 사장님, 다른 비율은 "· 앱" 표시 → 앱 안내)
         const [w, h] = r.split(":").map(Number);
         const s = 40 / Math.max(w, h);
         return (
-          <button key={r} type="button" onClick={() => onChange(r)} style={{ height: 120, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 6, border: `1px solid ${value === r ? C.accent : C.line2}`, background: value === r ? C.accentDim : C.card, color: C.text, cursor: "pointer", fontFamily: FONT }}>
+          <button key={r} type="button" onClick={() => { if (ratioLocked(r) && askApp("wide")) return; onChange(r); }} style={{ height: 120, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 6, border: `1px solid ${value === r ? C.accent : C.line2}`, background: value === r ? C.accentDim : C.card, color: C.text, cursor: "pointer", fontFamily: FONT }}>
             <span style={{ width: w * s, height: h * s, border: `2px solid ${C.text}`, borderRadius: 2 }} />
             <span style={{ fontSize: 15, fontWeight: 800 }}>{r}</span>
-            <span style={{ fontSize: 13, color: C.sub }}>{RATIO_LABEL[r]}</span>
+            <span style={{ fontSize: 13, color: C.sub }}>{RATIO_LABEL[r]}{ratioLocked(r) ? " · 앱" : ""}</span>
           </button>
         );
       })}
@@ -748,7 +748,7 @@ export function AudioFlow({ onCancel, onDone }: { onCancel: () => void; onDone: 
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<LibItem[]>([]);
   const [photo, setPhoto] = useState<LibItem | null>(null);
-  const [ratio, setRatio] = useState<Ratio>("16:9");
+  const [ratio, setRatio] = useState<Ratio>(() => webRatio("16:9" as Ratio));
   const [sub, setSub] = useState(true);
   const [projName, setProjName] = useState(() => datedName());
   const [folder, setFolder] = useState("");
@@ -862,7 +862,7 @@ export function VideoFlow({ method = "video", preset, script = "", onCancel, onD
   const [picked, setPicked] = useState<LibItem[]>(preset || []);
   const [ratio, setRatio] = useState<Ratio>(() => {
     const v = preset?.[0];
-    return v && v.height > v.width ? "9:16" : "16:9";
+    return webRatio(v && v.height > v.width ? "9:16" : "16:9");
   });
   const [work, setWork] = useState<{ title: string; detail?: string; frac?: number | null } | null>(null);
   const [err, setErr] = useState("");
@@ -875,7 +875,7 @@ export function VideoFlow({ method = "video", preset, script = "", onCancel, onD
   // 화면 비율은 첫 번째 파일 모양에 맞춰 미리 골라 둔다 (세로면 9:16)
   const pick = (x: LibItem[]) => {
     setPicked(x);
-    if (x[0]) setRatio(x[0].height > x[0].width ? "9:16" : "16:9");
+    if (x[0]) setRatio(webRatio(x[0].height > x[0].width ? "9:16" : "16:9"));
   };
   const go = async () => {
     setErr("");

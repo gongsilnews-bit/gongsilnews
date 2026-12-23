@@ -12,7 +12,7 @@ import WebAutoFlow from "./WebAutoFlow";
 import Editor from "./Editor";
 import TextWizard from "./TextWizard";
 import { AudioFlow, Home, LongformFlow, NewDialog, RecordFlow, VideoFlow, loadPrompter, savePrompter } from "./Flows";
-import { askApp } from "../appOnly";
+import { askApp, ratioLocked } from "../appOnly";
 import { Btn, C, FONT, Icon, Modal, ModalPage, useStudioTheme } from "./ui";
 import VideoMenu, { type VideoView } from "./VideoMenu";
 import { MyVoicePane } from "./MyVoice";
@@ -98,11 +98,13 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
       else sessionStorage.removeItem("gs-video-current");
     } catch {}
   }, [project?.dir]);
+  // 웹은 쇼츠·릴스(9:16)만 — 가로·정사각형 프로젝트는 목록에 그대로 두고, 열면 앱 안내 (2026-12-23 사장님)
+  const showProject = (p: Project) => { if (ratioLocked(p.ratio) && askApp("wide")) return; setProject(p); };
   const take = (r: Project | Recover | null) => {
     if (!r) return;
     if (isRecover(r)) setRecover(r);
     else if ((r as unknown as { draft?: unknown }).draft) { setResume(r); setFlow("text"); }
-    else setProject(r);
+    else showProject(r);
   };
   // 탐색기에서 .gss 파일을 두 번 눌러 앱을 열었으면 — 그 파일을 바로 연다 (앱이 켜져 있을 때 눌러도)
   useEffect(() => {
@@ -188,7 +190,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
     setRecorded(null);
     // 만들기 마법사로 만든 내용은 첫 저장으로 .gss 에 담는다. 그리고 다시 열어 주소·없는 파일 표시를 맞춘다
     await b.project.flush?.(p).catch(() => {});
-    b.project.open(p.dir).then((r) => take(r as Project)).catch(() => setProject(p));
+    b.project.open(p.dir).then((r) => take(r as Project)).catch(() => showProject(p));
   };
 
   // 만들기 화면 (편집 화면이 열려 있지 않으면 오른쪽 영역에 페이지로, 편집 중에 [새로 만들기]로 열면 뜨는 창으로)
@@ -217,7 +219,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, background: C.bg }}>
       {project ? (
-        <Editor key={project.dir} initial={project} onHome={() => setProject(null)} onNew={goNew} onOpen={openPick} onSwitch={setProject} />
+        <Editor key={project.dir} initial={project} onHome={() => setProject(null)} onNew={goNew} onOpen={openPick} onSwitch={showProject} />
       ) : (
         <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
           {pageFlow && !menuPeek ? (

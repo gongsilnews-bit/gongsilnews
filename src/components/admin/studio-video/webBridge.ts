@@ -238,10 +238,10 @@ async function create(o: { method: Method; ratio: Ratio; name?: string; vacancyI
   const t = now();
   const id = uid();
   const p = {
-    v: 1, id, name: (o.name || "").trim() || "무제", method: o.method, ratio: o.ratio, vacancyId: o.vacancyId || "",
+    v: 1, id, name: (o.name || "").trim() || "무제", method: o.method, ratio: "9:16" /* 웹은 쇼츠·릴스(9:16)만 (2026-12-23 사장님) */ as Ratio, vacancyId: o.vacancyId || "",
     createdAt: t, updatedAt: t, savedAt: "", settings: SETTINGS(), assets: {}, scenes: [{ id: uid(), clips: [] }], layers: [], dir: `web:${id}`,
   } as unknown as Project;
-  if ((p.settings as any).subtitle.posAuto) (p.settings as any).subtitle.position = o.ratio === "9:16" || o.ratio === "4:5" ? "middle-low" : "bottom";
+  if ((p.settings as any).subtitle.posAuto) (p.settings as any).subtitle.position = p.ratio === "9:16" || p.ratio === "4:5" ? "middle-low" : "bottom";
   await run("projects", "readwrite", (s) => s.put(p));
   return p;
 }

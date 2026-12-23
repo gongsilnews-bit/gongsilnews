@@ -28,6 +28,8 @@ export const APP_ONLY = {
   pcFonts: { title: "내 PC 글꼴", why: "내 PC에 깔린 글꼴은 PC 앱에서 쓸 수 있어요." },
   print: { title: "프린터 인쇄", why: "PC에 연결된 프린터로 바로 인쇄해요." },
   sim: { title: "예측 시뮬레이션 보고서", why: "인테리어·리모델링 예측 그림을 내 AI 계정으로 만들어요." },
+  // 2026-12-23 사장님: 웹(온라인 PC)은 쇼츠·릴스(9:16)만, 가로 유튜브(16:9)·정사각형 등은 앱
+  wide: { title: "가로·정사각형 영상", why: "웹에서는 쇼츠·릴스(세로 9:16) 영상을 만들어요. 유튜브 가로(16:9)·정사각형·인스타 피드 같은 다른 비율은 PC 앱에서 만들고 열 수 있어요." },
 } as const;
 export type AppOnlyKey = keyof typeof APP_ONLY;
 
@@ -37,6 +39,11 @@ export const inApp = () => typeof window !== "undefined" && Boolean((window as u
 export const locked = (_key: AppOnlyKey) => typeof window !== "undefined" && !inApp();
 
 const EVT = "gs-app-only";
+/** 웹은 세로 9:16 만 — 다른 비율이면 막힌 비율 (앱이면 늘 false) */
+export const ratioLocked = (r: string) => r !== "9:16" && locked("wide");
+/** 웹이면 9:16 으로 바꿔 돌려준다 (기본값·추천 비율이 가로여도 웹은 세로로) */
+export const webRatio = <T extends string>(r: T): T => (ratioLocked(r) ? ("9:16" as T) : r);
+
 /** 웹에서 막힌 기능을 눌렀을 때 — 안내 창을 띄운다. 앱이면 false 를 돌려주고 아무것도 안 한다 */
 export function askApp(key: AppOnlyKey): boolean {
   if (!locked(key)) return false;

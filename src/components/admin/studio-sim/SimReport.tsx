@@ -109,7 +109,6 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
   const [progress, setProgress] = useState("");
   const [note, setNote] = useState("");
   const [running, setRunning] = useState<string>(""); // 예측 중인 공간 key
-  const [openCond, setOpenCond] = useState<Record<string, boolean>>({});
   const [ok, setOk] = useState(true);
 
   const refreshRecent = useCallback(() => { bridge()?.sim.projList?.(kind).then(setRecent).catch(() => {}); }, [kind]);
@@ -206,7 +205,6 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
     const used = p.spaces.filter((x) => x.name.startsWith(a.name)).length;
     const r = await bridge()!.sim.projAddSpace!({ id: p.id, name: used ? `${a.name} ${used + 1}` : a.name, roomType: a.roomType });
     choose(r);
-    setOpenCond((o) => ({ ...o, [r.spaces[r.spaces.length - 1].key]: true }));
     refreshRecent();
   });
   const saveSpaces = async (spaces: Space[]) => {
@@ -355,7 +353,7 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
               {proj.spaces.map((sp, i) => {
                 const s = sp.sim;
                 const on = s?.photos.find((p) => p.on);
-                const open = openCond[sp.key] ?? !s?.result;
+                const open = true; // 조건은 늘 펼쳐 둔다 (2026-12-23 사장님 "항상 열려있게")
                 const st = running === sp.key ? { t: "예측 중…", c: "#2563eb" } : s?.result ? { t: "완료", c: "#16a34a" } : on ? { t: "사진 있음", c: "#b45309" } : { t: "사진 필요", c: "#9ca3af" };
                 // 외부인테리어 사진 하나면 번호·이름·완료·순서 줄은 안 보인다 (2026-12-22 사장님: "정면 완료도 굳이 넣을 필요 없음")
                 const one = proj.spaces.length === 1; // 공간 1곳 — 실내·건물외관 같이 (2026-12-22)
@@ -453,8 +451,6 @@ export default function SimReport({ kind }: { kind: Kind; theme: Theme }) {
                             </div>
                             <div style={{ marginTop: 8, fontSize: 13, color: "#111827" }}>예상 공사비 <b style={{ color: "#1a3a6b" }}>{s.cost.rangeText}</b></div>
                             {!interior && <div style={{ marginTop: 3, fontSize: 12, color: "#6b7280" }}>올린 사진 부분을 예측해요. 공사비는 [고칠 면]에서 고른 면 기준이에요.</div>}
-                            {/* 조건 */}
-                            <button style={{ ...plainBtn, marginTop: 10, padding: "6px 10px", fontSize: 12.5 }} onClick={() => setOpenCond((o) => ({ ...o, [sp.key]: !open }))}>{open ? "조건 접기 ▲" : "조건 고치기 ▼"}</button>
                             {open && opts.groups.map((g) => (
                               <div key={g.key}>
                                 <div style={{ fontSize: 12, fontWeight: 700, color: "#6b7280", margin: "10px 0 5px" }}>{g.label} <span style={{ fontWeight: 500 }}>· {g.single ? "하나" : "여러 개"}</span></div>

@@ -16,6 +16,7 @@ import { Btn, C, FONT, Hint, Icon, Toggle, input, label } from "./ui";
 import { type SubLook } from "./SubPresets";
 import { TextTabs } from "./TextTabs";
 import type { AnimBodyProps } from "./Anim";
+import { askApp, ratioLocked } from "../appOnly"; // 웹은 9:16 만 (2026-12-23)
 
 // 성우 얼굴 동그라미 — public/studio-voices/{id}.webp, 없으면 이름 첫 글자
 export function VoiceFace({ id, name, size = 52 }: { id: string; name: string; size?: number }) {
@@ -1368,13 +1369,13 @@ export function RatioPanel({ ratio, fill, onRatio, onFill, onClose }: { ratio: R
   return (
     <Side title="화면 비율" onClose={onClose}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, padding: 14 }}>
-        {(Object.keys(RATIO_LABEL) as Ratio[]).map((r) => { // 웹도 모든 비율 (2026-11-11)
+        {(Object.keys(RATIO_LABEL) as Ratio[]).map((r) => { // 앱은 모든 비율 · 웹은 9:16 만 (2026-12-23)
           const [w, h] = r.split(":").map(Number);
           const s = 30 / Math.max(w, h);
           return (
-            <button key={r} type="button" onClick={() => onRatio(r)} style={{ height: 96, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 6, border: `1px solid ${ratio === r ? C.accent : C.line2}`, background: ratio === r ? C.accentDim : C.card, color: C.text, cursor: "pointer", fontFamily: FONT }}>
+            <button key={r} type="button" onClick={() => { if (ratioLocked(r) && askApp("wide")) return; onRatio(r); }} style={{ height: 96, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 6, border: `1px solid ${ratio === r ? C.accent : C.line2}`, background: ratio === r ? C.accentDim : C.card, color: C.text, cursor: "pointer", fontFamily: FONT }}>
               <span style={{ width: w * s, height: h * s, border: `2px solid ${C.text}`, borderRadius: 2 }} />
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{RATIO_LABEL[r]} ({r})</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{RATIO_LABEL[r]} ({r}){ratioLocked(r) ? " · 앱" : ""}</span>
             </button>
           );
         })}
