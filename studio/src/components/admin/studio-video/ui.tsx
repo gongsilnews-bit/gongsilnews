@@ -2,6 +2,7 @@
 
 // 영상 편집기 생김새 — 어두운 회색 + 흰/회색 글자, 강조색은 공실뉴스 파랑 하나 (알록달록·AI스러운 꾸밈 금지, 사장님)
 // 60세 어르신도 쉽게: 글자 크게, 단추는 아이콘 + 한글 이름
+import { STUDIO } from "@/studio/edition"; // 새 studio 판 스위치 (2026-12-23 웹·studio 소스 맞춤)
 import React from "react";
 
 /* 화면 색 — 어두운(기본)·밝은 두 벌 (2026-10-23 사장님: 이미지제작·동영상제작에 밝은 화면도).
@@ -54,7 +55,55 @@ const DARK = {
   psDdd: "#ddd",
   psHi: "#1473e6",
 };
-export const LIGHT: typeof DARK = {
+const LIGHT_OLD: typeof DARK = {
+  // 흰색·회색 나누기 (2026-10-23 사장님) — 작업 바탕은 회색, 칸·상자(card)는 흰색, 고른 것은 cardHover(연회색)
+  // 관리 화면(뉴스·SNS발행)과 같은 색 (2026-10-23 사장님: 일관성) — 바탕 연회색 · 칸 흰색 · 강조 공실뉴스 남색
+  bg: "#f4f5f7",
+  panel: "#ffffff",
+  panel2: "#f9fafb",
+  card: "#ffffff",
+  cardHover: "#f3f4f6",
+  line: "#e1e4e8",
+  line2: "#d1d5db",
+  text: "#111827",
+  sub: "#6b7280",
+  dim: "#9ca3af",
+  accent: "#1a3a6b",
+  accentDim: "rgba(26,58,107,0.08)",
+  danger: "#dc2626",
+  ok: "#16a34a",
+  field: "#ffffff",
+  sel: "#1a3a6b",
+  selText: "#ffffff",
+  psBar: "#f3f4f6",
+  psBarLine: "#d9dde3",
+  psMenu: "#ffffff",
+  psMenuText: "#1f2937",
+  psMenuSep: "#e5e7eb",
+  psHover: "#e6e9ee",
+  psOpen: "#e2e6ec",
+  psSel: "#dbe4f3",
+  psToolOn: "#d3d9e2",
+  psIcon: "#374151",
+  psStage: "#2b2e34", // 그림판 둘레 — 밝은 화면에서도 어둡게 (그림 색을 바르게 보려고)
+  psCtrl: "#ffffff",
+  psCtrlLine: "#cfd4db",
+  psCtrlText: "#14171c",
+  psCtrlIn: "#ffffff",
+  psCtrlHover: "#e6e9ee",
+  psCtrlSel: "#dbe4f3",
+  psCtrlSep: "#e5e7eb",
+  psEdge: "#cfd4db",
+  psEdgeOn: "#9aa3b0",
+  psRulerTick: "#9aa3b0",
+  psRulerText: "#4b5260",
+  psMute: "#6b7280",
+  psMute2: "#6b7280",
+  psOff: "#a3a9b3",
+  psDdd: "#1f2937",
+  psHi: "#d6e4fb",
+};
+const LIGHT_NEW: typeof DARK = {
   // 2026-12-19 사장님: 편집기가 공실뉴스studio 바깥 화면과 너무 달라 촌스럽다 → 바깥 화면(studio/ui/theme.ts T)과 같은 미색 바탕 · 남색 하나
   bg: "#f3f1ec",
   panel: "#faf9f7",
@@ -101,16 +150,18 @@ export const LIGHT: typeof DARK = {
   psDdd: "#2b2a28",
   psHi: "#d6e4fb",
 };
+/** 밝은 색 — 웹은 흰색·회색, 새 studio 는 바깥 화면과 같은 미색·남색 (2026-12-19) */
+export const LIGHT: typeof DARK = STUDIO ? LIGHT_NEW : LIGHT_OLD;
 /** 이 칸 안만 어두운 색 — 녹화 창은 밝은 화면에서도 늘 어둡게 (2026-12-19 사장님). 감싸는 div 에 style 로 넣는다 */
 export const DARK_VARS = { ...Object.fromEntries(Object.entries(DARK).map(([k, v]) => [`--st-${k}`, v])), colorScheme: "dark" } as React.CSSProperties;
 export const C = Object.fromEntries(Object.entries(DARK).map(([k, v]) => [k, `var(--st-${k}, ${v})`])) as typeof DARK;
 
 export type StudioTheme = "dark" | "light";
-const THEME_KEY = "gs-studio-theme-v2"; // 새 studio: 편집은 짙은 화면이 기본 (2026-12-19 사장님), 밝은 화면은 골라야
+const THEME_KEY = STUDIO ? "gs-studio-theme-v2" : "gs-studio-theme"; // 새 studio: 편집은 짙은 화면이 기본 (2026-12-19 사장님), 밝은 화면은 골라야
 const THEME_EVENT = "gs-studio-theme-change";
 /** 동영상앱·포토앱은 각자 따로 기억 (2026-10-30 사장님) — 처음엔 어두운 화면. 포토앱은 따로 고른 적이 없으면 예전 같이 쓰던 값 */
 export type StudioArea = "video" | "photo";
-const PHOTO_KEY = "gs-photo-theme-v2";
+const PHOTO_KEY = STUDIO ? "gs-photo-theme-v2" : "gs-photo-theme";
 const keyOf = (area: StudioArea) => (area === "photo" ? PHOTO_KEY : THEME_KEY);
 const readTheme = (area: StudioArea = "video"): StudioTheme => {
   try { return (localStorage.getItem(keyOf(area)) ?? localStorage.getItem(THEME_KEY)) === "light" ? "light" : "dark"; } catch { return "dark"; }
@@ -161,7 +212,7 @@ export function ThemeToggle({ light = false }: { light?: boolean } = {}) {
   );
 }
 
-export const FONT = "'Pretendard Variable', Pretendard, 'Malgun Gothic', system-ui, sans-serif";
+export const FONT = STUDIO ? "'Pretendard Variable', Pretendard, 'Malgun Gothic', system-ui, sans-serif" : "'Pretendard', 'Malgun Gothic', system-ui, sans-serif";
 
 /* 단색 선 아이콘 (24 칸) */
 const P: Record<string, React.ReactNode> = {
@@ -266,8 +317,29 @@ const P: Record<string, React.ReactNode> = {
   minus: <path d="M5 12h14" />,
   adjust: <><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>,
 };
+/** 웹 판 아이콘 — 새 studio 는 둥근 새 모양 (2026-12-19) */
+const P_OLD: Record<string, React.ReactNode> = {
+  open: <><path d="M3 7h6l2 2h10v10H3z" /></>,
+  play: <path d="M7 5l12 7-12 7z" />,
+  copy: <><rect x="8" y="8" width="12" height="12" rx="1.5" /><path d="M16 8V4H4v12h4" /></>,
+  paste: <><rect x="5" y="4" width="14" height="17" rx="1.5" /><path d="M9 4V2h6v2" /></>,
+  merge: <><rect x="3" y="5" width="18" height="6" rx="1" /><rect x="3" y="13" width="18" height="6" rx="1" /><path d="M12 9v6" /></>,
+  split: <><rect x="3" y="5" width="7" height="14" rx="1" /><rect x="14" y="5" width="7" height="14" rx="1" /></>,
+  image: <><rect x="3" y="5" width="18" height="14" rx="1.5" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-8 8" /></>,
+  video: <><rect x="3" y="6" width="13" height="12" rx="1.5" /><path d="M16 10l5-3v10l-5-3" /></>,
+  music: <><path d="M9 18V6l11-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></>,
+  mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></>,
+  ratio: <><rect x="3" y="6" width="18" height="12" rx="1.5" /></>,
+  save: <><path d="M5 3h11l3 3v15H5z" /><path d="M8 3v5h8V3M8 21v-7h8v7" /></>,
+  export: <><path d="M12 3v12M7 8l5-5 5 5" /><path d="M5 14v6h14v-6" /></>,
+  folder: <path d="M3 6h6l2 2h10v11H3z" />,
+  trash: <><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></>,
+  search: <><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></>,
+  file: <><path d="M6 3h8l5 5v13H6z" /><path d="M14 3v5h5" /></>,
+};
+if (!STUDIO) Object.assign(P, P_OLD);
 
-export function Icon({ name, size = 20, color = "currentColor", stroke = 1.7 }: { name: string; size?: number; color?: string; stroke?: number }) {
+export function Icon({ name, size = 20, color = "currentColor", stroke = STUDIO ? 1.7 : 1.6 }: { name: string; size?: number; color?: string; stroke?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, display: "block" }}>
       {P[name] || P.info}
@@ -280,8 +352,8 @@ export function Btn({ children, onClick, primary, disabled, small, title, style,
     <button type="button" onClick={onClick} disabled={disabled} title={title}
       style={{
         display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, height: small ? 34 : 42, padding: small ? "0 12px" : "0 18px",
-        borderRadius: 8, border: `1px solid ${primary ? C.accent : C.line2}`, background: primary ? C.accent : C.card, color: danger ? C.danger : primary ? "#fff" : C.text,
-        fontSize: small ? 14 : 15, fontWeight: 600, fontFamily: FONT, cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.45 : 1, whiteSpace: "nowrap", ...style,
+        borderRadius: STUDIO ? 8 : 6, border: `1px solid ${primary ? C.accent : C.line2}`, background: primary ? C.accent : C.card, color: danger ? C.danger : primary ? "#fff" : C.text,
+        fontSize: small ? 14 : 15, fontWeight: STUDIO ? 600 : 700, fontFamily: FONT, cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.45 : 1, whiteSpace: "nowrap", ...style,
       }}>
       {children}
     </button>

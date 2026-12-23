@@ -606,7 +606,7 @@ export const datedName = (title?: string, d?: Date) => `${ymd(d)} ${String(title
 export const errText = (e: unknown) => {
   const m = String(e instanceof Error ? e.message : e);
   // 앱 본체가 영상 기능보다 먼저 켜졌거나(옛 버전) — 화면만 새것이라 통로가 없다
-  if (/No handler registered for 'video:/.test(m)) return "데스크톱 앱을 다시 켜 주세요. (앱을 껐다 켜면 새 영상 기능이 연결돼요. 계속 이러면 앱을 최신 버전으로 업데이트해 주세요.)";
+  if (/No handler registered for 'video:/.test(m)) return "앱을 다시 켜 주세요. (앱을 껐다 켜면 새 영상 기능이 연결돼요. 계속 이러면 앱을 최신 버전으로 업데이트해 주세요.)";
   // 스튜디오 크롬(AI 웹 창)이 닫혔을 때 — 사람이 보기 어려운 영어 대신 (2026-10-21)
   if (/Target page, context or browser has been closed|Target closed|browser has been closed|Browser closed/i.test(m)) return "AI 크롬 창이 닫혀 있었어요 — 다시 눌러 주세요. 계속 이러면 [AI 설정]에서 AI를 다시 연결해 주세요.";
   return m.replace(/^Error invoking remote method '[^']+': (Error: )?/, "");

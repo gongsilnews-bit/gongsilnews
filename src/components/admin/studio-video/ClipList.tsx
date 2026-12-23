@@ -2,6 +2,7 @@
 
 // 가운데 클립 목록 — 브루처럼 문장 하나 = 클립 카드, 단어를 단추로. 단어를 지우면 그 소리·영상이 잘린다.
 // 어르신도 쉽게: 고른 카드·단어 아래에 할 수 있는 일을 단추로 늘 보여 준다 (숨은 기능 없음)
+import { STUDIO } from "@/studio/edition"; // 새 studio 판 스위치 (2026-12-23 웹·studio 소스 맞춤)
 import React from "react";
 import { createPortal } from "react-dom";
 import { WordDetail } from "./WordDetail";
@@ -186,7 +187,7 @@ function SubLine({ c, p, empty, open = 0 }: { c: Clip; p: Props; empty?: string;
   return (
     // 자막은 연필(✎)을 눌러야 고친다 — 글자를 눌러도 열리지 않게 (잘못 눌러 고치기 칸이 열리던 것)
     <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8, height: 32, padding: "0 6px", borderRadius: 4, textAlign: "left", fontFamily: FONT }}>
-      <span style={{ flex: "0 1 auto", minWidth: 0, fontSize: 15, color: c.sub === false ? C.dim : text ? "#9ecbff" : C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{text ? text.replace(/\r?\n/g, " ↵ ") : empty || " "}</span>
+      <span style={{ flex: "0 1 auto", minWidth: 0, fontSize: 15, color: c.sub === false ? C.dim : text ? (STUDIO ? C.text : "#9ecbff") : C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{text ? text.replace(/\r?\n/g, " ↵ ") : empty || " "}</span>
       <button type="button" title={spoken ? "자막 고치기 · 말한 내용 고치기" : "자막만 고치기 (목소리는 그대로)"} onClick={(e) => { e.stopPropagation(); setDraft(text); setEdit(true); }}
         style={{ width: 28, height: 28, padding: 0, border: 0, borderRadius: 4, background: "transparent", color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
         onMouseEnter={(e) => (e.currentTarget.style.background = C.line2)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>

@@ -1,6 +1,7 @@
 "use client";
 
-// [동영상제작] 왼쪽 메뉴 칸 — 공실마케팅처럼 제목 + AI 설정 상자 + 세부 메뉴 (2026-10-18 사장님). 편집 화면에서는 숨긴다
+// [동영상제작] 왼쪽 메뉴 칸 — 앱처럼 제목 + AI 설정 상자 + 세부 메뉴 (2026-10-18 사장님). 편집 화면에서는 숨긴다
+import { STUDIO } from "@/studio/edition"; // 새 studio 판 스위치 (2026-12-23 웹·studio 소스 맞춤)
 import React, { useCallback, useEffect, useState } from "react";
 import type { Method } from "./types";
 import { METHODS } from "./Flows";
@@ -9,15 +10,25 @@ import { askApp, LockMark } from "../appOnly";
 
 type AiItem = { id: string; name: string; ready: boolean; ok: boolean };
 type AiBridge = { openAiConnect: () => Promise<void>; ai: { list: () => Promise<AiItem[]> } };
+type NewStudio = { ai: { detect: (c: { id: string }) => Promise<boolean> } };
+const newStudio = (): NewStudio | null => (typeof window !== "undefined" ? ((window as unknown as { newStudio?: NewStudio }).newStudio ?? null) : null);
 const aiBridge = (): AiBridge | null => (typeof window !== "undefined" ? ((window as unknown as { gongsilStudio?: AiBridge }).gongsilStudio ?? null) : null);
 
 export type VideoView = "home" | "myvoice" | "aivoice";
 
-/** AI 설정 상자 — 공실마케팅·SNS발행과 같다 (누르면 [내 AI 연결] 창). 동영상제작·이미지 편집 왼쪽 메뉴에 쓴다 */
+/** AI 설정 상자 — 앱·SNS발행과 같다 (누르면 [내 AI 연결] 창). 동영상제작·이미지 편집 왼쪽 메뉴에 쓴다 */
 /** light = 흰 바탕 칸에 놓을 때 (글자·테두리를 어둡게) */
 export function AiSettingsBox({ light = false }: { light?: boolean } = {}) {
   const [ai, setAi] = useState<AiItem[] | null>(null);
   const loadAi = useCallback(async () => {
+    // 새 studio — 설정 › AI 연결의 PC AI(Claude Code·Codex)가 깔려 있나 (2026-12-22 사장님 "AI설정은 어떻게 해야 하지?")
+    const ns = newStudio();
+    if (ns) {
+      const got: AiItem[] = [];
+      for (const [id, name] of [["claude-code", "Claude Code"], ["codex", "Codex"]] as const) if (await ns.ai.detect({ id }).catch(() => false)) got.push({ id, name, ready: true, ok: true });
+      setAi(got);
+      return;
+    }
     const b = aiBridge();
     if (b?.ai) setAi(await b.ai.list().catch(() => []));
   }, []);
@@ -28,9 +39,11 @@ export function AiSettingsBox({ light = false }: { light?: boolean } = {}) {
     return () => window.removeEventListener("focus", loadAi);
   }, [loadAi]);
   const connected = (ai || []).filter((a) => a.ok);
-  if (!aiBridge()?.openAiConnect) return null;
+  if (!aiBridge()?.openAiConnect && !newStudio()) return null;
+  // 새 studio 는 예전 [내 AI 연결] 창이 없다 → 설정 › AI 연결 (StudioApp 이 받음)
+  const open = () => (newStudio() ? window.dispatchEvent(new CustomEvent("ns:open-settings", { detail: "ai" })) : void aiBridge()?.openAiConnect());
   return (
-    <button type="button" onClick={() => aiBridge()?.openAiConnect()} title="AI 설정 (내 AI 연결)"
+    <button type="button" onClick={open} title="AI 설정 (내 AI 연결)"
       style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: "10px 12px", borderRadius: 10, cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: FONT, marginBottom: 6,
         background: connected.length ? (light ? "#ecfdf5" : "rgba(34,197,94,0.12)") : "transparent", border: `1px solid ${connected.length ? (light ? "#6ee7b7" : "rgba(110,231,183,0.6)") : light ? "#d1d5db" : C.line2}`, color: connected.length ? (light ? "#047857" : "#6ee7b7") : light ? "#111827" : C.text }}>
       <span style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: connected.length ? "#22c55e" : "#64748b", boxShadow: connected.length ? "0 0 0 3px rgba(34,197,94,0.2)" : "none" }} />
@@ -55,7 +68,10 @@ export default function VideoMenu({ view, onView, onMethod, web, onAuto }: { vie
       {/* 웹·앱 같은 메뉴 (2026-12-17 사장님: "하나로 통일 · 안 되는 건 막자") — 웹에서 안 되는 것은 🔒 누르면 앱 안내 (appOnly.tsx) */}
       <AiSettingsBox light={theme === "light"} />
       <button type="button" onClick={() => onView("home")} style={item(view === "home")}><Icon name="folder" size={17} />내 프로젝트</button>
-      {METHODS.filter((m) => m.id !== "record").map((m) => (
+      {/* 새 studio — 영상 만들기 창(② 테마: 기본 5 · 내 테마 3)을 바로 (2026-12-23 사장님 "넣어줘") */}
+      {STUDIO && onAuto && <button type="button" onClick={onAuto} title="대본을 넣고 테마를 고르면 성우·자막·음악까지 한 번에" style={item(false)}><Icon name="star" size={17} />테마로 영상 만들기</button>}
+      {/* [대본 쓰고 편집]은 뺌 — 공실뉴스studio 는 첫 화면 대본→큐시트 단계가 그 일을 한다 (2026-12-18 사장님 "필요 없어") */}
+      {METHODS.filter((m) => m.id !== "record" && (!STUDIO || m.id !== "text")).map((m) => (
         <button key={m.id} type="button" title={m.desc} style={item(false)}
           onClick={() => {
             if (m.id === "audio" && askApp("videoAudio")) return;

@@ -241,7 +241,10 @@ export const setWebImgAiId = (id: string) => {
 };
 const fileToDataUrl = (f: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
 
-function ImageAskBox({ prompt, done }: { prompt: string; done: (v: string | null) => void }) {
+/* attach — AI 에 같이 올릴 사진 (내부·외부인테리어 견적 보고서: 지금 모습 사진을 고쳐 그리게, 2026-12-22)
+ *  회원이 이 사진을 AI 입력칸으로 끌어다 놓거나 [사진 복사] → Ctrl+V. 복사한 이 사진을 답 그림으로 잘못 읽지 않게 크기로 거른다 */
+function ImageAskBox({ prompt, done, attach }: { prompt: string; done: (v: string | null) => void; attach?: string }) {
+  const ownCopy = useRef(-1); // [사진 복사]로 클립보드에 넣은 그림 크기
   const [site] = useState(webImgAi); // [AI 설정] 이미지 칸에서 고른 것
   const [sec, setSec] = useState(0);
   const [msg, setMsg] = useState("");
@@ -257,7 +260,25 @@ function ImageAskBox({ prompt, done }: { prompt: string; done: (v: string | null
     aiWin = null;
     done(dataUrl);
   };
-  const fromBlob = async (b: Blob | null | undefined) => { if (b && b.type.startsWith("image/")) take(await fileToDataUrl(b)); };
+  const fromBlob = async (b: Blob | null | undefined) => { if (b && b.type.startsWith("image/") && b.size !== ownCopy.current) take(await fileToDataUrl(b)); };
+  const copyAttach = async () => {
+    if (!attach) return;
+    try {
+      const img = new Image();
+      img.src = attach;
+      await img.decode();
+      const cv = document.createElement("canvas");
+      cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+      cv.getContext("2d")!.drawImage(img, 0, 0);
+      const blob = await new Promise<Blob | null>((res) => cv.toBlob(res, "image/png"));
+      if (!blob) throw new Error("x");
+      ownCopy.current = blob.size;
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      setMsg("지금 모습 사진을 복사했어요. AI 입력칸에 Ctrl+V 하세요.");
+    } catch {
+      setMsg("사진을 복사하지 못했어요. 아래 사진을 AI 입력칸으로 끌어다 놓아 주세요.");
+    }
+  };
   const fromClipboard = async (quiet: boolean) => {
     try {
       const items = await navigator.clipboard.read();
@@ -303,10 +324,27 @@ function ImageAskBox({ prompt, done }: { prompt: string; done: (v: string | null
         <button type="button" onClick={() => done(null)} title="멈추기 (Esc)" style={{ position: "absolute", top: 12, right: 14, border: 0, background: "none", color: "#cbd5e1", fontSize: 20, cursor: "pointer" }}>×</button>
         <div style={{ fontSize: 18.5, fontWeight: 800, color: "#fff", marginBottom: 14 }}>{site.name} 내 계정으로 AI 사진을 만들고 있습니다<Dots /></div>
         <div style={{ textAlign: "left", lineHeight: 1.75, fontSize: 14, maxWidth: 540, margin: "0 auto" }}>
-          <b>1.</b> 질문을 복사해 두고 오른쪽에 <b>{site.name}</b> 창을 열었어요. 입력칸에 <b>붙여 넣기(Ctrl+V)</b> 하고 보내세요.<br />
-          <b>2.</b> 그림이 나오면 그림 위 <b>[복사]</b>(또는 오른쪽 클릭 → 이미지 복사)를 누르고 이 창으로 돌아오세요 — 알아서 넣어요.<br />
+          {attach ? (
+            <>
+              <b>1.</b> 질문을 복사해 두고 오른쪽에 <b>{site.name}</b> 창을 열었어요. 입력칸에 <b>붙여 넣기(Ctrl+V)</b> 하세요.<br />
+              <b>2.</b> 아래 <b>지금 모습 사진</b>을 {site.name} 입력칸으로 <b>끌어다 놓고</b>(또는 [사진 복사] → Ctrl+V) 보내세요.<br />
+              <b>3.</b> 그림이 나오면 그림 위 <b>[복사]</b>(또는 오른쪽 클릭 → 이미지 복사)를 누르고 이 창으로 돌아오세요 — 알아서 넣어요.<br />
+            </>
+          ) : (
+            <>
+              <b>1.</b> 질문을 복사해 두고 오른쪽에 <b>{site.name}</b> 창을 열었어요. 입력칸에 <b>붙여 넣기(Ctrl+V)</b> 하고 보내세요.<br />
+              <b>2.</b> 그림이 나오면 그림 위 <b>[복사]</b>(또는 오른쪽 클릭 → 이미지 복사)를 누르고 이 창으로 돌아오세요 — 알아서 넣어요.<br />
+            </>
+          )}
           <span style={{ color: "#94a3b8", fontSize: 13 }}>그림을 내려받았다면 이 창에 끌어다 놓거나 [내려받은 그림 고르기]를 눌러도 돼요.</span>
         </div>
+        {attach && (
+          <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 12, justifyContent: "center" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={attach} alt="지금 모습" draggable title="이 사진을 AI 입력칸으로 끌어다 놓으세요" style={{ height: 96, maxWidth: 180, objectFit: "cover", borderRadius: 8, border: "2px solid #60a5fa", cursor: "grab" }} />
+            <button type="button" onClick={() => void copyAttach()} style={gb}>사진 복사</button>
+          </div>
+        )}
         {/* AI 고르기는 [AI 설정] 이미지 칸에서만 (ChatGPT·Gemini) */}
         <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 16, flexWrap: "wrap" }}>
           <button type="button" onClick={() => { void open(); setMsg("질문을 다시 복사했어요. 입력칸에 Ctrl+V 하고 보내세요."); }} style={gb}>질문 다시 복사하고 {site.name} 열기</button>
@@ -322,8 +360,8 @@ function ImageAskBox({ prompt, done }: { prompt: string; done: (v: string | null
 }
 
 /** AI 사진 — 회원 AI 옆 창에서 그린 그림(data URL). 멈추면 "그만뒀어요" 오류 */
-export async function webAskImage(prompt: string): Promise<string> {
-  const r = await mount<string | null>((done) => <ImageAskBox prompt={prompt} done={done} />);
+export async function webAskImage(prompt: string, attach?: string): Promise<string> {
+  const r = await mount<string | null>((done) => <ImageAskBox prompt={prompt} done={done} attach={attach} />);
   if (!r) throw new Error("AI 사진 만들기를 그만뒀어요.");
   return r;
 }

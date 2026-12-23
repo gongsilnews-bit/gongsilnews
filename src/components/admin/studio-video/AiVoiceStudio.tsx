@@ -2,7 +2,7 @@
 
 // AI 보이스 녹음 (2026-10-20 사장님: "강의/영상녹화 아래에 — 말 그대로 텍스트로 녹화하는 거야")
 //  글을 쓰거나 붙여 넣고 → 목소리 고르기 → 문장마다 AI 목소리를 만들어 쉼을 두고 이어 MP3·WAV 한 파일 (영상·프로젝트 없이)
-//  기본 저장 폴더 = 문서\공실마케팅\08 AI생성물\AI보이스. 만드는 법은 [텍스트로 영상 › 목소리만 저장]과 같다 (b.voiceSave)
+//  기본 저장 폴더 = 문서\(앱 폴더)\08 AI생성물\AI보이스. 만드는 법은 [텍스트로 영상 › 목소리만 저장]과 같다 (b.voiceSave)
 import React, { useEffect, useMemo, useState } from "react";
 import type { Project } from "./types";
 import { errText, videoBridge, datedName } from "./types";
@@ -104,7 +104,7 @@ export function AiVoiceStudio() {
     setPv("busy");
     try {
       const r = await b.voiceSave(lines, voiceId, { kind: "mp3", outFile: "", speed, gap, emotion, preview: true });
-      if (!r.url) throw new Error("공실마케팅를 껐다 켜 주세요 (미리 듣기를 새로 연결해요)");
+      if (!r.url) throw new Error("앱을 껐다 켜 주세요 (미리 듣기를 새로 연결해요)");
       pvAudio.current?.pause();
       const a = new Audio(r.url);
       pvAudio.current = a;
@@ -180,7 +180,7 @@ export function AiVoiceStudio() {
           </Modal>
         )}
         {work && <Modal title=""><Working title={work.title} detail="문장마다 AI 목소리를 만들어 한 파일로 이어요" frac={work.frac ?? null} /></Modal>}
-        {!ok && <div style={{ marginTop: 14, color: C.danger, fontSize: 14.5 }}>공실마케팅를 새 버전으로 업데이트하면 쓸 수 있어요.</div>}
+        {!ok && <div style={{ marginTop: 14, color: C.danger, fontSize: 14.5 }}>앱을 새 버전으로 업데이트하면 쓸 수 있어요.</div>}
 
         {/* 목소리 */}
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 22, padding: 12, borderRadius: 8, border: `1px solid ${C.line2}`, background: C.card }}>

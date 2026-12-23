@@ -4,7 +4,7 @@
 //  파일을 모니터와 같은 "영상 줄기(MediaStream)"로 만들어, 미리보기·녹화가 모니터와 똑같이 쓴다.
 //  id 는 "file:번호" — 모니터 id 와 섞이지 않게.
 
-export type RecFile = { id: string; name: string; kind: "image" | "video"; url: string; /** 큐시트 자료 번호 (#01 = 1) — 하나를 빼도 다른 번호는 그대로 */ slot?: number };
+export type RecFile = { id: string; name: string; kind: "image" | "video"; url: string; /** 큐시트 자료 번호 (#01 = 1) — 하나를 빼도 다른 번호는 그대로 */ slot?: number; /** 출처 자막 — 화면 구석에 작게 (2026-12-21) */ credit?: string };
 
 export const isFileSrc = (id: string) => id.startsWith("file:");
 
@@ -20,7 +20,10 @@ export function recFileOf(f: File): RecFile | null {
  * 파일 → 영상 줄기. 사진은 1920×1080 판에 비율 그대로(남는 곳은 검정), 동영상은 처음부터 되풀이 재생.
  *  sound: 동영상 소리를 스피커로 낼지 (녹화 중에만 — PC 소리로 녹화에 들어간다). 줄기를 끄면(stop) 재생도 멈춘다.
  */
-export async function recFileStream(f: RecFile, sound: boolean): Promise<MediaStream> {
+/** 사진 움직임 — kind 대로 t0(ms, performance.now) 부터 dur 초 동안 천천히 (켄 번스, 2026-12-18 사장님) */
+export type RecMotion = { kind: "in" | "out" | "right" | "left" | "down" | "none"; t0: number; dur: number };
+const ease = (p: number) => 0.5 - Math.cos(Math.PI * Math.min(1, Math.max(0, p))) / 2;
+export async function recFileStream(f: RecFile, sound: boolean, motion?: RecMotion | null): Promise<MediaStream> {
   if (f.kind === "image") {
     const img = await new Promise<HTMLImageElement>((ok, no) => {
       const i = new Image();
@@ -32,17 +35,35 @@ export async function recFileStream(f: RecFile, sound: boolean): Promise<MediaSt
     c.width = 1920;
     c.height = 1080;
     const g = c.getContext("2d")!;
+    const mv = motion && motion.kind !== "none" && motion.dur > 0 ? motion : null;
     const draw = () => {
       g.fillStyle = "#000";
       g.fillRect(0, 0, 1920, 1080);
       const k = Math.min(1920 / img.naturalWidth, 1080 / img.naturalHeight);
       const w = img.naturalWidth * k, h = img.naturalHeight * k;
-      g.drawImage(img, (1920 - w) / 2, (1080 - h) / 2, w, h);
+      // 움직임 — 크기 10~15% 안에서만 (많이 움직이면 어지럽고 잘린다)
+      let s = 1, dx = 0, dy = 0;
+      if (mv) {
+        // 끝까지 가면 되돌아오며 계속 — 프롬프터가 그 clip 에 머무는 동안 멈추지 않게 (2026-12-21 사장님 "계속 반복")
+        const q = Math.max(0, (performance.now() - mv.t0) / (mv.dur * 1000)) % 2;
+        const p = ease(q <= 1 ? q : 2 - q);
+        const S = 1.12;
+        if (mv.kind === "in") s = 1 + 0.15 * p;
+        else if (mv.kind === "out") s = 1.15 - 0.15 * p;
+        else {
+          s = S;
+          const mx = (w * (S - 1)) / 2, my = (h * (S - 1)) / 2;
+          if (mv.kind === "right") dx = mx - 2 * mx * p; // 왼쪽부터 보다가 오른쪽으로
+          else if (mv.kind === "left") dx = -mx + 2 * mx * p;
+          else if (mv.kind === "down") dy = my - 2 * my * p;
+        }
+      }
+      g.drawImage(img, (1920 - w * s) / 2 + dx, (1080 - h * s) / 2 + dy, w * s, h * s);
     };
     draw();
-    const st = c.captureStream(15);
-    // 멈춘 그림이라도 줄기에 그림이 계속 오게 (받는 쪽 영상이 멈춘 것으로 보지 않게)
-    const t = window.setInterval(draw, 500);
+    const st = c.captureStream(mv ? 30 : 15);
+    // 멈춘 그림이라도 줄기에 그림이 계속 오게 (받는 쪽 영상이 멈춘 것으로 보지 않게). 움직이는 동안은 초당 30번
+    const t = window.setInterval(draw, mv ? 1000 / 30 : 500);
     onAllStopped(st, () => clearInterval(t));
     return st;
   }

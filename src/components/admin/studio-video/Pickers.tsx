@@ -10,6 +10,16 @@ import { C, FONT } from "./ui";
 
 /* ── 글꼴 받아서 미리보기에 쓰기 (@font-face) ── */
 const loaded = new Map<string, Promise<void>>();
+/** 따로 뜬 창(녹화 창 등)에도 받은 글꼴을 — 그 창 문서를 한 번 알려 두면 지금까지·앞으로 받은 글꼴이 다 들어간다 (2026-12-21) */
+const faces: string[] = [];
+const faceFams: string[] = [];
+const fontDocs = new Set<Document>();
+export function registerFontDoc(doc?: Document | null): Promise<void> {
+  if (!doc || doc === document || fontDocs.has(doc)) return Promise.resolve();
+  fontDocs.add(doc);
+  for (const css of faces) { const st = doc.createElement("style"); st.textContent = css; doc.head.appendChild(st); }
+  return Promise.all(faceFams.map((f) => doc.fonts.load(`40px '${f}'`).catch(() => {}))).then(() => {});
+}
 export function loadFont(family?: string): Promise<void> {
   if (!family || family === DEFAULT_FONT) return Promise.resolve();
   if (!isStudioFont(family)) return Promise.resolve(); // 내 PC 글꼴 — 이미 설치되어 있어 이름만으로 그려진다
@@ -19,10 +29,11 @@ export function loadFont(family?: string): Promise<void> {
   const p = (async () => {
     const r = await b.fonts.ensure(family);
     if (!r.url) return;
-    const st = document.createElement("style");
-    st.textContent = `@font-face { font-family: '${family}'; src: url("${r.url}"); font-weight: 100 900; font-display: block; }`;
-    document.head.appendChild(st);
-    await document.fonts.load(`40px '${family}'`).catch(() => {});
+    const css = `@font-face { font-family: '${family}'; src: url("${r.url}"); font-weight: 100 900; font-display: block; }`;
+    faces.push(css);
+    faceFams.push(family);
+    for (const d of [document, ...fontDocs]) { const st = d.createElement("style"); st.textContent = css; d.head.appendChild(st); }
+    await Promise.all([document, ...fontDocs].map((d) => d.fonts.load(`40px '${family}'`).catch(() => {})));
   })();
   loaded.set(family, p);
   p.catch(() => loaded.delete(family));
@@ -88,11 +99,13 @@ export function FontPick({ value, onChange }: { value?: string; onChange: (famil
   useFonts(open ? STUDIO_FONTS.map((f) => f.family) : [cur]); // 펼치면 모든 글꼴 이름을 그 글꼴로
   useEffect(() => {
     if (!open) return;
+    registerFontDoc(box.current?.ownerDocument); // 따로 뜬 창에서도 글꼴 이름이 그 글꼴로
     const out = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node) && !pop.current?.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("mousedown", out);
-    window.addEventListener("keydown", esc);
-    return () => { window.removeEventListener("mousedown", out); window.removeEventListener("keydown", esc); };
+    const w = box.current?.ownerDocument.defaultView || window; // 녹화 창처럼 따로 뜬 창이면 그 창
+    w.addEventListener("mousedown", out);
+    w.addEventListener("keydown", esc);
+    return () => { w.removeEventListener("mousedown", out); w.removeEventListener("keydown", esc); };
   }, [open]);
   const pick = async (family: string) => {
     setErr("");
@@ -148,7 +161,7 @@ export function FontPick({ value, onChange }: { value?: string; onChange: (famil
         <span style={{ color: C.sub, fontSize: 12 }}>{open ? "▲" : "▼"}</span>
       </button>
       {open && createPortal(
-        <div ref={pop} data-keep-drop="" style={{ position: "fixed", left: at ? Math.min(at.left, window.innerWidth - Math.max(260, at.width) - 8) : 0, width: at ? Math.max(260, at.width) : 260, top: at ? Math.min(at.bottom + 4, window.innerHeight - 390) : 0, zIndex: 90, maxHeight: 380, overflowY: "auto", padding: 8, borderRadius: 8, background: C.panel, border: `1px solid ${C.line2}`, boxShadow: "0 12px 32px rgba(0,0,0,0.5)", fontFamily: FONT }}>
+        <div ref={pop} data-keep-drop="" style={{ position: "fixed", left: at ? Math.min(at.left, (box.current?.ownerDocument.defaultView || window).innerWidth - Math.max(260, at.width) - 8) : 0, width: at ? Math.max(260, at.width) : 260, top: at ? Math.min(at.bottom + 4, (box.current?.ownerDocument.defaultView || window).innerHeight - 390) : 0, zIndex: 6000, /* 창(Modal 5000) 위에도 */ maxHeight: 380, overflowY: "auto", padding: 8, borderRadius: 8, background: C.panel, border: `1px solid ${C.line2}`, boxShadow: "0 12px 32px rgba(0,0,0,0.5)", fontFamily: FONT }}>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="글꼴 찾기" autoFocus
             style={{ width: "100%", height: 34, padding: "0 10px", borderRadius: 6, border: `1px solid ${C.line2}`, background: C.card, color: C.text, fontSize: 14, fontFamily: FONT, boxSizing: "border-box" }} />
           <div style={{ display: "flex", gap: 6, margin: "8px 0 4px" }}>
@@ -198,7 +211,7 @@ export function FontPick({ value, onChange }: { value?: string; onChange: (famil
             </>
           )}
         </div>
-      , document.body)}
+      , (box.current?.ownerDocument || document).body)}
       {err && <div style={{ color: C.danger, fontSize: 13.5, marginTop: 6 }}>{err}</div>}
     </div>
   );
@@ -263,9 +276,10 @@ export function ColorPick({ value, onChange }: { value?: string; onChange: (hex:
     if (!open) return;
     const out = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node) && !pop.current?.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("mousedown", out);
-    window.addEventListener("keydown", esc);
-    return () => { window.removeEventListener("mousedown", out); window.removeEventListener("keydown", esc); };
+    const w = box.current?.ownerDocument.defaultView || window; // 녹화 창처럼 따로 뜬 창이면 그 창
+    w.addEventListener("mousedown", out);
+    w.addEventListener("keydown", esc);
+    return () => { w.removeEventListener("mousedown", out); w.removeEventListener("keydown", esc); };
   }, [open]);
   const toggle = () => {
     if (!open) { setHsv(hexToHsv(cur)); setHexDraft(cur); }
@@ -333,7 +347,7 @@ export function ColorPick({ value, onChange }: { value?: string; onChange: (hex:
         <span style={{ color: C.sub, fontSize: 11 }}>{open ? "▲" : "▼"}</span>
       </button>
       {open && createPortal(
-        <div ref={pop} data-keep-drop="" style={{ position: "fixed", left: at ? Math.min(at.left, window.innerWidth - 276) : 0, top: at ? Math.min(at.bottom + 6, window.innerHeight - 420) : 0, zIndex: 90, width: 268, padding: 12, borderRadius: 9, background: C.panel, border: `1px solid ${C.line2}`, boxShadow: "0 14px 36px rgba(0,0,0,0.55)", fontFamily: FONT }}>
+        <div ref={pop} data-keep-drop="" style={{ position: "fixed", left: at ? Math.min(at.left, (box.current?.ownerDocument.defaultView || window).innerWidth - 276) : 0, top: at ? Math.min(at.bottom + 6, (box.current?.ownerDocument.defaultView || window).innerHeight - 420) : 0, zIndex: 6000, /* 창(Modal 5000) 위에도 */ width: 268, padding: 12, borderRadius: 9, background: C.panel, border: `1px solid ${C.line2}`, boxShadow: "0 14px 36px rgba(0,0,0,0.55)", fontFamily: FONT }}>
           {/* 색판 — 왼쪽 위 흰색, 아래 검정 */}
           <div ref={sv} onPointerDown={dragSv}
             style={{ position: "relative", height: 130, borderRadius: 6, cursor: "crosshair", touchAction: "none", background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), ${hsvToHex(hsv.h, 1, 1)}` }}>
@@ -368,7 +382,7 @@ export function ColorPick({ value, onChange }: { value?: string; onChange: (hex:
             {PALETTE.map((h) => chip(h, h))}
           </div>
         </div>
-      , document.body)}
+      , (box.current?.ownerDocument || document).body)}
     </div>
   );
 }

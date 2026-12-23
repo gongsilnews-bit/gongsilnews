@@ -1,7 +1,8 @@
 "use client";
 
-// 데스크톱 앱 [동영상제작] — 브루식 영상 편집기 (원본은 회원 PC, 편집·미리보기·굽기도 PC)
+// [동영상제작] — 브루식 영상 편집기 (원본은 회원 PC, 편집·미리보기·굽기도 PC)
 // 계획서: docs/2026-10-15_studio_video_editor_plan.md
+import { STUDIO } from "@/studio/edition"; // 새 studio 판 스위치 (2026-12-23 웹·studio 소스 맞춤)
 import { useInnerHistory } from "@/utils/useInnerHistory";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,7 +22,7 @@ import { AiVoiceStudio } from "./AiVoiceStudio";
 const MIN_APP = "0.1.4";
 
 /** 새 studio — [대본 쓰고 편집]도 웹처럼 영상 만들기 창(② 테마: 기본 5 · 내 테마 3)으로 (2026-12-23 사장님 "테마 이것을 새로운 공실뉴스스튜디오에 적용") */
-const AUTO_TEXT = true;
+const AUTO_TEXT = STUDIO;
 
 /** 뒤로가기로 닫은 프로젝트 — 앞으로가기로 다시 연다 */
 let lastProject: Project | null = null;
@@ -131,7 +132,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: C.bg, color: C.text, fontFamily: FONT }}>
         <div style={{ maxWidth: 520, padding: 32, textAlign: "center", background: C.panel, border: `1px solid ${C.line}`, borderRadius: 8 }}>
           <Icon name="video" size={36} />
-          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 14 }}>동영상studio은 데스크톱 앱에서 이용해요</div>
+          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 14 }}>동영상studio은 앱에서 이용해요</div>
           <div style={{ fontSize: 15, color: C.sub, marginTop: 10, lineHeight: 1.7 }}>찍은 영상을 PC에 그대로 두고 편집하기 때문에 앱이 필요해요. 앱에서 [동영상studio] 메뉴를 열어 주세요.</div>
         </div>
       </div>
@@ -151,7 +152,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: C.bg, color: C.text, fontFamily: FONT }}>
         <div style={{ maxWidth: 520, padding: 32, textAlign: "center", background: C.panel, border: `1px solid ${C.line}`, borderRadius: 8 }}>
           <Icon name="video" size={36} />
-          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 14 }}>데스크톱 앱 업데이트가 필요해요</div>
+          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 14 }}>앱 업데이트가 필요해요</div>
           <div style={{ fontSize: 15, color: C.sub, marginTop: 10, lineHeight: 1.7 }}>
             동영상studio이 새로워졌어요 (지금 앱 v{appVer} → v{MIN_APP} 이상).<br />
             {studio?.checkUpdate ? "[지금 업데이트]를 누르면 새 버전을 받아 다시 켜요." : "앱을 껐다 켜면 켤 때 자동으로 새 버전을 받아요."}

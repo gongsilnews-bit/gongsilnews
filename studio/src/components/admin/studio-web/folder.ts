@@ -12,13 +12,13 @@
  */
 
 export const ROOT_NAME = "공실뉴스";
-/** 앱(데스크톱 앱 스튜디오 = 확장판)의 저장 폴더 이름 — 이 폴더를 고르면 그대로 쓴다 (2026-11-11 사장님: "폴더 정리도 서로 호환되게") */
-export const APP_ROOT_NAME = "데스크톱 앱";
+/** 앱(공실마케팅 스튜디오 = 확장판)의 저장 폴더 이름 — 이 폴더를 고르면 그대로 쓴다 (2026-11-11 사장님: "폴더 정리도 서로 호환되게") */
+export const APP_ROOT_NAME = "공실마케팅";
 // 앱과 똑같은 폴더 (2026-12-17 사장님: "웹과 앱 하위폴더 서로 맞춰줘" — 앱 studio-app/src/studio-root.js F 와 같이 고칠 것)
-//  01 뉴스SNS발행 · 02 데스크톱 앱\AI매물보고서·AI홍보지 · 04 포토studio · 05 동영상제작\프로젝트 · 06 완성영상\년월일 · 07 녹화파일\화면캡쳐·화면녹화 (날짜 폴더 없이)
+//  01 뉴스SNS발행 · 02 공실마케팅\AI매물보고서·AI홍보지 · 04 포토studio · 05 동영상제작\프로젝트 · 06 완성영상\년월일 · 07 녹화파일\화면캡쳐·화면녹화 (날짜 폴더 없이)
 //  (예전 웹 02 매물보고서 · 03 물건홍보지 · 07 화면캡쳐 는 더 쓰지 않는다 — 예전 것은 상관없음)
 //  값 안의 \ 는 하위 폴더 (dirOf 가 나눠서 만든다)
-export const F = { sns: "01 뉴스SNS발행", mkt: "02 데스크톱 앱\\AI매물보고서", flyer: "02 데스크톱 앱\\AI홍보지", photo: "04 포토studio", video: "05 동영상제작", done: "06 완성영상", capture: "07 녹화파일" } as const; // capture — 웹 화면캡처 막대 (2026-11-05), 안에 화면캡쳐·화면녹화
+export const F = { sns: "01 뉴스SNS발행", mkt: "02 공실마케팅\\AI매물보고서", flyer: "02 공실마케팅\\AI홍보지", interior: "02 공실마케팅\\실내인테리어(주거용)", remodel: "02 공실마케팅\\건물외관인테리어", photo: "04 포토studio", video: "05 동영상제작", done: "06 완성영상", capture: "07 녹화파일" } as const; // capture — 웹 화면캡처 막대 (2026-11-05), 안에 화면캡쳐·화면녹화
 export type FolderKey = keyof typeof F;
 
 type Dir = any; // FileSystemDirectoryHandle (브라우저마다 타입이 달라 any)
@@ -73,7 +73,7 @@ export async function pickFolder(): Promise<FolderState & { aborted?: boolean }>
     if (e && e.name === "AbortError") return { ...(await folderState()), aborted: true }; // 회원이 닫았다 (크롬 "이 폴더를 열 수 없음"에서 [취소]도 여기로)
     throw new Error("폴더를 고르지 못했어요. 다른 폴더를 골라 주세요.");
   }
-  // 공실뉴스 또는 앱 폴더(데스크톱 앱)를 고르면 그대로, 아니면 그 안에 공실뉴스 (2026-11-11: 앱과 같은 폴더를 함께 쓰게)
+  // 공실뉴스 또는 앱 폴더(공실마케팅)를 고르면 그대로, 아니면 그 안에 공실뉴스 (2026-11-11: 앱과 같은 폴더를 함께 쓰게)
   const root = picked.name === ROOT_NAME || picked.name === APP_ROOT_NAME ? picked : await picked.getDirectoryHandle(ROOT_NAME, { create: true });
   await kv("readwrite", (s) => s.put(root, "root"));
   rootP = Promise.resolve(root);

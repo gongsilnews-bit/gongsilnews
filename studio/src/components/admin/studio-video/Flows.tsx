@@ -1,5 +1,5 @@
 "use client";
-import { REALTY } from "@/studio/edition"; // 새 studio — 부동산 기능 스위치
+import { REALTY, STUDIO } from "@/studio/edition"; // 새 studio — 부동산 기능·모양 스위치
 import { askApp } from "../appOnly";
 
 // 처음 화면(새로 만들기 · 프로젝트 열기) · 새로 만들기 창(만들 방법 4가지) · 촬영 영상 편집 · 롱폼→숏폼 · 녹화
@@ -256,7 +256,7 @@ export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew:
         )}
       </div>
     );
-  const big = (icon: string, title: string, desc: string, onClick: () => void, primary?: boolean) => (
+  const bigNew = (icon: string, title: string, desc: string, onClick: () => void, primary?: boolean) => (
     // 2026-12-19 사장님: 대본 단계 "영상 종류(MD지침서)" 카드 느낌으로 — 왼쪽 정렬 제목·회색 설명 두 줄, 둥근 모서리, 큰 아이콘 상자 없음
     <button type="button" onClick={onClick}
       style={{ minWidth: 0, display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 8, minHeight: 112, padding: "20px 20px", borderRadius: 12, border: `1px solid ${primary ? C.accent : C.line2}`, background: primary ? "rgba(59,130,246,0.14)" : C.card, color: C.text, cursor: "pointer", fontFamily: FONT, textAlign: "left" }}
@@ -265,11 +265,20 @@ export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew:
       <span style={{ fontSize: 13, color: C.sub, lineHeight: 1.5 }}>{desc}</span>
     </button>
   );
+  const bigOld = (icon: string, title: string, desc: string, onClick: () => void, primary?: boolean) => (
+    <button type="button" onClick={onClick}
+      style={{ width: 300, height: 220, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, borderRadius: 8, border: `1px solid ${primary ? C.accent : C.line2}`, background: primary ? C.accent : C.card, color: primary ? "#fff" : C.text, cursor: "pointer", fontFamily: FONT }}>
+      <span style={{ width: 52, height: 52, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", border: `1.5px solid ${primary ? "rgba(255,255,255,0.7)" : C.line2}` }}><Icon name={icon} size={28} /></span>
+      <span style={{ fontSize: 21, fontWeight: 800 }}>{title}</span>
+      <span style={{ fontSize: 15, opacity: 0.85, lineHeight: 1.5, padding: "0 24px", textAlign: "center" }}>{desc}</span>
+    </button>
+  );
+  const big = STUDIO ? bigNew : bigOld; // 새 studio 는 대본 단계 카드 느낌 (2026-12-19)
   return (
     <div style={{ flex: 1, overflowY: "auto", background: C.bg, color: C.text, fontFamily: FONT }}>
       {foldersOpen && <FoldersDialog onClose={() => setFoldersOpen(false)} />}
-      <div style={{ maxWidth: 980, margin: "0 auto", padding: "48px 24px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
+      <div style={{ maxWidth: 980, margin: "0 auto", padding: STUDIO ? "48px 24px" : "64px 24px" }}>
+        <div style={STUDIO ? { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 } : { display: "flex", justifyContent: "center", gap: 24 }}>
           {/* 웹·앱 같은 카드 4개 (2026-12-17) — 웹에서 안 되는 링크·가져오기는 누르면 앱 안내 */}
           {big("plus", "새로 만들기", "원하는 방식으로 새 영상을 만들어요", onNew, true)}
           {big("open", "프로젝트 열기", "저장한 프로젝트를 이어서 편집해요", onOpenPick)}
@@ -278,7 +287,7 @@ export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew:
         </div>
         {linkOpen && onLink && <LinkDialog onClose={() => setLinkOpen(false)} onGo={(u) => { setLinkOpen(false); onLink(u); }} />}
         {importOpen && onImported && <ImportDialog onClose={() => setImportOpen(false)} onDone={(p) => { setImportOpen(false); onImported(p); }} />}
-        <div style={{ marginTop: 40 }}>
+        <div style={{ marginTop: STUDIO ? 40 : 52 }}>
           {/* 캡컷처럼 — 검색 · 보기(크게/목록) · 휴지통 */}
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
             {trashView ? (
@@ -527,7 +536,7 @@ export function NewDialog({ onPick, onClose }: { onPick: (m: Method) => void; on
     } catch {}
     onPick(m);
   };
-  const shown = METHODS.filter((m) => m.id !== "text"); // 대본 쓰고 편집은 뺌 (2026-12-18 사장님 — 공실뉴스studio 대본→큐시트 단계가 대신)
+  const shown = METHODS.filter((m) => !STUDIO || m.id !== "text"); // 대본 쓰고 편집은 뺌 (2026-12-18 사장님 — 공실뉴스studio 대본→큐시트 단계가 대신)
   const lastM = shown.find((m) => m.id === last);
   return (
     <Modal title="새로 만들기" onClose={onClose} width={860}>
@@ -1558,7 +1567,7 @@ export function PrompterPanel({ value, onChange, disabled, rehearsing, onRehears
         <span style={{ fontSize: 13.5, color: C.sub }}>켜기</span>
         <Toggle on={value.on} onChange={(v) => set({ on: v })} disabled={disabled} />
       </div>
-      {!can && <div style={{ marginTop: 10, fontSize: 13.5, color: C.danger }}>데스크톱 앱을 새 버전으로 업데이트하면 쓸 수 있어요.</div>}
+      {!can && <div style={{ marginTop: 10, fontSize: 13.5, color: C.danger }}>앱을 새 버전으로 업데이트하면 쓸 수 있어요.</div>}
       {value.on && (
         <>
           <div style={{ display: "flex", gap: 6, marginTop: 12, flexWrap: "wrap" }}>
@@ -6033,7 +6042,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
               {setOpened === "camera" && <SettingsNote what="camera" />}
               {camErr && (
                 <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 6, background: "rgba(239,68,68,0.10)", border: `1px solid ${C.danger}`, fontSize: 13.5, lineHeight: 1.6 }}>
-                  {camErr === "denied" ? <>윈도우에서 <b>카메라 사용이 꺼져 있어요.</b> [설정] → [개인 정보 및 보안] → [카메라]에서 <b>“데스크톱 앱이 카메라에 액세스하도록 허용”</b>을 켜 주세요.</>
+                  {camErr === "denied" ? <>윈도우에서 <b>카메라 사용이 꺼져 있어요.</b> [설정] → [개인 정보 및 보안] → [카메라]에서 <b>“앱이 카메라에 액세스하도록 허용”</b>을 켜 주세요.</>
                     : camErr === "busy" ? <><b>카메라를 열 수 없어요.</b> 다른 프로그램(줌·팀즈·카카오톡 영상통화 등)이 카메라를 쓰고 있거나, 노트북의 <b>카메라 끄기 키</b>(카메라 그림 키)·<b>렌즈 가림막</b>이 닫혀 있을 수 있어요.</>
                     : camErr === "none" ? <><b>카메라를 찾지 못했어요.</b> 노트북의 카메라 끄기 키·렌즈 가림막을 확인하거나, 외장 카메라면 다시 꽂아 주세요.</>
                     : <>카메라를 열지 못했어요 ({camErr.replace("other:", "") || "알 수 없음"}). 노트북을 다시 켜 보거나 다른 카메라를 골라 주세요.</>}
@@ -6320,7 +6329,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
             <ObsFader muted={micMuted} value={micVol} onMute={setMicMuted} onVolume={(v) => { setMicVol(v); if (v > 0) setMicMuted(false); }} />
             {micErr && !micMuted && (
               <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 6, background: "rgba(239,68,68,0.10)", border: `1px solid ${C.danger}`, fontSize: 13.5, lineHeight: 1.6 }}>
-                {micErr === "denied" ? <>윈도우에서 <b>마이크 사용이 꺼져 있어요.</b> [설정] → [개인 정보 및 보안] → [마이크]에서 <b>“데스크톱 앱이 마이크에 액세스하도록 허용”</b>을 켜 주세요.</>
+                {micErr === "denied" ? <>윈도우에서 <b>마이크 사용이 꺼져 있어요.</b> [설정] → [개인 정보 및 보안] → [마이크]에서 <b>“앱이 마이크에 액세스하도록 허용”</b>을 켜 주세요.</>
                   : micErr === "busy" ? <><b>마이크를 열 수 없어요.</b> 다른 프로그램(줌·팀즈·카카오톡 통화 등)이 마이크를 쓰고 있을 수 있어요. 그 프로그램을 닫아 주세요.</>
                   : micErr === "none" ? <><b>마이크를 찾지 못했어요.</b> 이어폰·헤드셋 마이크면 다시 꽂아 주세요. 노트북 마이크 끄기 키가 있는지도 확인해 주세요.</>
                   : <>마이크를 열지 못했어요 ({micErr.replace("other:", "") || "알 수 없음"}). 다른 마이크를 골라 주세요.</>}

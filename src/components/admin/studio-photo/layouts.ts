@@ -3,6 +3,7 @@
 //  - 위치는 AI 가 아니라 틀이 정한다. AI 는 제목·부제·딱지 문구와 배경 장면만
 //  - 가격·면적·주소·중개사는 공실 자료 그대로 (없으면 그 칸을 만들지 않는다 — 가짜 데이터 금지)
 //  - 결과는 레이어 묶음. 칸마다 _slot 이름표 → 다른 공실을 넣으면 그 칸만 바뀐다
+import { REALTY } from "@/studio/edition"; // 새 studio 는 부동산 이름을 "인쇄물"로
 import type { TextLook } from "@/components/admin/studio-video/SubPresets";
 import { tplSplit, tplTextWidth } from "@/components/admin/studio-video/Templates";
 import { applyLook, boundsOf, composite, kids, mk, offsetLayer, renderText, scaled, uid, walk, type Doc, type PLayer } from "./model";
@@ -24,7 +25,7 @@ export type Content = { title?: string; sub?: string; badge?: string; price?: st
   homepage?: string; sns?: string };
 /** 종류 — 처음 화면 · AI 자동 디자인의 분류와 같다 */
 export type Cat = "youtube" | "blog" | "sns" | "realty" | "basic";
-export const CAT_NAME: Record<Cat, string> = { youtube: "유튜브", blog: "블로그", sns: "SNS", realty: "부동산마케팅", basic: "기본" };
+export const CAT_NAME: Record<Cat, string> = { youtube: "유튜브", blog: "블로그", sns: "SNS", realty: REALTY ? "부동산마케팅" : "인쇄물", basic: "기본" };
 export type CatSize = { name: string; w: number; h: number; ppi?: number };
 /** 종류마다 디자인할 크기 (처음 화면 [만들기] 목록과 같은 값) */
 export const CAT_SIZES: Record<Cat, CatSize[]> = {

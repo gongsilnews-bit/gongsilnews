@@ -1,4 +1,5 @@
 // 이미지 편집 — 새 문서 크기 (포토샵 [새로운 문서] 처럼). 처음 화면 · 새로 만들기 창이 같이 쓴다
+import { REALTY } from "@/studio/edition"; // 새 studio 는 부동산 이름을 "인쇄물"로
 import type { PsdGuide } from "./model";
 
 export type Preset = { name: string; w: number; h: number; ppi?: number; note?: string; guides?: PsdGuide[] };
@@ -28,7 +29,7 @@ export const PRESETS: { id: string; label: string; icon: string; desc: string; i
     { name: "링크 공유 이미지", w: 1200, h: 630, note: "페이스북·카카오톡 링크 미리보기" },
     { name: "스레드", w: 1080, h: 1350 },
   ] },
-  { id: "realty", label: "부동산마케팅", icon: "image", desc: "명함 · X배너 · 온라인전단지 · 전단 · 현수막", items: [
+  { id: "realty", label: REALTY ? "부동산마케팅" : "인쇄물", icon: "image", desc: "명함 · X배너 · 온라인전단지 · 전단 · 현수막", items: [
     // 명함은 하나로 (2026-10-30 사장님) · 인쇄소(성원애드피아) 규격 — 작업 92×52mm(사방 1mm 여유) · 재단 90×50mm.
     // 안내선: 재단선(1mm) · 안전선(재단선 안쪽 2mm, 글자·로고는 이 안에) · 가운데
     { name: "부동산 명함", w: 1087, h: 614, ppi: 300, note: "작업 92×52mm · 재단 90×50mm (안내선)",

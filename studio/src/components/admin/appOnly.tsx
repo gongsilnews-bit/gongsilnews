@@ -7,7 +7,9 @@
  *  - 나중에 웹에서도 되게 만들면 이 표에서 그 줄만 지우면 자물쇠가 풀린다.
  *  - 앱인지: window.gongsilStudio (PC 앱 preload 가 넣는다)
  */
+import { STUDIO } from "@/studio/edition"; // 새 studio 판 스위치 (2026-12-23 웹·studio 소스 맞춤)
 import React, { useEffect, useState } from "react";
+import StudioAppDownload from "./sections/StudioAppDownload";
 
 export const APP_ONLY = {
   record: { title: "강의/영상녹화", why: "화면·카메라를 녹화하고 프롬프터·전환을 쓰는 녹화 조정실은 PC 앱에 있어요." },
@@ -67,7 +69,7 @@ export function AppOnlyHost() {
         <div style={{ fontSize: 13, fontWeight: 800, color: "#b45309" }}>🔒 PC 앱에서 되는 기능이에요</div>
         <h3 style={{ margin: "6px 0 8px", fontSize: 20, fontWeight: 800, color: "#111827" }}>{c.title}</h3>
         <p style={{ margin: "0 0 16px", fontSize: 14, lineHeight: 1.7, color: "#4b5563" }}>{c.why} 웹과 같은 화면이라 앱에서 이어서 쓰시면 돼요.</p>
-        <div style={{ fontSize: 13.5, color: "#6b7280", background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 10, padding: "10px 12px" }}>데스크톱 앱은 준비 중이에요. (새 studio — studio/desktop)</div>
+        {STUDIO ? <div style={{ fontSize: 13.5, color: "#6b7280", background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 10, padding: "10px 12px" }}>데스크톱 앱은 준비 중이에요.</div> : <StudioAppDownload />}
         <div style={{ textAlign: "right", marginTop: 14 }}>
           <button type="button" onClick={() => setKey(null)} style={{ padding: "9px 18px", borderRadius: 8, border: "1px solid #d1d5db", background: "#fff", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>닫기</button>
         </div>

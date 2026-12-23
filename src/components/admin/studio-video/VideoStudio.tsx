@@ -1,7 +1,8 @@
 "use client";
 
-// 공실마케팅 [동영상제작] — 브루식 영상 편집기 (원본은 회원 PC, 편집·미리보기·굽기도 PC)
+// [동영상제작] — 브루식 영상 편집기 (원본은 회원 PC, 편집·미리보기·굽기도 PC)
 // 계획서: docs/2026-10-15_studio_video_editor_plan.md
+import { STUDIO } from "@/studio/edition"; // 새 studio 판 스위치 (2026-12-23 웹·studio 소스 맞춤)
 import { useInnerHistory } from "@/utils/useInnerHistory";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -20,10 +21,14 @@ import { AiVoiceStudio } from "./AiVoiceStudio";
 /** 동영상제작을 쓸 수 있는 가장 낮은 스튜디오 앱 버전 (.gss 저장 방식 — 0.1.4) */
 const MIN_APP = "0.1.4";
 
+/** 새 studio — [대본 쓰고 편집]도 웹처럼 영상 만들기 창(② 테마: 기본 5 · 내 테마 3)으로 (2026-12-23 사장님 "테마 이것을 새로운 공실뉴스스튜디오에 적용") */
+const AUTO_TEXT = STUDIO;
+
 /** 뒤로가기로 닫은 프로젝트 — 앞으로가기로 다시 연다 */
 let lastProject: Project | null = null;
 
-export default function VideoStudio() {
+/** bare — 새 스튜디오 녹화 단계에서: 첫 화면·메뉴 없이 녹화 창만 그 화면 위에 띄운다 (편집으로 넘어가면 편집 화면). onExit = 녹화 창을 닫았을 때, onProject = 편집 화면이 열렸는지 (2026-12-18) */
+export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolean; onExit?: () => void; onProject?: (open: boolean, dir?: string) => void } = {}) {
   useStudioTheme(); // 밝은/어두운 화면 (2026-10-23)
   // 웹 체험판 (2026-11-05 사장님: 브루 웹처럼) — 앱이 아니면 이 화면이 열려 있는 동안 웹 통로(webBridge)를 쓴다
   const web = typeof window !== "undefined" && !appVideoBridge();
@@ -59,7 +64,7 @@ export default function VideoStudio() {
     try {
       const v = JSON.parse(sessionStorage.getItem("gs-video-seed") || "null");
       sessionStorage.removeItem("gs-video-seed");
-      if (v && v.vacancyId && Date.now() - (v.at || 0) < 10 * 60 * 1000) { setSeed(v); setResume(null); setFlow(web ? "auto" : "text"); } // 웹 — 대본을 들고 공실로 영상 만들기 창으로 (2026-11-05)
+      if (v && v.vacancyId && Date.now() - (v.at || 0) < 10 * 60 * 1000) { setSeed(v); setResume(null); setFlow(web || AUTO_TEXT ? "auto" : "text"); } // 웹 — 대본을 들고 공실로 영상 만들기 창으로 (2026-11-05)
       // 홈 [강의영상녹화] — 바로 강의/영상녹화 (2026-10-29 사장님)
       if (sessionStorage.getItem("gs-video-flow") === "record") setFlow("record");
       // 홈에서 [강의영상녹화]로 바로 녹화한 영상 — 받아서 편집으로 이어 간다 (2026-10-30 사장님: 홈 위에서 바로 녹화)
@@ -75,6 +80,15 @@ export default function VideoStudio() {
       sessionStorage.removeItem("gs-video-flow");
     } catch {}
   }, []);
+  useEffect(() => { onProject?.(Boolean(project), project?.file || project?.dir); }, [project, onProject]); // .gss 파일 주소 (없으면 작업 폴더)
+  const started = React.useRef(false); // bare — 녹화 창이 한 번 열린 뒤 닫히면(취소) 녹화 단계로
+  const finishing = React.useRef(false); // [편집 시작]을 눌러 편집 화면을 여는 중 (flow 는 비었지만 project 는 아직)
+  useEffect(() => {
+    if (!bare) return;
+    if (project) finishing.current = false;
+    if (flow) started.current = true;
+    else if (started.current && !project && !finishing.current) onExit?.();
+  }, [bare, flow, project, onExit]);
   // 지금 편집 중인 프로젝트를 기억 — 새로고침해도 그 화면으로
   const firstRun = React.useRef(true);
   useEffect(() => {
@@ -118,7 +132,7 @@ export default function VideoStudio() {
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: C.bg, color: C.text, fontFamily: FONT }}>
         <div style={{ maxWidth: 520, padding: 32, textAlign: "center", background: C.panel, border: `1px solid ${C.line}`, borderRadius: 8 }}>
           <Icon name="video" size={36} />
-          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 14 }}>동영상studio은 공실마케팅(PC 앱)에서 이용해요</div>
+          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 14 }}>동영상studio은 앱에서 이용해요</div>
           <div style={{ fontSize: 15, color: C.sub, marginTop: 10, lineHeight: 1.7 }}>찍은 영상을 PC에 그대로 두고 편집하기 때문에 앱이 필요해요. 앱에서 [동영상studio] 메뉴를 열어 주세요.</div>
         </div>
       </div>
@@ -138,7 +152,7 @@ export default function VideoStudio() {
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: C.bg, color: C.text, fontFamily: FONT }}>
         <div style={{ maxWidth: 520, padding: 32, textAlign: "center", background: C.panel, border: `1px solid ${C.line}`, borderRadius: 8 }}>
           <Icon name="video" size={36} />
-          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 14 }}>공실마케팅 업데이트가 필요해요</div>
+          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 14 }}>앱 업데이트가 필요해요</div>
           <div style={{ fontSize: 15, color: C.sub, marginTop: 10, lineHeight: 1.7 }}>
             동영상studio이 새로워졌어요 (지금 앱 v{appVer} → v{MIN_APP} 이상).<br />
             {studio?.checkUpdate ? "[지금 업데이트]를 누르면 새 버전을 받아 다시 켜요." : "앱을 껐다 켜면 켤 때 자동으로 새 버전을 받아요."}
@@ -169,6 +183,7 @@ export default function VideoStudio() {
   const pageFlow = flow === "text";
   const leaveFlow = () => { setFlow(""); setRecorded(null); setResume(null); return true; }; // 쓴 대본은 작성 중 초안(.gss)에 저절로 저장돼요 (2026-10-23)
   const done = async (p: Project) => {
+    finishing.current = true; // 편집 화면을 여는 중 — bare 에서 녹화 단계로 돌아가지 않게
     setFlow("");
     setRecorded(null);
     // 만들기 마법사로 만든 내용은 첫 저장으로 .gss 에 담는다. 그리고 다시 열어 주소·없는 파일 표시를 맞춘다
@@ -190,6 +205,15 @@ export default function VideoStudio() {
     : flow === "record" && recorded ? <VideoFlow method="record" preset={[recorded]} script={recScript} onCancel={() => { setFlow(""); setRecorded(null); }} onDone={done} />
     : null;
 
+  if (bare && !project) {
+    return (
+      <div style={{ display: "contents" }}>
+        {err && <div style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", padding: "10px 16px", background: C.card, border: `1px solid ${C.danger}`, color: C.text, borderRadius: 6, fontFamily: FONT, fontSize: 14.5, zIndex: 2000 }} onClick={() => setErr("")}>{err}</div>}
+        {flowEl && <ModalPage.Provider value={false}>{flowEl}</ModalPage.Provider>}
+        {flow === "record" && !recorded && <RecordFlow onCancel={() => setFlow("")} onRecorded={(item, script) => { setRecScript(script || ""); setRecorded(item); }} />}
+      </div>
+    );
+  }
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, background: C.bg }}>
       {project ? (
@@ -201,7 +225,7 @@ export default function VideoStudio() {
               style={{ width: 18, flexShrink: 0, border: 0, borderRight: `1px solid ${C.line}`, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800, padding: 0 }}>›</button>
           ) : (
             <div style={{ display: "flex", flexShrink: 0, position: "relative" }}>
-              <VideoMenu web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === "text" && toScript()) return; if (m === flow) return; if (leaveFlow()) { setFlow(web && m === "text" ? "auto" : m); setMenuPeek(false); } }} />
+              <VideoMenu web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === "text" && toScript()) return; if (m === flow) return; if (leaveFlow()) { setFlow((web || AUTO_TEXT) && m === "text" ? "auto" : m); setMenuPeek(false); } }} />
               {pageFlow && <button type="button" onClick={() => setMenuPeek(false)} title="메뉴 숨기기" style={{ position: "absolute", right: 6, top: 18, width: 26, height: 26, border: `1px solid ${C.line2}`, borderRadius: 6, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800 }}>‹</button>}
             </div>
           )}
@@ -232,7 +256,7 @@ export default function VideoStudio() {
         </Modal>
       )}
       {err && <div style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", padding: "10px 16px", background: C.card, border: `1px solid ${C.danger}`, color: C.text, borderRadius: 6, fontFamily: FONT, fontSize: 14.5, zIndex: 2000 }} onClick={() => setErr("")}>{err}</div>}
-      {flow === "new" && <NewDialog onPick={(m) => { if (m === "audio" && askApp("videoAudio")) return setFlow(""); if (m === "text" && toScript()) return setFlow(""); setFlow(web && m === "text" ? "auto" : m); }} onClose={() => setFlow("")} />}
+      {flow === "new" && <NewDialog onPick={(m) => { if (m === "audio" && askApp("videoAudio")) return setFlow(""); if (m === "text" && toScript()) return setFlow(""); setFlow((web || AUTO_TEXT) && m === "text" ? "auto" : m); }} onClose={() => setFlow("")} />}
       {flowEl && (project || !pageFlow) && <ModalPage.Provider value={false}>{flowEl}</ModalPage.Provider>}
       {flow === "record" && !recorded && <RecordFlow onCancel={() => setFlow("")} onRecorded={(item, script) => { setRecScript(script || ""); setRecorded(item); }} />}
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
-// [동영상제작] 왼쪽 메뉴 칸 — 데스크톱 앱처럼 제목 + AI 설정 상자 + 세부 메뉴 (2026-10-18 사장님). 편집 화면에서는 숨긴다
+// [동영상제작] 왼쪽 메뉴 칸 — 앱처럼 제목 + AI 설정 상자 + 세부 메뉴 (2026-10-18 사장님). 편집 화면에서는 숨긴다
+import { STUDIO } from "@/studio/edition"; // 새 studio 판 스위치 (2026-12-23 웹·studio 소스 맞춤)
 import React, { useCallback, useEffect, useState } from "react";
 import type { Method } from "./types";
 import { METHODS } from "./Flows";
@@ -15,7 +16,7 @@ const aiBridge = (): AiBridge | null => (typeof window !== "undefined" ? ((windo
 
 export type VideoView = "home" | "myvoice" | "aivoice";
 
-/** AI 설정 상자 — 데스크톱 앱·SNS발행과 같다 (누르면 [내 AI 연결] 창). 동영상제작·이미지 편집 왼쪽 메뉴에 쓴다 */
+/** AI 설정 상자 — 앱·SNS발행과 같다 (누르면 [내 AI 연결] 창). 동영상제작·이미지 편집 왼쪽 메뉴에 쓴다 */
 /** light = 흰 바탕 칸에 놓을 때 (글자·테두리를 어둡게) */
 export function AiSettingsBox({ light = false }: { light?: boolean } = {}) {
   const [ai, setAi] = useState<AiItem[] | null>(null);
@@ -67,8 +68,10 @@ export default function VideoMenu({ view, onView, onMethod, web, onAuto }: { vie
       {/* 웹·앱 같은 메뉴 (2026-12-17 사장님: "하나로 통일 · 안 되는 건 막자") — 웹에서 안 되는 것은 🔒 누르면 앱 안내 (appOnly.tsx) */}
       <AiSettingsBox light={theme === "light"} />
       <button type="button" onClick={() => onView("home")} style={item(view === "home")}><Icon name="folder" size={17} />내 프로젝트</button>
+      {/* 새 studio — 영상 만들기 창(② 테마: 기본 5 · 내 테마 3)을 바로 (2026-12-23 사장님 "넣어줘") */}
+      {STUDIO && onAuto && <button type="button" onClick={onAuto} title="대본을 넣고 테마를 고르면 성우·자막·음악까지 한 번에" style={item(false)}><Icon name="star" size={17} />테마로 영상 만들기</button>}
       {/* [대본 쓰고 편집]은 뺌 — 공실뉴스studio 는 첫 화면 대본→큐시트 단계가 그 일을 한다 (2026-12-18 사장님 "필요 없어") */}
-      {METHODS.filter((m) => m.id !== "record" && m.id !== "text").map((m) => (
+      {METHODS.filter((m) => m.id !== "record" && (!STUDIO || m.id !== "text")).map((m) => (
         <button key={m.id} type="button" title={m.desc} style={item(false)}
           onClick={() => {
             if (m.id === "audio" && askApp("videoAudio")) return;

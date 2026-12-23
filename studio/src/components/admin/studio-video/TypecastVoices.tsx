@@ -3,6 +3,7 @@
 // AI 목소리 창 › [타입캐스트] · [일레븐랩스] 탭 — 회원 자기 키로 그 회사 성우를 쓴다 (2026-10-19 사장님: 자기 키 방식)
 //  키가 없으면: 받는 법 + 키 넣는 칸 (키는 이 PC 에만, 공실뉴스 서버로 보내지 않음)
 //  키가 있으면: 성우 카드 (이름 · 성별 · 나이 · 쓰임새 · ▶ 견본 · #타입캐스트API) + 감정(말투)
+import { STUDIO } from "@/studio/edition"; // 새 studio 판 스위치 (2026-12-23 웹·studio 소스 맞춤)
 import React, { useEffect, useRef, useState } from "react";
 import type { TypecastVoice } from "./types";
 import { AGE_KO, VoiceAvatar, koTag, koVoice } from "./voiceKo";
@@ -171,7 +172,7 @@ function ProviderTab({ provider, id, onPick, emotion, onEmotion }: { provider: P
   };
 
   if (!tc) {
-    return <div style={{ padding: 24, fontSize: 15, color: C.sub, lineHeight: 1.7 }}>{info.name} 성우는 데스크톱 앱 앱을 새 버전으로 업데이트하면 쓸 수 있어요.</div>;
+    return <div style={{ padding: 24, fontSize: 15, color: C.sub, lineHeight: 1.7 }}>{info.name} 성우는 앱을 새 버전으로 업데이트하면 쓸 수 있어요.</div>;
   }
   const chip = (on: boolean): React.CSSProperties => ({ height: 34, padding: "0 14px", borderRadius: 17, border: `1px solid ${on ? C.accent : C.line2}`, background: on ? C.accentDim : "transparent", color: on ? C.text : C.sub, fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer" });
 
@@ -205,7 +206,7 @@ function ProviderTab({ provider, id, onPick, emotion, onEmotion }: { provider: P
   const notMine: TypecastVoice[] = rank.filter((x) => !x.mine).map((x) => ({ id: x.id, name: x.name, gender: x.gender, age: x.age, useCases: [], preview: x.preview, emotions: [], type: "rank", korean: true } as unknown as TypecastVoice));
   // 숨긴 성우 없음 — 새 studio 는 회원 본인 키라 내 목소리 복제본(예: kimdonghyun)도 여기서 골라야 한다 (2026-12-22 사장님 "내 목소리야").
   //  예전(10-30)엔 [내 목소리] 탭에서만 보이게 숨겼는데, 그 탭에는 일레븐랩스 복제본이 안 나와 어디서도 못 골랐다
-  const HIDDEN = new Set<string>();
+  const HIDDEN = STUDIO ? new Set<string>() : new Set(["el_iCIBCLkAkEpasNJ527e0"]); // 웹: 공실뉴스 계정의 김동현 내 목소리 복제본은 [내 목소리] 탭에서만 (10-30)
   // 순위는 서버 답을 기다리지 않고 바로 (2026-11-05 사장님: "목소리 선택할 때 이전 못생긴 썸네일이 나오네" — 순위를 늦게 받으면 사진 없는 성우가 먼저 보였다)
   const rankNo = (id: string) => rankOf.get(id)?.rank ?? STATIC_RANK.get(id) ?? 999;
   const ownOf = (v: TypecastVoice) => Boolean((v as unknown as { own?: boolean }).own);

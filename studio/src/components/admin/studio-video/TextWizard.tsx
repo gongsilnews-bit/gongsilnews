@@ -378,7 +378,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
   const [voicePick, setVoicePick] = useState(false); // 목소리 고르기 창 (편집 화면과 같은 얼굴 카드 창)
   const [speed, setSpeed] = useState(1);
   const [voiceVol, setVoiceVol] = useState(1); // 목소리 크기 (2026-10-20 사장님)
-  // 녹음 파일(WAV) 저장 폴더 — 문서\데스크톱 앱\08 AI생성물\AI보이스 (바꿨으면 그곳)
+  // 녹음 파일(WAV) 저장 폴더 — 문서\(앱 폴더)\08 AI생성물\AI보이스 (바꿨으면 그곳)
   const [audioDir, setAudioDir] = useState("");
   const [audioName, setAudioName] = useState<string | null>(null); // null = 프로젝트명 따라가기
   const [projDefDir, setProjDefDir] = useState(""); // 프로젝트 기본 저장 폴더
@@ -599,7 +599,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
         n = r.data;
       } else {
         const c = columnBridge();
-        if (!c) throw new Error("네이버 뉴스 가져오기는 데스크톱 앱 앱에서 돼요.");
+        if (!c) throw new Error("네이버 뉴스 가져오기는 앱에서 돼요.");
         n = how === "grab" ? await c.grabNews() : await c.fetchNews(key);
         // 기관 이름이 주소(fsc.go.kr)로만 왔거나 제목이 "상세화면 - 보도자료 - …" 같은 메뉴 줄이면 다듬는다
         const nm = siteName(n.url);
@@ -748,7 +748,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
         } else if (e.kind === "url") {
           await step(`에피소드 ${i + 1} · 뉴스 기사를 읽는 중…`);
           const c = columnBridge();
-          if (!c) throw new Error("뉴스 주소 가져오기는 데스크톱 앱 앱에서 돼요.");
+          if (!c) throw new Error("뉴스 주소 가져오기는 앱에서 돼요.");
           const n = await c.fetchNews(e.ref.trim());
           const pub = n.publisher || siteName(n.url) || "원문 기사";
           if (b.capturePage && n.url && e.capRef !== e.ref && !/youtube\.com|youtu\.be/i.test(n.url)) {
@@ -1244,7 +1244,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
       } else {
         clips.forEach((c) => (c.hold = estimateSeconds(c.text, speed)));
       }
-      // AI 목소리 전체를 WAV 로 — 문서\데스크톱 앱\08 AI생성물\AI보이스 (2026-10-20 사장님). 만든 목소리를 잇기만 (다시 만들지 않음)
+      // AI 목소리 전체를 WAV 로 — 문서\(앱 폴더)\08 AI생성물\AI보이스 (2026-10-20 사장님). 만든 목소리를 잇기만 (다시 만들지 않음)
       if (voiceOn && b.voiceSave && clips.some((c) => c.voice)) {
         try {
           setGen({ title: "목소리를 WAV 로 저장하는 중… (AI보이스)", frac: 0.99 });
@@ -1477,7 +1477,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
   };
   /** [프롬프트 만들기] — AI 한 번으로 클립마다 이미지·동영상 프롬프트 */
   const aiPrompt = async (): Promise<AiClips> => {
-    if (!b.ai.clipPrompts) throw new Error("데스크톱 앱을 껐다 켜 주세요 (이미지·동영상 프롬프트 기능을 새로 연결해요)");
+    if (!b.ai.clipPrompts) throw new Error("앱을 껐다 켜 주세요 (이미지·동영상 프롬프트 기능을 새로 연결해요)");
     const texts = aiTexts();
     if (!texts.length) throw new Error("대본이 비었어요.");
     const auto = aiStyle === "auto";
@@ -1507,7 +1507,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
     const lines = aiClips.clips.map((c, i) => what === "image"
       ? `[clip ${i + 1}]\r\nNarrative: ${c.text}\r\nStyle: ${sty?.label || ""} — NO TEXT, NO WORDS, NO SPEECH BUBBLES\r\nVisual Prompt: ${clipTag(i, sty ? imagePrompt(c.image, sty) : c.image, "png")}\r\n-----------------------------------`
       : `[clip ${i + 1}]\r\nVideo Prompt: ${clipTag(i, `${sty ? imagePrompt(c.image, sty) : c.image} Camera & motion: ${c.motion} No text, no subtitles, no logos.`, "mp4")}\r\n-----------------------------------`);
-    const header = `# 데스크톱 앱 — ${(projName ?? defaultName).trim()} · ${what === "image" ? "이미지" : "동영상"} 프롬프트 · ${lines.length}개 clip\r\n# 만든 파일 이름을 clip 1, clip 2 … 로 하면 [한 번에 올리기]에서 번호대로 들어가요.\r\n\r\n`
+    const header = `# ${(projName ?? defaultName).trim()} · ${what === "image" ? "이미지" : "동영상"} 프롬프트 · ${lines.length}개 clip\r\n# 만든 파일 이름을 clip 1, clip 2 … 로 하면 [한 번에 올리기]에서 번호대로 들어가요.\r\n\r\n`
       // 서두 지시 — TXT 를 통째로 붙여 넣어도 AI 가 파일 이름 앞에 clip 번호를 넣게 (2026-11-01 사장님)
       + `INSTRUCTIONS: Make one ${what === "image" ? "image" : "video"} for each [clip N] block below, in order. `
       + `Every file name MUST start with its clip number — "clip 1", "clip 2", "clip 3" … (for example "clip 1.${what === "image" ? "png" : "mp4"}", "clip 2.${what === "image" ? "png" : "mp4"}"). `
@@ -1544,7 +1544,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
   /** 이 클립 동영상 만들기 — 회원 Gemini API 키. 그림이 있으면 첫 장면으로 */
   const aiVideo = async (i: number): Promise<boolean> => {
     const c = aiClips?.clips[i];
-    if (!c || !b.ai.video) { setErr("동영상 만들기는 데스크톱 앱을 새 버전으로 켜야 돼요."); return false; }
+    if (!c || !b.ai.video) { setErr("동영상 만들기는 앱을 새 버전으로 켜야 돼요."); return false; }
     setAiMBusy((x) => ({ ...x, [i]: "동영상을 만드는 중… (1~3분)" }));
     try {
       const dir = await aiDirOf();
@@ -2243,7 +2243,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
             {writing && script.trim() && <div style={{ fontSize: 13.5, color: C.sub, marginTop: 6 }}>{writing}</div>}
             <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 14, marginTop: 8, fontSize: 14, color: C.sub }}>
               {b.saveText && script.trim() && (
-                <Btn small onClick={async () => { try { const f = await b.saveText!((projName ?? defaultName).trim() || "대본", script); setTextSaved(f || ""); if (f) setErr(""); } catch (e) { setErr(errText(e)); } }} style={{ marginRight: "auto" }} title="저장할 폴더와 파일 이름을 고르고 .txt 로 저장 (처음은 문서 › 데스크톱 앱 › 대본)">
+                <Btn small onClick={async () => { try { const f = await b.saveText!((projName ?? defaultName).trim() || "대본", script); setTextSaved(f || ""); if (f) setErr(""); } catch (e) { setErr(errText(e)); } }} style={{ marginRight: "auto" }} title="저장할 폴더와 파일 이름을 고르고 .txt 로 저장 (처음은 문서 › 앱 › 대본)">
                   <Icon name="file" size={15} />텍스트로 내려받기
                 </Btn>
               )}

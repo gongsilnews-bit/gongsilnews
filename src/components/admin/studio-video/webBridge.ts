@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * 웹 동영상studio 통로 (2026-11-05 사장님: 브루 웹 체험판처럼 — 앱과 같은 화면을 웹에서, 일은 회원 PC 브라우저가)
- *  앱(공실마케팅)은 window.gongsilStudio.video 를 대 주고, 웹은 이것을 쓴다 (types.ts videoBridge 가 고른다)
+ *  앱은 window.gongsilStudio.video 를 대 주고, 웹은 이것을 쓴다 (types.ts videoBridge 가 고른다)
  *  - 프로젝트·내가 올린 파일: 이 브라우저 안 (IndexedDB "gs-video-web"). 서버에 올리지 않는다
  *  - 공실 사진: 원래 주소(Supabase) 그대로
  *  - 웹에서 안 되는 것(AI 목소리·녹화·긴 영상 등)은 없는 기능으로 두거나 "앱에서" 안내
@@ -25,7 +25,7 @@ const SPEED_KEY = "gs-web-voice-speed";
 export const loadWebVoiceSpeed = () => { try { const v = Number(localStorage.getItem(SPEED_KEY)); return WEB_VOICE_SPEEDS.includes(v) ? v : WEB_VOICE_SPEED; } catch { return WEB_VOICE_SPEED; } };
 export const saveWebVoiceSpeed = (v: number) => { try { localStorage.setItem(SPEED_KEY, String(v)); } catch { /* */ } };
 
-export const WEB_ONLY_APP = "이 기능은 PC 앱(공실뉴스 스튜디오)에서 쓸 수 있어요.";
+export const WEB_ONLY_APP = "이 기능은 PC 앱에서 쓸 수 있어요.";
 
 const DB = "gs-video-web";
 function idb(): Promise<IDBDatabase> {
@@ -262,7 +262,7 @@ async function open(dir: string): Promise<Project> {
   return relink(p);
 }
 
-/* ── 작업 파일 .gss — 앱(공실마케팅 스튜디오 = 확장판)과 같은 파일 (2026-11-11 사장님: "하나로 gss 로 맞춰줘, 서로 호환되게")
+/* ── 작업 파일 .gss — 앱(확장판)과 같은 파일 (2026-11-11 사장님: "하나로 gss 로 맞춰줘, 서로 호환되게")
  *  .gss = zip: project.json + 파일들. project.json 안 위치 표시는 앱 규칙 그대로:
  *    {{GSS}}/media/… = 이 파일 안의 파일 · {{GSSURL}}/… = 그 파일의 화면용 주소 · gsremote:drone/<id> = 공실뉴스 드론(서버)
  *    그 밖의 PC 위치(C:\…·{{HERE}}/…) = 앱 촬영 원본 — 파일 안에 없다 (웹에서는 "원본 없음"으로 보이고 다시 고른다)
@@ -329,7 +329,7 @@ export async function importProject(file: File): Promise<Project> {
   const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(file);
   const pj = zip.file("project.json");
-  if (!pj) throw new Error("공실마케팅 영상 파일(.gss)이 아니에요.");
+  if (!pj) throw new Error("영상 파일(.gss)이 아니에요.");
   const p = JSON.parse(await pj.async("string")) as any;
 
   // 예전 웹 .gsw — lib/<id>.json + lib/<id>
@@ -563,7 +563,7 @@ export function webVideoBridge(): VideoBridge {
         // 저장 폴더를 정했으면 05 동영상studio 에서 바로 (2026-11-06 사장님: 저장한 .gsw 가 바로 보이게) — 아니면 보통 파일 고르기
         const { pickFromFolder } = await import("@/components/admin/studio-web/folder");
         // 작업 파일 .gss — 앱과 같은 파일·자리 05 동영상제작\프로젝트 (2026-11-11) · 예전 웹 .gsw 도 [모든 파일]로 열린다
-        const got = await pickFromFolder("video", ".gss", "공실마케팅 영상 파일", ["프로젝트"]);
+        const got = await pickFromFolder("video", ".gss", "영상 파일", ["프로젝트"]);
         if (got === null) return null; // 닫음
         const f = got || (await pickFiles(".gss,.gsw,application/zip"))[0];
         return f ? importProject(f) : null;
@@ -594,10 +594,10 @@ export function webVideoBridge(): VideoBridge {
       pickFolder: async () => null,
       folders: async () => ({ projectDir: "이 브라우저", recordDir: "", exportDir: "다운로드 · 저장 폴더", defaults: { projectDir: "이 브라우저", recordDir: "", exportDir: "" } }),
       setFolders: async () => ({ projectDir: "이 브라우저", recordDir: "", exportDir: "다운로드 · 저장 폴더", defaults: { projectDir: "이 브라우저", recordDir: "", exportDir: "" } }),
-      motionRender: async () => { throw new Error("모션그래픽은 공실마케팅 앱에서 쓸 수 있어요."); },
-      motionOptions: async () => { throw new Error("모션그래픽은 공실마케팅 앱에서 쓸 수 있어요."); },
-      motionPreview: async () => { throw new Error("모션그래픽은 공실마케팅 앱에서 쓸 수 있어요."); },
-      motionScene: async () => { throw new Error("모션그래픽은 공실마케팅 앱에서 쓸 수 있어요."); },
+      motionRender: async () => { throw new Error("모션그래픽은 앱에서 쓸 수 있어요."); },
+      motionOptions: async () => { throw new Error("모션그래픽은 앱에서 쓸 수 있어요."); },
+      motionPreview: async () => { throw new Error("모션그래픽은 앱에서 쓸 수 있어요."); },
+      motionScene: async () => { throw new Error("모션그래픽은 앱에서 쓸 수 있어요."); },
     },
     vacancy,
     photosFrom,
@@ -656,7 +656,7 @@ export function webVideoBridge(): VideoBridge {
         if (!url) return { family, url: "" }; // 내 PC 글꼴 — 이름만으로 그려진다
         if (url.startsWith("/studio-fonts/")) {
           const ok = await fetch(url, { method: "HEAD" }).then((r) => r.ok).catch(() => false);
-          if (!ok) throw new Error("이 글꼴(예능 글꼴)은 공실마케팅 앱에서 쓸 수 있어요.");
+          if (!ok) throw new Error("이 글꼴(예능 글꼴)은 앱에서 쓸 수 있어요.");
         }
         return { family, url };
       },
@@ -664,7 +664,7 @@ export function webVideoBridge(): VideoBridge {
     // AI 이미지·영상·편집·대본 — 웹은 서버 AI 를 안 쓴다 (앱에서, 회원 AI 연결)
     // 대본 쓰기만 웹에서도 — 앱과 같은 질문을 회원 AI(새 탭)로 (2026-12-17 사장님: [대본 작성] 웹·앱 하나로). 나머지는 앱에서
     ai: new Proxy({ script: webScript } as Record<string, unknown>, { get: (t, k) => (k in t ? t[k as string] : k === "then" ? undefined : async () => { throw new Error(WEB_ONLY_APP); }) }),
-    capturePage: async () => { throw new Error("화면 캡처는 공실마케팅 앱에서 쓸 수 있어요."); },
+    capturePage: async () => { throw new Error("화면 캡처는 앱에서 쓸 수 있어요."); },
     /** 내 목소리 녹음 → 이 브라우저 안 (WebRecordPane) */
     saveRecording: async (blob: Blob, text: string) => {
       const id = `rec-${uid()}`;
@@ -675,7 +675,7 @@ export function webVideoBridge(): VideoBridge {
       await run("lib", "readwrite", (st) => st.put({ id, item: { ...it, url: "", thumb: "" }, blob } as LibRow));
       return { file: `web-lib:${id}`, url, duration: d, id: "rec", text, words: spreadWords(text, d) };
     },
-    voiceSave: async () => { throw new Error("목소리만 파일로 저장하기는 공실마케팅 앱에서 쓸 수 있어요. 영상에 넣은 목소리는 [내보내기]에 같이 들어가요."); },
+    voiceSave: async () => { throw new Error("목소리만 파일로 저장하기는 앱에서 쓸 수 있어요. 영상에 넣은 목소리는 [내보내기]에 같이 들어가요."); },
     onProgress: no,
     // 내보내기 — 회원 PC 브라우저에서 mp4 (webExport.ts). 저장 폴더를 정했으면 05 동영상studio\날짜, 아니면 다운로드 폴더
     onRender: (fn: (text: string, frac: number, jobId?: string) => void) => { renderFns.add(fn); return () => { renderFns.delete(fn); }; },
@@ -730,7 +730,7 @@ export function webVideoBridge(): VideoBridge {
       }
       return { file: `web-lib:${cacheId}`, url: it.url, duration: it.duration, id: voiceId, text: t, words: spreadWords(t, it.duration) as any };
     },
-    transcribe: async () => { throw new Error("자동 자막(받아쓰기)은 공실마케팅 앱에서 쓸 수 있어요."); },
+    transcribe: async () => { throw new Error("자동 자막(받아쓰기)은 앱에서 쓸 수 있어요."); },
     exportAudio: async () => { throw new Error(WEB_ONLY_APP); },
   };
   bridge = b as VideoBridge;

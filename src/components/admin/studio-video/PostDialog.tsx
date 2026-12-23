@@ -308,7 +308,7 @@ export function PostDialog({ project, file, seconds, channel: ch0, onClose, line
   if (!post) {
     return (
       <Modal title="SNS에 올리기" onClose={onClose} width={560}>
-        <div style={{ padding: 22, fontSize: 15, lineHeight: 1.7 }}>이 기능은 공실마케팅 앱 0.1.11부터 쓸 수 있어요. 앱을 새로 받아 주세요.</div>
+        <div style={{ padding: 22, fontSize: 15, lineHeight: 1.7 }}>이 기능은 앱 0.1.11부터 쓸 수 있어요. 앱을 새로 받아 주세요.</div>
       </Modal>
     );
   }
@@ -451,7 +451,7 @@ export function PostDialog({ project, file, seconds, channel: ch0, onClose, line
         )}
         {login === "open" && (
           <div style={{ padding: "12px 14px", borderRadius: 8, border: `1px solid ${C.accent}`, background: C.accentDim, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <span style={{ flex: 1, minWidth: 240, fontSize: 14, lineHeight: 1.6 }}>새로 뜬 &quot;공실마케팅&quot; 크롬 창에서 {name}에 로그인한 뒤 눌러 주세요. (평소 쓰시는 크롬 창이 아니에요)</span>
+            <span style={{ flex: 1, minWidth: 240, fontSize: 14, lineHeight: 1.6 }}>새로 뜬 크롬 창에서 {name}에 로그인한 뒤 눌러 주세요. (평소 쓰시는 크롬 창이 아니에요)</span>
             <Btn primary onClick={() => { void post.finishLogin(); setLogin(""); setErr(""); }}>로그인 다 했어요</Btn>
           </div>
         )}
