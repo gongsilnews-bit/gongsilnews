@@ -55,6 +55,12 @@ export type Asset = {
 };
 
 export type Clip = {
+  // 화면 모양 (2026-12-23) — 동그라미·별·방사형 … · 테두리(1080 기준 px)·색·그림자. 앱 굽기용 가림 PNG 는 shapeBake (굽기 직전에 그린다)
+  shape?: import("./shapes").ShapeId;
+  shapeLine?: number;
+  shapeColor?: string;
+  shapeShadow?: boolean;
+  shapeBake?: { dir: string; pad: number; w: number; h: number };
   /** 연결 해제 (2026-10-25, 프리미어처럼) — 타임라인에서 화면(V1)·소리(A1·A2)를 따로 고른다 */
   unlink?: boolean;
   /** 빈 공간 — 자석을 끄고 타임라인에서 지운 클립 자리 (검은 화면, 소리 없음, 길이 = hold). 2026-10-25 */
@@ -132,6 +138,12 @@ export type LayerType = "music" | "image" | "text" | "sfx"; // sfx = 효과음 (
 /** 영상 이어 깔기 묶음 — items: 영상 차례 (vs·ve = 쓸 구간), end: 영상을 다 써도 모자라면 loop(처음부터 다시) / stop(거기서 끝) */
 export type Roll = { id: string; from: string; to: string; items: { asset: string; vs?: number; ve?: number }[]; end?: "loop" | "stop"; volume?: number };
 export type Layer = {
+  // 화면 모양 (2026-12-23) — 동그라미·별·방사형 … · 테두리(1080 기준 px)·색·그림자. 앱 굽기용 가림 PNG 는 shapeBake (굽기 직전에 그린다)
+  shape?: import("./shapes").ShapeId;
+  shapeLine?: number;
+  shapeColor?: string;
+  shapeShadow?: boolean;
+  shapeBake?: { dir: string; pad: number; w: number; h: number };
   id: string;
   type: LayerType;
   /** 영상 이어 깔기 묶음 id (Project.rolls) — 이 레이어는 묶음에서 저절로 만들어진다 (손으로 고치면 다음에 다시 만들어져 사라짐) */

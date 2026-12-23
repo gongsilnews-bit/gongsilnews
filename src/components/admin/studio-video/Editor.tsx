@@ -32,7 +32,9 @@ import { TransBin, TransPanel, type TransDrop } from "./TransPanel";
 import { SourceMonitor, type SrcRange } from "./SourceMonitor";
 import { ThumbPanel } from "./ThumbPanel";
 import { AiEditPanel } from "./AiEdit";
-import { bakeAnim } from "./AnimBake";
+import { bakeAnim, bakeShapes } from "./AnimBake";
+import { ShapePicker } from "./ShapeDeco";
+import { SHAPES, shapePath, type ShapeId, type ShapeLook } from "./shapes";
 import { focusTextBasic, resetTextTabs } from "./TextTabs";
 import { SfxInsertPanel, TextInsertPanel } from "./InsertPanels";
 import { ChannelMark, PostDialog } from "./PostDialog";
@@ -240,7 +242,6 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   const [media, setMedia] = useState<{ kind: "clip" | "layer"; id: string; x: number; y: number } | null>(null); // 사진·영상 메뉴
   // 메인 화면 잠금 — 미리보기에서 기본은 안 잡힘. 이 클립 id 일 때만 옮기기·크기 (2026-10-21 사장님: 다른 요소를 고르다 자꾸 잡히고 사진 움직임이 풀림)
   const [visualOpen, setVisualOpen] = useState("");
-  const [xfScope, setXfScope] = useState<"one" | "sel" | "all">("one"); // 클립 화면 [크기·위치] 적용 범위 (2026-12-23)
   const [previewMenu, setPreviewMenu] = useState<{ x: number; y: number; target: string; clipId: string } | null>(null); // 미리보기 오른쪽 클릭
   const [ratioMenu, setRatioMenu] = useState<{ x: number; y: number } | null>(null); // 위쪽 화면 비율 단추 (2026-10-21 사장님)
   const [quick, setQuick] = useState<{ kind: "sub" | "trans"; id: string; x: number; y: number } | null>(null); // 메인자막·화면전환 아이콘 메뉴 (2026-10-21)
@@ -398,6 +399,8 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   useEffect(() => () => void b.project.setDirty?.(false).catch(() => {}), [b]);
 
   const flat = useMemo(() => flatten(project), [project]);
+  // 클립을 여러 개 고르면 [바꿀 곳]도 따라간다 — 여러 개 = 선택 클립, 모두(Ctrl+A) = 모든 클립, 하나 = 이 클립 (2026-12-23 사장님)
+  const xfScope: "one" | "sel" | "all" = selected.length >= 2 ? (selected.length >= flat.items.length ? "all" : "sel") : "one"; // 늘 고른 클립대로 — 단추를 누르면 고르기가 바뀐다
   const lanes = useMemo(() => computeLanes(project, flat.items), [project, flat]);
   const blank = flat.items.filter((x) => x.clip.type === "voice" && !x.clip.visual);
   const cur = flat.items.find((x) => time >= x.start && time < x.start + x.dur) || null;
@@ -3949,47 +3952,67 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       const nb = { ...box0, ...patch };
       for (const id of xfIds(p)) { const x = findClip(p, id)?.clip; if (x) x.box = { ...nb }; }
     }, first);
+    // 모양 (2026-12-23) — 같은 적용 범위. 직접 크기가 없던 클립은 지금 보이는 크기로 먼저 잡는다 (모양은 그 네모 안에)
+    const setShape = (patch: ShapeLook) => change((p) => {
+      for (const id of xfIds(p)) {
+        const x = findClip(p, id)?.clip;
+        if (!x) continue;
+        if (!x.box) x.box = { ...box0 };
+        Object.assign(x, patch);
+        for (const k of ["shape", "shapeLine", "shapeColor", "shapeShadow"] as const) if (x[k] === undefined) delete x[k];
+      }
+    });
     const resetBox = () => { change((p) => { for (const id of xfIds(p)) { const x = findClip(p, id)?.clip; if (x) delete x.box; } }); say("채우기대로 돌렸어요"); };
     const scopeChip = (k: "one" | "sel" | "all", l: string, dis = false) => (
-      <button key={k} type="button" disabled={dis} onClick={() => setXfScope(k)}
+      <button key={k} type="button" disabled={dis} onClick={() => { if (k === "one") setSelected([c.id]); else if (k === "all") setSelected(flat.items.map((x) => x.clip.id)); }}
         style={{ flex: 1, height: 28, borderRadius: 5, border: `1px solid ${xfScope === k ? C.accent : C.line2}`, background: xfScope === k ? C.accentDim : "transparent", color: dis ? C.dim : xfScope === k ? C.text : C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: dis ? "default" : "pointer" }}>{l}</button>
     );
-    return (
-      <>
-        {!c.kf?.length && (
-          <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text }}>크기·위치 <span style={{ fontSize: 12, color: C.dim, fontWeight: 600 }}>· 미리보기에서 끌어도 돼요</span></div>
-            <div style={{ display: "flex", gap: 5 }}>
-              {scopeChip("one", "이 클립")}
-              {scopeChip("sel", selected.length > 1 ? `선택 클립 ${selected.length}` : "선택 클립", selected.length < 2)}
-              {scopeChip("all", "모든 클립")}
-            </div>
-            <KfBar title="크기" value={Math.round(box0.w * 100)} min={10} max={300} step={1} show={`${Math.round(box0.w * 100)}%`}
-              onChange={(v, first) => setBox({ w: v / 100 }, first)} onReset={resetBox} />
-            <KfBar title="가로 위치" value={Math.round(box0.x * 100)} min={-50} max={150} step={1} show={`${Math.round(box0.x * 100)}`}
-              onChange={(v, first) => setBox({ x: v / 100 }, first)} onReset={() => setBox({ x: 0.5 })} />
-            <KfBar title="세로 위치" value={Math.round(box0.y * 100)} min={-50} max={150} step={1} show={`${Math.round(box0.y * 100)}`}
-              onChange={(v, first) => setBox({ y: v / 100 }, first)} onReset={() => setBox({ y: 0.5 })} />
-            <div style={{ display: "flex", gap: 6 }}>
-              <Btn small onClick={() => setBox({ x: 0.5, y: 0.5 })}>가운데로</Btn>
-              <Btn small onClick={resetBox}>원래대로 (채우기)</Btn>
-            </div>
+    // 2026-12-23 사장님: 화면 속성은 기능별 탭 [기본][모양][보정][소리] — 적용 범위는 탭 위에 한 번만
+    const kfNote = <div style={{ padding: "14px 16px", fontSize: 12.5, color: C.dim, lineHeight: 1.6 }}>키프레임을 쓴 화면이에요. 크기·위치·돌리기는 타임라인 편집의 키프레임에서 바꿔요.</div>;
+    const speedEl = c.type !== "voice" && c.src && project.assets[c.src.asset]?.kind === "video" ? (
+      <KfBar title="속도" value={Math.round(srcSpeed(c) * 100)} min={25} max={400} step={5} show={`${+srcSpeed(c).toFixed(2)}배`}
+        onChange={(v) => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.speed = Math.abs(v / 100 - 1) < 0.001 ? undefined : v / 100; })}
+        onReset={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) delete x.speed; })} />
+    ) : null;
+    return {
+      scope: (
+        <div style={{ display: "flex", gap: 5 }}>
+          {scopeChip("one", "이 클립")}
+          {scopeChip("sel", selected.length > 1 ? `선택 클립 ${selected.length}` : "선택 클립", selected.length < 2)}
+          {scopeChip("all", "모든 클립")}
+        </div>
+      ),
+      basic: c.kf?.length ? kfNote : (
+        <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 10 }}>
+          <KfBar title="크기" value={Math.round(box0.w * 100)} min={10} max={300} step={1} show={`${Math.round(box0.w * 100)}%`}
+            onChange={(v, first) => setBox({ w: v / 100 }, first)} onReset={resetBox} />
+          <KfBar title="가로 위치" value={Math.round(box0.x * 100)} min={-50} max={150} step={1} show={`${Math.round(box0.x * 100)}`}
+            onChange={(v, first) => setBox({ x: v / 100 }, first)} onReset={() => setBox({ x: 0.5 })} />
+          <KfBar title="세로 위치" value={Math.round(box0.y * 100)} min={-50} max={150} step={1} show={`${Math.round(box0.y * 100)}`}
+            onChange={(v, first) => setBox({ y: v / 100 }, first)} onReset={() => setBox({ y: 0.5 })} />
+          <div style={{ display: "flex", gap: 6 }}>
+            <Btn small onClick={() => setBox({ x: 0.5, y: 0.5 })}>가운데로</Btn>
+            <Btn small onClick={resetBox}>원래대로 (채우기)</Btn>
           </div>
-        )}
-        {!c.kf?.length && (
-          <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 10 }}>
-            <KfBar title="돌리기" value={Math.round(Number(c.rot) || 0)} min={-180} max={180} step={1} show={`${Math.round(Number(c.rot) || 0)}°`}
-              onChange={(v, first) => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.rot = v ? v : undefined; }, first)}
-              onReset={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) delete x.rot; })} />
-            <div style={{ display: "flex", gap: 6 }}>
-              <Btn small onClick={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.rot = norm((Number(x.rot) || 0) - 90) || undefined; })}>↺ 왼쪽 90°</Btn>
-              <Btn small onClick={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.rot = norm((Number(x.rot) || 0) + 90) || undefined; })}>↻ 오른쪽 90°</Btn>
-            </div>
-            <KfBar title="진하기" value={Math.round((c.opacity ?? 1) * 100)} min={0} max={100} step={1} show={`${Math.round((c.opacity ?? 1) * 100)}%`}
-              onChange={(v, first) => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.opacity = v >= 100 ? undefined : v / 100; }, first)}
-              onReset={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) delete x.opacity; })} />
+          <KfBar title="돌리기" value={Math.round(Number(c.rot) || 0)} min={-180} max={180} step={1} show={`${Math.round(Number(c.rot) || 0)}°`}
+            onChange={(v, first) => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.rot = v ? v : undefined; }, first)}
+            onReset={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) delete x.rot; })} />
+          <div style={{ display: "flex", gap: 6 }}>
+            <Btn small onClick={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.rot = norm((Number(x.rot) || 0) - 90) || undefined; })}>↺ 왼쪽 90°</Btn>
+            <Btn small onClick={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.rot = norm((Number(x.rot) || 0) + 90) || undefined; })}>↻ 오른쪽 90°</Btn>
           </div>
-        )}
+          <KfBar title="진하기" value={Math.round((c.opacity ?? 1) * 100)} min={0} max={100} step={1} show={`${Math.round((c.opacity ?? 1) * 100)}%`}
+            onChange={(v, first) => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.opacity = v >= 100 ? undefined : v / 100; }, first)}
+            onReset={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) delete x.opacity; })} />
+          {speedEl}
+        </div>
+      ),
+      shape: c.kf?.length ? kfNote : (
+        <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.line}` }}>
+          <ShapePicker value={c} onChange={setShape} C={C as unknown as Record<string, string>} FONT={FONT} />
+        </div>
+      ),
+      adjust: (
         <AdjustBox adj={c.adj} thumb={a.thumb || (a.kind === "image" ? a.url : "")}
           onChange={(adj, first) => change((p) => { const x = findClip(p, c.id)?.clip; if (!x) return; if (adj) x.adj = adj; else delete x.adj; }, first)}
           onAll={() => {
@@ -4004,8 +4027,8 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
             });
             say(`필터·색 보정을 클립 ${n}개에 똑같이 넣었어요`);
           }} />
-      </>
-    );
+      ),
+    };
   };
 
   /* ── 레이아웃 ── */
@@ -4224,7 +4247,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
               onStart={canStart(c) ? () => setStartClip(c.id) : undefined} sound={soundOf(c)}
               trim={srcTrim(c) ? { s: c.src!.s, e: c.src!.e } : holdTrim(c) ? { s: c.visual!.s, e: c.visual!.s + (Number(c.hold) || flat.items[i].dur) } : null}
               onRange={(a, b) => clipRange(c.id, a, b)} onRemove={() => clipRemoveVisual(c.id)} onClose={() => openLib("mine")}
-              extra={visualExtra(c, flat.items[i])} />
+              parts={visualExtra(c, flat.items[i])} />
           );
         })()}
         {kind === "layer" && (() => {
@@ -4294,7 +4317,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
                 else { setVisualClip(id); setPanel("visual"); }
               }}
               onVisualMove={(id, box, first) => { noteVisualMove(id, first); change((p) => { const c = findClip(p, id)?.clip; if (c) c.box = box; }, first); }}
-              visualOpen={visualOpen} onVisualOpen={openVisualXf} onVisualLock={() => setVisualOpen("")} onPreviewMenu={setPreviewMenu}
+              visualOpen={visualOpen} onVisualOpen={(id) => { openVisualXf(id); setVisualClip(id); setPanel("visual"); }} onVisualLock={() => setVisualOpen("")} onPreviewMenu={setPreviewMenu}
               onSubMove={(patch, first, tau, clipId) => {
                 // 이 클립 메인자막에 키프레임이 있으면 — 점이 있는 항목은 그 시각 점으로 (줄 너비는 서식 그대로)
                 const c0 = findClip(pref.current, clipId)?.clip;
@@ -5417,9 +5440,52 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           { icon: "lock", label: "잠그기", desc: "메인자막이 미리보기에서 안 잡혀요 (모든 클립)", run: () => { change((p) => { p.settings.subLock = true; }); say("메인자막을 잠갔어요"); } },
           { icon: "gear", label: "속성", desc: "오른쪽 메인자막 칸", run: () => actions.pickSub?.(previewMenu.clipId) },
         ]} />;
-        if (t === "__visual") return <QuickMenu key="pmvis" title="배경 화면" what="미리보기" x={previewMenu.x} y={previewMenu.y} onClose={close} items={[
-          { icon: "lock", label: "다시 잠그기", desc: "배경 화면은 기본으로 잠겨 있어요", run: () => setVisualOpen("") },
-        ]} />;
+        if (t === "__visual") {
+          // 화면 크기·위치 맞추기에 바로 쓰는 것만 (2026-12-23 사장님) — 볼륨·속도·AI 그림·삭제는 클립 화면 메뉴에
+          const vid = previewMenu.clipId;
+          const vc = findClip(project, vid)?.clip;
+          const b0 = () => vc?.box || player.current?.visualBox?.(vid) || { x: 0.5, y: 0.5, w: 1 };
+          const norm = (r: number) => (((r % 360) + 540) % 360) - 180;
+          const rotBy = (d: number) => change((p) => { const x = findClip(p, vid)?.clip; if (x) x.rot = norm((Number(x.rot) || 0) + d) || undefined; });
+          const shapeTo = (sh: ShapeId) => change((p) => { const x = findClip(p, vid)?.clip; if (!x) return; if (!x.box) x.box = { ...b0() }; if (sh === "rect") delete x.shape; else x.shape = sh; });
+          return <QuickMenu key="pmvis" title="배경 화면" what="미리보기" x={previewMenu.x} y={previewMenu.y} onClose={close} items={[
+            { icon: "ratio", label: "화면에 꽉 채우기", desc: "빈 곳 없이 잘라서 화면을 채워요", run: () => clipFit(vid, "cover") },
+            { icon: "image", label: "화면 안에 다 보이게", desc: "잘리지 않게 줄여서 사진 전체를 보여 줘요 (위아래나 양옆이 비어요)", run: () => clipFit(vid, "contain") },
+            { icon: "ratio", label: "가운데로", desc: "크기는 그대로, 자리만 가운데로", run: () => change((p) => { const x = findClip(p, vid)?.clip; if (x) x.box = { ...b0(), x: 0.5, y: 0.5 }; }) },
+            { icon: "undo", label: "원래대로", desc: "직접 바꾼 크기·위치를 지우고 채우기대로 돌려요", run: () => change((p) => { const x = findClip(p, vid)?.clip; if (x) delete x.box; }) },
+            { icon: "image", label: "모양", desc: "동그라미·별·방사형 … (테두리·그림자는 오른쪽 칸)", page: () => (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 5 }}>
+                {SHAPES.map((x) => (
+                  <button key={x.id} type="button" title={x.label} onClick={() => shapeTo(x.id)} style={{ ...quickChip((vc?.shape || "rect") === x.id), height: 44, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, padding: 0 }}>
+                    <svg width={24} height={16} viewBox="0 0 24 16"><path d={shapePath(x.id, 24, 16)} fill="currentColor" /></svg>
+                    <span style={{ fontSize: 10.5 }}>{x.label}</span>
+                  </button>
+                ))}
+              </div>
+            ) },
+            { icon: "flipH", label: "반전", desc: "거울처럼 뒤집어요", page: () => (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
+                <button type="button" onClick={() => clipFlip(vid, "x")} style={quickChip(Boolean(vc?.flipX))}>좌우 반전</button>
+                <button type="button" onClick={() => clipFlip(vid, "y")} style={quickChip(Boolean(vc?.flipY))}>상하 반전</button>
+              </div>
+            ) },
+            { icon: "undo", label: "돌리기", desc: "90도씩 돌려요 (자세히는 오른쪽 칸)", page: () => (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
+                <button type="button" onClick={() => rotBy(-90)} style={quickChip(false)}>↺ 왼쪽 90°</button>
+                <button type="button" onClick={() => rotBy(90)} style={quickChip(false)}>↻ 오른쪽 90°</button>
+              </div>
+            ) },
+            { icon: "copy", label: "이 크기·위치를 모든 클립에", desc: "지금 맞춘 크기·위치·모양을 다른 클립 화면에도 똑같이 넣어요 (되돌리기 Ctrl+Z)", run: () => {
+              const nb = { ...b0() };
+              const look = { shape: vc?.shape, shapeLine: vc?.shapeLine, shapeColor: vc?.shapeColor, shapeShadow: vc?.shapeShadow };
+              let k = 0;
+              change((p) => { for (const sc of p.scenes) for (const x of sc.clips) { if (!(x.visual || (x.type !== "voice" && x.src))) continue; x.box = { ...nb }; Object.assign(x, look); for (const kk of ["shape", "shapeLine", "shapeColor", "shapeShadow"] as const) if (x[kk] === undefined) delete x[kk]; k++; } });
+              say(`클립 ${k}개에 똑같이 넣었어요`);
+            } },
+            { icon: "swap", label: "교체", desc: "다른 사진·영상으로 바꿔요. 자리·크기는 그대로예요", run: () => actions.openVisual(vid) },
+            { icon: "lock", label: "다시 잠그기", desc: "배경 화면은 기본으로 잠겨 있어요", run: () => setVisualOpen("") },
+          ]} />;
+        }
         // 빈 곳 — 이 화면에서 잠긴 것 풀기
         const locked = [
           ...layersAt(project, previewMenu.clipId).filter((x) => x.lock && x.type !== "music" && x.type !== "sfx").map((x) => ({ key: x.id, name: layerTitle(x), icon: layerIcon(x), go: () => updateLayer(x.id, { lock: undefined }) })),
@@ -5534,7 +5600,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           const n = pos.get(c.id) || 1;
           const a = c.visual ? project.assets[c.visual.asset] : c.src ? project.assets[c.src.asset] : null;
           return <MediaMenu key={"c" + c.id} title={`클립 ${n} · ${a?.name || "화면"}`} x={media.x} y={media.y} kind="clip"
-            extra={c.visual || c.src ? [{ icon: "lock", label: "크기·위치 조절", desc: "미리보기에서 끌어 옮기고 모서리로 크기를 바꿔요. 오른쪽 칸에서 숫자로 맞추고 적용 범위도 골라요 (미리보기에서 두 번 눌러도 돼요)", run: () => { openVisualXf(c.id); setVisualClip(c.id); setPanel("visual"); } }] : undefined}
+            extra={c.visual || c.src ? [{ icon: "lock", label: "크기·위치 조절", desc: "미리보기에서 끌어 옮기고 모서리로 크기를 바꿔요. 오른쪽 칸에서 숫자로 맞추고 적용 범위도 골라요 (미리보기에서 화면을 눌러도 돼요)", run: () => { openVisualXf(c.id); setVisualClip(c.id); setPanel("visual"); } }] : undefined}
             fit={c.fill || project.settings.fill} fits={["contain", "cover", "blur"]} flipX={c.flipX} flipY={c.flipY}
             range={{ a: n, b: n, cur: n, total }} canRemove={Boolean(c.visual)}
             onFit={(f) => clipFit(c.id, f)} onFlip={(ax) => clipFlip(c.id, ax)} onReplace={() => actions.openVisual(c.id)}
@@ -5574,7 +5640,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         // 글자 — 글 고치기 · 글자 크기 · 애니메이션 · 적용 범위 · 순서 · 삭제
         if (l.type === "text")
           return <MediaMenu key={"l" + l.id} {...common} what="글자" order={zc} onOrder={(o) => layerOrder(l.id, o)} onAnim={anim}
-            extra={[{ icon: "pen", label: "글 고치기", desc: "오른쪽 칸에서 글·글꼴·색·테두리를 고쳐요 (미리보기에서 두 번 눌러도 돼요)", run: panelOpen }]}
+            extra={[{ icon: "pen", label: "글 고치기", desc: "오른쪽 칸에서 글·글꼴·색·테두리를 고쳐요 (미리보기에서 화면을 눌러도 돼요)", run: panelOpen }]}
             extraEnd={[{ icon: "sub", label: "메인자막으로 바꾸기", desc: "이 글을 텍스트가 시작하는 클립의 메인자막으로 넣고 텍스트는 지워요", run: () => textToSub(l.id) }]}
             sliders={[{ label: "글자 크기", value: l.size ?? 100, min: 40, max: 260, step: 5, show: `${l.size ?? 100}%`, onChange: (v) => updateLayer(l.id, { size: v }) }]} />;
         // 음악 — 음악 바꾸기 · 소리 크기·페이드 · 적용 범위 · 삭제
@@ -5942,7 +6008,7 @@ function ExportDialog({ project, selected, sceneOf, onClose }: { project: Projec
         setDone(typeof r === "string" ? { file: r, seconds: 0, took: 0 } : r);
       } else {
         // 스티커·사진 움직임을 칸마다 그려 두고 굽는다 (완성 영상 = 미리보기)
-        const p2 = await bakeAnim(project, o, b, (text, frac) => setState({ text, frac }));
+        const p2 = await bakeAnim(await bakeShapes(project, b), o, b, (text, frac) => setState({ text, frac })); // 모양 가림 그림도 (2026-12-23)
         setDone(await b.render(p2, { ...o, height: height || undefined }));
       }
     } catch (e) {

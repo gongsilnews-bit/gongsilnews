@@ -10,6 +10,7 @@
 import { Muxer, ArrayBufferTarget } from "mp4-muxer";
 import type { Clip, Layer, Project } from "./types";
 import { RATIO_SIZE } from "./types";
+import { drawShapeDeco, hasShape, hasShapeDeco, shapePath, shapeShadowPx } from "./shapes";
 import { animAt, animOf, clipOrder, effLeading, effSpacing, flatten, imgRect, layerItems, layerSpan, layerWindow, layersAt, lineWords, motionAt, motionOf, sourceTimeAt, subStyleOf, subWordOf, subtitleLines, wordState, zLayers, type FlatItem } from "./timeline";
 import { transAt, transOf } from "./transitions";
 import { advLook, isAdv } from "./transAdv";
@@ -61,6 +62,28 @@ const seek = (v: HTMLVideoElement, t: number) => new Promise<void>((res) => {
   v.currentTime = tt;
   setTimeout(done, 1500);
 });
+
+/** 직접 크기(box)·반전·모양 — 검은 바탕 위 그 자리에 (미리보기 Player·앱 render.js 와 같은 계산, 2026-12-23) */
+function drawBoxed(ctx: CanvasRenderingContext2D, el: CanvasImageSource, iw: number, ih: number, W: number, H: number, c: Clip) {
+  const b = c.box!;
+  const ar = iw && ih ? iw / ih : W / H;
+  const pw = W * Number(b.w), ph = pw / ar;
+  const x0 = W * Number(b.x) - pw / 2, y0 = H * Number(b.y) - ph / 2;
+  ctx.save();
+  ctx.translate(x0, y0);
+  if (hasShape(c)) ctx.clip(new Path2D(shapePath(c.shape, pw, ph)));
+  ctx.translate(pw / 2, ph / 2);
+  ctx.scale(c.flipX ? -1 : 1, c.flipY ? -1 : 1);
+  ctx.drawImage(el, -pw / 2, -ph / 2, pw, ph);
+  ctx.restore();
+  if (hasShapeDeco(c)) {
+    const pad = c.shapeShadow ? shapeShadowPx(W, H) * 3 : 2;
+    ctx.save();
+    ctx.translate(x0 - pad, y0 - pad);
+    drawShapeDeco(ctx, c, pw, ph, pad, W, H);
+    ctx.restore();
+  }
+}
 
 /** 화면(사진·영상)을 채우기대로 + 사진 움직임 */
 function drawVisual(ctx: CanvasRenderingContext2D, el: CanvasImageSource, iw: number, ih: number, W: number, H: number, fill: string, mo: { z: number; x: number; y: number } | null) {
@@ -426,11 +449,13 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
     if (a.kind === "image" && imgs.get(vid)) {
       const im = imgs.get(vid)!;
       const mo = motionOf(p, cc);
+      if (cc.box) { drawBoxed(g, im, im.naturalWidth, im.naturalHeight, W, H, cc); return; }
       drawVisual(g, im, im.naturalWidth, im.naturalHeight, W, H, fill, mo ? motionAt(mo, lt / Math.max(0.01, item.dur)) : null);
     } else if (a.kind === "video" && vids.get(vid)) {
       const v = vids.get(vid)!;
       const st = cc.visual ? (cc.visual.s || 0) + lt : sourceTimeAt(cc, lt);
       await seek(v, st);
+      if (cc.box) { drawBoxed(g, v, v.videoWidth || W, v.videoHeight || H, W, H, cc); return; }
       drawVisual(g, v, v.videoWidth || W, v.videoHeight || H, W, H, fill, null);
     }
   };
@@ -486,7 +511,12 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
         const r = imgRect(l, p.assets[l.asset], W, H);
         ctx.save();
         ctx.globalAlpha = l.opacity ?? 1;
-        moved(r.left + r.width / 2, r.top + r.height / 2, () => ctx.drawImage(im, r.left, r.top, r.width, r.height));
+        moved(r.left + r.width / 2, r.top + r.height / 2, () => {
+          // 모양 (2026-12-23) — 미리보기 clip-path 와 같은 경로
+          if (!l.stk && hasShape(l)) { ctx.save(); ctx.translate(r.left, r.top); ctx.clip(new Path2D(shapePath(l.shape, r.width, r.height))); ctx.drawImage(im, 0, 0, r.width, r.height); ctx.restore(); }
+          else ctx.drawImage(im, r.left, r.top, r.width, r.height);
+          if (!l.stk && hasShapeDeco(l)) { const pad = l.shapeShadow ? shapeShadowPx(W, H) * 3 : 2; ctx.save(); ctx.translate(r.left - pad, r.top - pad); drawShapeDeco(ctx, l, r.width, r.height, pad, W, H); ctx.restore(); }
+        });
         ctx.restore();
       } else if (l.type === "text" && l.text) {
         const px = Math.min(W, H) * 0.08 * ((l.size || 100) / 100);

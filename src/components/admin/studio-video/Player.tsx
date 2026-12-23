@@ -3,6 +3,8 @@
 // 미리보기 — 굽기(render.js)와 같은 규칙으로 화면·성우·원본 소리·음악·자막을 맞춰 보여 준다 (PC 파일을 바로 재생)
 import React, { useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef } from "react";
 import type { Clip, Layer, Project } from "./types";
+import { ShapeDeco, shapeClip } from "./ShapeDeco";
+import { hasShapeDeco } from "./shapes";
 import { RATIO_SIZE, rgba, volAt } from "./types";
 /** 클립 소리 배수 — 볼륨 키프레임이 있으면 그 선을 따라 (2026-10-25) */
 const cgOf = (c: Clip, loc: number) => (c.volKf?.length ? volAt(c.volKf, loc) : c.volume ?? 1);
@@ -624,7 +626,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   useEffect(() => { if (selLayer) setPick(""); }, [selLayer]);
   // 클립 목록 자막 아이콘으로 고르기 — 그 클립에 왔을 때 (클립이 바뀌어 풀리는 것보다 뒤에)
   useEffect(() => { if (subPick && clip?.id === subPick.clipId) setPick("sub"); }, [subPick, clip?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const startBox = (kind: "visual" | "sub", mode: "move" | Corner | "e" | "w", e: React.PointerEvent) => {
+  const startBox = (kind: "visual" | "sub", mode: "move" | Corner | "e" | "w" | "n" | "s", e: React.PointerEvent) => {
     const slop = kind === "visual" ? 8 : 3; // 메인 화면은 살짝 밀려도 안 움직이게 (사진 움직임이 풀리던 문제)
     const can = kind === "visual" ? onVisualMove && clip : onSubMove;
     if (!can) return;
@@ -673,6 +675,13 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         } else onSubMove!({ x: +clamp(cx + dx / box.width, subK ? -0.5 : 0.05, subK ? 1.5 : 0.95).toFixed(4), y: +clamp(cy + dy / box.height, subK ? -0.5 : 0.05, subK ? 1.5 : 0.95).toFixed(4) }, first, local, clip!.id);
       } else if (mode === "move") {
         onVisualMove!(clip!.id, { x: +panX(cx + dx / box.width).toFixed(4), y: +panY(cy + dy / box.height).toFixed(4), w: +w0.toFixed(4) }, first);
+      } else if (mode === "n" || mode === "s" || mode === "e" || mode === "w") {
+        // 가운데 점 (2026-12-23 사장님) — 반대쪽 변은 그대로, 비율은 그대로 키우기·줄이기
+        const kk = clamp(mode === "e" ? (ev.clientX - el.left) / Math.max(1, el.width) : mode === "w" ? (el.right - ev.clientX) / Math.max(1, el.width) : mode === "s" ? (ev.clientY - el.top) / Math.max(1, el.height) : (el.bottom - ev.clientY) / Math.max(1, el.height), 0.1 / w0, 4 / w0);
+        const nw = el.width * kk, nh = el.height * kk;
+        const ccx = mode === "e" ? el.left + nw / 2 : mode === "w" ? el.right - nw / 2 : el.left + el.width / 2;
+        const ccy = mode === "s" ? el.top + nh / 2 : mode === "n" ? el.bottom - nh / 2 : el.top + el.height / 2;
+        onVisualMove!(clip!.id, { x: +((ccx - box.left) / box.width).toFixed(4), y: +((ccy - box.top) / box.height).toFixed(4), w: +(w0 * kk).toFixed(4) }, first);
       } else {
         const kx = (right ? ev.clientX - fx : fx - ev.clientX) / Math.max(1, el.width);
         const ky = (down ? ev.clientY - fy : fy - ev.clientY) / Math.max(1, el.height);
@@ -730,6 +739,10 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
       <>
         <span style={{ position: "absolute", inset: -3, border: `1px solid ${SEL_LINE}`, pointerEvents: "none" }} />
         {kind === "sub" && onSubMove && rotHandle((e) => startRotate(e, Number(st.rot) || 0, (pt, first) => clip && onSubMove(pt, first, local, clip.id), !(typeof st.x === "number" && typeof st.y === "number")))}
+        {kind === "visual" && (["n", "s", "e", "w"] as const).map((sd) => (
+          <span key={sd} onPointerDown={(e) => startBox("visual", sd, e)} title="끌어서 크기 바꾸기 (반대쪽 변은 그대로)"
+            style={{ position: "absolute", ...(sd === "n" || sd === "s" ? { left: "50%", marginLeft: -4, [sd === "n" ? "top" : "bottom"]: -7 } : { top: "50%", marginTop: -4, [sd === "w" ? "left" : "right"]: -7 }), width: 8, height: 8, background: "#fff", border: `1px solid ${SEL_LINE}`, cursor: sd === "n" || sd === "s" ? "ns-resize" : "ew-resize", touchAction: "none", pointerEvents: "auto" }} />
+        ))}
         {kind === "visual"
           ? (["nw", "ne", "sw", "se"] as Corner[]).map((c) => (
               <span key={c} onPointerDown={(e) => startBox("visual", c, e)} title="끌어서 크기 바꾸기 (반대쪽 모서리는 그대로)"
@@ -818,7 +831,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   // [빈칸으로 두기] — 화면만 검게 (소리는 그대로, 2026-10-21 사장님)
   const blankHide: React.CSSProperties = clip?.blank ? { visibility: "hidden" } : {};
   const mediaStyle0: React.CSSProperties = vbox
-    ? { position: "absolute", ...vRect, objectFit: "fill", transform: joinT(xf?.css, flipOf(clip || undefined)), opacity: xf?.op, filter: adjF(clip) || undefined, clipPath: cropClip(clip) }
+    ? { position: "absolute", ...vRect, objectFit: "fill", transform: joinT(xf?.css, flipOf(clip || undefined)), opacity: xf?.op, filter: adjF(clip) || undefined, clipPath: shapeClip(clip, vRect.width, vRect.height) || cropClip(clip) }
     : { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fill === "cover" ? "cover" : "contain", transform: joinT(xf?.css, flipOf(clip || undefined)), opacity: xf?.op, filter: adjF(clip) || undefined, clipPath: cropClip(clip) };
   const mediaStyle: React.CSSProperties = { ...mediaStyle0, ...blankHide };
   const blurT = `scale(${clip?.flipX ? -1.15 : 1.15}, ${clip?.flipY ? -1.15 : 1.15})`;
@@ -946,7 +959,18 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   return (
     <div ref={boxRef} data-preview="" style={{ position: "relative", width: boxW, height: boxH, background: "#000", overflow: "hidden", borderRadius: 4, isolation: "isolate" }}
       // 빈 곳(메인 화면 위 포함)을 누르면 — 고른 것 풀기 · 메인 화면 다시 잠금. 두 번 누르면 메인 화면 잠금 풀기 (2026-10-21 사장님)
-      onPointerDown={(e) => { if (!(e.target as HTMLElement).closest?.("[data-layer]")) { setPick(""); if (visualOpen) onVisualLock?.(); } }}
+      // 2026-12-23 사장님: 메인 화면은 한 번 누르면 바로 크기·위치 조절 (두 번 누르기 없이). 화면 밖 검은 곳을 누르면 다시 잠금
+      onPointerDown={(e) => {
+        if ((e.target as HTMLElement).closest?.("[data-layer]")) return;
+        setPick("");
+        const b = boxRef.current?.getBoundingClientRect();
+        const px = b ? e.clientX - b.left : -1;
+        const py = b ? e.clientY - b.top : -1;
+        const onVis = Boolean(clip && visual && !visual.missing && px >= vRect.left && px <= vRect.left + vRect.width && py >= vRect.top && py <= vRect.top + vRect.height);
+        if (onVis) setPick("visual"); // 누르자마자 테두리·손잡이가 보이게
+        if (onVis && onVisualOpen && clip && visualOpen !== clip.id) onVisualOpen(clip.id);
+        else if (!onVis && visualOpen) onVisualLock?.();
+      }}
       onDoubleClick={(e) => { if (clip && visual && !(e.target as HTMLElement).closest?.("[data-layer]")) onVisualOpen?.(clip.id); }}
       onContextMenu={(e) => { if (!onPreviewMenu || !clip) return; e.preventDefault(); const t = (e.target as HTMLElement).closest?.<HTMLElement>("[data-layer]")?.dataset.layer || ""; onPreviewMenu({ x: e.clientX, y: e.clientY, target: t, clipId: clip.id }); }}>
       {/* 화면보다 크게 키운 사진·영상이 웹 기본 규칙(max-width:100%)에 가로만 눌려 찌그러지던 것 (2026-12-17 사장님: "비율조정을 하면 찌그러지게") */}
@@ -971,6 +995,12 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
               onSeeked={() => on && hold && releaseHold()} onPlaying={() => on && hold && releaseHold()} />
           );
         })}
+        {/* 모양 테두리·그림자 (2026-12-23) */}
+        {vbox && clip && visual && !blankHide.visibility && hasShapeDeco(clip) && (
+          <div style={{ position: "absolute", left: vRect.left, top: vRect.top, width: vRect.width, height: vRect.height, pointerEvents: "none" }}>
+            <ShapeDeco o={clip} w={vRect.width} h={vRect.height} W={boxW} H={boxH} />
+          </div>
+        )}
         {/* 앞 장면 붙잡기 — 새 화면 파일이 뜰 때까지 (검은 화면 대신) */}
         <canvas ref={holdRef} style={{ ...(hold || {}), display: hold ? "block" : "none", pointerEvents: "none" }} />
       </div>
@@ -1094,7 +1124,8 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
                 // 움직이는 템플릿 — 나타난 뒤 지난 시간으로 칸마다 그린다 (굽기 AnimBake 와 같은 그림)
                 const sp = clip ? layerSpan(project, l, flat.items, clip.id, project.settings, order) : null;
                 return <div style={{ width: "100%", height: "100%", clipPath: cropLayer(l) }}><TplMotion style={l.stk!.style} text={l.stk!.text} color={l.stk!.color} t={Math.max(0, local - (sp?.a ?? 0))} opacity={op} flip={flipOf(l)} /></div>;
-              })() : media(l, a, { width: "100%", height: "100%", display: "block", objectFit: "fill", opacity: op, transform: flipOf(l), pointerEvents: "none", clipPath: cropLayer(l) })}
+              })() : media(l, a, { width: "100%", height: "100%", display: "block", objectFit: "fill", opacity: op, transform: flipOf(l), pointerEvents: "none", clipPath: (!l.stk && shapeClip(l, pw, ph)) || cropLayer(l) })}
+              {!l.stk && hasShapeDeco(l) && <ShapeDeco o={l} w={pw} h={ph} W={boxW} H={boxH} />}
             </div>
             {frame(l)}
           </div>

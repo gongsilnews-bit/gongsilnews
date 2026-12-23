@@ -6,6 +6,7 @@ import type { Layer, Project, VideoBridge } from "./types";
 import { animAt, animOf, clipOrder, cropOf, flatten, imgRect, layerAtTime, layerSpan, layersAt, type FlatItem } from "./timeline";
 import { drawTemplate, isMotionStyle, tplFonts } from "./Templates";
 import { isStickerMotion, stickerFonts, stickerFrame, type Sticker } from "./Stickers";
+import { drawShapeDeco, hasShape, hasShapeDeco, shapePath, shapePngs, shapeShadowPx } from "./shapes";
 
 const FPS = 30;
 const RATIOS: Record<string, [number, number]> = { "16:9": [1920, 1080], "9:16": [1080, 1920], "1:1": [1080, 1080], "4:5": [1080, 1350], "4:3": [1440, 1080] };
@@ -153,8 +154,12 @@ export async function bakeAnim(p: Project, o: { scope?: string; sceneId?: string
           } else {
             const src: CanvasImageSource & { width: number; height: number } = mo ? (isStickerMotion(l.stk) ? stickerFrame(l.stk as Sticker, Math.max(0, j.s0 + k / FPS - j.a)) : drawTemplate(l.stk!.style, l.stk!.text, l.stk!.color, Math.max(0, j.s0 + k / FPS - j.a))) : img;
             const cr = cropOf(l.crop); // 자르기 — 원본 가장자리 (미리보기 clip-path·굽기 crop 과 같은 값)
+            const shaped = !l.stk && hasShape(l); // 모양 (2026-12-23) — 미리보기 clip-path 와 같은 경로
+            if (shaped) { g.save(); g.translate(-pw / 2, -ph / 2); g.clip(new Path2D(shapePath(l.shape, pw, ph))); g.translate(pw / 2, ph / 2); }
             if (cr) g.drawImage(src, src.width * cr.l, src.height * cr.t, src.width * (1 - cr.l - cr.r), src.height * (1 - cr.t - cr.b), -pw / 2 + pw * cr.l, -ph / 2 + ph * cr.t, pw * (1 - cr.l - cr.r), ph * (1 - cr.t - cr.b));
             else g.drawImage(src, -pw / 2, -ph / 2, pw, ph);
+            if (shaped) g.restore();
+            if (!l.stk && hasShapeDeco(l)) { const pad = l.shapeShadow ? shapeShadowPx(W, H) * 3 : 2; g.save(); g.translate(-pw / 2 - pad, -ph / 2 - pad); drawShapeDeco(g, l, pw, ph, pad, W, H); g.restore(); }
           }
           g.restore();
         }
@@ -170,6 +175,48 @@ export async function bakeAnim(p: Project, o: { scope?: string; sceneId?: string
     } catch {
       // 이 레이어는 움직임 없이 그대로
     }
+  }
+  return out;
+}
+
+/**
+ * 모양 (2026-12-23) — 앱 굽기(render.js)는 ffmpeg 라 모양을 그리지 못해서, 굽기 직전에 가림 PNG(00000.png)·테두리 그림자 PNG(00001.png)를 그려 넘긴다
+ *  클립 화면(직접 크기 box 가 있을 때)과 사진 레이어. 크기는 render.js 와 같은 계산(짝수 반올림)
+ */
+export async function bakeShapes(p: Project, b: VideoBridge): Promise<Project> {
+  if (!b.animFrames) return p;
+  const [W, H] = RATIOS[p.ratio] || RATIOS["16:9"];
+  const out: Project = structuredClone(p);
+  const want = (o: { shape?: string; shapeLine?: number; shapeShadow?: boolean }) => hasShape(o as never) || hasShapeDeco(o as never);
+  for (const sc of out.scenes) for (const c of sc.clips) {
+    delete c.shapeBake;
+    if (!c.box || !want(c)) continue;
+    const aid = c.visual?.asset || (c.type !== "voice" ? c.src?.asset : "");
+    const a = aid ? p.assets[aid] : null;
+    if (!a) continue;
+    const ar = a.width && a.height ? a.width / a.height : W / H;
+    const pw = Math.max(2, Math.round((W * Number(c.box.w)) / 2) * 2);
+    const ph = Math.max(2, Math.round(pw / ar / 2) * 2);
+    try {
+      const g = shapePngs(c, pw, ph, W, H);
+      const dir = await b.animFrames(p.dir, `shape_${c.id}`.replace(/[^A-Za-z0-9_-]/g, ""), 0, [g.mask, g.deco]);
+      if (dir) c.shapeBake = { dir, pad: g.pad, w: pw, h: ph };
+    } catch { /* 모양 없이 */ }
+  }
+  for (const l of out.layers || []) {
+    delete l.shapeBake;
+    if (l.type !== "image" || l.stk || !l.asset || !want(l) || l.fit === "cover" || l.fit === "contain") continue;
+    const a = p.assets[l.asset];
+    if (!a) continue;
+    // render.js 와 같은 크기 — 사진은 overlayImage, 영상(카메라 등)은 overlayVideo 계산
+    const rv = a.kind === "video" ? imgRect(l, a, W, H) : null;
+    const pw = rv ? Math.max(2, Math.round(rv.width / 2) * 2) : Math.max(8, Math.round((W * Math.max(0.03, Math.min(1, Number(l.w ?? 0.35)))) / 2) * 2);
+    const ph = rv ? Math.max(2, Math.round(rv.height / 2) * 2) : a.width && a.height ? Math.round((pw * a.height) / a.width) : pw;
+    try {
+      const g = shapePngs(l, pw, ph, W, H);
+      const dir = await b.animFrames(p.dir, `shape_${l.id}`.replace(/[^A-Za-z0-9_-]/g, ""), 0, [g.mask, g.deco]);
+      if (dir) l.shapeBake = { dir, pad: g.pad, w: pw, h: ph };
+    } catch { /* 모양 없이 */ }
   }
   return out;
 }

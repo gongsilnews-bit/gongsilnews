@@ -640,9 +640,24 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     const ph = Math.max(2, Math.round(pw / ar / 2) * 2);
     const x0 = Math.round(W * Number(vb.x) - pw / 2);
     const y0 = Math.round(H * Number(vb.y) - ph / 2);
-    filters.push(`[${srcLbl}]scale=${pw}:${ph},setsar=1[vbx]`);
+    // 모양 (2026-12-23) — 편집 화면이 그려 둔 가림 PNG(00000)로 오려 내고, 테두리·그림자 PNG(00001)를 위에 얹는다
+    const sb = clip.shapeBake && clip.shapeBake.dir && Number(clip.shapeBake.w) === pw && Number(clip.shapeBake.h) === ph && fs.existsSync(path.join(clip.shapeBake.dir, "00000.png")) ? clip.shapeBake : null;
+    if (sb) {
+      args.push("-loop", "1", "-framerate", String(FPS), "-t", dur.toFixed(3), "-i", path.join(sb.dir, "00000.png"));
+      const km = n++;
+      filters.push(`[${srcLbl}]scale=${pw}:${ph},setsar=1,format=rgba[vbs]`);
+      filters.push(`[${km}:v]scale=${pw}:${ph},format=gray[vbm]`);
+      filters.push(`[vbs][vbm]alphamerge[vbx]`);
+    } else filters.push(`[${srcLbl}]scale=${pw}:${ph},setsar=1[vbx]`);
     filters.push(`color=c=black:s=${W}x${H}:r=${FPS}:d=${dur.toFixed(3)}[vbg]`);
-    filters.push(`[vbg][vbx]overlay=x=${x0}:y=${y0}:eof_action=pass,setsar=1[vfit]`);
+    const deco = sb && fs.existsSync(path.join(sb.dir, "00001.png"));
+    filters.push(`[vbg][vbx]overlay=x=${x0}:y=${y0}:format=auto:eof_action=pass,setsar=1[${deco ? "vfit0" : "vfit"}]`);
+    if (deco) {
+      args.push("-loop", "1", "-framerate", String(FPS), "-t", dur.toFixed(3), "-i", path.join(sb.dir, "00001.png"));
+      const kd = n++;
+      filters.push(`[${kd}:v]format=rgba[vbd]`);
+      filters.push(`[vfit0][vbd]overlay=x=${x0 - Number(sb.pad || 0)}:y=${y0 - Number(sb.pad || 0)}:format=auto:eof_action=pass,setsar=1[vfit]`);
+    }
   } else filters.push(fitFilter(srcLbl, W, H, fill, "vfit", cropBg));
   let vOut = "vfit";
   // 사진 움직임 (브루처럼 줌인·좌우·상하) — 미리보기 Player.tsx 와 같은 계산 (timeline.motionAt, 처음→끝 고르게)
@@ -703,6 +718,29 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     const rot = (Number(l.rot) || 0) * Math.PI / 180;
     const lcr = tl.cropOf(l.crop);
     const lpre = lcr ? `format=rgba,${cropChain(lcr)},` : ""; // 자르기 — 원본 기준, 반전 전
+    // 모양 (2026-12-23) — 가림 PNG 로 오려 낸 뒤 진하기·돌리기, 테두리·그림자 PNG 는 위에 (돌린 사진은 테두리 없이)
+    const lsb = l.shapeBake && l.shapeBake.dir && Number(l.shapeBake.w) === pw && fs.existsSync(path.join(l.shapeBake.dir, "00000.png")) ? l.shapeBake : null;
+    if (lsb) {
+      const sh = Math.max(2, Number(lsb.h) || ph);
+      args.push("-loop", "1", "-framerate", String(FPS), "-t", dur.toFixed(3), "-i", path.join(lsb.dir, "00000.png"));
+      const km = n++;
+      filters.push(`[${k}:v]${lpre}scale=${pw}:${sh},${lflip ? lflip + "," : ""}setsar=1,format=rgba[ls${j}]`);
+      filters.push(`[${km}:v]scale=${pw}:${sh},format=gray[lm${j}]`);
+      const rr = Math.abs(rot) > 0.0001 ? `,rotate=${rot.toFixed(5)}:c=none:ow=rotw(${rot.toFixed(5)}):oh=roth(${rot.toFixed(5)})` : "";
+      filters.push(`[ls${j}][lm${j}]alphamerge,colorchannelmixer=aa=${op.toFixed(3)}${rr}[ov${j}]`);
+      const cx = x0 + pw / 2, cy = y0 + sh / 2;
+      filters.push(`[${vOut}][ov${j}]overlay=x=${cx.toFixed(1)}-w/2:y=${cy.toFixed(1)}-h/2:format=auto:eof_action=pass${en(l)}[vo${j}]`);
+      vOut = `vo${j}`;
+      if (!rr && fs.existsSync(path.join(lsb.dir, "00001.png"))) {
+        args.push("-loop", "1", "-framerate", String(FPS), "-t", dur.toFixed(3), "-i", path.join(lsb.dir, "00001.png"));
+        const kd = n++;
+        const pd = Number(lsb.pad || 0);
+        filters.push(`[${kd}:v]format=rgba[ld${j}]`);
+        filters.push(`[${vOut}][ld${j}]overlay=x=${x0 - pd}:y=${y0 - pd}:format=auto:eof_action=pass${en(l)}[vd${j}]`);
+        vOut = `vd${j}`;
+      }
+      return;
+    }
     if (Math.abs(rot) > 0.0001) {
       const cx = x0 + pw / 2, cy = y0 + ph / 2;
       filters.push(`[${k}:v]${lpre}scale=${pw}:-2,${lflip ? lflip + "," : ""}format=rgba,colorchannelmixer=aa=${op.toFixed(3)},rotate=${rot.toFixed(5)}:c=none:ow=rotw(${rot.toFixed(5)}):oh=roth(${rot.toFixed(5)})[ov${j}]`);
@@ -775,9 +813,26 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       const pw = Math.max(2, Math.round(rr.width / 2) * 2), ph = Math.max(2, Math.round(rr.height / 2) * 2);
       const rot = ((Number(l.rot) || 0) * Math.PI) / 180;
       const cx = rr.left + rr.width / 2, cy = rr.top + rr.height / 2;
-      filters.push(`${pre}scale=${pw}:${ph},setsar=1,format=rgba,colorchannelmixer=aa=${op0.toFixed(3)}${Math.abs(rot) > 0.0001 ? `,rotate=${rot.toFixed(5)}:c=none:ow=rotw(${rot.toFixed(5)}):oh=roth(${rot.toFixed(5)})` : ""}[ov${j}]`);
+      // 모양 (2026-12-23) — 카메라·영상 레이어도 가림 PNG 로 오려 내고, 테두리·그림자 PNG 를 위에
+      const vsb = l.shapeBake && l.shapeBake.dir && Number(l.shapeBake.w) === pw && Number(l.shapeBake.h) === ph && fs.existsSync(path.join(l.shapeBake.dir, "00000.png")) ? l.shapeBake : null;
+      const rotS = Math.abs(rot) > 0.0001 ? `,rotate=${rot.toFixed(5)}:c=none:ow=rotw(${rot.toFixed(5)}):oh=roth(${rot.toFixed(5)})` : "";
+      if (vsb) {
+        args.push("-loop", "1", "-framerate", String(FPS), "-t", dur.toFixed(3), "-i", path.join(vsb.dir, "00000.png"));
+        const km = n++;
+        filters.push(`${pre}scale=${pw}:${ph},setsar=1,format=rgba[vs${j}]`);
+        filters.push(`[${km}:v]scale=${pw}:${ph},format=gray,trim=duration=${dur.toFixed(3)}[vm${j}]`);
+        filters.push(`[vs${j}][vm${j}]alphamerge,colorchannelmixer=aa=${op0.toFixed(3)}${rotS}[ov${j}]`);
+      } else filters.push(`${pre}scale=${pw}:${ph},setsar=1,format=rgba,colorchannelmixer=aa=${op0.toFixed(3)}${rotS}[ov${j}]`);
       filters.push(`[${vOut}][ov${j}]overlay=x=${cx.toFixed(1)}-w/2:y=${cy.toFixed(1)}-h/2:eof_action=pass:enable='between(t,${s0.toFixed(3)},${s1.toFixed(3)})'[vo${j}]`);
       vOut = `vo${j}`;
+      if (vsb && !rotS && fs.existsSync(path.join(vsb.dir, "00001.png"))) {
+        args.push("-loop", "1", "-framerate", String(FPS), "-t", dur.toFixed(3), "-i", path.join(vsb.dir, "00001.png"));
+        const kd = n++;
+        const pd = Number(vsb.pad || 0);
+        filters.push(`[${kd}:v]format=rgba[vd${j}]`);
+        filters.push(`[${vOut}][vd${j}]overlay=x=${Math.round(cx - pw / 2 - pd)}:y=${Math.round(cy - ph / 2 - pd)}:format=auto:eof_action=pass:enable='between(t,${s0.toFixed(3)},${s1.toFixed(3)})'[vdo${j}]`);
+        vOut = `vdo${j}`;
+      }
     }
     // 소리 — 올린 영상 소리 (A 트랙). 0 이면 무음
     const vol = Math.max(0, Math.min(2, Number(l.volume ?? 1)));
