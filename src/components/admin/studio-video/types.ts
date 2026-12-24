@@ -13,7 +13,7 @@ export type LayerAnim = {
   in?: AnimIn; out?: AnimIn; emph?: "pulse" | "shake" | "blink" | "float" | "sway" | "bounce" | "beat" | "wiggle"; grow?: "grow" | "shrink"; dur?: number /* 등장·퇴장 걸리는 초 (기본 0.5) */;
   // 효과음 — 나타날 때 (auto = 효과에 맞게, none = 없음, 그 밖 = 소리 이름 public/studio-sfx). 없으면 사진·글자는 자동, 자막은 없음
   sfx?: string; sfxVol?: number /* 0~1, 기본 0.6 */; sfxOut?: boolean /* 사라질 때도 */;
-  // 단어별 (쇼츠식, 메인자막) — 말하는 때에 맞춰 한 단어씩 나타나기 · 지금 단어 강조 (2026-10-19 회의)
+  // 단어별 (쇼츠식, 메인텍스트) — 말하는 때에 맞춰 한 단어씩 나타나기 · 지금 단어 강조 (2026-10-19 회의)
   wshow?: "word" | "line"; whl?: "color" | "big" | "both"; wcolor?: string /* 강조색, 기본 노랑 */; wgap?: number /* 직접 쓴 자막 — 줄(단어는 절반) 사이 초, 기본 0.6 */;
 };
 
@@ -95,6 +95,8 @@ export type Clip = {
   hold?: number; // 목소리 없을 때 길이
   fitLen?: number; // 영상 위에 AI 목소리를 얹은 클립 — 이 길이(영상 구간)에 맞춘다 (목소리가 짧으면 끝에 머물기 pad)
   fill?: Fill;
+  /** 메인 화면 잠금 — 미리보기에서 눌러도 안 잡힌다 (클립 목록에서 고르면 옮기기·크기는 된다, 2026-12-24 사장님: 고르기와 잠금을 나눔) */
+  vlock?: boolean;
   box?: { x: number; y: number; w: number }; // 화면 직접 크기 — 가운데 자리(0~1)·폭(화면 폭 비율). 있으면 채우기 대신 이 자리에
   flipX?: boolean; // 화면 좌우 반전
   flipY?: boolean; // 화면 상하 반전
@@ -104,14 +106,14 @@ export type Clip = {
   card?: "end" | "intro" | "outro" | "pause"; // AI 편집이 넣은 칸 — 끝 화면(중개사무소 정보) · 인트로 · 아웃트로 · 중간 쉼 (2026-10-21). 다시 AI 편집하면 고쳐 쓴다
   adj?: Adjust; // 색 보정·필터
   crop?: Crop; // 자르기 (프리미어 효과 컨트롤) — 원본 화면의 가장자리를 잘라 낸다 (잘린 곳은 아래가 보인다)
-  subKf?: Keyframe[]; // 메인자막 키프레임 (클립 처음부터 초) — 자리·크기·회전·진하기
+  subKf?: Keyframe[]; // 메인텍스트 키프레임 (클립 처음부터 초) — 자리·크기·회전·진하기
   motion?: Motion; // 사진 움직임 — 없으면 전체 설정(settings.motion, 기본 자동)
   motionPower?: MotionPower; // 움직임 크기 (기본 보통)
   muted?: boolean;
   volume?: number;
   visualVolume?: number; // 첨부한 화면 영상의 소리 (0~2, 없으면 0 = 무음) — 원본 메인 소리(말소리·AI 목소리)와 섞인다
   sub?: boolean;
-  subStyle?: Partial<SubtitleSettings>; // 이 클립만 따로 바꾼 메인자막 서식 (바꾼 항목만, 나머지는 전체 서식)
+  subStyle?: Partial<SubtitleSettings>; // 이 클립만 따로 바꾼 메인텍스트 서식 (바꾼 항목만, 나머지는 전체 서식)
   subText?: string; // 자막만 따로 쓴 글 (말소리·목소리는 그대로). 무음 클립에도 자막을 넣을 수 있다
   del?: boolean;
   hint?: { desc?: string; keywords?: string; kind?: string };
@@ -150,6 +152,12 @@ export type Layer = {
   roll?: string;
   /** 템플릿 카메라 배치 — 자료를 얹은 구간의 얼굴 작은 화면 (이 클립 id, camLayout.ts layCam 이 저절로 만든다) */
   cam?: string;
+  /** 녹화 카메라 — 레이어별 녹화에서 따로 찍은 얼굴 (camLayout.ts layRecCam 이 클립마다 깐다). 값 = 자리 기록 번호 (2026-12-24) */
+  recCam?: number;
+  /** 레이어별 녹화에서 온 것 — cam 얼굴 · head 제목 자막 · logo 로고 · txt 글 (녹화 창 층 순서대로 깔 때 쓴다) */
+  recKey?: string;
+  /** 녹화 레이어 — 메인 클립(원본 a)과 같은 시각을 재생 (원본 초 + o). 말을 지우면 같이 잘리고, 끌어 옮기면 보던 화면을 들고 간다 (프리미어처럼, 2026-12-24) */
+  sync?: { a: string; o: number; /** 보이는 때 — 이 레이어 영상의 초 (원본 초 + o) 구간들. 없으면 늘 */ show?: [number, number][] };
   /** 템플릿을 고를 때 넣은 제목 칸 — 템플릿을 바꾸거나 없애면 같이 빠진다 */
   camTitle?: boolean;
   /** 뉴스 자막 그림 (newsSub.ts 가 저절로 만든다 — 글·디자인 열쇠) */
@@ -157,6 +165,8 @@ export type Layer = {
   /** 템플릿 배치가 자리를 맞춘 자료 (뉴스·좌우 반반 칸에 꽉 차게) — camOrig 는 맞추기 전 자리 (배치를 바꾸면 되돌린다) */
   camFit?: boolean;
   camOrig?: { x?: number; y?: number; w?: number; fit?: Layer["fit"]; crop?: Crop };
+  /** 메인 영상 뒤로 (사진·그래픽만, 2026-12-24 사장님) — 클립 목록에서 화면 줄 위로 끌면 켜진다. 검은 바탕 위·메인 화면 아래에 그린다 (미리보기·웹 굽기·앱 굽기 같게) */
+  under?: boolean;
   /** 앞당겨 채우기 조각 — 이 클립 id 의 visualLead 로 저절로 만들어진다 */
   lead?: string;
   from: string; // 시작 클립 id
@@ -216,7 +226,7 @@ export type Layer = {
   box?: boolean; // 글자 뒤 상자
   boxColor?: string;
   boxOpacity?: number; // 0~1
-  // 화면 글자 모양 더 (메인자막과 같은 이름, 회의 3-28) — 없으면 예전대로 (테두리 4, 검정/흰색 자동)
+  // 화면 글자 모양 더 (메인텍스트와 같은 이름, 회의 3-28) — 없으면 예전대로 (테두리 4, 검정/흰색 자동)
   outline?: string;
   outlineWidth?: number;
   bold?: boolean;
@@ -234,7 +244,7 @@ export type Layer = {
   shadowAlpha?: number;
   glowSize?: number;
   glowAlpha?: number;
-  // 예능 자막 모양 (텍스트에도, 2026-10-20) — 메인자막과 같은 이름
+  // 예능 자막 모양 (텍스트에도, 2026-10-20) — 메인텍스트와 같은 이름
   outline2?: string;
   outline2Width?: number;
   gradTo?: string;
@@ -247,7 +257,7 @@ export type Layer = {
 export type SubtitleSettings = {
   on: boolean; position: "top" | "middle-high" | "middle" | "middle-low" | "bottom"; /* middle-high = 중상단 (위에서 24%, 중하단과 짝) */ length: "long" | "short"; /** 한 화면 최대 줄 수 (1·2·3) — 있으면 length 대신 이것 (2026-10-19) */ maxLines?: 1 | 2 | 3; size: number; font: string; color: string; outline: string; outlineWidth: number; bg: boolean; bgColor?: string; bgOpacity?: number; bold: boolean;
   x?: number; y?: number; // 미리보기에서 끌어 옮긴 자리 (가운데 기준 0~1). 있으면 position 대신
-  rot?: number; // 메인자막 회전 (도, 시계 방향 +) — 돌리면 x·y 자리로 바뀐다
+  rot?: number; // 메인텍스트 회전 (도, 시계 방향 +) — 돌리면 x·y 자리로 바뀐다
   posAuto?: boolean; // 위치 자동 — 영상 비율에 맞춰 (세로 9:16·4:5 = 중하단, 나머지 = 하단). 비율을 바꾸면 따라간다
   wrap?: number; // 줄 너비 (1 = 기본, 0.3~1) — 한 줄 글자 수를 그만큼 줄인다
   spacing?: number; // 자간 — 글자 크기에 대한 비율 (-0.1~0.5, 0 = 기본)
@@ -275,13 +285,13 @@ export type SubtitleSettings = {
   gradB?: number; // 끝 투명도 0~1
   tag?: string; // 머리 딱지 — 자막 위 왼쪽에 붙는 작은 글 (NEWS·속보 등, "" = 없음, 2026-10-22)
   tagColor?: string; // 머리 딱지 바탕 색
-  anim?: LayerAnim; // 메인자막 애니메이션 — 자막 한 줄(조각)마다 나타나고 사라질 때
+  anim?: LayerAnim; // 메인텍스트 애니메이션 — 자막 한 줄(조각)마다 나타나고 사라질 때
 };
 
 export type Settings = {
   fill: Fill;
   subtitle: SubtitleSettings;
-  /** 뉴스 자막 — 녹화와 같은 그림 자막 (newsSub.ts, 2026-12-23). 켜면 메인 자막은 그림(news 레이어)으로 */
+  /** 뉴스 자막 — 녹화와 같은 그림 자막 (newsSub.ts, 2026-12-23). 켜면 메인텍스트는 그림(news 레이어)으로 */
   news?: import("./newsSub").NewsSet;
   voice: { id: string; speed: number; volume: number; gap?: number /* 문장 사이 쉼 (초, 기본 0.4) */ };
   music: { on: boolean; mood?: string; file: string; url?: string; name: string; volume: number };
@@ -290,7 +300,7 @@ export type Settings = {
   motion?: "auto" | "none";
   /** 레이어 켜고 끄기 (프리미어의 눈·스피커) — 클립마다 맞춘 값은 그대로 두고 이것만 켜고 끈다 */
   off?: { visual?: boolean; source?: boolean; voice?: boolean };
-  /** 메인자막 잠금 — 미리보기에서 안 잡힘 (2026-10-21) */
+  /** 메인텍스트 잠금 — 미리보기에서 안 잡힘 (2026-10-21) */
   subLock?: boolean;
   /** 텍스트로 만들기 [AI가 다 꾸미기] — 편집 화면이 열리면 AI 편집(자막 스타일·효과·스티커)을 저절로 시작하고 지운다 */
   aiAuto?: boolean;
@@ -298,6 +308,18 @@ export type Settings = {
   aiAutoReq?: { request: string; keepTrans: boolean };
   /** 대본 → [AI 이미지·영상으로 만들기] — 편집 화면이 열리면 AI 이미지·영상 제작 창을 바로 띄우고 지운다 (2026-10-31) */
   aiMake?: boolean;
+};
+
+/** 화면 배치 템플릿 — 칸은 화면 비율 0~1 (왼쪽 위 x·y, 폭 w, 높이 h) */
+export type CamTplDef = {
+  id: string;
+  name: string;
+  desc: string;
+  /** 내 템플릿 — 만든 화면 비율 */
+  ratio?: "16:9" | "9:16";
+  mat?: { x: number; y: number; w: number; h: number };
+  cam?: { x: number; y: number; w: number; h: number };
+  circle?: { x: number; y: number; d: number; shape: import("./shapes").ShapeId; line: number; color: string; shadow: boolean };
 };
 
 export type Project = {
@@ -331,10 +353,20 @@ export type Project = {
   layers?: Layer[];
   /** 템플릿 (camLayout.ts CAM_TPLS id) — 메인 클립 = 카메라, 자료를 얹으면 얼굴이 작은 화면으로 (2026-12-23) */
   camTpl?: string;
+  /** 내 템플릿 (2026-12-24 사장님 "내가 템플릿을 고정할 수 있게") — 회원이 직접 정한 배치. camTpl 이 이 id 면 이것으로 깐다 */
+  camTplDef?: CamTplDef;
+  /** 레이어별 녹화 (2026-12-24 사장님: "녹화된 자막을 수정하지 못하니까") — 따로 찍은 카메라 파일과 녹화 중 카메라 자리 기록 */
+  recCam?: RecCam;
+  /** 레이어별 녹화 — 녹화 중 메인텍스트에 나온 글 (녹화 시작부터 초). 자동 자막 뒤 클립마다 자막 글로 */
+  recCaps?: RecCap[];
+  /** 레이어별 녹화 — 녹화 창 층 순서 (아래 → 위, scr·cam·sub·name·head·logo …). 뉴스 자막을 처음 놓을 자리 */
+  recZ?: string[];
+  /** 장면마다 바뀐 층 순서 (녹화 시간 초) — 카메라 원 장면은 얼굴이 자막 위 등 (2026-12-24) */
+  recZT?: { t: number; z: string[] }[];
   /** 1 = 겹치는 순서를 layers 배열 순서 그대로 (뒤→앞, 스티커·사진·화면 글자 함께). 없으면 예전대로 사진 먼저·글자 위 (회의 3-26) */
   layerZ?: number;
   /** 타임라인 트랙 (2026-10-20, 프리미어처럼) — v: V 트랙 수(1 = 메인만), a: A 트랙 수(2 = 메인 소리·AI 목소리), 이름·잠금 (화면 결과와는 상관없음) */
-  tl?: { v?: number; a?: number; names?: Record<string, string>; lock?: string[]; /** 트랙 높이 (px, 끌어서 바꾼 것만) — 2026-10-25 */ h?: Record<string, number> };
+  tl?: { v?: number; a?: number; /** [트랙 추가]로 만든 빈 트랙 번호 — 비어 있어도 보이게 (2026-12-24) */ extraV?: number[]; extraA?: number[]; names?: Record<string, string>; lock?: string[]; /** 트랙 높이 (px, 끌어서 바꾼 것만) — 2026-10-25 */ h?: Record<string, number> };
   dir: string;
   duration?: number;
   thumb?: string;
@@ -355,7 +387,15 @@ export type PostDraft = {
 };
 /** 프로젝트 폴더 — folders: 폴더 목록 · of: 이 프로젝트에 넣은 내 자료 id → 폴더 id ("" = 폴더 없이) */
 export type ProjBins = { folders: { id: string; name: string }[]; of: Record<string, string>; /** 프로젝트 안에서 바꾼 이름 (PC 파일 이름은 그대로) */ names?: Record<string, string> };
-export type LibItem = { id: string; path?: string; name: string; kind: "video" | "image" | "audio"; source: string; fav: boolean; /** 내 폴더 (이름표) */ tags?: string[]; addedAt?: number; credit?: string; duration: number; width: number; height: number; url: string; thumb: string; ready: boolean };
+/** 녹화 중 카메라 자리 — t 초부터 (화면 0~1, Layer 와 같은 뜻) */
+export type RecGeo = { t: number; hide?: boolean; x?: number; y?: number; w?: number; crop?: Crop; shape?: import("./shapes").ShapeId; shapeLine?: number; shapeColor?: string; flipX?: boolean; /** 큐시트 자료가 들어간 창 (scr·cam) — 그 창 바로 위 층 */ to?: string };
+export type RecCam = { /** 카메라가 메인 클립 (소리 있는 카메라 파일, 2026-12-24) */ main?: boolean; asset: string; /** 바탕 녹화 파일 (메인 클립) */ base: string; geo: RecGeo[]; /** 회원이 옮기거나 키운 자리 — 자리 기록 번호마다 */ ov?: Record<string, Partial<Layer>>; /** 지운 카메라 레이어 id */ gone?: string[]; /** 얼굴이 메인텍스트(뉴스 자막) 위 — 녹화 창 [소스 선택] 순서 */ top?: boolean };
+export type RecCap = { t: number; text: string };
+/** 레이어별 녹화가 함께 넘기는 것 — 카메라 파일 · 자리 · 자막 · 이름표 */
+/** 녹화 중 제목 자막·로고·글 그림 — t 초부터 (url "" = 안 보임), rect = 1920×1080 안 자리 */
+export type RecGfx = { t: number; key: string; url: string; /** 제목 자막 — 편집기에서 글을 고칠 수 있게 텍스트로 (2026-12-24 사장님 "텍스트로 녹화해야지") */ head?: import("./newsGfx").HeadInfo; rect: [number, number, number, number] };
+export type RecExtra = { cam?: LibItem; geo: RecGeo[]; caps: RecCap[]; name: boolean; camTop?: boolean; gfx?: RecGfx[]; z?: string[]; /** 장면마다 바뀐 층 순서 (녹화 시간, 아래 → 위) */ zt?: { t: number; z: string[] }[]; /** 모니터·큐시트 자료 — 따로 찍은 파일과 자리 (3단계) */ scr?: { item: LibItem; geo: RecGeo[] }; cue?: { item: LibItem; geo: RecGeo[] } };
+export type LibItem = { id: string; path?: string; name: string; kind: "video" | "image" | "audio"; source: string; fav: boolean; /** 내 폴더 (이름표) */ tags?: string[]; addedAt?: number; credit?: string; duration: number; width: number; height: number; url: string; thumb: string; ready: boolean; /** 레이어별 녹화 (녹화 직후 한 번만) */ rec?: RecExtra };
 /** 모션그래픽 틀 고르기 (2026-10-28) */
 /** 인트로 글자 — 공실이 있으면 그 정보가 처음 값, 없으면 직접 (place 위 작은 글 · kind 큰 제목 · trade 딱지 · price 강조 · chips 꼬리표 · brand 사무소) */
 export type MotionTexts = { place: string; kind: string; trade: string; price: string; chips: string[]; brand: string; /** 끝 화면 — 대표·등록번호·소재지 (표시광고) */ info?: string; phone?: string; /** QR 로 열 주소 */ link?: string };
@@ -385,6 +425,8 @@ export type VideoBridge = {
     pickDir?: () => Promise<{ name: string; items: LibItem[] } | null>;
     /** 윈도우 클립보드 파일 붙여넣기 · 복사 */
     paste?: () => Promise<LibItem[]>;
+    /** 영상에 쓰는 사진·영상을 목록에 되살리기 (PC 파일 경로, 2026-12-24) */
+    restore?: (files: string[]) => Promise<LibItem[]>;
     copy?: (files: string[]) => Promise<boolean>;
     /** 다운로드 폴더에서 since(ms) 이후 받은 소리 파일 · 내 음악에 넣기 — 0.1.11부터 */
     downloadsAudio?: (since: number) => Promise<{ path: string; name: string; at: number; size: number }[]>;
@@ -663,6 +705,29 @@ export function blankDragImage(e: { dataTransfer: DataTransfer }) {
   const c = document.createElement("canvas");
   c.width = c.height = 1;
   e.dataTransfer.setDragImage(c, 0, 0);
+}
+/** 끄는 동안 마우스를 따라오는 작은 그림 — 캡컷처럼 (2026-12-24 사장님 "이미지 드레그하면 드레그 가능하게").
+ *  썸네일(이미 불러온 img)을 작게 복사해 띄운다. 여러 개면 개수 딱지. 그림이 없으면 아무것도 안 띄운다 */
+export function thumbDragImage(e: { dataTransfer: DataTransfer; currentTarget: EventTarget }, count = 1) {
+  if (typeof document === "undefined") return;
+  const img = (e.currentTarget as HTMLElement).querySelector?.("img") as HTMLImageElement | null;
+  if (!img || !img.complete || !img.naturalWidth) return blankDragImage(e);
+  const W = 112, H = 70;
+  const box = document.createElement("div");
+  box.style.cssText = `position:fixed;left:-1000px;top:-1000px;width:${W}px;height:${H}px;border-radius:6px;overflow:hidden;border:2px solid #14b8c9;background:#000;box-shadow:0 4px 14px rgba(0,0,0,.5)`;
+  const im = document.createElement("img");
+  im.src = img.currentSrc || img.src;
+  im.style.cssText = "width:100%;height:100%;object-fit:cover;display:block";
+  box.appendChild(im);
+  if (count > 1) {
+    const b = document.createElement("span");
+    b.textContent = String(count);
+    b.style.cssText = "position:absolute;right:4px;top:4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#14b8c9;color:#fff;font:700 12px sans-serif;display:flex;align-items:center;justify-content:center;box-sizing:border-box";
+    box.appendChild(b);
+  }
+  document.body.appendChild(box);
+  e.dataTransfer.setDragImage(box, W / 2, H / 2);
+  setTimeout(() => box.remove(), 0);
 }
 /** 스티커·템플릿 칸에서 끌어 놓기 (2026-10-20 사장님) — 놓는 순간 그림을 그려 넣는다 (make 는 끌기 시작할 때 칸이 채워 둔다) */
 export const DRAG_STICKER = "application/x-gsv-sticker";

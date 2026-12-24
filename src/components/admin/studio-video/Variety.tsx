@@ -1,6 +1,6 @@
 "use client";
 
-// 메인자막 [텍스트 › 예능 자막] — 예능 자막 153종 (2026-10-19 사장님). 누르면 글꼴·색·테두리·그라데이션·빛이 한 번에, 크기·자리는 그대로
+// 메인텍스트 [텍스트 › 예능 자막] — 예능 자막 153종 (2026-10-19 사장님). 누르면 글꼴·색·테두리·그라데이션·빛이 한 번에, 크기·자리는 그대로
 //  칸마다 견본 그림(public/studio-video/variety/<id>.png)을 보여 주고, 그림이 없으면 그 자리에서 그린다(FancyText)
 import React, { useState } from "react";
 import { VARIETY_PRESETS } from "@/lib/studio-video/varietyPresets";
@@ -41,7 +41,7 @@ export function FancyText({ look, px, text, k = 1 }: { look: TextLook; px: numbe
 }
 
 /** 예능 자막 고르기 — 분류(13가지) · 칸마다 견본 */
-export function VarietyGrid({ value, onPick, star, animOf, sample, flat }: { value: Partial<TextLook>; onPick: (look: TextLook, meta: { group: string; index: number }) => void; star?: LookStar; animOf?: (group: string, index: number) => LayerAnim; sample?: string; /** 묶음 단추 없이 전부 한 칸에 (텍스트 새로 넣기 › 꾸민 글자 아래, 2026-12-23 사장님 "예능자막 1개로 통일") */ flat?: boolean }) {
+export function VarietyGrid({ value, onPick, star, animOf, sample, flat, roomy }: { /** 넓게 — 큰 칸·밝은 회색 바탕 (텍스트 넣기 칸, 2026-12-24) */ roomy?: boolean; value: Partial<TextLook>; onPick: (look: TextLook, meta: { group: string; index: number }) => void; star?: LookStar; animOf?: (group: string, index: number) => LayerAnim; sample?: string; /** 묶음 단추 없이 전부 한 칸에 (텍스트 새로 넣기 › 꾸민 글자 아래, 2026-12-23 사장님 "예능자막 1개로 통일") */ flat?: boolean }) {
   const [group, setGroup] = useState<string>(() => {
     try { return localStorage.getItem(GROUP_KEY) || VARIETY_PRESETS[1].group; } catch { return VARIETY_PRESETS[1].group; }
   });
@@ -67,21 +67,21 @@ export function VarietyGrid({ value, onPick, star, animOf, sample, flat }: { val
           </button>
         ))}
       </div>}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: roomy ? 8 : 6 }}>
         {g.items.map((it) => {
           const on = same(it.look);
           return (
             <span key={it.id} style={{ position: "relative", display: "block" }}>
             <button type="button" title={it.label} onClick={() => onPick(it.look, { group: gOf(it.id).group, index: idxOf(it.id) })}
               onMouseEnter={() => animOf && setHov(it.id)} onMouseLeave={() => animOf && setHov("")}
-              style={{ width: "100%", height: 58, borderRadius: 7, border: `2px solid ${on ? C.accent : "transparent"}`, background: "#3a3f4b", cursor: "pointer", padding: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              style={{ width: "100%", height: roomy ? 76 : 58, borderRadius: roomy ? 10 : 7, border: `2px solid ${on ? C.accent : "transparent"}`, background: roomy ? "#8b8d94" : "#3a3f4b", cursor: "pointer", padding: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
               {(() => { const live = Boolean(animOf) && hov === it.id; const pa = live ? tplPreviewStyles(animOf!(gOf(it.id).group, idxOf(it.id))) : null; return (
               <span style={{ ...(pa ? pa.outer : {}), maxWidth: "94%", maxHeight: "86%", display: "flex", alignItems: "center", justifyContent: "center" }}><span style={{ ...(pa ? pa.inner : {}), display: "flex", alignItems: "center", justifyContent: "center", maxHeight: "100%" }}>
               {live ? (
                 <FancyText look={it.look} px={Math.max(16, Math.min(22, Math.round(150 / sampleText.length)))} text={sampleText} k={0.4} />
               ) : !noImg[it.id] ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/studio-video/variety/${it.id}.png?v=2`} alt={it.label} onError={() => setNoImg((v) => ({ ...v, [it.id]: true }))} style={{ maxWidth: "100%", maxHeight: 48, objectFit: "contain" }} />
+                <img src={`/studio-video/variety/${it.id}.png?v=2`} alt={it.label} onError={() => setNoImg((v) => ({ ...v, [it.id]: true }))} style={{ maxWidth: "100%", maxHeight: roomy ? 62 : 48, objectFit: "contain" }} />
               ) : (
                 <FancyText look={it.look} px={20} text="예능자막" k={0.4} />
               )}

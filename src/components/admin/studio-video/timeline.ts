@@ -88,6 +88,19 @@ export function wordTimes(clip: Clip, settings?: Settings): { w: string; s: numb
 }
 
 /** 클립 안 시각 → 원본 영상 시각 (촬영 클립) */
+/** 녹화 레이어 — 클립 안 a~b 초가 원본 몇 초인지 남은 조각마다 (지운 말은 건너뛴다). 프리미어 "모든 트랙 같이 자르기"처럼 메인과 같이 잘린다 (2026-12-24) */
+export function syncPieces(clip: Clip, a: number, b: number): { t0: number; t1: number; src: number }[] {
+  const sp = srcSpeed(clip);
+  const out: { t0: number; t1: number; src: number }[] = [];
+  let t = 0;
+  for (const r of keepRanges(clip)) {
+    const t0 = t, t1 = t + (r.e - r.s) / sp;
+    t = t1;
+    const x0 = Math.max(a, t0), x1 = Math.min(b, t1);
+    if (x1 - x0 > 0.005) out.push({ t0: x0, t1: x1, src: r.s + (x0 - t0) * sp });
+  }
+  return out;
+}
 export function sourceTimeAt(clip: Clip, local: number) {
   const ranges = keepRanges(clip);
   let rem = local * srcSpeed(clip);
@@ -271,7 +284,7 @@ export function wrap(text: string, max: number | ((line: string) => boolean)) {
 }
 
 /**
- * 클립의 메인자막 서식 — 전체 서식 위에 이 클립만 따로 바꾼 항목을 덮는다 (render.js 와 같음).
+ * 클립의 메인텍스트 서식 — 전체 서식 위에 이 클립만 따로 바꾼 항목을 덮는다 (render.js 와 같음).
  * 따로 위치(상단·하단…)를 골랐으면 전체의 옮긴 자리(x·y)는 쓰지 않는다
  */
 export function subStyleOf(settings: Settings, clip?: Clip | null): SubtitleSettings {
@@ -635,7 +648,7 @@ export function animOf(p: Project, layer: Layer): { in?: string; out?: string; e
   const out = a.out === "auto" ? (inn && a.in !== undefined ? inn : pickAuto()) : a.out;
   return { in: inn, out, emph: a.emph, grow: a.grow, dur: Math.max(0.1, Math.min(2, Number(a.dur) || 0.5)) };
 }
-/** 메인자막 애니메이션 — 이 클립 서식(전체 서식 + 클립만 바꾼 것)의 anim. 자동은 클립 차례대로 돌려 쓴다 */
+/** 메인텍스트 애니메이션 — 이 클립 서식(전체 서식 + 클립만 바꾼 것)의 anim. 자동은 클립 차례대로 돌려 쓴다 */
 export function subAnimOf(p: Project, clip: Clip): ReturnType<typeof animOf> {
   const a = subStyleOf(p.settings, clip).anim;
   if (!a || (!a.in && !a.out && !a.emph && !a.grow)) return null;
@@ -645,7 +658,7 @@ export function subAnimOf(p: Project, clip: Clip): ReturnType<typeof animOf> {
   const out = a.out === "auto" ? inn || auto : a.out;
   return { in: inn, out, emph: a.emph, grow: a.grow, dur: Math.max(0.1, Math.min(2, Number(a.dur) || 0.5)) };
 }
-/* ── 단어별 효과 (메인자막, 쇼츠식) — studio-app/src/video/timeline.js 와 같은 계산 (미리보기 = 굽기) ── */
+/* ── 단어별 효과 (메인텍스트, 쇼츠식) — studio-app/src/video/timeline.js 와 같은 계산 (미리보기 = 굽기) ── */
 export type WordFx = { show?: "word" | "line"; hl?: "color" | "big" | "both"; color: string; gap: number };
 export const WORD_FADE = 0.12; // 단어가 나타나는 데 걸리는 초
 export function subWordOf(p: Project, clip: Clip): WordFx | null {
@@ -860,7 +873,7 @@ export function imgRect(l: Layer, a: { width?: number; height?: number } | undef
   const pw = Math.max(0.03, Math.min(4, l.w ?? 0.35)) * W;
   const ph = a?.width && a?.height ? (pw * a.height) / a.width : pw;
   const cx = (l.x ?? 0.5) * W, cy = (l.y ?? 0.5) * H;
-  if (l.kf?.length || l.cam || l.camFit) return { left: cx - pw / 2, top: cy - ph / 2, width: pw, height: ph }; // 템플릿 배치 칸은 화면 밖까지 (잘라서 칸을 채운다, 2026-12-23)
+  if (l.kf?.length || l.cam || l.camFit || l.recCam !== undefined || l.news) return { left: cx - pw / 2, top: cy - ph / 2, width: pw, height: ph }; // 템플릿 배치 칸은 화면 밖까지 (잘라서 칸을 채운다, 2026-12-23)
   return { left: Math.max(0, Math.min(W - pw, cx - pw / 2)), top: Math.max(0, Math.min(H - ph, cy - ph / 2)), width: pw, height: ph };
 }
 
@@ -1009,7 +1022,7 @@ export function sfxName(kind: string | undefined, set: string | undefined, dflt:
   return isText ? "key-press" : SFX_AUTO[kind] || null; // 화면 글자는 엔터 "탁"
 }
 export type SfxEvent = { keep?: boolean; t: number; name: string; vol: number; file?: string; url?: string /* 내 효과음 */ };
-/** 영상 전체 효과음 — 사진·글자는 나타날 때(켜면 사라질 때도), 메인자막은 고른 경우 클립 첫 줄에만. 0.12초 안에 겹치면 하나만 */
+/** 영상 전체 효과음 — 사진·글자는 나타날 때(켜면 사라질 때도), 메인텍스트는 고른 경우 클립 첫 줄에만. 0.12초 안에 겹치면 하나만 */
 export function sfxEvents(p: Project, items: FlatItem[], order = clipOrder(p)): SfxEvent[] {
   const ev: SfxEvent[] = [];
   for (const l of p.layers || []) {

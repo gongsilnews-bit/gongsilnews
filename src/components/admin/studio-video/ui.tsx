@@ -105,6 +105,9 @@ const LIGHT_NEW: typeof DARK = {
 /** 밝은 색 — 미색·남색 (2026-12-19, 12-23 웹도 PC 앱과 같게) */
 export const LIGHT: typeof DARK = LIGHT_NEW;
 /** 이 칸 안만 어두운 색 — 녹화 창은 밝은 화면에서도 늘 어둡게 (2026-12-19 사장님). 감싸는 div 에 style 로 넣는다 */
+/** 캡컷식 색 — 타임라인 편집 화면 (2026-12-24 사장님 "캡컷과 같게 · 이질감이 느껴지지 않게"). 칸은 둥근 판, 사이는 더 짙게, 고른 것은 청록 */
+const CAPCUT = { ...DARK, bg: "#0e0e10", panel: "#1b1b1e", panel2: "#212124", card: "#26262a", cardHover: "#303035", line: "#2a2a2e", line2: "#38383d", text: "#ececee", sub: "#a2a2aa", dim: "#6c6c74", accent: "#00b8c4", accentDim: "rgba(0,184,196,0.16)", field: "#141416", sel: "#00c8d4", selText: "#0e0e10" };
+export const CAPCUT_VARS = { ...Object.fromEntries(Object.entries(CAPCUT).map(([k, v]) => [`--st-${k}`, v])), colorScheme: "dark" } as React.CSSProperties;
 export const DARK_VARS = { ...Object.fromEntries(Object.entries(DARK).map(([k, v]) => [`--st-${k}`, v])), colorScheme: "dark" } as React.CSSProperties;
 export const C = Object.fromEntries(Object.entries(DARK).map(([k, v]) => [k, `var(--st-${k}, ${v})`])) as typeof DARK;
 
@@ -228,6 +231,8 @@ const P: Record<string, React.ReactNode> = {
   winMin: <><path d="M5 12h14" /></>,
   winMax: <><rect x="5" y="5" width="14" height="14" rx="1" /></>,
   winRestore: <><rect x="5" y="8" width="11" height="11" rx="1" /><path d="M8 8V5h11v11h-3" /></>,
+  // 창 밖으로 꺼내기 — 네모 + 오른쪽 위로 나가는 화살표
+  winPop: <><path d="M11 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" /><path d="M14 4h6v6M20 4l-8 8" /></>,
   // 창 + 톱니 (장치 설정 열기) — 단정한 선 아이콘
   winGear: <><path d="M20 10.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h5.5" /><path d="M3 8.5h17" /><circle cx="17.5" cy="17.5" r="2" /><path d="M17.5 13.5v1.2M17.5 20.3v1.2M13.5 17.5h1.2M20.3 17.5h1.2M14.7 14.7l.85.85M19.45 19.45l.85.85M14.7 20.3l.85-.85M19.45 15.55l.85-.85" /></>,
   gear: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>,
@@ -266,6 +271,8 @@ const P: Record<string, React.ReactNode> = {
   timeline: <><rect x="3" y="5" width="18" height="4" rx="1" /><rect x="3" y="11" width="11" height="4" rx="1" /><rect x="8" y="17" width="13" height="3" rx="1" /></>,
   magnet: <><path d="M6 4v8a6 6 0 0012 0V4" /><path d="M6 8h4M14 8h4M10 4v8a2 2 0 004 0V4" /></>,
   fit: <><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></>,
+  snapEdge: <><rect x="3" y="7" width="7" height="10" rx="1.5" /><rect x="14" y="7" width="7" height="10" rx="1.5" /><path d="M12 4v16" strokeDasharray="2 2" /></>,
+  axis: <><rect x="3" y="5" width="18" height="12" rx="1.5" /><path d="M12 2v20" /><path d="M9.5 20h5" /></>,
   minus: <path d="M5 12h14" />,
   adjust: <><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>,
 };
@@ -372,7 +379,7 @@ export const ModalPage = React.createContext(false);
  * 공용 창. controls 면 오른쪽 위에 윈도우처럼 [— 작게][□ 크게][✕ 닫기].
  *  작게: 창을 숨기고 아래에 작은 막대만 (안의 내용은 그대로 살아 있다 — 카메라 미리보기 등). onMinimize 를 주면 그걸 대신 한다
  */
-export function Modal({ title, onClose, children, width = 760, footer, steps, step, controls, onMinimize, minNote, win, dock, resizable }: { /** 오른쪽·아래 가장자리와 모서리를 끌어 창 크기 바꾸기 — 이 이름으로 크기를 기억한다 (녹화 창, 2026-12-18 사장님) */ resizable?: string; /** 오른쪽에 붙여 띄우기 — 뒤를 어둡게 하지 않고 뒤 화면을 그대로 누르고 끌 수 있게. right = 오른쪽에서 띄울 거리 (2026-10-25 사장님) */ dock?: { right: number; top?: number }; title?: React.ReactNode; onClose?: () => void; children: React.ReactNode; width?: number; footer?: React.ReactNode; steps?: string[]; step?: number; controls?: boolean; onMinimize?: () => void; minNote?: React.ReactNode; /** 혼자 떠 있는 창 안 — 창 전체를 채우고, 위 줄 끌기·크게는 그 윈도우 창을 */ win?: { drag: (e: React.PointerEvent<HTMLDivElement>) => void; max: () => void; big: boolean } }) {
+export function Modal({ title, onClose, children, width = 760, footer, steps, step, controls, onMinimize, minNote, win, dock, resizable, onPopOut }: { /** 창 밖으로 꺼내기 — 앱 창과 따로 뜨는 윈도우 창으로 (녹화 창, 2026-12-24 사장님) */ onPopOut?: () => void; /** 오른쪽·아래 가장자리와 모서리를 끌어 창 크기 바꾸기 — 이 이름으로 크기를 기억한다 (녹화 창, 2026-12-18 사장님) */ resizable?: string; /** 오른쪽에 붙여 띄우기 — 뒤를 어둡게 하지 않고 뒤 화면을 그대로 누르고 끌 수 있게. right = 오른쪽에서 띄울 거리 (2026-10-25 사장님) */ dock?: { right: number; top?: number }; title?: React.ReactNode; onClose?: () => void; children: React.ReactNode; width?: number; footer?: React.ReactNode; steps?: string[]; step?: number; controls?: boolean; onMinimize?: () => void; minNote?: React.ReactNode; /** 혼자 떠 있는 창 안 — 창 전체를 채우고, 위 줄 끌기·크게는 그 윈도우 창을 */ win?: { drag: (e: React.PointerEvent<HTMLDivElement>) => void; max: () => void; big: boolean } }) {
   const [mini, setMini] = React.useState(false);
   const [big, setBig] = React.useState(false);
   // 제목 줄을 잡고 끌면 창이 옮겨진다 (뒤 화면을 보려고 — 녹화 창 등). 제목 줄은 화면 밖으로 나가지 않게
@@ -541,6 +548,7 @@ export function Modal({ title, onClose, children, width = 760, footer, steps, st
           )}
           {controls ? (
             <div style={{ display: "flex", gap: 2, margin: "-6px -10px -6px 0" }}>
+              {onPopOut && !win && winBtn("winPop", "창 밖으로 꺼내기 (스튜디오 창 밖, 다른 모니터로도 옮길 수 있어요)", onPopOut)}
               {winBtn("winMin", "작게 (아래 막대로)", minimize)}
               {winBtn(isBig ? "winRestore" : "winMax", isBig ? "원래 크기로" : "크게 (화면 가득)", toggleBig)}
               {onClose && winBtn("close", "닫기", onClose, true)}
@@ -575,29 +583,39 @@ export function Modal({ title, onClose, children, width = 760, footer, steps, st
 }
 
 /** 일하는 동안 — 점 세 개 + 지금 하는 일 + 걸린 시간 + 진행 막대 */
-export function Working({ title, detail, frac }: { title: string; detail?: string; frac?: number | null }) {
+export function Working({ title, detail, frac, pic, note }: { title: string; detail?: string; frac?: number | null; /** 만들고 있는 그림 — 브루처럼 가운데에 크게 (2026-12-24) */ pic?: string; /** 아래 작은 알림 (닫으면 안 돼요 등) */ note?: string }) {
   const [sec, setSec] = React.useState(0);
   React.useEffect(() => {
     const t = setInterval(() => setSec((x) => x + 1), 1000);
     return () => clearInterval(t);
   }, []);
+  // 브루처럼 깔끔하게 — 그림 · 굵은 청록 막대와 % · 제목 · 회색 설명 · 작은 알림
   return (
-    <div style={{ padding: "48px 24px", textAlign: "center", color: C.text }}>
-      <style>{`@keyframes gsvDot{0%,60%,100%{opacity:.3}30%{opacity:1}}`}</style>
-      <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 18 }}>
-        {[0, 1, 2].map((i) => <span key={i} style={{ width: 9, height: 9, borderRadius: 5, background: C.text, animation: `gsvDot 1.2s ${i * 0.18}s infinite` }} />)}
-      </div>
-      <div style={{ fontSize: 18, fontWeight: 800 }}>{title}</div>
-      {typeof frac === "number" && (
-        <div style={{ width: 360, maxWidth: "80%", margin: "16px auto 0", display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ flex: 1, height: 6, borderRadius: 3, background: C.line }}>
-            <div style={{ width: `${Math.round(frac * 100)}%`, height: "100%", borderRadius: 3, background: C.accent, transition: "width .3s" }} />
-          </div>
-          <span style={{ fontSize: 14, fontWeight: 700, minWidth: 40, textAlign: "right" }}>{Math.round(frac * 100)}%</span>
+    <div style={{ padding: "44px 24px 40px", textAlign: "center", color: C.text, display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <style>{`@keyframes gsvDot{0%,60%,100%{opacity:.3}30%{opacity:1}}@keyframes gsvPicIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}`}</style>
+      {pic ? (
+        <img key={pic} src={pic} alt="" style={{ width: 400, maxWidth: "86%", aspectRatio: "16 / 10", objectFit: "cover", borderRadius: 8, border: "1px solid #2f2f34", background: "#000", animation: "gsvPicIn .4s ease", marginBottom: 26 }} />
+      ) : (
+        <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 22 }}>
+          {[0, 1, 2].map((i) => <span key={i} style={{ width: 9, height: 9, borderRadius: 5, background: C.text, animation: `gsvDot 1.2s ${i * 0.18}s infinite` }} />)}
         </div>
       )}
-      {detail && <div style={{ marginTop: 12, fontSize: 15, color: C.sub }}>{detail}</div>}
-      <div style={{ marginTop: 8, fontSize: 14, color: C.dim }}>잠시만 기다려 주세요 · {Math.floor(sec / 60) ? `${Math.floor(sec / 60)}분 ` : ""}{sec % 60}초</div>
+      {typeof frac === "number" && (
+        <div style={{ width: 450, maxWidth: "86%", marginBottom: 20, display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ flex: 1, height: 8, borderRadius: 4, background: "#2c2c31", overflow: "hidden" }}>
+            <div style={{ width: `${Math.max(2, Math.round(frac * 100))}%`, height: "100%", borderRadius: 4, background: "#14b8c9", transition: "width .3s" }} />
+          </div>
+          <span style={{ fontSize: 15, fontWeight: 800, minWidth: 40, textAlign: "right" }}>{Math.round(frac * 100)}%</span>
+        </div>
+      )}
+      <div style={{ fontSize: 16.5, fontWeight: 800, lineHeight: 1.45 }}>{title}</div>
+      {detail && <div style={{ marginTop: 10, fontSize: 14, color: C.sub, lineHeight: 1.5 }}>{detail}</div>}
+      <div style={{ marginTop: 6, fontSize: 13, color: C.dim }}>{Math.floor(sec / 60) ? `${Math.floor(sec / 60)}분 ` : ""}{sec % 60}초 지남</div>
+      {note && (
+        <div style={{ marginTop: 22, display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 11px", borderRadius: 7, border: "1px solid #34343a", background: "#1f1f23", fontSize: 13, color: C.text }}>
+          <Icon name="info" size={14} />{note}
+        </div>
+      )}
     </div>
   );
 }
@@ -613,4 +631,4 @@ export function Hint({ children }: { children: React.ReactNode }) {
 }
 
 export const label: React.CSSProperties = { fontSize: 15, fontWeight: 800, color: C.text };
-export const input: React.CSSProperties = { width: "100%", boxSizing: "border-box", height: 42, padding: "0 12px", borderRadius: 6, border: `1px solid ${C.line2}`, background: C.field, color: C.text, fontSize: 15, fontFamily: FONT, outline: "none" };
+export const input: React.CSSProperties = { width: "100%", boxSizing: "border-box", height: 42, padding: "0 12px", borderRadius: 8, border: `1px solid ${C.line2}`, background: C.field, color: C.text, fontSize: 15, fontFamily: FONT, outline: "none" };

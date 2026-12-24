@@ -13,19 +13,24 @@ const chip = (on: boolean): React.CSSProperties => ({ height: 32, padding: "0 10
 const sec = (t: number) => `${t.toFixed(1)}초`;
 
 /** 막대 하나 — 이름 · 값 · 막대 (끄는 동안은 되돌리기 한 번) */
+// 브루·캡컷처럼 한 줄 — 이름 | 가는 막대 | 값 (2026-12-24 사장님 "복잡해 · 깔끔하게 정리")
+const BAR_CSS = `.gsv-bar{-webkit-appearance:none;appearance:none;height:16px;background:transparent;cursor:pointer;margin:0}
+.gsv-bar::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(to right,#14b8c9 0 var(--p),#3a3a40 var(--p) 100%)}
+.gsv-bar::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;margin-top:-5px;box-shadow:0 1px 3px rgba(0,0,0,.5)}`;
 export function Bar({ title, value, min, max, step, show, onChange, onReset }: { title: string; value: number; min: number; max: number; step: number; show: string; onChange: (v: number, first: boolean) => void; onReset?: () => void }) {
   const first = React.useRef(true);
+  const pct = Math.max(0, Math.min(100, ((value - min) / (max - min || 1)) * 100));
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <div style={{ display: "flex", alignItems: "center", fontSize: 13.5 }}>
-        <span style={{ flex: 1, fontWeight: 700, color: C.text }}>{title}</span>
-        <span onDoubleClick={onReset} title={onReset ? "두 번 누르면 처음 값" : undefined} style={{ color: C.sub, fontVariantNumeric: "tabular-nums", cursor: onReset ? "pointer" : undefined }}>{show}</span>
-      </div>
-      <input type="range" min={min} max={max} step={step} value={value}
+    <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 32 }}>
+      <style>{BAR_CSS}</style>
+      <span style={{ width: 64, flexShrink: 0, fontSize: 13.5, fontWeight: 600, color: C.text }}>{title}</span>
+      <input type="range" className="gsv-bar" min={min} max={max} step={step} value={value}
         onPointerDown={() => { first.current = true; }}
         onChange={(e) => { onChange(Number(e.target.value), first.current); first.current = false; }}
         onDoubleClick={onReset}
-        style={{ width: "100%", accentColor: C.accent }} />
+        style={{ flex: 1, minWidth: 0, ["--p" as string]: `${pct}%` } as React.CSSProperties} />
+      <span onDoubleClick={onReset} title={onReset ? "두 번 누르면 처음 값" : undefined}
+        style={{ width: 54, flexShrink: 0, height: 28, borderRadius: 6, background: "#202024", border: "1px solid #2e2e33", color: C.text, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", display: "flex", alignItems: "center", justifyContent: "center", cursor: onReset ? "pointer" : undefined }}>{show}</span>
     </div>
   );
 }

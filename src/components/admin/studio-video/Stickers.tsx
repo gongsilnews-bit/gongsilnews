@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import type { LayerAnim, LibItem, Project } from "./types";
 import { DRAG_STICKER, errText, stickerDrag, videoBridge } from "./types";
-import { Btn, C, FONT } from "./ui";
+import { Btn, C, FONT, Icon } from "./ui";
 import { Side } from "./Panels";
 import { loadFont } from "./Pickers";
 import { TEMPLATES, TPL_PREFIX, TemplatePanel, drawTemplate, tplFonts, type TplDef, FavStar, toggleGFav, useGFav } from "./Templates";
@@ -1514,7 +1514,9 @@ function saveMy(list: MySticker[]) {
 }
 const TAB_KEY = "studio.stickerTab.v1";
 
-export function StickerPanel({ project, onInsert, onClose, replacing, onTemplates, tplInsert }: {
+export function StickerPanel({ project, onInsert, onClose, replacing, onTemplates, tplInsert, capcut }: {
+  /** 타임라인 편집 — 캡컷처럼 왼쪽에 분류 메뉴(펼치면 작은 분류), 오른쪽에 그림 (2026-12-24 사장님 "그래픽도 옆에 메뉴두고") */
+  capcut?: boolean;
   /** [가리키기·반응·움직이는 템플릿] 열기 (예전) */
   onTemplates?: () => void;
   /** 템플릿을 스티커 칸 안에서 넣기 */
@@ -1741,16 +1743,38 @@ export function StickerPanel({ project, onInsert, onClose, replacing, onTemplate
           <Btn primary onClick={() => insert()} disabled={busy}>{busy ? (replacing ? "바꾸는 중…" : "넣는 중…") : replacing ? "이 그래픽으로 바꾸기" : "화면에 넣기"}</Btn>
         </div>
       ) : undefined}>
-      {/* 큰 탭 — 텍스트 칸과 같은 모양 */}
-      <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
+      {/* 큰 탭 — 텍스트 칸과 같은 모양 (캡컷식이면 왼쪽 메뉴로) */}
+      {!capcut && <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
         {tabs.map((t) => (
           <button key={t.id} type="button" onClick={() => { setTab(t.id); setQ(""); setPicked(false); setMySel(""); }}
             style={{ flex: 1, height: 42, padding: 0, border: 0, borderBottom: `2px solid ${!qk && tab === t.id ? C.accent : "transparent"}`, background: "transparent", color: !qk && tab === t.id ? C.text : C.sub, fontSize: 13.5, fontWeight: 800, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" }}>
             {t.label}{t.id === "my" && myShown.length ? ` ${myShown.length}` : ""}
           </button>
         ))}
-      </div>
-      <div style={{ padding: "4px 16px 20px" }}>
+      </div>}
+      <div style={capcut ? { display: "flex", alignItems: "flex-start", minHeight: "100%" } : undefined}>
+      {capcut && (
+        <nav style={{ position: "sticky", top: 0, width: 118, flexShrink: 0, alignSelf: "stretch", padding: "10px 8px", borderRight: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 6, boxSizing: "border-box" }}>
+          {tabs.map((t) => {
+            const on = !qk && tab === t.id;
+            return (
+              <React.Fragment key={t.id}>
+                <button type="button" onClick={() => { setTab(t.id); setQ(""); setPicked(false); setMySel(""); }}
+                  style={{ height: 28, padding: "0 10px", border: 0, borderRadius: 5, background: on ? "#2f2f34" : "#26262a", color: on ? C.sel : C.text, fontSize: 12, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: "pointer", textAlign: "left", whiteSpace: "nowrap", display: "flex", alignItems: "center" }}>
+                  <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{t.label}{t.id === "my" && myShown.length ? ` ${myShown.length}` : ""}</span>
+                  {t.subs.length > 0 && <span style={{ display: "flex", transform: on ? "rotate(-90deg)" : "rotate(90deg)", color: C.dim }}><Icon name="chevron" size={10} /></span>}
+                </button>
+                {on && t.subs.map((x) => {
+                  const so = sub?.id === x.id;
+                  return <button key={x.id} type="button" onClick={() => { setSubOf((v) => ({ ...v, [t.id]: x.id })); setPicked(false); }}
+                    style={{ minHeight: 28, padding: "0 10px", border: 0, borderRadius: 5, background: so ? "#2f2f34" : "transparent", color: so ? C.sel : C.text, fontSize: 12, fontWeight: so ? 700 : 500, fontFamily: FONT, cursor: "pointer", textAlign: "left", lineHeight: 1.3 }}>{x.label}</button>;
+                })}
+              </React.Fragment>
+            );
+          })}
+        </nav>
+      )}
+      <div style={capcut ? { flex: 1, minWidth: 0, padding: "0 12px 20px" } : { padding: "4px 16px 20px" }}>
         {onTemplates && !tplInsert && !replacing && <Btn onClick={onTemplates} style={{ width: "100%", justifyContent: "center", marginTop: 14 }}>가리키기·반응·움직이는 템플릿 (화살표 20종·경로·카운트다운 …)</Btn>}
         <input value={q} onChange={(e) => { setQ(e.target.value); setPicked(false); }} placeholder="그래픽 찾기 (예: 역세권, 주차, 자막바)"
           style={{ width: "100%", height: 36, marginTop: 12, padding: "0 10px", borderRadius: 6, border: `1px solid ${C.line2}`, background: C.card, color: C.text, fontSize: 14, fontFamily: FONT, boxSizing: "border-box" }} />
@@ -1812,9 +1836,10 @@ export function StickerPanel({ project, onInsert, onClose, replacing, onTemplate
         ) : (
           <>
             {/* 작은 분류 */}
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "10px 0 12px" }}>
+            {!capcut && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "10px 0 12px" }}>
               {tabDef.subs.map((x) => <button key={x.id} type="button" onClick={() => { setSubOf((v) => ({ ...v, [tab]: x.id })); setPicked(false); }} style={chip(sub?.id === x.id)}>{x.label}</button>)}
-            </div>
+            </div>}
+            {capcut && <div style={{ fontSize: 12.5, fontWeight: 700, color: C.sub, margin: "12px 0 8px" }}>{sub?.label}</div>}
             {sub?.stk && <>{plainEditor}{grid(items)}</>}
             {sub?.tpl && !sub.stk && tplOk && tplPanel(sub.id, sub.tpl)}
           </>
@@ -1829,6 +1854,7 @@ export function StickerPanel({ project, onInsert, onClose, replacing, onTemplate
         )}
         {note && <div style={{ marginTop: 10, fontSize: 13, color: C.accent }}>{note}</div>}
         {err && <div style={{ marginTop: 12, fontSize: 14, color: C.danger, lineHeight: 1.6 }}>{err}</div>}
+      </div>
       </div>
     </Side>
   );

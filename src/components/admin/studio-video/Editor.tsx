@@ -11,13 +11,14 @@ import { STYLE_PACKS, outroOfIntro, packOfIntro } from "./stylePacks";
 import { SUB_PRESETS } from "./SubPresets";
 import { MUSIC_PICKABLE as MUSIC_LIBRARY } from "@/lib/reels/music-catalog";
 import CamTplPanel from "./CamTplPanel";
+import PeekPlayer, { type Peek } from "./PeekPlayer";
 import NewsPick, { NEWS_LIST, NewsBasic } from "./NewsPick";
-import { buildNews, newsLookOf, newsPxPer100, newsUpToDate, putNews, saveRecNews, type NewsPart, type NewsSet } from "./newsSub";
+import { buildNews, newsFor, newsLookOf, newsOn, newsPxPer100, newsUpToDate, putNews, saveRecNews, NEWS_CLIP_KEYS, type NewsClipSet, type NewsPart, type NewsSet } from "./newsSub";
 import { applyCamTpl, layCam } from "./camLayout";
 import { DRAG_MEDIA, DRAG_STICKER, RATIO_LABEL, RATIO_PICK, RATIO_SIZE, autoSubPosition, errText, fmtTime, isStopped, stickerDrag, uid, videoBridge } from "./types";
 import { IMAGE_STYLES, imagePrompt } from "@/lib/studio-video/imageStyles";
 import { chainVisuals, layLeads, tailGap, layRolls, zLayers, gapOf, voiceGap, clipOrder, clipText, flatten, isPhotoClip, layerSpan, subtitleLines, keepRanges, layerItems, layersAt, speedOf, splitScript, srcSpeed, subStyleOf, wordTimes, layerRange, kfAt, kfUpsert, kfIndexAt, kfSort, kfAny, kfHasAt, kfSetProps, kfToggleProp, kfClearProps, kfMoveProps, cropOf, KF_PROPS, clipKeyBase, clipBaseRect, imgRect, clipDuration, sourceTimeAt } from "./timeline";
-import Timeline, { AudioMeter, type Pick, type TlTool, type TrackOp } from "./TimelineView";
+import Timeline, { AudioMeter, ToolDrop, type Pick, type TlTool, type TrackOp } from "./TimelineView";
 import { EffectControls, type EcGroup } from "./EffectControls";
 import { PropsFrame, Transform, TimeBox, Sec, SlimRow, Chip, Embed } from "./TimelineProps";
 import { AdjustBox, Bar as KfBar } from "./Keyframes";
@@ -31,7 +32,7 @@ import Player, { type PlayerHandle } from "./Player";
 import ClipList, { AllBox, type ClipActions } from "./ClipList";
 import { ProjectPanel } from "./ProjectPanel";
 import { LibraryPanel, MusicPanel, RatioPanel, SubtitlePanel, VoicePanel, type LibPickAction } from "./Panels";
-import { Btn, C, FONT, Hint, Icon, Modal, Working, input, label } from "./ui";
+import { CAPCUT_VARS, Btn, C, FONT, Hint, Icon, Modal, Working, input, label } from "./ui";
 import { TransBin, TransPanel, type TransDrop } from "./TransPanel";
 import { SourceMonitor, type SrcRange } from "./SourceMonitor";
 import { ThumbPanel } from "./ThumbPanel";
@@ -40,7 +41,8 @@ import { bakeAnim, bakeShapes } from "./AnimBake";
 import { ShapePicker } from "./ShapeDeco";
 import { SHAPES, shapePath, type ShapeId, type ShapeLook } from "./shapes";
 import { focusTextBasic, resetTextTabs } from "./TextTabs";
-import { SfxInsertPanel, TextInsertPanel } from "./InsertPanels";
+import { SfxInsertPanel, TextInsertCapcut, TextInsertPanel } from "./InsertPanels";
+import { TlTextBasic } from "./TlTextProps";
 import { ChannelMark, PostDialog } from "./PostDialog";
 import WebPostDialog from "./WebPostDialog";
 import type { TextLook } from "./SubPresets";
@@ -63,7 +65,7 @@ type RibbonBtn = { icon: string; label: string; onClick?: () => void; disabled?:
 
 const TABS = ["파일", "홈", "편집", "자막", "서식", "삽입", "AI 목소리", "효과", "도움말"] as const;
 
-/** 변형(자리·크기·회전·진하기)을 고칠 대상 — 사진·스티커·글자 레이어 / 클립 화면 / 클립 메인자막 */
+/** 변형(자리·크기·회전·진하기)을 고칠 대상 — 사진·스티커·글자 레이어 / 클립 화면 / 클립 메인텍스트 */
 type XfTarget = { kind: "layer" | "clip" | "sub"; id: string };
 
 function findClip(p: Project, id: string): { scene: Scene; idx: number; clip: Clip } | null {
@@ -157,6 +159,9 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     demoTimer.current = window.setTimeout(() => { player.current?.pause(); player.current?.seek(to); }, Math.max(300, (to - from) * 1000));
   };
   const [transClip, setTransClip] = useState(""); // 오른쪽 칸에 연 화면전환 (뒤 클립 id)
+  // Ctrl+클릭으로 함께 고른 화면전환들 — 전환·길이를 고르면 모두 함께 바뀐다 (2026-12-24 사장님 "ctrl 누르고 누르면 복수 선택")
+  const [transSel, setTransSel] = useState<string[]>([]);
+  const transTargets = (id: string) => (transSel.length > 1 && transSel.includes(id) ? transSel : [id]);
   const [libTab, setLibTab] = useState("mine");
   const [libOpen, setLibOpenState] = useState(() => {
     try {
@@ -217,13 +222,13 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     const t = player.current?.time() ?? 0;
     setTimeout(() => player.current?.seek(t), 60);
   };
-  // 타임라인에서 고른 것 중 클립·레이어가 아닌 것 — 메인자막·AI 목소리·원본(영상) 소리·화면전환 (id = 클립 id)
+  // 타임라인에서 고른 것 중 클립·레이어가 아닌 것 — 메인텍스트·AI 목소리·원본(영상) 소리·화면전환 (id = 클립 id)
   const [tlSel, setTlSel] = useState<{ kind: "sub" | "voice" | "src" | "trans"; id: string } | null>(null);
   // 타임라인 편집 — 위(미리보기) 높이, 경계선을 끌어 바꾼다 (이 PC 에 기억)
   const [tlTop, setTlTop] = useState(0);
   useEffect(() => {
     try {
-      const v = Number(localStorage.getItem("studioVideo.tlTop"));
+      const v = Number(localStorage.getItem("studioVideo.tlTop2"));
       if (v >= 200) setTlTop(v);
     } catch {}
   }, []);
@@ -233,12 +238,21 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   const [autoSubHide, setAutoSubHide] = useState(false); // 클립 목록 위 "자동 자막" 안내 줄 닫기
   const [work, setWork] = useState<{ title: string; detail?: string; frac?: number | null } | null>(null);
   const [selLayer, setSelLayer] = useState("");
+  // 클립 목록에서 사진 줄 끌기 — 화면 줄 위로 놓으면 메인 영상 뒤로 (2026-12-24 사장님)
+  const [rowDrag, setRowDrag] = useState("");
+  // Ctrl+클릭으로 함께 고른 애셋 (2026-12-24 사장님) — 2개 이상일 때만 쓴다. 미리보기에서 하나를 옮기거나 크기를 바꾸면 나머지도 같은 만큼
+  const [selGroup, setSelGroup] = useState<string[]>([]);
+  // 함께 고른 것 — 레이어 id · "__vis:클립id"(메인 화면) · "__sub"(메인텍스트·뉴스 자막). 하나를 옮기면 처음 자리에서 같은 만큼
+  type GSnap = { lead: { x: number; y: number; w: number }; layers: Map<string, { x: number; y: number; w: number; size: number }>; vis: Map<string, { x: number; y: number; w: number }>; news: Map<string, { x: number; y: number }>; shift: { x: number; y: number } };
+  const groupSnap = useRef<GSnap | null>(null);
+  const [rowDrop, setRowDrop] = useState(-1); // 끌어 놓을 자리 (클립 목록 줄 사이 번호)
+  const visRowRef = React.useRef<HTMLDivElement>(null);
   const [subPick, setSubPick] = useState<{ clipId: string; n: number } | null>(null); // 자막 아이콘으로 미리보기 자막 고르기
-  const [newsPart, setNewsPart] = useState<NewsPart>("sub"); // 메인자막 [기본] 뉴스 자막 — 배경·글자 모양을 고칠 곳 (2026-12-23)
-  const [subClip, setSubClip] = useState(""); // 오른쪽 메인자막 속성이 보여 주는 클립 — 메인자막 아이콘을 누른 그 클립 (클립을 옮겨도 따라가지 않는다, 2026-10-25 사장님)
+  const [newsPart, setNewsPart] = useState<NewsPart>("sub"); // 메인텍스트 [기본] 뉴스 자막 — 배경·글자 모양을 고칠 곳 (2026-12-23)
+  const [subClip, setSubClip] = useState(""); // 오른쪽 메인텍스트 속성이 보여 주는 클립 — 메인텍스트 아이콘을 누른 그 클립 (클립을 옮겨도 따라가지 않는다, 2026-10-25 사장님)
   const [pop, setPop] = useState<{ id: string; x: number; y: number } | null>(null); // 아이콘 옆 작은 메뉴
   const [visualClip, setVisualClip] = useState(""); // 오른쪽 화면 속성 칸의 클립
-  const [subMode, setSubMode] = useState<"all" | "sel">("all"); // 메인자막 서식 적용 범위
+  const [subMode, setSubMode] = useState<"all" | "sel">("all"); // 메인텍스트 서식 적용 범위
   const [soundScope, setSoundScope] = useState<"one" | "sel" | "all">("one"); // 소리 칩 메뉴 적용 범위 — 처음엔 늘 [이 클립에만]
   const [soundPop, setSoundPop] = useState<{ id: string; x: number; y: number; lenOnly?: boolean } | null>(null); // 소리 칩 옆 작은 창 (오른쪽 시간을 누르면 길이만)
   const [startClip, setStartClip] = useState(""); // 비디오 시작점 변경 창의 클립
@@ -248,8 +262,9 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   // 메인 화면 잠금 — 미리보기에서 기본은 안 잡힘. 이 클립 id 일 때만 옮기기·크기 (2026-10-21 사장님: 다른 요소를 고르다 자꾸 잡히고 사진 움직임이 풀림)
   const [visualOpen, setVisualOpen] = useState("");
   const [previewMenu, setPreviewMenu] = useState<{ x: number; y: number; target: string; clipId: string } | null>(null); // 미리보기 오른쪽 클릭
+  const [clipMenu, setClipMenu] = useState<{ pk: Pick; x: number; y: number } | null>(null); // 타임라인 오른쪽 단추 메뉴 (캡컷처럼, 2026-12-24)
   const [ratioMenu, setRatioMenu] = useState<{ x: number; y: number } | null>(null); // 위쪽 화면 비율 단추 (2026-10-21 사장님)
-  const [quick, setQuick] = useState<{ kind: "sub" | "trans"; id: string; x: number; y: number } | null>(null); // 메인자막·화면전환 아이콘 메뉴 (2026-10-21)
+  const [quick, setQuick] = useState<{ kind: "sub" | "trans"; id: string; x: number; y: number } | null>(null); // 메인텍스트·화면전환 아이콘 메뉴 (2026-10-21)
   const [libOverlay, setLibOverlay] = useState(false); // 자료 칸을 "사진 올리기"로 열었는지
   const [overlayTarget, setOverlayTarget] = useState(""); // 사진을 바꿀 애셋
   const [stickerTarget, setStickerTarget] = useState("");
@@ -261,6 +276,10 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   const listRef = useRef<HTMLDivElement>(null);
   const [big, setBig] = useState(false);
   const [win, setWin] = useState({ w: 1440, h: 900 });
+  const [pvGrid, setPvGridS] = useState(() => { try { return localStorage.getItem("studioVideo.grid") === "1"; } catch { return false; } }); // 미리보기 격자선 (2026-12-24)
+  const setPvGrid = (v: boolean) => { setPvGridS(v); try { localStorage.setItem("studioVideo.grid", v ? "1" : "0"); } catch {} };
+  const [newKind, setNewKind] = useState<"ai" | "empty" | "photo" | "video" | "text" | undefined>(undefined); // 클립 사이 [클립 추가]에서 고른 종류
+  const [libCtl, setLibCtl] = useState("mine"); // 타임라인 왼쪽 미디어 메뉴 — 내 자료·즐겨찾기·오픈자료 (2026-12-24)
   const rootRef = useRef<HTMLDivElement>(null);
   // 왼쪽 미리보기 칸 너비 — 경계선을 끌어 크게·작게 (이 PC에 기억)
   const [leftW, setLeftW] = useState(412);
@@ -306,11 +325,33 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   };
   // 녹화를 열자마자 뒤에서 자막을 만드는 동안(2026-10-28 사장님) — 보기·듣기만, 고치기는 잠시 막는다 (끝난 자막과 엉키지 않게)
   const subLock = useRef<null | (() => void)>(null);
+  /** 녹화 레이어(sync) 시작 클립이 다른 클립으로 옮겨졌으면 — 옮기기 전 처음 보이던 원본 시각을 새 자리에서도 보이게 o 를 고친다 */
+  function keepSync(prev: Project, next: Project) {
+    const clipsOf = (p: Project) => new Map(p.scenes.flatMap((s) => s.clips).map((c) => [c.id, c] as const));
+    const pc = clipsOf(prev), nc = clipsOf(next);
+    const pl = new Map((prev.layers || []).map((l) => [l.id, l] as const));
+    // 예전 녹화본 — 녹화 레이어에 표시가 없으면 붙인다 (녹화 파일들은 같은 순간에 시작해 원본 초가 같다)
+    for (const l of next.layers || []) {
+      if (l.sync || !l.recKey || !l.asset || next.assets[l.asset]?.kind !== "video" || !l.from) continue;
+      const fc = nc.get(l.from);
+      if (fc?.src) l.sync = { a: fc.src.asset, o: 0 };
+    }
+    for (const l of next.layers || []) {
+      const o = pl.get(l.id);
+      if (!l.sync || !o?.sync || o.from === l.from || !o.from || !l.from) continue;
+      if (!nc.has(o.from)) continue; // 시작 클립을 지운 것 — 자르기라 메인과 그대로 맞춘다
+      const a0 = pc.get(o.from), b0 = nc.get(l.from);
+      if (!a0?.src || !b0?.src || a0.src.asset !== l.sync.a || b0.src.asset !== l.sync.a) continue;
+      const shown = sourceTimeAt(a0, 0) + (Number(o.sync.o) || 0);
+      l.sync = { ...l.sync, o: +(shown - sourceTimeAt(b0, 0)).toFixed(3) };
+    }
+  }
   const change = useCallback((fn: (p: Project) => void, history = true) => {
     if (subLock.current && history) return subLock.current(); // 앱이 스스로 하는 바로잡기(history=false)는 그대로
     const prev = pref.current;
     const next = structuredClone(prev) as Project;
     fn(next);
+    keepSync(prev, next); // 녹화 레이어를 끌어 옮기면 보던 화면을 들고 간다 (프리미어처럼) — 지운 클립 때문에 바뀐 것은 아님 (fixLayers 앞)
     fixLayers(prev, next);
     chainVisuals(next); // 화면 영상 이어 붙이기 — 클립 길이가 바뀌어도 이어지게
     layLeads(next); // 앞 클립 모자란 끝을 이 클립 영상으로 앞당겨 채우기
@@ -468,6 +509,28 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     if (need) change((p) => { for (const sc of p.scenes) for (const c of sc.clips) if (c.fitLen || typeof c.visualVolume === "number") toSource(c, p); }, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project]);
+  // 원본 영상 클립에 AI 목소리가 붙어 버린 것 — 목소리를 만드는 사이에 원본 클립으로 바뀌면 생긴다 (2026-12-24 "AI 목소리와 영상 소리가 같이 나오네")
+  //  AI 목소리 클립 + 넣은 영상으로 되돌린다: 영상 소리는 영상 소리 크기대로, AI 목소리는 AI 목소리 크기대로 따로 (길이는 영상 구간 그대로)
+  useEffect(() => {
+    const bad = (c: Clip) => c.type === "source" && Boolean(c.voice?.url) && Boolean(c.src);
+    if (!flatten(pref.current).items.some((x) => bad(x.clip))) return;
+    change((p) => {
+      for (const sc of p.scenes) for (const c of sc.clips) {
+        if (!bad(c)) continue;
+        const src = c.src!;
+        const orig = c.muted ? 0 : c.volume ?? 1;
+        const len = keepRanges(c).reduce((a, r) => a + (r.e - r.s), 0) / srcSpeed(c);
+        c.type = "voice";
+        c.visual = { asset: src.asset, s: src.s };
+        c.visualVolume = p.assets[src.asset]?.hasAudio === false || orig <= 0 ? undefined : orig;
+        c.fitLen = +len.toFixed(2);
+        delete c.src; delete c.volume; delete c.muted; delete c.cuts;
+        fitVoice(c, c.voice!.duration, p);
+      }
+    }, false);
+    say("AI 목소리와 영상 소리를 따로 나눴어요 — 각자 자기 줄에서 크기를 조절해요");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project]);
 
   /* ── AI 목소리 만들기 (한 번에 3개씩) ── */
   /** fresh — [목소리 다시 만들기]: 저장해 둔 목소리를 쓰지 않고 새로 만든다 (내 목소리처럼 만들 때마다 다른 것) */
@@ -614,7 +677,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       // 클립을 고르면 고른 요소(글자·스티커·사진)는 놓는다 — 마지막에 고른 것이 Delete 로 지워진다 (2026-10-20 사장님: 클립 고르고 삭제하면 클립이)
       // 텍스트 속성을 보던 중이면 텍스트 첫 페이지로 (2026-10-25)
       if (selLayer) { const wasText = (pref.current.layers || []).find((x) => x.id === selLayer)?.type === "text"; setSelLayer(""); if (panel === "layer" || panel === "anim") setPanel(wasText && panel === "layer" ? "text" : ""); }
-      // 메인자막 속성을 보던 중 다른 클립 카드를 누르면 — 속성이 따라가지 않고 텍스트 첫 페이지로. 체크칸(여러 개 고르기)은 그대로 두어 [선택 클립 적용]을 쓴다
+      // 메인텍스트 속성을 보던 중 다른 클립 카드를 누르면 — 속성이 따라가지 않고 텍스트 첫 페이지로. 체크칸(여러 개 고르기)은 그대로 두어 [선택 클립 적용]을 쓴다
       if (!multi && subClip && (panel === "subtitle" || panel === "subanim") && id !== subClip) setPanel("text");
       if (multi) setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
       else {
@@ -876,10 +939,11 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       say(ids.length > 1 ? `클립 ${ids.length}개를 옮겼어요` : "클립을 옮겼어요");
     },
     // 클립 사이 [+ 새 클립] — 앞 클립 뒤(= 이 클립 앞)에 글 클립 넣기 창
-    newClipBefore: (id) => {
+    newClipBefore: (id, kind) => {
       const it = flatten(pref.current).items;
       const k = it.findIndex((x) => x.clip.id === id);
       if (k > 0) setSelected([it[k - 1].clip.id]);
+      setNewKind(kind);
       setDialog("addText");
     },
     sceneBreak: (id) => {
@@ -1011,12 +1075,22 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       focusTextBasic(); // 자막을 누르면 [속성 › 기본]부터 — 전에 보던 템플릿 칸이 남지 않게 (2026-12-23 사장님 "클릭을 하면 속성이 나와야지")
       setPanel("subtitle");
     },
-    toggleVisualLock: (id) => { if (visualOpen === id) setVisualOpen(""); else openVisualXf(id); },
-    // 메인자막 아이콘 — 메뉴는 그대로 띄우고, 오른쪽 칸도 [텍스트](이 클립 메인자막 속성)로 (2026-10-25 사장님)
+    toggleVisualLock: (id) => change((p) => { const c = findClip(p, id)?.clip; if (c) { if (c.vlock) delete c.vlock; else c.vlock = true; } }),
+    // 메인텍스트 아이콘 — 메뉴는 그대로 띄우고, 오른쪽 칸도 [텍스트](이 클립 메인텍스트 속성)로 (2026-10-25 사장님)
     openSubMenu: (id, x, y) => { setMedia(null); actions.pickSub?.(id); setQuick({ kind: "sub", id, x, y }); },
     // 화면전환 칩 — 메뉴는 그대로 띄우고, 오른쪽 칸도 이 화면전환 속성으로 (2026-11-07 사장님: "화면전환 클릭하면 우측 속성에 화면전환 나와야 함")
-    openTransMenu: (id, x, y) => { setMedia(null); setTransClip(id); setPanel("trans"); setQuick({ kind: "trans", id, x, y }); },
+    openTransMenu: (id, x, y) => { setMedia(null); setTransSel([]); setTransClip(id); setPanel("trans"); setQuick({ kind: "trans", id, x, y }); },
+    toggleTrans: (id) => {
+      setMedia(null);
+      setQuick(null);
+      const base = transSel.length ? transSel : panel === "trans" && transClip ? [transClip] : [];
+      const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
+      setTransSel(next);
+      if (next.length) { setTransClip(next.includes(id) ? id : next[next.length - 1]); setPanel("trans"); }
+      if (next.length > 1) say(`화면전환 ${next.length}곳을 골랐어요 — 전환·길이를 고르면 함께 바뀌어요`);
+    },
     openTrans: (id, add) => {
+      setTransSel([]);
       if (add) change((p) => { const c = findClip(p, id)?.clip; if (c && !c.trans) c.trans = { ...TRANS_DEFAULT }; });
       setTransClip(id);
       setPanel("trans");
@@ -1162,6 +1236,11 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           const g = x.words.length ? findClip(p, x.id) : null;
           if (!g || !g.clip.src) continue;
           const c = g.clip;
+          // 레이어별 녹화 클립 — 말소리가 없는데 받아쓰기가 지어낸 글("한글자막 by …" 등)은 버리고 녹화 자막만 둔다 (2026-12-24)
+          if (p.recCaps?.length && (!p.recCam || c.src!.asset === p.recCam.base)) {
+            const dur = Math.max(0.5, c.src!.e - c.src!.s);
+            if (/한글\s*자막|시청해\s*주셔서\s*감사|구독과\s*좋아요|자막\s*제공|MBC\s*뉴스/.test(x.text) || x.words.length / dur < 0.25) continue;
+          }
           n++;
           c.sub = true;
           delete c.subText;
@@ -1177,6 +1256,13 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
             piece.text = st.text;
             return piece;
           });
+          // 레이어별 녹화 — 녹화 때 메인텍스트에 나온 글을 그 문장 클립의 자막으로 (2026-12-24)
+          if (p.recCaps?.length && (!p.recCam || c.src!.asset === p.recCam.base)) for (const pc of pieces) {
+            const mid = (pc.src!.s + pc.src!.e) / 2;
+            let cap = "";
+            for (const x of p.recCaps) if (x.t <= mid) cap = x.text;
+            if (cap) pc.subText = cap; else delete pc.subText;
+          }
           g.scene.clips.splice(g.idx + 1, 0, ...pieces.slice(1));
           const lastId = pieces[pieces.length - 1].id;
           if (lastId !== c.id) for (const l of p.layers || []) if (l.to === c.id) l.to = lastId;
@@ -1221,12 +1307,58 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     say("자막 만들기를 멈췄어요 — 영상은 통째로 한 클립이에요. 필요하면 [자동 자막 만들기]");
   };
   const autoOnce = useRef(false);
+  /** 녹화 뒤 — 텍스트 편집(받아쓰기부터) / 타임라인 편집(바로) 고르는 창 (2026-12-24 사장님 "녹화하고 나면 선택할 수 있게") */
+  const [afterRec, setAfterRec] = useState(false);
+  const [aiScope, setAiScope] = useState<"all" | "sel">("all");
+  const [afterRecKeep, setAfterRecKeep] = useState(false);
+  const startTextAfterRec = () => {
+    const ids = pref.current.scenes.flatMap((s) => s.clips).filter((c) => c.type === "source" && c.src && !c.words?.length).map((c) => c.id);
+    if (ids.length) setTimeout(() => void autoSub(ids, true), 300);
+  };
+  /** 타임라인으로 바로 — 받아쓰기는 안 하고, 레이어별 녹화에서 쓴 메인텍스트가 있으면 그 글이 바뀐 자리마다 클립을 나눠 자막으로 */
+  const recCapsToClips = (p: Project) => {
+    const caps = (p.recCaps || []).slice().sort((a, b2) => a.t - b2.t);
+    if (!caps.length) return;
+    for (const sc of p.scenes) {
+      for (let i = 0; i < sc.clips.length; i++) {
+        const c = sc.clips[i];
+        if (c.type !== "source" || !c.src || c.words?.length || (p.recCam && c.src.asset !== p.recCam.base)) continue;
+        const { s: S, e: E } = c.src;
+        const cuts = [S, ...caps.map((x) => x.t).filter((t) => t > S + 0.3 && t < E - 0.3), E];
+        const pieces: Clip[] = [];
+        for (let k = 0; k + 1 < cuts.length; k++) {
+          const pc: Clip = k === 0 ? c : { ...structuredClone(c), id: uid() };
+          pc.src = { ...c.src, s: cuts[k], e: cuts[k + 1] };
+          const mid = (cuts[k] + cuts[k + 1]) / 2;
+          let cap = "";
+          for (const x of caps) if (x.t <= mid) cap = x.text;
+          if (cap) { pc.subText = cap; pc.sub = true; } else delete pc.subText;
+          pieces.push(pc);
+        }
+        sc.clips.splice(i + 1, 0, ...pieces.slice(1));
+        const lastId = pieces[pieces.length - 1].id;
+        if (lastId !== c.id) for (const l of p.layers || []) if (l.to === c.id) l.to = lastId;
+        i += pieces.length - 1;
+      }
+    }
+    p.settings.subtitle.on = true;
+  };
+  const pickAfterRec = (m: "text" | "timeline") => {
+    setAfterRec(false);
+    if (afterRecKeep) { try { localStorage.setItem("studioVideo.afterRec", m); } catch {} }
+    setMode(m);
+    if (m === "text") startTextAfterRec();
+    else { if (pref.current.recCaps?.length) change((p) => recCapsToClips(p), false); say("타임라인으로 열었어요 — 자막이 필요하면 왼쪽 위 [캡션]에서 AI 음성 분석"); }
+  };
   useEffect(() => {
     if (autoOnce.current || !project.autoSubOnOpen) return;
     autoOnce.current = true;
-    const ids = project.scenes.flatMap((s) => s.clips).filter((c) => c.type === "source" && c.src && !c.words?.length).map((c) => c.id);
     change((p) => { delete p.autoSubOnOpen; });
-    if (ids.length) setTimeout(() => void autoSub(ids, true), 300);
+    if (project.method !== "record") return startTextAfterRec(); // 오디오로 편집하기 — 고를 때 이미 정했다
+    let keep = "";
+    try { keep = localStorage.getItem("studioVideo.afterRec") || ""; } catch {}
+    if (keep === "text" || keep === "timeline") { setTimeout(() => pickAfterRec(keep as "text" | "timeline"), 0); return; }
+    setAfterRec(true);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── 자막 시각 맞추기 — 글은 그대로, 단어 시각만 실제 말소리에 다시 맞춘다 (PC에서, 무료). 지운 단어는 그대로 ── */
@@ -1268,12 +1400,15 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     const sp = c.src && runs ? runs[c.src.asset] : null;
     if (!c.src || !sp) return [];
     const { s: S, e: E } = c.src;
-    const inner = sp.filter((r) => r.e > S && r.s < E).map((r) => ({ s: Math.max(S, r.s), e: Math.min(E, r.e) }));
-    if (!inner.length) return []; // 말이 하나도 없는 클립은 통째로 건드리지 않는다
-    const gaps = [{ s: S, e: inner[0].s }, ...inner.slice(1).map((r, i) => ({ s: inner[i].e, e: r.s })), { s: inner[inner.length - 1].e, e: E }];
+    // 쉬는 곳은 영상 전체에서 찾고 클립에 걸친 만큼 자른다 — 클립 경계(녹화 세팅이 바뀐 곳)에 걸친 쉼,
+    //  말소리가 하나도 없는 클립도 같이 줄어든다 (2026-12-24 사장님 "무음이 있는데 무음이 줄지 않음")
+    const r0 = [...sp].sort((x, y) => x.s - y.s);
+    if (!r0.length) return []; // 영상 전체에 말이 없으면 건드리지 않는다
+    const gaps = [{ s: -Infinity, e: r0.length ? r0[0].s : Infinity }, ...r0.slice(1).map((r, i) => ({ s: r0[i].e, e: r.s })), ...(r0.length ? [{ s: r0[r0.length - 1].e, e: Infinity }] : [])];
     return gaps
       .filter((g) => g.e - g.s >= min)
-      .map((g) => ({ s: +(g.s === S ? S : g.s + SIL_PAD).toFixed(3), e: +(g.e === E ? E : g.e - SIL_PAD).toFixed(3) }))
+      .map((g) => ({ s: g.s + SIL_PAD, e: g.e - SIL_PAD }))
+      .map((g) => ({ s: +Math.max(S, g.s).toFixed(3), e: +Math.min(E, g.e).toFixed(3) }))
       .filter((g) => g.e - g.s > 0.05);
   };
   const openSilence = async () => {
@@ -1419,14 +1554,51 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     const l = (p.layers || []).find((x) => x.id === id);
     if (l) Object.assign(l, patch);
   });
-  const removeLayer = (id: string) => {
+  const removeLayer = (id: string) => removeLayers([id]);
+  /** 애셋 메뉴 [복사]·[자르기]로 담아 둔 것 — [붙여넣기]는 지금 클립부터 같은 클립 수만큼 (2026-12-24 사장님, 브루처럼) */
+  const menuClip = useRef<{ l: Layer; span: number } | null>(null);
+  const pasteLayer = (curN: number) => {
+    const m = menuClip.current;
+    const items = flatten(pref.current).items;
+    if (!m || !items.length) return;
+    const ia = Math.max(0, Math.min(items.length - 1, curN - 1));
+    const ib = Math.min(items.length - 1, ia + m.span - 1);
+    const id = uid();
+    const nl = { ...structuredClone(m.l), id, from: items[ia].clip.id, to: items[ib].clip.id } as Layer;
+    delete nl.w0; delete nl.w1; delete nl.ts; delete nl.te;
+    change((p) => { p.layers = [...(p.layers || []), nl]; });
+    setSelLayer(id);
+    say(`클립 ${ia + 1}번${ib > ia ? `~${ib + 1}번` : ""}에 붙여 넣었어요`);
+  };
+  /** 여러 개 지우기 — Ctrl+클릭으로 함께 고른 것 모두 (2026-12-24 사장님). 되돌리기 한 번으로 살아난다 */
+  const removeLayers = (ids0: string[]) => {
+    const ids = ids0.filter((k) => !k.startsWith("__")); // 메인 화면·메인텍스트는 지우지 않는다
+    if (!ids.length) return;
     setPop(null);
     change((p) => {
-      p.layers = (p.layers || []).filter((x) => x.id !== id);
+      // 뉴스 자막 그림은 저절로 다시 만들어지니 — 지운 것을 기억해 둔다 (2026-12-24 사장님)
+      const nw = (p.layers || []).filter((x) => ids.includes(x.id) && x.news).map((x) => x.id);
+      if (nw.length && p.settings.news) p.settings.news = { ...p.settings.news, hidden: [...new Set([...(p.settings.news.hidden || []), ...nw])] };
+      // 녹화 카메라 조각도 저절로 다시 깔리니 — 지운 것을 기억 (2026-12-24)
+      p.layers = (p.layers || []).filter((x) => !ids.includes(x.id));
     });
     setSelLayer("");
+    setSelGroup([]);
     setPanel("");
-    say("지웠어요 (되돌리기로 살릴 수 있어요)");
+    say(ids.length > 1 ? `${ids.length}개를 지웠어요 (되돌리기로 살릴 수 있어요)` : "지웠어요 (되돌리기로 살릴 수 있어요)");
+  };
+  /** Ctrl+클릭 — 함께 고르기에 넣거나 빼기 (카드 칩·클립 목록 줄 같게) */
+  const groupToggle = (id: string) => {
+    // 지금 고른 것 하나 — 레이어 · 메인 화면 · 메인텍스트
+    const cur = selLayer ? selLayer : visualOpen && panel === "visual" ? `__vis:${visualOpen}` : panel === "subtitle" || panel === "subanim" ? "__sub" : "";
+    const base = selGroup.length >= 2 ? selGroup : cur && cur !== id ? [cur] : [];
+    const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
+    setSelGroup(next.length >= 2 ? next : []);
+    const real = (k: string) => !k.startsWith("__");
+    if (next.includes(id) && real(id)) openLayer(id);
+    else if (next.includes(id) && id.startsWith("__vis:")) openVisualXf(id.slice(6));
+    else if (!next.includes(id) && next.length && real(next[next.length - 1])) setSelLayer(next[next.length - 1]);
+    say(next.length >= 2 ? `${next.length}개를 함께 골랐어요 — 미리보기에서 옮기면 같이 움직이고, Delete 키로 함께 지워요` : "함께 고르기를 풀었어요");
   };
   /** 스티커·사진 고르는 칸에서 레이어를 고르면 — 그 칸을 밑에 살려 둔다 (속성 X 면 보던 탭·자리 그대로, 2026-10-20 사장님) */
   const [under, setUnder] = useState<{ kind: string; layer: string } | null>(null);
@@ -1453,8 +1625,30 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   };
   /** 화면 비율 바꾸기 — 오른쪽 [화면 비율] 칸 · 위쪽 비율 단추가 같이 쓴다 */
   const setRatio = (r: Ratio) => change((p) => { /* 웹도 모든 비율 (2026-11-11, 예전엔 9:16 고정) */ p.ratio = r; if (p.settings.subtitle.posAuto && typeof p.settings.subtitle.x !== "number") p.settings.subtitle.position = autoSubPosition(r); });
+  /** 화면 비율 자동 — 쓴 영상·사진이 가로가 많으면 16:9, 세로가 많으면 9:16 (길이로 무게, 2026-12-24 사장님) */
+  const autoRatio = () => {
+    let wide = 0, tall = 0;
+    for (const x of flat.items) {
+      const a = x.clip.src ? project.assets[x.clip.src.asset] : undefined;
+      if (!a || !a.width || !a.height) continue;
+      if (a.width >= a.height) wide += x.dur; else tall += x.dur;
+    }
+    for (const l of project.layers || []) {
+      const a = l.asset ? project.assets[l.asset] : undefined;
+      if (!a || l.news || a.kind === "audio" || !a.width || !a.height || !(l.fit === "cover" || l.fit === "contain")) continue; // 화면 가득 자료만
+      if (a.width >= a.height) wide += 1; else tall += 1;
+    }
+    if (!wide && !tall) return say("비율을 알아볼 영상·사진이 없어요");
+    const r: Ratio = wide >= tall ? "16:9" : "9:16";
+    if (project.ratio === r) return say(`이미 영상에 맞는 비율이에요 (${r})`);
+    if (ratioLocked(r) && askApp("wide")) return;
+    setRatio(r);
+    say(`영상에 맞춰 화면 비율을 ${r}(으)로 바꿨어요`);
+  };
   const openLayer = (id: string) => {
     const lay = (project.layers || []).find((x) => x.id === id);
+    // 뉴스 자막(= 메인텍스트) — 사진 올리기 속성 말고 메인텍스트 속성으로 (2026-12-24 사장님 "자막을 선택하면 자막에 대한것이 속성에 나와야")
+    if (lay?.news) { if (lay.from) setSubClip(lay.from); setSelLayer(""); setSelGroup([]); focusTextBasic(); setPanel("subtitle"); return; }
     // 그래픽은 무엇을 보다가 골랐든 밑에 그래픽 창 — 속성 X 면 그래픽으로 (2026-10-21 사장님)
     const base = lay && isSticker(lay) ? "sticker" : panel === "sticker" ? "sticker" : !panel && libOpen ? "library" : panel === "library" ? "library" : panel === "layer" && under ? under.kind : "";
     setUnder(base ? { kind: base, layer: id } : null);
@@ -1472,11 +1666,13 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     const x0 = e.clientX;
     const r0 = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const isIcon = (e.currentTarget as HTMLElement).tagName === "BUTTON"; // 아이콘(줄 맨 위·카드 안) — 손잡이가 아니라
+    const ctrl = e.ctrlKey || e.metaKey; // Ctrl+클릭 = 함께 고르기
     const lt = (pref.current.layers || []).find((x) => x.id === id)?.type;
     const canZ = lt === "image" || lt === "text"; // 좌우로 끌면 겹치는 순서 (왼쪽 줄 아이콘 · 카드 안 아이콘 모두)
     let mode: "" | "range" | "z" = "";
     let zx = x0;
     let zMoved = 0;
+    let flipped = false;
     let moved = false;
     let pushed = false;
     const move = (ev: PointerEvent) => {
@@ -1498,8 +1694,21 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         if (!step) return;
         zx += Math.sign(step) * LANE_W;
         let ok = false;
-        change((p) => { ok = zReorder(p, flatten(p).items, id, step < 0 ? "up" : "down"); }, !pushed);
+        let flip = 0; // 메인 영상 뒤로(+1)·위로(-1) — 사진을 메인 화면 너머로 끌면 (2026-12-24 사장님)
+        // Ctrl+클릭으로 함께 고른 것 — 끄는 것과 같이 앞뒤·메인 영상 뒤로 (2026-12-24 사장님)
+        const ids = selGroup.length >= 2 && selGroup.includes(id) ? [id, ...selGroup.filter((x) => x !== id)] : [id];
+        change((p) => {
+          for (const one of ids) {
+            const L = (p.layers || []).find((x) => x.id === one);
+            if (L?.type === "image" && L.under && step < 0) { delete L.under; flip = flip || -1; continue; }
+            const done = zReorder(p, flatten(p).items, one, step < 0 ? "up" : "down");
+            if (done) ok = true;
+            else if (L?.type === "image" && !L.under && step > 0) { L.under = true; flip = flip || 1; }
+          }
+        }, !pushed);
         pushed = true;
+        if (flip && ids.length > 1) { flipped = true; say(flip > 0 ? `${ids.length}개를 메인 영상 뒤로 보냈어요` : `${ids.length}개를 메인 영상 위로 올렸어요`); return; }
+        if (flip) { flipped = true; say(flip > 0 ? "메인 영상 뒤로 보냈어요 — 카메라를 줄이거나 옮기면 뒤에 보여요" : "메인 영상 위로 올렸어요"); return; }
         if (ok) zMoved += -Math.sign(step); // 왼쪽 = 앞
         return;
       }
@@ -1533,7 +1742,13 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
+      if (!moved && ctrl) {
+        // Ctrl+클릭 — 함께 고르기에 넣거나 빼기 (메뉴는 안 연다)
+        groupToggle(id);
+        return;
+      }
       if (!moved) {
+        setSelGroup([]);
         openLayer(id);
         // 브루처럼 아이콘 바로 옆에 — 사진은 사진·영상 메뉴, 음악·글자는 작은 메뉴
         // 모든 애셋(글자·스티커·사진·음악·효과음)이 같은 목록 메뉴 (회의 2026-10-19)
@@ -1541,7 +1756,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       }
       else if (mode === "z") {
         setSelLayer(id);
-        say(zMoved > 0 ? "앞으로 가져왔어요 (왼쪽 줄일수록 앞)" : zMoved < 0 ? "뒤로 보냈어요 (클립 쪽 줄일수록 뒤)" : "겹치는 것이 없어 순서가 그대로예요");
+        if (!flipped || zMoved) say(zMoved > 0 ? "앞으로 가져왔어요 (왼쪽 줄일수록 앞)" : zMoved < 0 ? "뒤로 보냈어요 (클립 쪽 줄일수록 뒤)" : "겹치는 것이 없어 순서가 그대로예요");
       } else {
         setSelLayer(id);
         setPanel("layer");
@@ -1552,19 +1767,38 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     window.addEventListener("pointerup", up, { once: true });
   };
   /* ── 사진·영상 메뉴 (채우기·반전·교체·적용 범위·순서·삭제) ── */
-  const clipFit = (id: string, f: MediaFit) => change((p) => {
-    const c = findClip(p, id)?.clip;
-    if (c && f !== "free") {
-      c.fill = f;
-      delete c.box; // 채우기를 고르면 직접 크기는 풀린다
-    }
-  });
-  const clipFlip = (id: string, axis: "x" | "y") => change((p) => {
-    const c = findClip(p, id)?.clip;
-    if (!c) return;
-    if (axis === "x") c.flipX = !c.flipX || undefined;
-    else c.flipY = !c.flipY || undefined;
-  });
+  /** 같이 바꿀 클립 — 고른 클립 중 하나면 고른 클립 전부 (전체 선택 → [비율 유지] 한 번에, 2026-12-24 사장님) */
+  const fitTargets = (id: string) => {
+    const many = mode === "timeline" ? picks.filter((x) => x.kind === "clip" || x.kind === "src").map((x) => x.id) : selected;
+    return many.length > 1 && many.includes(id) ? [...new Set(many)] : [id];
+  };
+  const clipFit = (id: string, f: MediaFit) => {
+    const ids = fitTargets(id);
+    change((p) => {
+      for (const cid of ids) {
+        const c = findClip(p, cid)?.clip;
+        if (c && f !== "free") {
+          c.fill = f;
+          delete c.box; // 채우기를 고르면 직접 크기는 풀린다
+        }
+      }
+    });
+    if (ids.length > 1) say(`클립 ${ids.length}개를 모두 ${f === "contain" ? "비율 유지" : f === "cover" ? "잘라서 채우기" : "흐린 배경"}로 맞췄어요`);
+  };
+  const clipFlip = (id: string, axis: "x" | "y") => {
+    const ids = fitTargets(id);
+    change((p) => {
+      const c0 = findClip(p, id)?.clip;
+      if (!c0) return;
+      const on = !(axis === "x" ? c0.flipX : c0.flipY); // 누른 클립 기준으로 모두 같게
+      for (const cid of ids) {
+        const c = findClip(p, cid)?.clip;
+        if (!c) continue;
+        if (axis === "x") c.flipX = on || undefined;
+        else c.flipY = on || undefined;
+      }
+    });
+  };
   /** 이 클립 화면을 a~b번 클립에 똑같이 (채우기·반전도) */
   const clipRange = (id: string, a: number, b: number) => {
     const ids = flat.items.slice(a - 1, b).map((x) => x.clip.id);
@@ -1620,7 +1854,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     return { t: 0, x: x ?? 0.5, y: y ?? 0.5, s: 1, r: Number(l.rot) || 0, o: 1 };
   };
   /*
-   * 변형 (자리·크기·회전·진하기) 읽기·쓰기 — 대상: 사진·스티커·글자 레이어 / 클립 화면 / 클립 메인자막 (2026-10-20 캡컷식 항목마다 ◇)
+   * 변형 (자리·크기·회전·진하기) 읽기·쓰기 — 대상: 사진·스티커·글자 레이어 / 클립 화면 / 클립 메인텍스트 (2026-10-20 캡컷식 항목마다 ◇)
    *  k 값(점에 저장하는 값): x·y = 가운데 0~1, r = 도, s·o = 배수(레이어·자막 s, 레이어 o) 또는 절대(클립 o)
    *  보이는 값(속성 칸 숫자): 크기 % · 위치 % · 회전 ° · 진하기 %
    *  그 항목에 점이 있으면 그 시각 점을 고치거나 찍고, 없으면 고정 값을 고친다
@@ -1672,7 +1906,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     const at = Object.fromEntries(KF_PROPS.map((q) => [q, tau !== null && kfHasAt(m.kf, q, tau)])) as Record<KfProp, boolean>;
     return { show, any, at, k, kf: m.kf };
   };
-  /** 메인자막 고정 값 — 적용 범위(전체 / 고른 클립만)를 따른다 (applySub 와 같은 규칙, p 안에서) */
+  /** 메인텍스트 고정 값 — 적용 범위(전체 / 고른 클립만)를 따른다 (applySub 와 같은 규칙, p 안에서) */
   const subPatchIn = (p: Project, clipId: string, sp: Partial<Project["settings"]["subtitle"]>) => {
     if (subSel) {
       for (const id of selected) { const x = findClip(p, id)?.clip; if (x) x.subStyle = { ...(x.subStyle || {}), ...sp }; }
@@ -1749,11 +1983,47 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     xfApply(p, { kind: "layer", id: l.id }, tau, vals);
   };
   /** 미리보기에서 끈 값(자리·크기·회전) → 점이 있는 항목은 그 시각 점, 없으면 고정 값 */
+  /** 함께 고른 나머지의 처음 자리 */
+  const followStart = (p: Project, keys: string[], lead: { x: number; y: number; w: number }): GSnap | null => {
+    if (!keys.length) return null;
+    const layers = new Map((p.layers || []).filter((x) => keys.includes(x.id) && !x.news && !x.kf?.length && x.fit !== "cover" && x.fit !== "contain" && (x.type === "image" || (x.type === "text" && typeof x.x === "number" && typeof x.y === "number"))).map((x) => [x.id, { x: x.x ?? 0.5, y: x.y ?? 0.5, w: x.w ?? 0.35, size: x.size ?? 100 }]));
+    const vis = new Map<string, { x: number; y: number; w: number }>();
+    for (const k of keys) if (k.startsWith("__vis:")) { const c = findClip(p, k.slice(6))?.clip; if (c?.box) vis.set(c.id, { ...c.box }); }
+    const news = keys.includes("__sub") ? new Map((p.layers || []).filter((x) => x.news).map((x) => [x.id, { x: x.x ?? 0.5, y: x.y ?? 0.5 }])) : new Map<string, { x: number; y: number }>();
+    return { lead, layers, vis, news, shift: { ...(p.settings.news?.shift || { x: 0, y: 0 }) } };
+  };
+  /** 함께 고른 나머지를 옮긴 만큼·키운 비율만큼 */
+  const followApply = (p: Project, g: GSnap | null, now: { x?: number; y?: number; w?: number }) => {
+    if (!g) return;
+    let dx = typeof now.x === "number" ? now.x - g.lead.x : 0, dy = typeof now.y === "number" ? now.y - g.lead.y : 0;
+    // 뉴스 자막은 가운데가 화면 밖으로 나가지 않게 — 옮긴 만큼(shift)을 ±0.5 안에서 (2026-12-24 "뉴스 자막 스타일 바꾸는데 바뀌지가 않데": 화면 밖 멀리 밀려나 안 보였다)
+    if (g.news.size) { dx = Math.max(-0.5, Math.min(0.5, g.shift.x + dx)) - g.shift.x; dy = Math.max(-0.5, Math.min(0.5, g.shift.y + dy)) - g.shift.y; }
+    const k = typeof now.w === "number" && g.lead.w > 0 ? now.w / g.lead.w : 1;
+    for (const x of p.layers || []) {
+      const o = g.layers.get(x.id);
+      if (o) { x.x = Math.max(0, Math.min(1, o.x + dx)); x.y = Math.max(0, Math.min(1, o.y + dy)); if (k !== 1) { if (x.type === "image") x.w = Math.max(0.03, Math.min(4, o.w * k)); else x.size = Math.max(10, o.size * k); } }
+      const nw = g.news.get(x.id);
+      if (nw) { x.x = nw.x + dx; x.y = nw.y + dy; }
+    }
+    for (const [cid, o] of g.vis) { const c = findClip(p, cid)?.clip; if (c) c.box = { x: o.x + dx, y: o.y + dy, w: Math.max(0.05, o.w * k) }; }
+    if (g.news.size && p.settings.news) p.settings.news = { ...p.settings.news, shift: { x: g.shift.x + dx, y: g.shift.y + dy } };
+  };
+  const groupKeys = (self: string) => (selGroup.length >= 2 && selGroup.includes(self) ? selGroup.filter((k) => k !== self) : []);
   const moveLayer = (id: string, patch: Partial<Layer>, first: boolean, tau: number) => change((p) => {
     const l = (p.layers || []).find((x) => x.id === id);
     if (!l) return;
+    // 뉴스 자막 — 하나를 옮기면 모두 같은 만큼, 옮긴 만큼은 기억 (다시 그려도 그 자리, 2026-12-24 사장님). 크기는 그대로
+    if (l.news) {
+      if (typeof patch.x !== "number" && typeof patch.y !== "number") return;
+      if (first || !groupSnap.current) groupSnap.current = followStart(p, ["__sub", ...groupKeys("__sub")], { x: l.x ?? 0.5, y: l.y ?? 0.5, w: 1 });
+      followApply(p, groupSnap.current, { x: patch.x, y: patch.y });
+      return;
+    }
     if (!l.kf?.length || (l.type === "image" && (l.fit === "cover" || l.fit === "contain"))) {
+      // 함께 고른 것 — 옮긴 만큼·키운 비율만큼 같이 (2026-12-24 사장님). 키프레임·꽉 채운 것·자리 없는 글자는 빼고
+      if (first || !groupSnap.current) groupSnap.current = l.kf?.length ? null : followStart(p, groupKeys(id), { x: l.x ?? 0.5, y: l.y ?? 0.5, w: l.type === "image" ? l.w ?? 0.35 : (l.size ?? 100) / 100 });
       Object.assign(l, patch);
+      followApply(p, groupSnap.current, { x: patch.x, y: patch.y, w: l.type === "image" ? patch.w : typeof patch.size === "number" ? patch.size / 100 : undefined });
       return;
     }
     const vals: Partial<XfShow> = {};
@@ -2072,7 +2342,25 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   };
   /* ── 타임라인에서 고른 것 (프리미어처럼 모든 것) ── */
   const [picks, setPicksState] = useState<Pick[]>([]);
+  // 타임라인에서 고른 클립 = 텍스트 편집에서 고른 클립 — 자막 옮기기·꾸미기(선택 클립)가 고른 클립에 들어가게 (2026-12-24 "하단 메인자막 선택하고 움직여도")
+  useEffect(() => {
+    if (mode !== "timeline") return;
+    const ids = [...new Set(picks.filter((x) => x.kind === "clip" || x.kind === "sub" || x.kind === "src" || x.kind === "voice").map((x) => x.id))];
+    if (ids.length) setSelected((cur) => (cur.length === ids.length && cur.every((x, i) => x === ids[i]) ? cur : ids));
+  }, [picks, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const [magnet, setMagnet] = useState(true);
+  // 자동 맞춤 · 미리보기 축 — 캡컷 도구 줄처럼 따로 켜고 끈다 (2026-12-24), 켠 상태는 기억
+  const [snapOn, setSnapOn] = useState(() => { try { return localStorage.getItem("studioVideo.snap") !== "0"; } catch { return true; } });
+  const [axisOn, setAxisOn] = useState(() => { try { return localStorage.getItem("studioVideo.axis") === "1"; } catch { return false; } });
+  const togSnap = () => { const n = !snapOn; setSnapOn(n); try { localStorage.setItem("studioVideo.snap", n ? "1" : "0"); } catch {} };
+  const togAxis = () => { const n = !axisOn; setAxisOn(n); try { localStorage.setItem("studioVideo.axis", n ? "1" : "0"); } catch {} };
+  const hoverBase = useRef<number | null>(null); // 미리보기 축으로 보는 중 — 원래 재생 막대 시각
+  const [hoverOn, setHoverOn] = useState(false);
+  const onAxisHover = (t: number | null) => {
+    if (t === null) { if (hoverBase.current !== null) { const b0 = hoverBase.current; hoverBase.current = null; setHoverOn(false); player.current?.seek(b0); } return; }
+    if (hoverBase.current === null) { hoverBase.current = time; setHoverOn(true); }
+    player.current?.seek(t);
+  };
   const layerClip = useRef<{ l: Layer; ds: number; len: number }[]>([]); // 타임라인 복사한 레이어 (첫 것 시작에서 떨어진 초 · 길이)
   /** 고르기 — 미리보기 손잡이·오른쪽 속성 칸이 따라오게 예전 상태(selLayer·selected·visualClip·transClip·tlSel)도 맞춘다 */
   const setPicks = (list: Pick[]) => {
@@ -2193,8 +2481,11 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     settleTracks(p);
     const tl = { ...(p.tl || {}) };
     const nm = /^([VA])(\d+)$/.exec(track);
-    if (op === "addV") tl.v = (tl.v ?? 1) + 1;
-    else if (op === "addA") tl.a = (tl.a ?? 2) + 1;
+    // 지금 보이는 줄 수(레이어가 차지한 줄 포함) 위에 하나 더 — 정해 둔 수(tl.v)가 쓰는 줄보다 작으면 늘지 않았다 (2026-12-24 사장님 "영상트랙추가해도 추가가 안되네")
+    const used = (vis: boolean) => Math.max(0, ...(p.layers || []).filter((l) => (vis ? l.type === "image" || l.type === "text" : l.type === "music" || l.type === "sfx")).map((l) => Number(l.track) || 0));
+    //  빈 트랙은 캡컷처럼 숨기므로, 추가한 트랙은 extraV·extraA 에 적어 비어 있어도 보이게
+    if (op === "addV") { const n = Math.max(1, used(true), ...(tl.extraV || [])) + 1; tl.extraV = [...(tl.extraV || []), n]; tl.v = Math.max(tl.v ?? 1, n); }
+    else if (op === "addA") { const n = Math.max(2, used(false), ...(tl.extraA || [])) + 1; tl.extraA = [...(tl.extraA || []), n]; tl.a = Math.max(tl.a ?? 2, n); }
     else if (op === "rename") tl.names = { ...(tl.names || {}), [track]: String(arg || "").trim() || undefined } as Record<string, string>;
     else if (op === "lock") tl.lock = tl.lock?.includes(track) ? tl.lock.filter((x) => x !== track) : [...(tl.lock || []), track];
     else if (op === "hide") {
@@ -2208,6 +2499,13 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         const allOff = ls.length > 0 && ls.every((l) => l.off);
         for (const l of ls) l.off = allOff ? undefined : true;
       }
+    } else if (op === "del" && (track === "A1" || track === "A2")) {
+      // A1 영상 소리 · A2 AI 목소리 — 줄은 고정이라 안의 소리를 모두 끈다 (클립 속성 [오디오]에서 다시 켤 수 있다)
+      for (const sc of p.scenes) for (const c of sc.clips) {
+        if (track === "A2") { if (c.type === "voice" && c.voice) c.muted = true; }
+        else if (c.type === "voice") delete c.visualVolume;
+        else if (c.src) c.muted = true;
+      }
     } else if (op === "del" && nm) {
       const n = Number(nm[2]);
       const isA = nm[1] === "A";
@@ -2216,6 +2514,8 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       for (const l of p.layers) if (on(l) && typeof l.track === "number" && l.track > n) l.track -= 1;
       if (isA) tl.a = Math.max(2, (tl.a ?? 2) - 1);
       else tl.v = Math.max(1, (tl.v ?? 1) - 1);
+      const shift = (xs?: number[]) => { const o = (xs || []).filter((x) => x !== n).map((x) => (x > n ? x - 1 : x)); return o.length ? o : undefined; };
+      if (isA) tl.extraA = shift(tl.extraA); else tl.extraV = shift(tl.extraV);
       if (tl.names) delete tl.names[track];
     }
     p.tl = tl;
@@ -2385,6 +2685,38 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     setPicks([pk]);
     say(link ? "화면과 소리를 다시 연결했어요" : "연결을 풀었어요 — 화면과 소리를 따로 고르고 옮길 수 있어요");
   };
+  /** 클립 교체 — PC에서 사진·영상을 골라 그 자리·그 길이 그대로 화면만 바꾼다 (캡컷 [클립 교체], 2026-12-24 사장님)
+   *  말소리·자막·효과·키프레임은 그대로. 고른 클립이 여럿이면 모두. 화면 위 사진·영상 레이어도 */
+  const replacePicked = async (pk: Pick) => {
+    const added = await b.lib.pick({ kinds: "media" });
+    const item = added.find((x) => x.kind === "video" || x.kind === "image");
+    if (!item) return;
+    const a = await ensureAsset(item);
+    if (pk.kind === "layer") {
+      const lays = picks.some((x) => x.kind === "layer" && x.id === pk.id) ? picks.filter((x) => x.kind === "layer").map((x) => x.id) : [pk.id];
+      change((p) => {
+        for (const id of lays) {
+          const l = (p.layers || []).find((x) => x.id === id);
+          if (!l || l.news || !(l.type === "image")) continue;
+          l.asset = a.id; l.name = a.name;
+          if (a.kind === "video") { l.vs = 0; if (l.volume === undefined) l.volume = 0; } else delete l.vs;
+        }
+      });
+      return say(lays.length > 1 ? `레이어 ${lays.length}개를 바꿨어요` : "이 레이어를 바꿨어요");
+    }
+    const clipIds = picks.filter((x) => x.kind === "clip" || x.kind === "src").map((x) => x.id);
+    const ids = clipIds.includes(pk.id) ? clipIds : [pk.id];
+    change((p) => {
+      const order = flatten(p).items.map((x) => x.clip.id).filter((x) => ids.includes(x));
+      order.forEach((id, k) => {
+        const c = findClip(p, id)?.clip;
+        if (!c) return;
+        c.visual = c.src && c.src.asset === a.id ? null : { asset: a.id, s: 0 };
+        if (a.kind === "video" && k > 0 && c.visual) { c.visualCont = true; c.visualHold = true; } else delete c.visualCont;
+      });
+    });
+    say((ids.length > 1 ? `고른 클립 ${ids.length}개 화면을 바꿨어요` : "클립 화면을 바꿨어요") + " · 길이·말소리·자막은 그대로예요");
+  };
   /** 고른 것 지우기 — 레이어는 지우고, 클립은 지우고, 자막은 끄고, 소리는 무음, 화면전환은 빼기 */
   const removePicked = () => {
     if (mode !== "timeline" || !picks.length) return removeSel();
@@ -2466,7 +2798,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     const l = selLayer ? (project.layers || []).find((x) => x.id === selLayer) : null;
     if (l && l.type === "image") return updateLayer(l.id, { flipX: !l.flipX || undefined });
     if (l) return say("글자는 반전할 수 없어요");
-    for (const id of selected) clipFlip(id, "x");
+    if (selected.length) clipFlip(selected[0], "x"); // 고른 클립 모두 같이 (clipFlip 이 고른 클립 전부를 바꾼다)
   };
   /** 고른 것 90도 돌리기 — 점이 있으면 지금 시각 점을 */
   const rotateSel = () => {
@@ -2531,15 +2863,45 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     }
   });
 
-  /* ── 메인자막 서식 — 전체 / 고른 클립만 ── */
+  /* ── 메인텍스트 서식 — 전체 / 고른 클립만 ── */
   const subSel = subMode === "sel" && selected.length > 0;
   /** 서식 바꾸기 — 고른 클립만이면 그 클립들에 바꾼 항목만 따로 (값이 undefined 면 그 항목을 지운다) */
-  /** 뉴스 자막 켜기·바꾸기·끄기 — 메인자막 [기본]·[디자인] 칸 하나로 (녹화 창에도 같은 모양을 남긴다, 2026-12-23) */
+  /** 뉴스 자막 켜기·바꾸기·끄기 — 메인텍스트 [기본]·[디자인] 칸 하나로 (녹화 창에도 같은 모양을 남긴다, 2026-12-23) */
   const setNews = (n: NewsSet | null, quiet = false) => {
     const was = Boolean(project.settings.news?.on);
     change((p) => { if (n) p.settings.news = n; else if (p.settings.news) p.settings.news = { ...p.settings.news, on: false }; });
     if (n) saveRecNews(n);
     if (!quiet && was !== Boolean(n)) say(n ? "뉴스 자막으로 바꿨어요 — 녹화와 같은 모양이에요" : "뉴스 자막을 껐어요");
+  };
+  /** 메인텍스트 칸에서 보이는 뉴스 자막 모양 — [선택 클립 적용]이면 고른 첫 클립 것 */
+  const newsView = (): NewsSet | undefined => { const n = project.settings.news; return n && subSel ? newsFor(n, selected[0]) : n; };
+  /** 뉴스 자막 바꾸기 — 띠·글자 모양은 적용 범위를 따른다 (2026-12-24 사장님 "메인텍스트에서 선택클립 적용 안된다")
+   *  고른 클립만 = 그 클립들에만 따로 · 전체 = 모든 클립 (클립마다 따로 바꾼 그 항목도 지워 실제로 다 바뀌게) */
+  const setNewsScoped = (nn: NewsSet | null, quiet = false) => {
+    const n = project.settings.news;
+    if (!nn || !n?.on || !nn.on) return setNews(nn, quiet);
+    const view = newsView() || n;
+    const changed = NEWS_CLIP_KEYS.filter((k) => JSON.stringify(nn[k] ?? null) !== JSON.stringify(view[k] ?? null));
+    const out: NewsSet = { ...nn };
+    for (const k of NEWS_CLIP_KEYS) (out as Record<string, unknown>)[k] = n[k]; // 띠·모양은 아래에서 범위대로
+    const cs: Record<string, NewsClipSet> = { ...(n.clipSet || {}) };
+    if (subSel) {
+      for (const id of selected) {
+        const o: NewsClipSet = { ...(cs[id] || {}) };
+        for (const k of changed) (o as Record<string, unknown>)[k] = nn[k];
+        if (changed.length) delete o.plain; // 뉴스 띠를 다시 고르면 그 클립은 다시 뉴스 자막
+        cs[id] = o;
+      }
+    } else {
+      for (const k of changed) (out as Record<string, unknown>)[k] = nn[k];
+      for (const id of Object.keys(cs)) {
+        const o: NewsClipSet = { ...cs[id] };
+        for (const k of changed) delete o[k];
+        if (Object.keys(o).length) cs[id] = o; else delete cs[id];
+      }
+    }
+    if (Object.keys(cs).length) out.clipSet = cs; else delete out.clipSet;
+    setNews(out, quiet);
   };
   const applySub = (patch: Partial<Project["settings"]["subtitle"]>, history = true, all = false) => change((p) => {
     if (!subSel || all) {
@@ -2609,7 +2971,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       }
     }),
   });
-  /** 메인자막 애니메이션 — 메인자막 칸의 적용 범위(전체 / 고른 클립만)를 따른다 */
+  /** 메인텍스트 애니메이션 — 메인텍스트 칸의 적용 범위(전체 / 고른 클립만)를 따른다 */
   const subAnimProps = (): AnimBodyProps => ({
     what: "자막", text: "자막", sfxDefault: "none", value: subNow().anim,
     onPreview: (part) => {
@@ -2708,15 +3070,95 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   };
   /** 겹치는 순서 — 스티커·사진·화면 글자 함께, 시간이 겹치는 것끼리만 (회의 3-26) */
   const layerOrder = (id: string, o: MediaOrder) => {
-    let ok = false;
-    change((p) => { ok = zReorder(p, flatten(p).items, id, o); });
-    say(ok ? (o === "top" ? "맨 앞으로 가져왔어요" : o === "up" ? "앞으로 가져왔어요" : o === "down" ? "뒤로 보냈어요" : "맨 뒤로 보냈어요") : "겹치는 것이 없어요");
+    stackMove([id], o); // 단축키와 같은 규칙 — 메인 화면 앞뒤까지 (2026-12-24)
+  };
+  /** 포토샵식 겹치는 순서 (2026-12-24 사장님) — 이 클립의 [뒤 사진 … 메인 화면 … 앞 사진·글자] 한 줄에서 옮긴다.
+   *  Ctrl+] 앞으로 · Ctrl+[ 뒤로 · Ctrl+Shift+] 맨 앞 · Ctrl+Shift+[ 맨 뒤. 사진이 메인 화면을 넘으면 메인 화면 뒤/앞이 바뀐다 (글자·영상은 늘 메인 화면 앞) */
+  const stackMove = (keys: string[], o: MediaOrder) => {
+    const p0 = pref.current;
+    const visKey = keys.find((k) => k.startsWith("__vis:"));
+    const lead = (p0.layers || []).find((x) => keys.includes(x.id));
+    const clipId = visKey ? visKey.slice(6) : !lead ? "" : cur && layersAt(p0, cur.clip.id).some((x) => x.id === lead.id) ? cur.clip.id : lead.from;
+    if (!clipId) return;
+    const M = "__main";
+    let msg = "";
+    change((p) => {
+      if (!p.layerZ) {
+        p.layers = [...(p.layers || []).filter((x) => x.type !== "image" && x.type !== "text"), ...zLayers(p, p.layers || [])];
+        p.layerZ = 1;
+      }
+      const here = zLayers(p, layersAt(p, clipId)).filter((l) => !l.news);
+      const byId = new Map(here.map((l) => [l.id, l]));
+      const canBack = (k: string) => { const l = byId.get(k); return Boolean(l && l.type === "image" && !isVideoLayer(l)); };
+      const seq = [...here.filter((l) => l.under && canBack(l.id)).map((l) => l.id), M, ...here.filter((l) => !(l.under && canBack(l.id))).map((l) => l.id)];
+      const S = new Set(keys.map((k) => (k.startsWith("__vis:") ? M : k)).filter((k) => seq.includes(k)));
+      if (!S.size) { msg = "순서를 바꿀 것을 먼저 골라 주세요"; return; }
+      let next = [...seq];
+      if (o === "top") next = [...seq.filter((k) => !S.has(k)), ...seq.filter((k) => S.has(k))];
+      else if (o === "bottom") next = [...seq.filter((k) => S.has(k)), ...seq.filter((k) => !S.has(k))];
+      else if (o === "up") { for (let i = next.length - 2; i >= 0; i--) if (S.has(next[i]) && !S.has(next[i + 1])) [next[i], next[i + 1]] = [next[i + 1], next[i]]; }
+      else { for (let i = 1; i < next.length; i++) if (S.has(next[i]) && !S.has(next[i - 1])) [next[i - 1], next[i]] = [next[i], next[i - 1]]; }
+      const mi = next.indexOf(M);
+      const before = next.slice(0, mi);
+      const back = before.filter(canBack);
+      const fin = [...back, M, ...before.filter((k) => !canBack(k)), ...next.slice(mi + 1)];
+      if (fin.join() === seq.join()) { msg = o === "up" || o === "top" ? "이미 맨 앞이에요" : "이미 맨 뒤예요"; return; }
+      const order = fin.filter((k) => k !== M);
+      const ids = new Set(order);
+      const backSet = new Set(back);
+      const list = [...(p.layers || [])];
+      const slots: number[] = [];
+      list.forEach((l, i) => { if (ids.has(l.id)) slots.push(i); });
+      const objs = order.map((id) => list.find((l) => l.id === id)!);
+      slots.forEach((at, k) => {
+        const l = { ...objs[k] };
+        if (backSet.has(l.id)) l.under = true; else delete l.under;
+        list[at] = l;
+      });
+      p.layers = list;
+      msg = o === "top" ? "맨 앞으로 가져왔어요" : o === "up" ? "앞으로 가져왔어요" : o === "down" ? "뒤로 보냈어요" : "맨 뒤로 보냈어요";
+    });
+    if (msg) say(msg);
+  };
+  /** 클립 목록에서 끌어 바꾼 순서 (위가 앞) — "__sub" 메인텍스트(뉴스 자막 그림 전부) · "__cam" 녹화 카메라 조각 전부 · "__vis" 메인 화면 (2026-12-24 사장님)
+   *  메인 화면 아래로 간 사진은 메인 화면 뒤로, 글자·영상·카메라·자막은 메인 화면 뒤로 못 가서 바로 위에 둔다 */
+  const rowOrder = (keysTop: string[]) => {
+    let msg = "순서를 바꿨어요";
+    change((p) => {
+      if (!p.layerZ) {
+        p.layers = [...(p.layers || []).filter((x) => x.type !== "image" && x.type !== "text"), ...zLayers(p, p.layers || [])];
+        p.layerZ = 1;
+      }
+      const list = [...(p.layers || [])];
+      const byId = new Map(list.map((l) => [l.id, l]));
+      const expand = (k: string): string[] => k === "__sub" ? list.filter((l) => l.news).map((l) => l.id) : k === "__cam" ? list.filter((l) => l.recCam !== undefined).map((l) => l.id) : k === "__vis" ? [] : byId.has(k) ? [k] : [];
+      const canBack = (k: string) => { const l = byId.get(k); return Boolean(l && l.type === "image" && !isVideoLayer(l) && !l.news); };
+      const b2f = [...keysTop].reverse();
+      const mi = b2f.indexOf("__vis");
+      const before = mi >= 0 ? b2f.slice(0, mi) : [];
+      const after = mi >= 0 ? b2f.slice(mi + 1) : b2f;
+      const back = before.filter(canBack);
+      const bump = before.filter((k) => !canBack(k));
+      if (bump.length) msg = "글자·영상·카메라·자막은 메인 화면 뒤로 못 가서 메인 화면 바로 위에 뒀어요";
+      const order = [...back, ...bump, ...after].flatMap(expand);
+      const ids = new Set(order);
+      const backSet = new Set(back);
+      const slots: number[] = [];
+      list.forEach((l, i) => { if (ids.has(l.id)) slots.push(i); });
+      slots.forEach((at, k) => {
+        const l = { ...byId.get(order[k])! };
+        if (backSet.has(l.id)) l.under = true; else delete l.under;
+        list[at] = l;
+      });
+      p.layers = list;
+    });
+    say(msg);
   };
   const addTextLayer = () => { resetTextTabs(); addLayer({ type: "text", text: "글자를 써 주세요", pos: "top", size: 100, color: "#FFFFFF", font: "Pretendard", box: false }, false); }; // 넣으면 글자 칸 [텍스트 › 기본]부터
   /** [텍스트] 칸 — 고른 모양(꾸민 글자·내 사전설정) 그대로 화면 글자 넣기 */
-  /* ── 메인자막 ↔ 텍스트 (2026-10-25 사장님) ── */
-  /** 이 클립 메인자막을 같은 자리·모양의 텍스트로 떼어 낸다 — 클립 자막은 비운다 (클립 카드 자막 줄은 "자막 넣기"로 남음) */
-  const detachSub = (clipId: string) => {
+  /* ── 메인텍스트 ↔ 텍스트 (2026-10-25 사장님) ── */
+  /** 이 클립 메인텍스트를 같은 자리·모양의 텍스트로 떼어 낸다 — 클립 자막은 비운다 (클립 카드 자막 줄은 "자막 넣기"로 남음) */
+  const detachSub = (clipId: string, track?: number) => {
     const p0 = pref.current;
     const c = findClip(p0, clipId)?.clip;
     if (!c) return;
@@ -2737,24 +3179,26 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       const cc = findClip(p, clipId)?.clip;
       if (cc) cc.subText = "";
       // 글자 크기 100% — 자막은 짧은 변 × 0.062, 텍스트는 × 0.08 이라 같은 크기로 맞춘다
-      p.layers = [...(p.layers || []), { id, type: "text", text, size: Math.round((st.size || 100) * 0.775), x, y, ...(st.rot ? { rot: st.rot } : {}), ...look, from: clipId, to: clipId } as Layer];
+      p.layers = [...(p.layers || []), { id, type: "text", text, size: Math.round((st.size || 100) * 0.775), x, y, ...(st.rot ? { rot: st.rot } : {}), ...look, from: clipId, to: clipId, ...(track ? { track } : {}) } as Layer];
+      if (track) settleTracks(p, { [id]: track }); // 타임라인에서 끌어 내린 트랙에 (그 시간에 다른 것이 있으면 위 빈 트랙)
     });
     setSelLayer(id);
-    setPanel("layer");
+    if (mode === "timeline") setPicks([{ kind: "layer", id }]);
+    else setPanel("layer");
     say("자막을 텍스트로 떼어 냈어요 — 미리보기에서 끌어 옮기고 마음대로 꾸며요");
   };
-  /** 텍스트를 그 텍스트가 시작하는 클립의 메인자막으로 — 텍스트는 지운다 (모양은 메인자막 서식을 따름) */
+  /** 텍스트를 그 텍스트가 시작하는 클립의 메인텍스트로 — 텍스트는 지운다 (모양은 메인텍스트 서식을 따름) */
   const textToSub = (layerId: string) => {
     const l = (pref.current.layers || []).find((x) => x.id === layerId);
     const text = (l?.text || "").trim();
     if (!l || !text) return say("바꿀 글이 없어요");
     const tc = findClip(pref.current, l.from)?.clip;
     if (!tc) return say("텍스트가 걸친 클립을 찾지 못했어요");
-    // 그 클립에 메인자막이 이미 있으면 — 바뀐다고 먼저 알린다 (2026-10-25 사장님)
+    // 그 클립에 메인텍스트가 이미 있으면 — 바뀐다고 먼저 알린다 (2026-10-25 사장님)
     const old = (typeof tc.subText === "string" ? tc.subText : clipText(tc)).trim();
     if (old && tc.sub !== false) {
       const n = flatten(pref.current).items.findIndex((x) => x.clip.id === tc.id) + 1;
-      if (!window.confirm(`클립 ${n}에 이미 메인자막이 있어요.\n\n지금 메인자막: "${old.length > 40 ? old.slice(0, 40) + "…" : old}"\n\n지금 있는 메인자막은 없어지고 이 글로 바뀝니다. 바꿀까요?`)) return;
+      if (!window.confirm(`클립 ${n}에 이미 메인텍스트가 있어요.\n\n지금 메인텍스트: "${old.length > 40 ? old.slice(0, 40) + "…" : old}"\n\n지금 있는 메인텍스트는 없어지고 이 글로 바뀝니다. 바꿀까요?`)) return;
     }
     change((p) => {
       const c = findClip(p, l.from)?.clip;
@@ -2765,9 +3209,9 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     setSelected([l.from]);
     setSubClip(l.from);
     setPanel("subtitle");
-    say(pref.current.settings.subtitle.on ? "메인자막으로 바꿨어요" : "메인자막으로 바꿨어요 — 지금 메인자막이 꺼져 있어요 (자막 보이기를 켜 주세요)");
+    say(pref.current.settings.subtitle.on ? "메인텍스트로 바꿨어요" : "메인텍스트로 바꿨어요 — 지금 메인텍스트가 꺼져 있어요 (자막 보이기를 켜 주세요)");
   };
-  /** 오른쪽 칸 제목 — 메인자막·텍스트 모두 "텍스트" 하나, 옆에 지금 고치는 것만 회색 글로 (2026-10-25 사장님: 보이는 것은 텍스트 하나) */
+  /** 오른쪽 칸 제목 — 메인텍스트·텍스트 모두 "텍스트" 하나, 옆에 지금 고치는 것만 회색 글로 (2026-10-25 사장님: 보이는 것은 텍스트 하나) */
   const textHead = (note: string, back = false) => (
     <span style={{ display: "flex", alignItems: "baseline", gap: 8, minWidth: 0 }}>
       {back ? (
@@ -2777,7 +3221,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           <span style={{ fontSize: 20, color: C.sub }}>‹</span>텍스트
         </button>
       ) : <span style={{ fontSize: 17, fontWeight: 800, whiteSpace: "nowrap" }}>텍스트</span>}
-      {/* 앞말(메인자막)은 흰 글로 — 지금 무엇을 고치는지 (2026-10-25 사장님), 뒤(· 클립 3)는 회색 */}
+      {/* 앞말(메인텍스트)은 흰 글로 — 지금 무엇을 고치는지 (2026-10-25 사장님), 뒤(· 클립 3)는 회색 */}
       {note && (() => {
         const [head, ...rest] = note.split(" · ");
         return (
@@ -2907,7 +3351,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     }
   };
   // 뉴스 자막 — 글·디자인이 바뀌면 그림을 다시 그려 얹는다 (녹화와 같은 그림, 2026-12-23). 한 번에 하나씩, 끝나면 다시 맞는지 본다
-  // 메인자막 말머리 없앰 (2026-12-23 사장님 "말머리 없애줘") — 켜 두었던 프로젝트도 열 때 지운다 (끌 칸이 없어지므로)
+  // 메인텍스트 말머리 없앰 (2026-12-23 사장님 "말머리 없애줘") — 켜 두었던 프로젝트도 열 때 지운다 (끌 칸이 없어지므로)
   useEffect(() => {
     const has = (o?: { tag?: string }) => Boolean(o?.tag);
     if (!has(project.settings.subtitle as { tag?: string }) && !flatten(project).items.some((x) => has(x.clip.subStyle as { tag?: string }))) return;
@@ -2916,6 +3360,21 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       for (const it of flatten(p).items) if (it.clip.subStyle) delete (it.clip.subStyle as { tag?: string }).tag;
     }, false);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 화면 밖 멀리 밀려난 뉴스 자막 되돌리기 — 옮긴 만큼이 ±0.5 를 넘으면 그만큼 빼서 원래 자리로 (2026-12-24)
+  useEffect(() => {
+    const sh = project.settings.news?.shift;
+    if (!sh || (Math.abs(sh.x) <= 0.5 && Math.abs(sh.y) <= 0.5)) return;
+    change((p) => {
+      const s0 = p.settings.news?.shift;
+      if (!s0 || !p.settings.news) return;
+      const nx = Math.max(-0.5, Math.min(0.5, s0.x)), ny = Math.max(-0.5, Math.min(0.5, s0.y));
+      const ox = Math.abs(s0.x) > 0.5 ? s0.x : 0, oy = Math.abs(s0.y) > 0.5 ? s0.y : 0; // 넘은 쪽은 처음 자리로
+      for (const l of p.layers || []) if (l.news) { if (ox) l.x = (l.x ?? 0.5) - ox; if (oy) l.y = (l.y ?? 0.5) - oy; }
+      p.settings.news = { ...p.settings.news, shift: { x: ox ? 0 : nx, y: oy ? 0 : ny } };
+    }, false);
+  }, [project.settings.news?.shift?.x, project.settings.news?.shift?.y]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** 뉴스 자막을 다시 그리는 중 — 미리보기 위에 "바꾸는 중 ···" (2026-12-24 사장님 "바꾸면 시간이 걸려 · 점점점 변환중") */
+  const newsPending = newsOn(project) && !newsUpToDate(project);
   const newsBusy = useRef(false);
   const [newsTick, setNewsTick] = useState(0);
   useEffect(() => {
@@ -2969,6 +3428,27 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     if (id) { insertAnchor.current = id; setSelected([]); }
   };
 
+  /** 사진·영상 칸 그림 [⋯] › 삽입 범위 (브루처럼, 2026-12-24 사장님) — 선택된 클립 · 현재 클립 · 현재 씬 · 전체 클립 화면으로, 새로운 클립은 지금처럼 넣기 */
+  const rangePick = async (item: LibItem, scope: "sel" | "cur" | "scene" | "all" | "new") => {
+    if (scope === "new") return onPick(item, "insert");
+    const a = await ensureAsset(item);
+    if (a.kind !== "image" && a.kind !== "video") return say("사진·영상만 화면으로 넣을 수 있어요");
+    const its = flatten(pref.current).items;
+    const curId = cur?.clip.id || its[0]?.clip.id;
+    const sid = its.find((x) => x.clip.id === curId)?.sceneId;
+    const ids = scope === "sel" ? selected : scope === "cur" ? (curId ? [curId] : []) : scope === "scene" ? its.filter((x) => x.sceneId === sid).map((x) => x.clip.id) : its.map((x) => x.clip.id);
+    if (!ids.length) return;
+    change((p) => {
+      const order = flatten(p).items.map((x) => x.clip.id).filter((x) => ids.includes(x));
+      order.forEach((id, k) => {
+        const c = findClip(p, id)?.clip;
+        if (!c) return;
+        c.visual = c.src && c.src.asset === a.id ? null : { asset: a.id, s: 0 };
+        if (a.kind === "video" && k > 0 && c.visual) { c.visualCont = true; c.visualHold = true; } else delete c.visualCont;
+      });
+    });
+    say(`화면을 바꿨어요 (클립 ${ids.length}개)`);
+  };
   /** 모션그래픽 틀 (2026-10-28 사장님) — 이 영상 공실 정보로 구워 맨 앞에 넣는다 */
   const [motionAsk, setMotionAsk] = useState<"" | "intro" | "outro">(""); // 인트로·끝 화면 고르기 창
   const openMotion = (kind: "intro" | "outro" = "intro") => {
@@ -3760,9 +4240,21 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           return;
         }
       }
-      if (e.code === "Space") {
+      if (ctrl && (e.code === "BracketRight" || e.code === "BracketLeft")) {
+        // 포토샵 단축키 — 겹치는 순서 (2026-12-24 사장님)
+        const keys = selGroup.length >= 2 ? selGroup : selLayer ? [selLayer] : visualOpen && panel === "visual" ? [`__vis:${visualOpen}`] : [];
+        e.preventDefault();
+        if (!keys.length) { say("순서를 바꿀 사진·그래픽·글자를 먼저 골라 주세요"); return; }
+        stackMove(keys, e.code === "BracketRight" ? (e.shiftKey ? "top" : "up") : (e.shiftKey ? "bottom" : "down"));
+      } else if (e.code === "Space") {
         e.preventDefault();
         player.current?.toggle();
+      } else if (ctrl && lk === "a" && mode === "text") {
+        // Ctrl+A — 모든 클립 고르기 (2026-12-24 사장님)
+        e.preventDefault();
+        setSelWord(null);
+        setSelected(flat.items.map((x) => x.clip.id));
+        say(`클립 ${flat.items.length}개를 모두 골랐어요`);
       } else if (ctrl && lk === "z" && !e.shiftKey) {
         e.preventDefault();
         undo();
@@ -3772,7 +4264,11 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       } else if ((e.key === "Delete" || e.key === "Backspace") && panel === "layer" && selLayer) {
         // 고른 요소(스티커·화면 글자·사진·효과음·음악)가 먼저 — 클립 체크가 남아 있어도 클립을 지우지 않게 (2026-10-19 사장님). Ctrl+Z 로 되돌리기
         e.preventDefault();
-        removeLayer(selLayer);
+        removeLayers(selGroup.length >= 2 && selGroup.includes(selLayer) ? selGroup : [selLayer]);
+      } else if ((e.key === "Delete" || e.key === "Backspace") && visualOpen && panel === "visual" && !selWord) {
+        // 클립 목록에서 메인 화면 줄을 고른 채 — 클립이 통째로 지워지지 않게 (2026-12-24)
+        e.preventDefault();
+        say("메인 화면은 지울 수 없어요 — 바꾸려면 클립 카드의 화면 썸네일을 눌러 [교체], 클립을 지우려면 클립 카드를 고르고 Delete");
       } else if (e.key === "Delete" || (e.key === "Backspace" && !selWord && selected.length)) {
         // Delete · Backspace — 고른 단어, 아니면 고른 클립 전부 (여러 개 고르면 다)
         e.preventDefault();
@@ -3877,7 +4373,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       "|",
       { icon: "merge", label: "클립 합치기", onClick: () => mergeClips(selected), disabled: selected.length < 2, title: "왼쪽 네모 칸으로 두 개 이상 고르세요" },
       { icon: "split", label: "클립 나누기", onClick: () => (selWord ? actions.splitAt(selWord.clip, selWord.i) : say("나눌 자리의 단어를 먼저 누르세요")) },
-      // [홈]의 무음 줄이기·무음 원래대로·메인자막 칸은 뺐다 — 무음은 [편집] 탭, 메인자막은 [서식] 탭에 있다 (2026-10-19 사장님)
+      // [홈]의 무음 줄이기·무음 원래대로·메인텍스트 칸은 뺐다 — 무음은 [편집] 탭, 메인텍스트는 [서식] 탭에 있다 (2026-10-19 사장님)
     ],
     편집: [
       { icon: "undo", label: "되돌리기", onClick: undo, disabled: !hist.current.past.length },
@@ -3909,7 +4405,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       { icon: "speed", label: "자막 시각 맞추기", onClick: realignSubs, disabled: !srcItems.some((x) => x.clip.words?.length), title: "글은 그대로 두고 단어 시각만 실제 말소리에 다시 맞춰요 (PC에서, 무료)" },
       "|",
       { icon: "sub", label: project.settings.subtitle.on ? "자막 숨기기" : "자막 보이기", onClick: () => change((p) => { p.settings.subtitle.on = !p.settings.subtitle.on; }) },
-      { icon: "font", label: "메인자막 서식", onClick: () => { setSubClip(""); setPanel("subtitle"); } },
+      { icon: "font", label: "메인텍스트 서식", onClick: () => { setSubClip(""); setPanel("subtitle"); } },
       "|",
       { icon: "copy", label: "전체 자막 복사하기", onClick: () => { navigator.clipboard.writeText(flat.items.map((x) => (typeof x.clip.subText === "string" ? x.clip.subText : clipText(x.clip))).filter(Boolean).join("\n")); say("전체 자막을 복사했어요"); } },
       // 저장할 폴더·이름을 먼저 고른다 (취소하면 안 만든다, 2026-10-19 사장님)
@@ -3927,7 +4423,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       "|",
       { icon: "sub", label: "고른 클립 자막 끄기/켜기", disabled: !selected.length, onClick: () => change((p) => { for (const id of selected) { const c = findClip(p, id)?.clip; if (c) c.sub = c.sub === false; } }) },
     ],
-    // 서식 — 브루처럼 메인자막 서식만 한 줄에 (2026-10-19 사장님)
+    // 서식 — 브루처럼 메인텍스트 서식만 한 줄에 (2026-10-19 사장님)
     서식: [
       { node: <SubFormatBar key="subfmt" sub={project.settings.subtitle} ratio={project.ratio} pxPer100={Math.round(Math.min(...RATIO_SIZE[project.ratio]) * 0.062)}
         onPatch={(patch, first = true) => applySub(patch, first, true)} onMore={() => setPanel("subtitle")} onAnim={() => setPanel("subanim")} onPresets={() => setPanel("subtitle")} /> },
@@ -4012,7 +4508,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     const resetBox = () => { change((p) => { for (const id of xfIds(p)) { const x = findClip(p, id)?.clip; if (x) delete x.box; } }); say("채우기대로 돌렸어요"); };
     const scopeChip = (k: "one" | "sel" | "all", l: string, dis = false) => (
       <button key={k} type="button" disabled={dis} onClick={() => { if (k === "one") setSelected([c.id]); else if (k === "all") setSelected(flat.items.map((x) => x.clip.id)); }}
-        style={{ flex: 1, height: 28, borderRadius: 5, border: `1px solid ${xfScope === k ? C.accent : C.line2}`, background: xfScope === k ? C.accentDim : "transparent", color: dis ? C.dim : xfScope === k ? C.text : C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: dis ? "default" : "pointer" }}>{l}</button>
+        style={{ flex: 1, height: 30, borderRadius: 7, border: 0, background: xfScope === k ? "#3a3a40" : "transparent", color: dis ? C.dim : xfScope === k ? C.text : C.sub, fontSize: 13, fontWeight: xfScope === k ? 800 : 600, fontFamily: FONT, cursor: dis ? "default" : "pointer" }}>{l}</button>
     );
     // 2026-12-23 사장님: 화면 속성은 기능별 탭 [기본][모양][보정][소리] — 적용 범위는 탭 위에 한 번만
     const kfNote = <div style={{ padding: "14px 16px", fontSize: 12.5, color: C.dim, lineHeight: 1.6 }}>키프레임을 쓴 화면이에요. 크기·위치·돌리기는 타임라인 편집의 키프레임에서 바꿔요.</div>;
@@ -4023,34 +4519,33 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     ) : null;
     return {
       scope: (
-        <div style={{ display: "flex", gap: 5 }}>
+        <div style={{ display: "flex", gap: 2, padding: 3, borderRadius: 9, background: "#1c1c20", border: "1px solid #2a2a2f" }}>
           {scopeChip("one", "이 클립")}
           {scopeChip("sel", selected.length > 1 ? `선택 클립 ${selected.length}` : "선택 클립", selected.length < 2)}
           {scopeChip("all", "모든 클립")}
         </div>
       ),
       basic: c.kf?.length ? kfNote : (
-        <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ padding: "12px 16px 14px", borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 4 }}>
           <KfBar title="크기" value={Math.round(box0.w * 100)} min={10} max={300} step={1} show={`${Math.round(box0.w * 100)}%`}
             onChange={(v, first) => setBox({ w: v / 100 }, first)} onReset={resetBox} />
-          <KfBar title="가로 위치" value={Math.round(box0.x * 100)} min={-50} max={150} step={1} show={`${Math.round(box0.x * 100)}`}
+          <KfBar title="가로 위치" value={Math.round(box0.x * 100)} min={-100} max={200} step={1} show={`${Math.round(box0.x * 100)}`}
             onChange={(v, first) => setBox({ x: v / 100 }, first)} onReset={() => setBox({ x: 0.5 })} />
-          <KfBar title="세로 위치" value={Math.round(box0.y * 100)} min={-50} max={150} step={1} show={`${Math.round(box0.y * 100)}`}
+          <KfBar title="세로 위치" value={Math.round(box0.y * 100)} min={-100} max={200} step={1} show={`${Math.round(box0.y * 100)}`}
             onChange={(v, first) => setBox({ y: v / 100 }, first)} onReset={() => setBox({ y: 0.5 })} />
-          <div style={{ display: "flex", gap: 6 }}>
-            <Btn small onClick={() => setBox({ x: 0.5, y: 0.5 })}>가운데로</Btn>
-            <Btn small onClick={resetBox}>원래대로 (채우기)</Btn>
-          </div>
           <KfBar title="돌리기" value={Math.round(Number(c.rot) || 0)} min={-180} max={180} step={1} show={`${Math.round(Number(c.rot) || 0)}°`}
             onChange={(v, first) => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.rot = v ? v : undefined; }, first)}
             onReset={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) delete x.rot; })} />
-          <div style={{ display: "flex", gap: 6 }}>
-            <Btn small onClick={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.rot = norm((Number(x.rot) || 0) - 90) || undefined; })}>↺ 왼쪽 90°</Btn>
-            <Btn small onClick={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.rot = norm((Number(x.rot) || 0) + 90) || undefined; })}>↻ 오른쪽 90°</Btn>
-          </div>
           <KfBar title="진하기" value={Math.round((c.opacity ?? 1) * 100)} min={0} max={100} step={1} show={`${Math.round((c.opacity ?? 1) * 100)}%`}
             onChange={(v, first) => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.opacity = v >= 100 ? undefined : v / 100; }, first)}
             onReset={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) delete x.opacity; })} />
+          {/* 작은 단추 한 줄 — 가운데로 · 원래대로 · 왼쪽·오른쪽 90° */}
+          <div style={{ display: "flex", gap: 6, marginTop: 2 }}>
+            {([["가운데로", () => setBox({ x: 0.5, y: 0.5 })], ["원래대로", resetBox], ["↺ 90°", () => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.rot = norm((Number(x.rot) || 0) - 90) || undefined; })], ["↻ 90°", () => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.rot = norm((Number(x.rot) || 0) + 90) || undefined; })]] as [string, () => void][]).map(([t, f]) => (
+              <button key={t} type="button" onClick={f} title={t === "원래대로" ? "크기·자리를 채우기대로" : t.includes("↺") ? "왼쪽으로 90도" : t.includes("↻") ? "오른쪽으로 90도" : "화면 가운데로"}
+                style={{ flex: 1, height: 30, borderRadius: 7, border: "1px solid #2e2e33", background: "transparent", color: C.text, fontSize: 12.5, fontWeight: 600, fontFamily: FONT, cursor: "pointer" }}>{t}</button>
+            ))}
+          </div>
           {speedEl}
         </div>
       ),
@@ -4113,7 +4608,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   const bigW = Math.round(Math.min(win.w - sideW - 160, ((win.h - 230) * W) / H, 1600));
   // 타임라인 편집 — 위: 미리보기 (가운데), 아래: 타임라인 (캡컷처럼). 경계선을 끌어 위아래 크기
   const centerW = win.w - (railHidden ? 0 : 72) - sideW;
-  const tlTopH = Math.max(240, Math.min(win.h - 330, tlTop || Math.round((win.h - 120) * 0.5)));
+  const tlTopH = Math.max(240, Math.min(win.h - 330, tlTop || Math.round((win.h - 90) * 0.44))); // 위 칸 — 캡컷처럼 플레이어를 조금 작게 (2026-12-24 사장님 "플레이어도 너무 크다")
   const tlPreviewW = Math.max(200, Math.round(Math.min(centerW - 48, ((tlTopH - 112) * W) / H)));
   const dragTl = (e: React.PointerEvent) => {
     e.preventDefault();
@@ -4128,7 +4623,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       window.removeEventListener("pointermove", move);
       document.body.style.cursor = "";
       try {
-        localStorage.setItem("studioVideo.tlTop", String(Math.round(last)));
+        localStorage.setItem("studioVideo.tlTop2", String(Math.round(last)));
       } catch {}
     };
     document.body.style.cursor = "row-resize";
@@ -4139,7 +4634,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   /** 옆 칸 (자료·설정) — kind 에 따라. 텍스트 편집은 오른쪽 칸(side) 그대로, 타임라인 편집은 왼쪽 자료 칸·오른쪽 속성 칸에서 같은 것을 쓴다 */
   const sidePanels = (kind: string) => (
       <>
-        {kind === "sticker" && <StickerPanel project={project} onClose={() => { setStickerTarget(""); setPanel(""); }}
+        {kind === "sticker" && <StickerPanel capcut={mode === "timeline"} project={project} onClose={() => { setStickerTarget(""); setPanel(""); }}
           tplInsert={async (item, o) => {
             // 템플릿 (반응·움직이는·글자) — 스티커 분류 안에서 (2026-10-20 사장님)
             const a = await ensureAsset(item);
@@ -4188,12 +4683,12 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
             setPanel(keep); // 이어서 더 넣을 수 있게
           }} />}
         {kind === "thumb" && <ThumbPanel project={project} onClose={() => setPanel("")} say={say} />}
-        {kind === "camTpl" && <CamTplPanel cur={project.camTpl || null} onClose={() => setPanel("")} onPick={(id) => { change((p) => applyCamTpl(p, id)); say(id ? "템플릿을 넣었어요 — 화면 가득 사진·영상을 얹으면 그 구간만 얼굴이 작은 화면으로 나와요" : "템플릿을 뺐어요"); }} />}
+        {kind === "camTpl" && <CamTplPanel cur={project.camTpl || null} ratio={project.ratio} onClose={() => setPanel("")} onPick={(id, def) => { change((p) => applyCamTpl(p, id, def)); say(id ? "템플릿을 넣었어요 — 화면 가득 사진·영상을 얹으면 그 구간만 얼굴이 작은 화면으로 나와요" : "템플릿을 뺐어요"); }} />}
         {kind === "sfx" && <SfxInsertPanel dir={project.dir} onAdd={addSfx} onClose={() => setPanel("")} />}
         {kind === "aiedit" && <AiEditPanel mode="auto" onSwitch={(to) => setPanel(to === "make" ? "aimake" : "aiedit")} project={project} selected={selected} ensureAsset={ensureAsset} apply={(fn) => change(fn)} keep={(fn) => change(fn, false)} onUndo={undo} onClose={() => setPanel("")} autoStart={aiAuto && Boolean(project.settings.aiAuto)} />}
         {kind === "aimake" && <AiEditPanel mode="make" onSwitch={(to) => setPanel(to === "make" ? "aimake" : "aiedit")} project={project} selected={selected} ensureAsset={ensureAsset} apply={(fn) => change(fn)} keep={(fn) => change(fn, false)} onUndo={undo} onClose={() => setPanel("")} />}
         {kind === "project" && <ProjectPanel project={project} onBins={(nb) => change((p) => { p.bins = nb; }, true)} canReplace={selected.length > 0} onPick={onPick} pro={mode === "timeline" ? { onPlus: plusAdd, onSource: openSource } : undefined} onTrim={mode === "timeline" ? undefined : (it) => void openTrim(it)} onOpenLib={(w) => (w === "ai" ? setPanel("aimake") : openLib(w))} onMusic={(m) => onMusic(m)} onClose={() => setPanel("")} />}
-        {kind === "library" && <LibraryPanel only="all" key={panel ? `${libTab}${libOverlay}` : "default"} onAiMake={() => setPanel("aimake")} project={project} onBins={(nb) => change((p) => { p.bins = nb; }, true)} canReplace={selected.length > 0} onPick={onPick} pro={mode === "timeline" ? { onPlus: plusAdd, onSource: openSource } : undefined} onTrim={mode === "timeline" || (panel && libOverlay) ? undefined : (it) => void openTrim(it)} initialTab={panel ? libTab : "mine"} overlay={panel ? libOverlay : false}
+        {kind === "library" && <LibraryPanel onRange={mode === "text" && !(panel && libOverlay) ? { hasSel: selected.length > 0, hasScene: project.scenes.length > 1, run: (it, sc) => void rangePick(it, sc) } : undefined} tabCtl={mode === "timeline" ? libCtl : undefined} only="all" key={panel ? `${libTab}${libOverlay}` : "default"} onAiMake={() => setPanel("aimake")} project={project} onBins={(nb) => change((p) => { p.bins = nb; }, true)} canReplace={selected.length > 0} onPick={onPick} pro={mode === "timeline" ? { onPlus: plusAdd, onSource: openSource, onPeek: (m) => { setPeekPos(null); setPeek(m); }, peek: peek && peekPos ? { url: peek.url, ...peekPos } : null, onPeekSeek: (t) => setPeekSeek({ t, n: Date.now() }) } : undefined} onTrim={mode === "timeline" || (panel && libOverlay) ? undefined : (it) => void openTrim(it)} initialTab={panel ? libTab : "mine"} overlay={panel ? libOverlay : false}
           aiClips={{ selected, ensureAsset, apply: (fn) => change(fn) }}
           target={(() => {
             // 무료 자료 [교체할 이미지]·찾기 낱말 — 마지막으로 고른 클립
@@ -4209,31 +4704,41 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
             setLibOpen(false);
           }} />}
         {kind === "voice" && <VoicePanel key={voiceMe ? "me" : "all"} startMe={voiceMe} project={project}
-          web={(b as { web?: boolean }).web} gap={gapOf(project.settings)} onGap={(g) => change((p) => { p.settings.voice = { ...p.settings.voice, gap: g }; })} wordCount={selWord && findClip(project, selWord.clip)?.clip.type === "voice" ? wordIs().length : 0} targetCount={selected.filter((id) => { const c = findClip(project, id)?.clip; return c && (c.type === "voice" || c.src); }).length} onApply={applyVoice} onClose={() => setPanel("")} />}
+          web={(b as { web?: boolean }).web} gap={gapOf(project.settings)} onGap={(g) => change((p) => { p.settings.voice = { ...p.settings.voice, gap: g }; })} wordCount={selWord && findClip(project, selWord.clip)?.clip.type === "voice" ? wordIs().length : 0} targetCount={selected.filter((id) => { const c = findClip(project, id)?.clip; return c && (c.type === "voice" || c.src); }).length} onApply={applyVoice} onClose={() => { setPanel(""); if (leftKind === "voice") setLeftKind("music"); /* 타임라인 왼쪽 [AI 목소리]로 연 창 — 닫으면 음악으로 (안 그러면 다시 뜸, 2026-12-24) */ }} />}
         {kind === "subtitle" && (() => {
           // 이 클립 자막 — 고른 클립(하나)이 있으면 그것, 없으면 지금 재생 위치 클립
           const it = flat.items.find((x) => x.clip.id === subClip) || (selected.length === 1 && flat.items.find((x) => x.clip.id === selected[0])) || cur;
           const sc = it ? { id: it.clip.id, n: flat.items.indexOf(it) + 1, text: typeof it.clip.subText === "string" ? it.clip.subText : clipText(it.clip), custom: typeof it.clip.subText === "string" } : null;
           const own = flat.items.filter((x) => x.clip.subStyle && Object.keys(x.clip.subStyle).length).length;
-          return <SubtitlePanel kindTabs={textHead(sc ? `메인자막 · 클립 ${sc.n}` : "메인자막", true)} onDetach={detachSub} settings={project.settings} onChange={(patch) => applySub(patch)} onClose={() => setPanel("")}
-            onPreset={(lk) => { if (project.settings.news?.on) { change((p) => { if (p.settings.news) p.settings.news.on = false; }); say("뉴스 자막을 끄고 이 모양으로 바꿨어요"); } applyPreset(lk); }}
+          return <SubtitlePanel kindTabs={textHead(sc ? `메인텍스트 · 클립 ${sc.n}` : "메인텍스트", true)} onDetach={detachSub} settings={project.settings} onChange={(patch) => applySub(patch)} onClose={() => setPanel("")}
+            onPreset={(lk) => {
+              if (project.settings.news?.on) {
+                if (subSel) {
+                  // 고른 클립만 — 그 클립들만 뉴스 띠 없이 이 모양 (나머지 클립은 뉴스 자막 그대로, 2026-12-24 사장님 "선택 클립 변환인데 전체클립 변환으로")
+                  const ids = [...selected];
+                  change((p) => { const ns = p.settings.news; if (!ns) return; const cs = { ...(ns.clipSet || {}) }; for (const id of ids) cs[id] = { ...(cs[id] || {}), plain: true }; p.settings.news = { ...ns, clipSet: cs }; });
+                  say(`고른 클립 ${ids.length}개만 뉴스 띠 없이 이 모양으로 바꿨어요`);
+                } else { change((p) => { if (p.settings.news) p.settings.news.on = false; }); say("뉴스 자막을 끄고 이 모양으로 바꿨어요"); }
+              }
+              applyPreset(lk);
+            }}
             newsCount={NEWS_LIST.length}
-            newsEl={<NewsPick news={project.settings.news} ratio={project.ratio} part={newsPart} onPart={setNewsPart} onChange={(n) => setNews(n)} />}
+            newsEl={<NewsPick busy={newsPending} news={newsView()} ratio={project.ratio} part={newsPart} onPart={setNewsPart} onChange={(n) => setNewsScoped(n)} />}
             lines={{
               v: project.settings.news?.on && project.ratio === "16:9" ? project.settings.news.lines : subNow().maxLines === 1 || (!subNow().maxLines && subNow().length === "short") ? 1 : 2,
               set: (n) => { applySub({ maxLines: n }); const ns = project.settings.news; if (ns?.on) setNews({ ...ns, lines: n }, true); },
             }}
-            newsTop={<NewsBasic news={project.settings.news} ratio={project.ratio} part={newsPart} onPart={setNewsPart} onChange={(n) => setNews(n)} />}
+            newsTop={<NewsBasic busy={newsPending} news={newsView()} ratio={project.ratio} part={newsPart} onPart={setNewsPart} onChange={(n) => setNewsScoped(n)} />}
             newsLook={(() => {
-              const n = project.settings.news;
+              const n = newsView();
               if (!n?.on || project.ratio !== "16:9") return undefined;
               const k: NewsPart = newsPart === "name" && n.name ? "name" : "sub";
-              const put = (lk: Record<string, unknown> | undefined) => { const l = { ...(n.looks || {}) }; if (lk) l[k] = lk; else delete l[k]; setNews({ ...n, looks: l }, true); };
+              const put = (lk: Record<string, unknown> | undefined) => { const l = { ...(n.looks || {}) }; if (lk) l[k] = lk; else delete l[k]; setNewsScoped({ ...n, looks: l }, true); };
               return { look: newsLookOf(n, k), pxPer100: newsPxPer100(n, k), onLook: (patch) => put({ ...(n.looks?.[k] || {}), ...patch }), onPreset: (lk) => put({ ...lk, size: n.looks?.[k]?.size }) };
             })()}
             clip={sc} onSubText={(id, t) => actions.editSub(id, t)} anim={subAnimProps()} pxPer100={Math.round(Math.min(...RATIO_SIZE[project.ratio]) * 0.062)} ratio={project.ratio}
             range={{ mode: subSel ? "sel" : "all", selCount: selected.length, own, style: subNow(), onMode: setSubMode,
-              onReset: () => { change((p) => { for (const id of selected) { const c = findClip(p, id)?.clip; if (c) delete c.subStyle; } }); say("고른 클립 자막을 전체 서식으로 되돌렸어요"); } }} />;
+              onReset: () => { change((p) => { for (const id of selected) { const c = findClip(p, id)?.clip; if (c) delete c.subStyle; } const ns = p.settings.news; if (ns?.clipSet) { const cs = { ...ns.clipSet }; for (const id of selected) delete cs[id]; p.settings.news = { ...ns, clipSet: Object.keys(cs).length ? cs : undefined }; } }); say("고른 클립 자막을 전체 서식으로 되돌렸어요"); } }} />;
         })()}
         {kind === "ratio" && <RatioPanel ratio={project.ratio} fill={project.settings.fill} onRatio={setRatio} onFill={(f) => change((p) => { p.settings.fill = f; })} onClose={() => setPanel("")} />}
         {kind === "music" && (
@@ -4247,7 +4752,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           return <AnimPanel key={l.id} {...layerAnimProps(l)} onClose={() => setPanel("")} />;
         })()}
         {kind === "subanim" && (
-          // 메인자막 애니메이션 — 메인자막 칸의 적용 범위(전체 / 고른 클립만)를 따른다
+          // 메인텍스트 애니메이션 — 메인텍스트 칸의 적용 범위(전체 / 고른 클립만)를 따른다
           <AnimPanel {...subAnimProps()} onClose={() => setPanel("")} onBack={() => setPanel("subtitle")} />
         )}
         {kind === "source" && (() => {
@@ -4290,8 +4795,8 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
             <TransPanel key={transClip} trans={tr} from={i} to={i + 1} maxA={prev.dur * 0.45} maxB={it.dur * 0.45}
               fromThumb={(() => { const c = prev.clip, a = project.assets[c.visual?.asset || (c.type !== "voice" && c.src ? c.src.asset : "")]; return a ? a.thumb || (a.kind === "image" ? a.url : "") : ""; })()}
               toThumb={(() => { const c = it.clip, a = project.assets[c.visual?.asset || (c.type !== "voice" && c.src ? c.src.asset : "")]; return a ? a.thumb || (a.kind === "image" ? a.url : "") : ""; })()}
-              onChange={(patch, first) => change((p) => { const c = findClip(p, transClip)?.clip; if (c) c.trans = { ...(c.trans || TRANS_DEFAULT), ...patch } as NonNullable<Clip["trans"]>; }, first)}
-              onRemove={() => { change((p) => { const c = findClip(p, transClip)?.clip; if (c) delete c.trans; }); say("화면전환 없음으로 바꿨어요"); }}
+              onChange={(patch, first) => change((p) => { for (const id of transTargets(transClip)) { const c = findClip(p, id)?.clip; if (c) c.trans = { ...(c.trans || TRANS_DEFAULT), ...patch } as NonNullable<Clip["trans"]>; } }, first)}
+              onRemove={() => { const ids = transTargets(transClip); change((p) => { for (const id of ids) { const c = findClip(p, id)?.clip; if (c) delete c.trans; } }); setTransSel([]); say(ids.length > 1 ? `화면전환 ${ids.length}곳을 없앴어요` : "화면전환 없음으로 바꿨어요"); }}
               onAll={() => { allTrans(tr ? { ...tr } : null); }}
               onPreview={() => { player.current?.seek(Math.max(0, it.start - Math.min(tr?.a ?? 0, prev.dur * 0.45) - 0.8)); setTimeout(() => player.current?.play(), 50); }}
               onClose={() => setPanel("")} />
@@ -4372,17 +4877,24 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
               }
               void onDropPreview(e);
             }}>
-            <Player ref={player} project={project} width={big ? bigW : pvW} onTime={setTime} onPlaying={setPlaying} previewRate={rate}
-              selLayer={panel === "layer" ? selLayer : ""} onLayerPick={(id) => { if (project.layers?.find((l) => l.id === id)?.type === "text") focusTextBasic(); openLayer(id); }}
+            <div style={{ position: "relative" }}>
+            <Player ref={player} busyNote={bgSub ? "말소리 분석 중" : newsPending ? "뉴스 자막 바꾸는 중" : undefined} project={project} width={big ? bigW : pvW} onTime={setTime} onPlaying={setPlaying} previewRate={rate}
+              selLayer={panel === "layer" ? selLayer : ""} selNews={((panel === "subtitle" || panel === "subanim") || selGroup.includes("__sub") || (mode === "timeline" && picks[0]?.kind === "sub")) && newsOn(project)} onLayerPick={(id, multi) => { const pl = project.layers?.find((l) => l.id === id); if (multi) { const key = pl?.news ? "__sub" : id; if (!(selGroup.length >= 2 && selGroup.includes(key))) groupToggle(key); return; } if (pl?.news && selGroup.includes("__sub")) return; if (pl?.news) { setSelLayer(""); setSelGroup([]); focusTextBasic(); setPanel("subtitle"); return; } if (!selGroup.includes(id)) setSelGroup([]); if (pl?.type === "text") focusTextBasic(); openLayer(id); }}
               onBoxPick={(kind, id) => {
                 setSelLayer("");
                 if (kind === "sub") { focusTextBasic(); setPanel("subtitle"); } // 미리보기에서 글자를 누르면 [텍스트 › 기본] — 크기 등 바로 고치게 (2026-10-21 사장님)
                 else { setVisualClip(id); setPanel("visual"); }
               }}
-              onVisualMove={(id, box, first) => { noteVisualMove(id, first); change((p) => { const c = findClip(p, id)?.clip; if (c) c.box = box; }, first); }}
-              visualOpen={visualOpen} onVisualOpen={(id) => { openVisualXf(id); setVisualClip(id); setPanel("visual"); }} onVisualLock={() => setVisualOpen("")} onPreviewMenu={setPreviewMenu}
+              onVisualMove={(id, box, first) => { noteVisualMove(id, first); change((p) => {
+                const c = findClip(p, id)?.clip;
+                if (!c) return;
+                if (first || !groupSnap.current) groupSnap.current = followStart(p, groupKeys(`__vis:${id}`), c.box ? { ...c.box } : { ...box });
+                c.box = box;
+                followApply(p, groupSnap.current, box);
+              }, first); }}
+              visualOpen={visualOpen} onVisualOpen={(id, multi) => { if (multi) { if (!(selGroup.length >= 2 && selGroup.includes(`__vis:${id}`))) groupToggle(`__vis:${id}`); return; } if (!selGroup.includes(`__vis:${id}`)) setSelGroup([]); openVisualXf(id); setVisualClip(id); setPanel("visual"); }} onVisualLock={() => setVisualOpen("")} onPreviewMenu={setPreviewMenu}
               onSubMove={(patch, first, tau, clipId) => {
-                // 이 클립 메인자막에 키프레임이 있으면 — 점이 있는 항목은 그 시각 점으로 (줄 너비는 서식 그대로)
+                // 이 클립 메인텍스트에 키프레임이 있으면 — 점이 있는 항목은 그 시각 점으로 (줄 너비는 서식 그대로)
                 const c0 = findClip(pref.current, clipId)?.clip;
                 if (!c0?.subKf?.length) return applySub(patch, first);
                 const { wrap, ...rest } = patch;
@@ -4398,6 +4910,9 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
               onVisualXf={xfVisual}
               onLayerText={(id, text) => { updateLayer(id, { text }); say("글자를 바꿨어요"); }}
               onSubText={(clipId, text) => actions.editSub(clipId, text)} subPick={subPick} />
+            {/* 격자선 — 자리 맞추기용, 미리보기에만 (영상에는 안 들어감, 2026-12-24 사장님) */}
+            {pvGrid && <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5, boxShadow: "inset 0 0 0 1px rgba(34,197,94,.75)", backgroundImage: "linear-gradient(to right, rgba(34,197,94,.75) 1px, transparent 1px), linear-gradient(to bottom, rgba(34,197,94,.75) 1px, transparent 1px)", backgroundSize: `${100 / 16}% ${100 / 9}%` }} />}
+            </div>
           </div>
           <input type="range" min={0} max={Math.max(0.1, flat.total)} step={0.01} value={Math.min(time, flat.total)} onChange={(e) => player.current?.seek(Number(e.target.value))} style={{ width: "100%", accentColor: C.accent }} />
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -4406,6 +4921,10 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
             </button>
             <span style={{ fontSize: 16, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{fmtTime(time)} <span style={{ color: C.dim }}>/ {fmtTime(flat.total)}</span></span>
             <span style={{ flex: 1 }} />
+<button type="button" onClick={() => setPvGrid(!pvGrid)} title={pvGrid ? "격자선 끄기" : "격자선 켜기 — 자리 맞추기용 (영상에는 안 들어가요)"}
+              style={{ width: 34, height: 34, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 5, border: 0, background: pvGrid ? C.accentDim : "transparent", color: pvGrid ? C.sel : C.text, cursor: "pointer", flexShrink: 0 }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 3v18M15 3v18M3 9h18M3 15h18" /></svg>
+            </button>
             <select value={rate} onChange={(e) => setRate(Number(e.target.value))} title="미리보기만 빠르게·느리게 봐요 (만든 영상의 빠르기는 그대로)" style={{ height: 34, borderRadius: 5, border: `1px solid ${C.line2}`, background: C.card, color: C.text, fontSize: 14, fontFamily: FONT }}>
               {[0.75, 1, 1.25, 1.5, 2].map((r) => <option key={r} value={r}>미리보기 {r}배</option>)}
             </select>
@@ -4440,7 +4959,12 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     setTrimPick({ item: { id: "music:" + m.file, name: m.name, kind: "audio", source: "", fav: false, duration: d, width: 0, height: 0, url: m.url, thumb: "", ready: true }, music: m });
   };
   const [srcRange, setSrcRange] = useState<SrcRange | null>(null);
-  const [ecTab, setEcTab] = useState<"src" | "ec">("ec");
+  const [ecTab, setEcTab] = useState<"pr" | "src" | "ec">("pr"); // 오른쪽 칸 탭 — 속성 · 효과 컨트롤 · 소스 (캡컷식 배치, 2026-12-24)
+  // 자료 미리 보기 — 자료 칸 그림을 누르면 가운데 플레이어에 (캡컷처럼, 2026-12-24). 타임라인을 누르거나 재생하면 닫힌다
+  const [peek, setPeek] = useState<Peek | null>(null);
+  const [peekPos, setPeekPos] = useState<{ t: number; dur: number; playing: boolean } | null>(null);
+  const [peekSeek, setPeekSeek] = useState<{ t: number; n: number } | null>(null);
+  useEffect(() => { setPeek(null); }, [picks, playing, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const openSource = (it: LibItem) => { setSrcItem(it); setSrcRange(null); setEcTab("src"); };
   const srcRaw = () => (srcItem ? JSON.stringify({ lib: srcItem, ...(srcItem.kind === "video" && srcRange ? { range: srcRange } : {}) }) : "");
   /** [삽입] — 재생 막대 자리 V1 에 끼워 넣기 (클립 가운데면 거기서 나눈 뒤), 뒤 클립은 밀림 */
@@ -4465,6 +4989,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     await dropOver(time, 2, srcRaw());
   };
   const [leftKind, setLeftKind] = useState("library");
+  const [leftFold, setLeftFold] = useState<Record<string, boolean>>({}); // 왼쪽 분류 묶음 접힘 (true = 접음)
   useEffect(() => {
     if (mode === "timeline" && LIB_KINDS.includes(panel) && panel !== "aiedit") setLeftKind(panel);
   }, [panel, mode]);
@@ -4488,12 +5013,36 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     setTlWinState(n);
     try { localStorage.setItem("studioVideo.tlWin", JSON.stringify(n)); } catch {}
   };
+  /** 창 배치 처음대로 ([창] 메뉴, 2026-12-24 사장님 "원래 세팅대로 리셋하는 것은 어디에") — 칸 켜기·너비·타임라인 높이 */
+  const resetTlLayout = () => {
+    const w0 = { ec: true, props: true, proj: true, meter: true };
+    setTlWinState(w0); setTlSideW({}); setTlTop(0);
+    try { localStorage.removeItem("studioVideo.tlWin"); localStorage.removeItem("studioVideo.tlSideW"); localStorage.removeItem("studioVideo.tlTop2"); } catch {}
+    say("창 배치를 처음대로 되돌렸어요");
+  };
   const [tool, setTool] = useState<TlTool>("v");
-  const TL_PR = 290, TL_PJ = 340; // 속성 · 프로젝트 너비
-  // 왼쪽 위(소스·효과 컨트롤)는 가운데 프로그램과 반반 — 소스 영상이 16:9 로 크게 (2026-10-25 사장님, 프리미어처럼)
-  const TL_EC = Math.max(400, Math.round((win.w - (railHidden ? 0 : 72) - (tlWin.props ? TL_PR : 0) - 2) / 2));
-  const tlCenterW = win.w - (railHidden ? 0 : 72) - (tlWin.ec ? TL_EC : 0) - (tlWin.props ? TL_PR : 0) - 2;
-  const tlPrevW = Math.max(200, Math.round(Math.min(tlCenterW - 20, ((tlTopH - 64) * W) / H)));
+  // 캡컷식 배치 (2026-12-24 사장님 "캡컷과 같이 싹 다") — 위: 왼쪽 자료 · 가운데 미리보기 · 오른쪽 속성(효과 컨트롤·소스는 탭), 아래: 타임라인 화면 너비 전체
+  // 끌어서 바꾼 너비 (2026-12-24 사장님 "조절가능하게") — 없으면 캡컷 비율
+  const [tlSideW, setTlSideW] = useState<{ pj?: number; pr?: number }>(() => { try { return JSON.parse(localStorage.getItem("studioVideo.tlSideW") || "{}"); } catch { return {}; } });
+  const TL_PR = Math.round(Math.max(280, Math.min(win.w * 0.4, tlSideW.pr ?? Math.max(320, Math.min(420, win.w * 0.2))))), TL_PJ = Math.round(Math.max(300, Math.min(win.w * 0.55, tlSideW.pj ?? Math.max(420, Math.min(700, win.w * 0.34)))));
+  /** 칸 사이 경계 끌기 — 왼쪽 자료 칸(pj)·오른쪽 속성 칸(pr) 너비 */
+  const sideGrip = (which: "pj" | "pr") => (
+    <div title="끌어서 너비 바꾸기 · 두 번 누르면 처음 너비"
+      onDoubleClick={() => setTlSideW((v) => { const n = { ...v, [which]: undefined }; try { localStorage.setItem("studioVideo.tlSideW", JSON.stringify(n)); } catch {} return n; })}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        const x0 = e.clientX, w0 = which === "pj" ? TL_PJ : TL_PR;
+        let last = w0;
+        const mv = (ev: PointerEvent) => { last = Math.round(w0 + (which === "pj" ? 1 : -1) * (ev.clientX - x0)); setTlSideW((v) => ({ ...v, [which]: last })); };
+        const up = () => { window.removeEventListener("pointermove", mv); setTlSideW((v) => { try { localStorage.setItem("studioVideo.tlSideW", JSON.stringify(v)); } catch {} return v; }); };
+        window.addEventListener("pointermove", mv);
+        window.addEventListener("pointerup", up, { once: true });
+      }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = C.accent)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+      style={{ width: 4, flexShrink: 0, cursor: "col-resize", borderRadius: 2, touchAction: "none" }} />
+  ); // 속성 · 자료 너비 — 캡컷 비율(왼쪽 34% · 오른쪽 20%)로 플레이어가 너무 커지지 않게 (2026-12-24 "플레이어 너무 커")
+  const tlCenterW = win.w - (railHidden ? 0 : 72) - (tlWin.proj ? TL_PJ : 0) - (tlWin.props ? TL_PR : 0) - 2;
+  const tlPrevW = Math.max(200, Math.round(Math.min(tlCenterW - 60, ((tlTopH - 100) * W) / H))); // 플레이어 둘레에 여유 (캡컷처럼)
   /** 정렬 — 미리보기에서 고른 것의 크기를 재서 화면 가장자리·가운데로 */
   const alignPick = (tg: XfTarget, tau: number, a: "l" | "ch" | "r" | "t" | "cv" | "b") => {
     const sel = tg.kind === "clip" ? '[data-preview] [data-layer="__visual"]' : tg.kind === "sub" ? '[data-preview] [data-layer="__sub"]' : `[data-preview] [data-layer="${tg.id}"]`;
@@ -4530,18 +5079,55 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       </Sec>
     );
   };
+  // 타임라인에서 뉴스 자막 막대를 고르면 메인텍스트 속성이 그 클립 것을 보여 주게
+  useEffect(() => {
+    const pk = picks[0];
+    if (pk?.kind === "sub") { if (newsOn(project) && pk.id !== subClip) setSubClip(pk.id); return; }
+    if (pk?.kind !== "layer") return;
+    const l = (project.layers || []).find((x) => x.id === pk.id);
+    if (l?.news && l.from && l.from !== subClip) setSubClip(l.from);
+  });
   const embed = (kind: string, noHead = false) => <Embed noHead={noHead}>{sidePanels(kind)}</Embed>;
   /** 오른쪽 속성 칸 — 고른 것에 따라 탭 */
+  /** 오른쪽 [전체 편집] — 고른 것이 없을 때. 누르면 바로 하거나 왼쪽 [AI편집]의 그 칸을 연다 */
+  const wholeEditEl = () => {
+    const hasSrc = flat.items.some((x) => x.clip.type === "source" && x.clip.src);
+    const hasWords = flat.items.some((x) => x.clip.words?.length);
+    const rows: { icon: string; label: string; desc: string; ok: boolean; run: () => void }[] = [
+      { icon: "sub", label: "AI 음성 분석으로 자막 만들기", desc: "말소리를 듣고 문장마다 자막", ok: hasSrc && !bgSub, run: () => { if (!tlWin.proj) setTlWin("proj"); setLeftKind("aisub"); } },
+      { icon: "text", label: "텍스트 자동 분석", desc: "자막 시각을 말소리에 다시 맞추기", ok: hasWords, run: () => void realignSubs() },
+      { icon: "silence", label: "무음 삭제", desc: "말 사이 쉬는 곳 줄이기", ok: hasSrc, run: () => void openSilence() },
+      { icon: "ratio", label: `화면 비율 자동 (지금 ${project.ratio})`, desc: "영상에 맞춰 16:9 · 9:16", ok: true, run: autoRatio },
+    ];
+    return (
+      <div style={{ flex: 1, overflowY: "auto", padding: "6px 14px 14px", display: "flex", flexDirection: "column", gap: 6, fontFamily: FONT }}>
+        <div style={{ fontSize: 12, color: C.sub, fontWeight: 600, margin: "4px 2px 4px" }}>전체 편집</div>
+        {rows.map((r) => (
+          <button key={r.label} type="button" disabled={!r.ok} onClick={r.run} title={r.desc}
+            style={{ display: "flex", alignItems: "center", gap: 10, height: 40, padding: "0 12px", borderRadius: 8, border: "1px solid #2a2a2f", background: "#1c1c20", color: r.ok ? C.text : C.dim, fontSize: 12.5, fontWeight: 600, fontFamily: FONT, cursor: r.ok ? "pointer" : "default", textAlign: "left" }}>
+            <span style={{ display: "flex", color: r.ok ? C.sub : C.dim }}><Icon name={r.icon} size={16} /></span>
+            <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
+          </button>
+        ))}
+      </div>
+    );
+  };
   const tlPropsEl = () => {
     const pk = picks[0];
     const its = flat.items;
     const many = picks.length > 1 ? ` 외 ${picks.length - 1}개` : "";
-    if (!pk) return <PropsFrame key="none" title="속성" icon="adjust" tabs={[]} empty />;
+    if (!pk) return <PropsFrame key="proj" title="프로젝트" icon="adjust" tabs={[{ id: "all", label: "전체 편집", node: wholeEditEl(), embed: true }]} />; // 아무것도 안 골랐을 때 — 캡컷 [프로젝트 · 전체 편집]처럼 (2026-12-24 사장님)
     const close = () => setPicks([]);
     if (pk.kind === "layer") {
       const l = (project.layers || []).find((x) => x.id === pk.id);
       const r = l ? layerRange(project, l, its) : null;
       if (!l || !r) return <PropsFrame key="none" title="속성" icon="adjust" tabs={[]} empty />;
+      // 뉴스 자막 막대 = 메인텍스트 — 사진 올리기 속성 말고 메인텍스트 속성 (2026-12-24 사장님 "자막을 선택하면 자막에 대한것이 속성에 나와야")
+      if (l.news) {
+        const ci = its.findIndex((x) => x.clip.id === l.from);
+        return <PropsFrame key={"n" + l.id} title={`메인텍스트${ci >= 0 ? ` · 클립 ${ci + 1}` : ""}${many}`} icon="sub" onClose={close}
+          tabs={[{ id: "sub", label: "메인텍스트", node: embed("subtitle", true), embed: true }]} />; // 안쪽 메인텍스트 칸에 [속성·애니메이션·템플릿] 탭이 있어 겉 탭·머리는 뺀다 (두 겹으로 보였다)
+      }
       const vid = Boolean(l.asset && project.assets[l.asset]?.kind === "video");
       const full = l.fit === "cover" || l.fit === "contain";
       const timeSec = (
@@ -4563,7 +5149,15 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         return <PropsFrame key={l.id} title={`${l.type === "music" ? "배경 음악" : "효과음"} · ${layerTitle(l)}${many}`} icon={l.type === "music" ? "music" : "bell"} onClose={close}
           tabs={[{ id: "basic", label: "기본", node: basic }, { id: "set", label: "설정", node: embed("layer"), embed: true }]} />;
       }
-      const basic = (
+      // 텍스트 — 캡컷처럼 글·글꼴·패턴·색·정렬·스타일·변형·획·배경·글로우·그림자를 한 칸에 (2026-12-24 사장님)
+      const textBasic = l.type === "text" ? (
+        <>
+          <TlTextBasic l={l} patch={(pt, f = true) => change((p) => { const x = (p.layers || []).find((y2) => y2.id === l.id); if (x) Object.assign(x, pt); }, f)}
+            transform={xfSec({ kind: "layer", id: l.id }, r.s, r.e, { sizeLabel: "글자 크기" })} />
+          {timeSec}
+        </>
+      ) : null;
+      const basic = textBasic || (
         <>
           {!full && xfSec({ kind: "layer", id: l.id }, r.s, r.e, { sizeLabel: l.type === "text" ? "글자 크기" : "크기" })}
           {l.type === "image" && (
@@ -4587,7 +5181,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         </>
       );
       const tabs = [{ id: "basic", label: "기본", node: basic }];
-      if (l.type === "text") tabs.push({ id: "text", label: "텍스트·애니메이션", node: embed("layer"), embed: true } as (typeof tabs)[number]);
+      if (l.type === "text") tabs.push({ id: "text", label: "애니메이션·더 보기", node: embed("layer"), embed: true } as (typeof tabs)[number]);
       else if (!vid) tabs.push({ id: "set", label: isSticker(l) ? "그래픽" : "사진", node: embed("layer"), embed: true } as (typeof tabs)[number], { id: "anim", label: "애니메이션", node: embed("anim"), embed: true } as (typeof tabs)[number]);
       else tabs.push({ id: "set", label: "영상", node: embed("layer"), embed: true } as (typeof tabs)[number]);
       return <PropsFrame key={l.id} title={vid ? `영상 올리기 · ${project.assets[l.asset!]?.name || "영상"}${many}` : `${layerName(l)} · ${layerTitle(l)}${many}`} icon={vid ? "video" : layerIcon(l)} onClose={close} tabs={tabs} />;
@@ -4596,64 +5190,89 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     if (!it) return <PropsFrame key="none" title="속성" icon="adjust" tabs={[]} empty />;
     const c = it.clip;
     const n = its.indexOf(it) + 1;
-    if (pk.kind === "trans") return <PropsFrame key={"t" + c.id} title={`화면전환 · 클립 ${n - 1} → ${n}`} icon="transition" onClose={close} tabs={[{ id: "t", label: "효과", node: embed("trans"), embed: true }]} />;
+    if (pk.kind === "trans") return <PropsFrame key={"t" + c.id} title={`화면전환 · 클립 ${n - 1} → ${n}`} icon="transition" onClose={close} tabs={[{ id: "t", label: "효과", node: embed("trans", true), embed: true }]} />; // 안쪽 머리는 뺀다 (제목이 두 번 보였다)
+    if (pk.kind === "sub" && newsOn(project)) {
+      // 뉴스 자막을 쓰면 맨 위 자막 줄 = 뉴스 자막 — 그 속성 (2026-12-24)
+      return <PropsFrame key={"s" + c.id} title={`메인텍스트 · 클립 ${n}${many}`} icon="sub" onClose={close}
+        tabs={[{ id: "sub", label: "메인텍스트", node: embed("subtitle", true), embed: true }]} />;
+    }
     if (pk.kind === "sub") {
-      return <PropsFrame key={"s" + c.id} title={`메인자막 · 클립 ${n}${many}`} icon="sub" onClose={close}
+      return <PropsFrame key={"s" + c.id} title={`메인텍스트 · 클립 ${n}${many}`} icon="sub" onClose={close}
         tabs={[
           { id: "basic", label: "기본", node: <>{xfSec({ kind: "sub", id: c.id }, it.start, it.start + it.dur, { sizeLabel: "글자 크기" })}<div style={{ padding: "8px 10px", fontSize: 11, color: C.dim, lineHeight: 1.6 }}>자막은 말소리에 붙어 있어서 시간은 클립을 따라가요. 글·글꼴·색은 [자막] 탭에서 고쳐요.</div></> },
           { id: "sub", label: "자막", node: embed("subtitle"), embed: true },
           { id: "anim", label: "애니메이션", node: embed("subanim"), embed: true },
         ]} />;
     }
-    if (pk.kind === "voice" || pk.kind === "src") {
-      const isV = pk.kind === "voice";
-      const basic = (
-        <Sec title={isV ? "AI 목소리" : "영상 소리"}>
-          <SlimRow label="크기" value={c.muted ? 0 : Math.round((isV || c.type !== "voice" ? c.volume ?? 1 : c.visualVolume ?? 0) * 100)} min={0} max={200} step={1} unit="%"
-            onChange={(v, f) => change((p) => { const x = findClip(p, c.id)?.clip; if (!x) return; if (!isV && x.type === "voice") x.visualVolume = v / 100 || undefined; else { x.volume = Math.abs(v - 100) < 0.5 ? undefined : v / 100; x.muted = v <= 0 || undefined; } }, f)} />
-          {(isV ? Boolean(c.voice) : c.type !== "voice") && (
-            <SlimRow label="빠르기" value={isV ? speedOf(c, project.settings) : srcSpeed(c)} min={0.5} max={2} step={0.05} digits={2} unit="배"
-              onChange={(v, f) => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.speed = Math.abs(v - 1) < 0.001 && !isV ? undefined : +v.toFixed(2); }, f)} />
-          )}
-          <div style={{ display: "flex", gap: 4, marginTop: 5 }}>
-            <Chip on={Boolean(c.muted)} onClick={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.muted = !x.muted || undefined; })}><Icon name="mute" size={13} />이 클립 소리 끄기</Chip>
-          </div>
-          <div style={{ fontSize: 11, color: C.dim, marginTop: 6, lineHeight: 1.6 }}>소리는 화면과 연결돼 있어 같이 움직여요. 재생 막대 자리 [나누기]·[앞·뒤 지우기]는 목소리를 다시 만들지 않아요.</div>
-        </Sec>
-      );
-      const tabs = [{ id: "basic", label: "기본", node: basic }];
-      if (isV) tabs.push({ id: "v", label: "목소리 바꾸기", node: embed("voice"), embed: true } as (typeof tabs)[number]);
-      return <PropsFrame key={pk.kind + c.id} title={`${isV ? "AI 목소리" : "영상 소리"} · 클립 ${n}${many}`} icon={isV ? "voice" : "mic"} onClose={close} tabs={tabs} />;
-    }
-    // 클립 화면
+    // 클립 — 캡컷처럼 큰 탭 [동영상 · 오디오 · 속도 · 조정] 한 칸 (2026-12-24 사장님 "동영상 오디오 같이 넣어줘", 소리 줄을 눌러도 같은 칸의 [오디오])
     const a = project.assets[c.visual?.asset || (c.type !== "voice" ? c.src?.asset || "" : "")];
-    const basic = (
+    const hasVoice = c.type === "voice" || Boolean(c.voice);
+    const srcVid = c.type !== "voice" ? Boolean(c.src && isVid(c.src.asset)) : Boolean(c.visual?.asset && isVid(c.visual.asset));
+    const volRow = (isV: boolean) => (
+      <SlimRow label={isV ? "AI 목소리" : "영상 소리"} value={c.muted ? 0 : Math.round((isV || c.type !== "voice" ? c.volume ?? 1 : c.visualVolume ?? 0) * 100)} min={0} max={200} step={1} unit="%"
+        onChange={(v, f) => change((p) => { const x = findClip(p, c.id)?.clip; if (!x) return; if (!isV && x.type === "voice") x.visualVolume = v / 100 || undefined; else { x.volume = Math.abs(v - 100) < 0.5 ? undefined : v / 100; x.muted = v <= 0 || undefined; } }, f)} />
+    );
+    const videoBasic = (
       <>
         {a && xfSec({ kind: "clip", id: c.id }, it.start, it.start + it.dur)}
         {a && (
           <Sec title="화면">
-            <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+            {/* 같은 폭 3칸 — 단추 크기가 들쭉날쭉하지 않게 (2026-12-24 "언발란스") */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 5 }}>
               {([["contain", "비율 유지"], ["cover", "잘라서 채우기"], ["blur", "흐린 배경"]] as const).map(([v, t]) => <Chip key={v} on={!c.box && (c.fill || project.settings.fill) === v} onClick={() => clipFit(c.id, v)}>{t}</Chip>)}
             </div>
-            <div style={{ display: "flex", gap: 4, marginTop: 5 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 5, marginTop: 5 }}>
               <Chip on={Boolean(c.flipX)} onClick={() => clipFlip(c.id, "x")}><Icon name="flipH" size={13} />좌우 반전</Chip>
               <Chip on={Boolean(c.flipY)} onClick={() => clipFlip(c.id, "y")}><Icon name="flipV" size={13} />상하 반전</Chip>
             </div>
           </Sec>
         )}
-        <Sec title="시간">
-          <TimeBox s={it.start} e={it.start + it.dur} total={flat.total} lenOnly onChange={(s, e) => setClipLength(c.id, e - s)} />
-          {c.type !== "voice" && c.src && isVid(c.src.asset) && <SlimRow label="빠르기" value={srcSpeed(c)} min={0.25} max={4} step={0.05} digits={2} unit="배" onChange={(v, f) => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.speed = Math.abs(v - 1) < 0.001 ? undefined : +v.toFixed(2); }, f)} />}
-        </Sec>
-        {!a && <div style={{ padding: 10, fontSize: 11.5, color: C.dim }}>화면이 없는 클립이에요. 왼쪽 사진·영상을 이 클립에 끌어 놓으세요.</div>}
+        {!a && <div style={{ padding: 16, fontSize: 12, color: C.dim }}>화면이 없는 클립이에요. 왼쪽 사진·영상을 이 클립에 끌어 놓으세요.</div>}
       </>
     );
-    return <PropsFrame key={"c" + c.id} title={`클립 ${n} · ${a?.name || "화면"}${many}`} icon={a?.kind === "image" ? "image" : "video"} onClose={close}
-      tabs={[
-        { id: "basic", label: "기본", node: basic },
-        ...(a ? [{ id: "adj", label: "필터·조정", node: <AdjustBox adj={c.adj} thumb={a.thumb || (a.kind === "image" ? a.url : "")} onChange={(adj, first) => change((p) => { const x = findClip(p, c.id)?.clip; if (!x) return; if (adj) x.adj = adj; else delete x.adj; }, first)} onAll={() => change((p) => { for (const sc of p.scenes) for (const x of sc.clips) { if (x.visual?.asset || (x.type !== "voice" && x.src)) { if (c.adj) x.adj = structuredClone(c.adj); else delete x.adj; } } })} /> }] : []),
-        { id: "media", label: "화면 바꾸기", node: embed("visual"), embed: true },
-      ]} />;
+    // 영상은 영상 클립, AI 목소리는 AI 목소리 클립 — 속성도 따로 (2026-12-24 사장님 "영상은 영상클립", AI 목소리 칸 X 표시)
+    const vidOff = c.type === "voice" ? !(c.visualVolume || 0) : Boolean(c.muted);
+    const audioBasic = (
+      <Sec title="기본">
+        {srcVid && volRow(false)}
+        <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
+          <Chip on={vidOff} onClick={() => change((p) => { const x = findClip(p, c.id)?.clip; if (!x) return; if (x.type === "voice") x.visualVolume = x.visualVolume ? undefined : 1; else x.muted = !x.muted || undefined; })}><Icon name="mute" size={13} />영상 소리 끄기</Chip>
+        </div>
+        <div style={{ fontSize: 11.5, color: C.dim, marginTop: 8, lineHeight: 1.6 }}>영상 소리는 화면과 한 클립이라 같이 움직여요. AI 목소리는 아래 목소리 줄을 눌러 따로 고쳐요.</div>
+      </Sec>
+    );
+    const voiceBasic = (
+      <Sec title="기본">
+        {volRow(true)}
+        <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
+          <Chip on={Boolean(c.muted)} onClick={() => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.muted = !x.muted || undefined; })}><Icon name="mute" size={13} />AI 목소리 끄기</Chip>
+          {/* 목소리 바꾸기는 탭 대신 단추 — 설정 창이 떠서 탭 안에 두면 닫아도 다시 떴다 (2026-12-24 "목소리바꾸기도 이상해") */}
+          {Boolean(c.voice) && <Chip onClick={() => { setSelected([c.id]); setPanel("voice"); }}><Icon name="voice" size={13} />목소리 바꾸기</Chip>}
+        </div>
+      </Sec>
+    );
+    if (pk.kind === "voice" && hasVoice) {
+      const vGroups = [
+        { id: "audio", label: "오디오", tabs: [{ id: "basic", label: "기본", node: voiceBasic }] },
+        ...(c.voice ? [{ id: "speed", label: "속도", tabs: [{ id: "basic", label: "표준", node: <Sec title="속도"><SlimRow label="AI 목소리" value={speedOf(c, project.settings)} min={0.5} max={2} step={0.05} digits={2} unit="배" onChange={(v, f) => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.speed = +v.toFixed(2); }, f)} /></Sec> }] }] : []),
+      ];
+      return <PropsFrame key={"v" + c.id} title={`AI 목소리 · 클립 ${n}${many}`} icon="voice" onClose={close} tabs={[]} groups={vGroups} initGroup="audio" />;
+    }
+    const speedBasic = (
+      <Sec title="속도">
+        {srcVid && c.type !== "voice" && <SlimRow label="영상" value={srcSpeed(c)} min={0.25} max={4} step={0.05} digits={2} unit="배" onChange={(v, f) => change((p) => { const x = findClip(p, c.id)?.clip; if (x) x.speed = Math.abs(v - 1) < 0.001 ? undefined : +v.toFixed(2); }, f)} />}
+        <div style={{ marginTop: 4 }}><TimeBox s={it.start} e={it.start + it.dur} total={flat.total} lenOnly onChange={(s2, e2) => setClipLength(c.id, e2 - s2)} /></div>
+      </Sec>
+    );
+    const groups = [
+      { id: "video", label: a?.kind === "image" ? "사진" : "동영상", tabs: [{ id: "basic", label: "기본", node: videoBasic }, { id: "media", label: "화면 바꾸기", node: embed("visual"), embed: true }] },
+      ...(srcVid ? [{ id: "audio", label: "오디오", tabs: [{ id: "basic", label: "기본", node: audioBasic }] }] : []),
+      { id: "speed", label: "속도", tabs: [{ id: "basic", label: "표준", node: speedBasic }] },
+      ...(a ? [{ id: "adj", label: "조정", tabs: [{ id: "basic", label: "기본", node: <AdjustBox adj={c.adj} thumb={a.thumb || (a.kind === "image" ? a.url : "")} onChange={(adj, first) => change((p) => { const x = findClip(p, c.id)?.clip; if (!x) return; if (adj) x.adj = adj; else delete x.adj; }, first)} onAll={() => change((p) => { for (const sc of p.scenes) for (const x of sc.clips) { if (x.visual?.asset || (x.type !== "voice" && x.src)) { if (c.adj) x.adj = structuredClone(c.adj); else delete x.adj; } } })} /> }] }] : []),
+    ];
+    const audioPick = pk.kind === "voice" || pk.kind === "src";
+    return <PropsFrame key={(audioPick ? "a" : "c") + c.id} title={`클립 ${n} · ${a?.name || "화면"}${many}`} icon={audioPick ? (pk.kind === "voice" ? "voice" : "mic") : a?.kind === "image" ? "image" : "video"} onClose={close}
+      tabs={[]} groups={groups} initGroup={audioPick && srcVid ? "audio" : "video"} />;
   };
   /** 위 메뉴 (파일·편집·클립·트랙·보기) */
   const TL_MENUS: { id: string; label: string; items: ([string, string, () => void] | "|")[] }[] = [
@@ -4661,36 +5280,42 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
     { id: "edit", label: "편집", items: [["되돌리기", "Ctrl+Z", undo], ["다시 하기", "Ctrl+Y", redo], "|", ["지우기", "Delete", removePicked], ["모두 고르기", "Ctrl+A", () => setPicks([...flat.items.map((x) => ({ kind: "clip" as const, id: x.clip.id })), ...(project.layers || []).map((l) => ({ kind: "layer" as const, id: l.id }))])]] },
     { id: "clip", label: "클립", items: [["재생 막대 자리에서 나누기", "Ctrl+B", splitPicked], ["앞 지우기", "Q", () => trimPicked("l")], ["뒤 지우기", "W", () => trimPicked("r")], "|", ["좌우 반전", "", flipPicked], ["90도 돌리기", "", rotateSel], ["키프레임 찍기·빼기", "", toggleKey]] },
     { id: "track", label: "트랙", items: [["영상 트랙 추가", "", () => trackOp("addV", "")], ["소리 트랙 추가", "", () => trackOp("addA", "")], "|", [magnet ? "자석 끄기" : "자석 켜기", "", () => setMagnet(!magnet)]] },
-    { id: "view", label: "보기", items: [["텍스트 편집으로", "", () => setMode("text")], ["미리보기 크게", "", () => setBig(true)]] },
-    { id: "win", label: "창", items: [[`${tlWin.ec ? "✓ " : "　"}효과 컨트롤`, "", () => setTlWin("ec")], [`${tlWin.props ? "✓ " : "　"}속성`, "", () => setTlWin("props")], [`${tlWin.proj ? "✓ " : "　"}프로젝트`, "", () => setTlWin("proj")], [`${tlWin.meter ? "✓ " : "　"}오디오 미터`, "", () => setTlWin("meter")]] },
+    { id: "view", label: "보기", items: [["텍스트 편집으로", "", () => setMode("text")], ["미리보기 크게", "", () => setBig(true)], ["녹화 뒤 편집 방식 다시 묻기", "", () => { try { localStorage.removeItem("studioVideo.afterRec"); } catch {} say("다음 녹화부터 텍스트 편집·타임라인 편집을 다시 물어요"); }]] },
+    { id: "win", label: "창", items: [[`${tlWin.props ? "✓ " : "　"}속성`, "", () => setTlWin("props")], [`${tlWin.proj ? "✓ " : "　"}자료`, "", () => setTlWin("proj")], [`${tlWin.meter ? "✓ " : "　"}오디오 미터`, "", () => setTlWin("meter")], ["　창 배치 처음대로", "", resetTlLayout]] },
   ];
   const tlTopBar = (
-    <div style={{ display: "flex", alignItems: "center", gap: 2, height: 34, padding: "0 8px", background: C.panel, borderBottom: `1px solid ${C.line}`, flexShrink: 0, fontFamily: FONT }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 2, height: 42, padding: "0 10px", background: C.panel, borderBottom: `1px solid ${C.line}`, flexShrink: 0, fontFamily: FONT }}>
       {railHidden && <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("studio:rail", { detail: false }))} title="왼쪽 메뉴 보이기" style={{ width: 26, height: 24, border: `1px solid ${C.line2}`, borderRadius: 4, background: "transparent", color: C.text, fontSize: 14, fontWeight: 800, cursor: "pointer", marginRight: 4 }}>»</button>}
       <button type="button" onClick={goHome} title="처음 화면" style={{ height: 26, padding: "0 8px", border: 0, borderRadius: 4, background: "transparent", color: C.sub, fontSize: 12, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 3 }}>
         <span style={{ transform: "rotate(180deg)", display: "inline-flex" }}><Icon name="chevron" size={12} /></span>처음
       </button>
       <span style={{ width: 1, height: 16, background: C.line, margin: "0 4px" }} />
-      {TL_MENUS.map((m) => (
-        <div key={m.id} style={{ position: "relative" }} onPointerDown={(e) => e.stopPropagation()}>
-          <button type="button" onClick={() => setTlMenu(tlMenu === m.id ? "" : m.id)} onMouseEnter={() => tlMenu && setTlMenu(m.id)}
-            style={{ height: 26, padding: "0 9px", border: 0, borderRadius: 4, background: tlMenu === m.id ? C.cardHover : "transparent", color: C.text, fontSize: 12, fontWeight: 600, fontFamily: FONT, cursor: "pointer" }}>{m.label}</button>
-          {tlMenu === m.id && (
-            <div style={{ position: "absolute", left: 0, top: 28, zIndex: 90, minWidth: 210, padding: 4, borderRadius: 5, background: C.card, border: `1px solid ${C.line2}`, boxShadow: "0 8px 24px rgba(0,0,0,.5)" }}>
-              {m.items.map((x, i) => x === "|" ? <div key={i} style={{ height: 1, background: C.line, margin: "4px 2px" }} /> : (
-                <button key={x[0]} type="button" onClick={() => { setTlMenu(""); x[2](); }}
-                  style={{ width: "100%", display: "flex", alignItems: "center", padding: "5px 9px", border: 0, borderRadius: 3, background: "transparent", color: C.text, fontSize: 12, fontFamily: FONT, cursor: "pointer", textAlign: "left" }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = C.cardHover)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
-                  <span style={{ flex: 1 }}>{x[0]}</span><span style={{ color: C.dim, fontSize: 11 }}>{x[1]}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      ))}
+      {/* 메뉴는 하나로 (캡컷처럼, 2026-12-24 사장님 "캡컷처럼 단순하게") — 예전 파일·편집·클립·트랙·보기·창 항목은 그 안에 묶음으로 */}
+      <div style={{ position: "relative" }} onPointerDown={(e) => e.stopPropagation()}>
+        <button type="button" onClick={() => setTlMenu(tlMenu ? "" : "all")}
+          style={{ height: 28, padding: "0 10px", border: 0, borderRadius: 6, background: tlMenu ? C.cardHover : "transparent", color: C.text, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
+          메뉴<Icon name="down" size={12} />
+        </button>
+        {tlMenu && (
+          <div style={{ position: "absolute", left: 0, top: 32, zIndex: 90, width: 520, maxHeight: "70vh", overflowY: "auto", padding: 8, borderRadius: 10, background: C.card, border: `1px solid ${C.line2}`, boxShadow: "0 12px 32px rgba(0,0,0,.55)", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+            {TL_MENUS.map((m) => (
+              <div key={m.id} style={{ padding: 4 }}>
+                <div style={{ fontSize: 11, fontWeight: 800, color: C.dim, padding: "2px 8px 4px" }}>{m.label}</div>
+                {m.items.map((x, i) => x === "|" ? <div key={i} style={{ height: 1, background: C.line, margin: "4px 2px" }} /> : (
+                  <button key={x[0]} type="button" onClick={() => { setTlMenu(""); x[2](); }}
+                    style={{ width: "100%", display: "flex", alignItems: "center", padding: "5px 8px", border: 0, borderRadius: 5, background: "transparent", color: C.text, fontSize: 12, fontFamily: FONT, cursor: "pointer", textAlign: "left" }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = C.cardHover)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+                    <span style={{ flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x[0]}</span><span style={{ color: C.dim, fontSize: 11 }}>{x[1]}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       <span style={{ flex: 1 }} />
       {toast && <span style={{ fontSize: 11.5, color: C.text, background: C.card, border: `1px solid ${C.line2}`, padding: "3px 9px", borderRadius: 4, marginRight: 8, maxWidth: 520, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{toast}</span>}
-      <span onClick={() => b.showFile(project.file || project.dir)} title={`${project.file || project.dir}\n누르면 저장된 폴더를 열어요`} style={{ fontSize: 11.5, color: C.dim, marginRight: 8, maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" }}>
+      <span onClick={() => b.showFile(project.file || project.dir)} title={`${project.file || project.dir}\n누르면 저장된 폴더를 열어요`} style={{ fontSize: 13, fontWeight: 700, color: C.text, marginRight: "auto", maxWidth: 360, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" }}>
         {project.name}{gssMode ? ".gss" : ""}{gssMode && dirty ? <span style={{ color: "#facc15", fontWeight: 700 }}> · ● 저장 안 함</span> : ""}
       </span>
       <button type="button" title="화면 비율 — 눌러서 바로 고르기" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setRatioMenu(ratioMenu ? null : { x: r.left, y: r.bottom + 6 }); }}
@@ -4703,7 +5328,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         ))}
       </div>
       <button type="button" onClick={() => void saveNow()} title="저장 (Ctrl+S)" style={{ width: 28, height: 24, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${C.line2}`, borderRadius: 4, background: "transparent", color: C.text, cursor: "pointer", marginRight: 6 }}><Icon name="save" size={14} /></button>
-      <button type="button" onClick={() => setDialog("export")} style={{ height: 24, padding: "0 10px", display: "flex", alignItems: "center", gap: 4, border: 0, borderRadius: 4, background: C.accent, color: "#fff", fontSize: 11.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}><Icon name="export" size={13} />내보내기</button>
+      <button type="button" onClick={() => setDialog("export")} style={{ height: 30, padding: "0 16px", display: "flex", alignItems: "center", gap: 5, border: 0, borderRadius: 7, background: C.accent, color: "#fff", fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}><Icon name="export" size={13} />내보내기</button>
     </div>
   );
   /* ── 효과 컨트롤 (프리미어처럼) — 고른 것의 fx 묶음 ── */
@@ -4804,7 +5429,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           extra.push({ title: "색 보정", open: false, reset: () => change((p) => { const x = findClip(p, c.id)?.clip; if (x) delete x.adj; }), rows: ([["b", "밝기"], ["c", "대비"], ["s", "채도"], ["t", "색온도"]] as const).map(([k2, lb]) => ({ label: lb, values: [{ v: (adj[k2] || 0) * 100, digits: 0, step: 1, min: -100, max: 100, set: (v: number, f: boolean) => setA(k2, v / 100, f) }], reset: () => setA(k2, 0, true) })) });
         }
       } else if (pk.kind === "sub") {
-        name = `메인자막 · 클립 ${n}`;
+        name = `메인텍스트 · 클립 ${n}`;
         tg = { kind: "sub", id: c.id };
         noOp = true;
       } else name = `${pk.kind === "voice" ? "AI 목소리" : pk.kind === "src" ? "영상 소리" : "화면전환"} · 클립 ${n}`;
@@ -4868,30 +5493,142 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
   );
   // 템플릿은 스티커 분류 안에 (2026-10-20) · AI 자동 편집은 타임라인 편집에서 뺌, 대신 [전환] (2026-10-25 사장님)
   // 웹은 [프로젝트] 칸 없음 (2026-11-08 사장님)
-  const TL_LEFT: [string, string][] = ([["project", "프로젝트"], ["library", "사진·영상"], ["text", "텍스트"], ["sticker", "그래픽"], ["trans", "전환"], ["sfx", "효과음"], ["music", "음악"]] as [string, string][]).filter(([k]) => !(k === "project" && (b as { web?: boolean }).web));
-  const tlRightOverride = ["anim", "subanim", "voice", "source", "ratio"].includes(panel) ? panel : "";
-  const TOOLS: [TlTool, string, string][] = [["v", "선택 도구 (V)", "M5 3l13 8-6 1.5L9 19z"], ["a", "앞으로 트랙 선택 도구 (A) — 누른 곳부터 뒤에 있는 것 모두", "M4 5v14M8 12h12M15 7l5 5-5 5"], ["c", "자르기 도구 · 면도칼 (C) — 누른 자리에서 나누기", "M15.5 2.5l6 6L8.5 21.5l-6-6zM10 11.5l2.5 2.5M3 21l2.5-2.5"], ["h", "손 도구 (H) — 타임라인 끌어 보기", "M8 12V6a1.5 1.5 0 013 0v5V4.5a1.5 1.5 0 013 0V11V6a1.5 1.5 0 013 0v8c0 4-2.5 6-6 6s-5-2-7-5l-2-3a1.5 1.5 0 012.5-1.5L8 14"], ["t", "문자 도구 (T) — 누른 트랙·시각에 글자 넣기", "M5 6V4h14v2M12 4v16M9 20h6"]];
-  const tlLayout = (
-    <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-      {tlTopBar}
-      <div style={{ height: tlTopH, flexShrink: 0, display: "flex", minHeight: 0 }}>
-        {/* 왼쪽 위 — 효과 컨트롤 */}
-        {tlWin.ec && (
-          <div style={{ width: TL_EC, flexShrink: 0, display: "flex", flexDirection: "column", minHeight: 0, borderRight: `1px solid ${C.line}`, background: C.panel }}
-            // 효과 컨트롤 탭을 보고 있어도 — 프로젝트 칸 영상을 끌어다 놓으면 소스 탭으로 열기
-            onDragOver={(e) => { if (ecTab === "ec" && e.dataTransfer.types.includes(DRAG_MEDIA)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } }}
-            onDrop={(e) => {
-              if (ecTab !== "ec") return;
-              try { const d = JSON.parse(e.dataTransfer.getData(DRAG_MEDIA) || "{}") as { lib?: LibItem; range?: unknown }; if (d.lib && !d.range && d.lib.kind !== "audio") { e.preventDefault(); openSource(d.lib); } } catch {}
-            }}>
-            <PanelHead tabs={[["src", `소스: ${srcItem?.name || "(없음)"}`], ["ec", "효과 컨트롤"]]} active={ecTab} onTab={(k2) => setEcTab(k2 as "src" | "ec")} />
-            {ecTab === "src" ? <SourceMonitor item={srcItem} range={srcRange} onRange={setSrcRange} onOpen={openSource} onInsert={() => void srcInsert()} onOverwrite={() => void srcOverwrite()} /> : ecEl()}
+  // 캡컷식 묶음 — 미디어 · 오디오 · 텍스트 · 그래픽 · 전환 · 캡션. 안쪽 분류는 예전 칸 그대로 (웹은 프로젝트 칸 없음)
+  /** 왼쪽 [AI편집] — AI 음성 분석 · 텍스트 자동 분석 · 무음 삭제 (2026-12-24 사장님 "캡션이 아니라 AI편집으로", 크기는 작게) */
+  const aiSubEl = (kind: string) => {
+    const srcAll = flat.items.filter((x) => x.clip.type === "source" && x.clip.src).map((x) => x.clip.id);
+    const selIds = (mode === "timeline" ? picks.filter((x) => x.kind === "clip" || x.kind === "src").map((x) => x.id) : selected).filter((id, i, a) => a.indexOf(id) === i && srcAll.includes(id));
+    const useSel = aiScope === "sel" && selIds.length > 0;
+    const hasWords = flat.items.some((x) => x.clip.words?.length);
+    const seg = (on: boolean): React.CSSProperties => ({ flex: 1, height: 28, borderRadius: 6, border: `1px solid ${on ? "#14b8c9" : "#34343a"}`, background: on ? "rgba(20,184,201,0.14)" : "transparent", color: on ? "#14b8c9" : C.text, fontSize: 12, fontWeight: 700, fontFamily: FONT, cursor: "pointer" });
+    const main = (ok: boolean): React.CSSProperties => ({ height: 34, borderRadius: 8, border: 0, background: ok ? "#14b8c9" : "#2a2a2f", color: ok ? "#fff" : C.dim, fontSize: 13, fontWeight: 800, fontFamily: FONT, cursor: ok ? "pointer" : "default" });
+    const sub = (ok: boolean): React.CSSProperties => ({ height: 30, borderRadius: 7, border: "1px solid #34343a", background: "transparent", color: ok ? C.text : C.dim, fontSize: 12, fontWeight: 700, fontFamily: FONT, cursor: ok ? "pointer" : "default" });
+    const card: React.CSSProperties = { background: "#1c1c20", border: "1px solid #2a2a2f", borderRadius: 10, padding: 12, display: "flex", flexDirection: "column", gap: 10 };
+    const head = (t: string, d: string) => (<div><div style={{ fontSize: 13.5, fontWeight: 800 }}>{t}</div><div style={{ fontSize: 11.5, color: C.sub, marginTop: 3, lineHeight: 1.55 }}>{d}</div></div>);
+    const scope = (
+      <div style={{ display: "flex", gap: 6 }}>
+        <button type="button" onClick={() => setAiScope("all")} style={seg(!useSel)}>전체 영상</button>
+        <button type="button" onClick={() => setAiScope("sel")} disabled={!selIds.length} style={{ ...seg(useSel), opacity: selIds.length ? 1 : 0.45, cursor: selIds.length ? "pointer" : "default" }}>고른 클립 {selIds.length}개</button>
+      </div>
+    );
+    const noSrc = !srcAll.length && <div style={{ fontSize: 11.5, color: C.dim }}>녹화·촬영한 영상 클립이 있어야 해요.</div>;
+    return (
+      <div style={{ flex: 1, overflowY: "auto", padding: 10, display: "flex", flexDirection: "column", gap: 10, fontFamily: FONT, color: C.text }}>
+        {kind === "aisub" && (
+          <div style={card}>
+            {head("AI 음성 분석", "말소리를 듣고 자막을 만들어요. 문장마다 클립이 나뉘고, 맨 위 자막 줄이 채워져요.")}
+            {scope}
+            <button type="button" disabled={!srcAll.length || Boolean(bgSub)} onClick={() => void autoSub(useSel ? selIds : srcAll, true)} style={main(Boolean(srcAll.length) && !bgSub)}>
+              {bgSub ? "분석하는 중…" : "자막 만들기 시작"}
+            </button>
+            {noSrc}
           </div>
         )}
+        {kind === "aitext" && (
+          <div style={card}>
+            {head("텍스트 자동 분석", "자막 글은 그대로 두고, 글자마다 실제 말소리 시각에 다시 맞춰요. 자막을 고친 뒤 박자가 어긋날 때 써요.")}
+            <button type="button" onClick={() => void realignSubs()} disabled={!hasWords} style={main(hasWords)}>시각 다시 맞추기</button>
+            {!hasWords && <div style={{ fontSize: 11.5, color: C.dim }}>먼저 [AI 음성 분석]으로 자막을 만들어 주세요.</div>}
+          </div>
+        )}
+        {kind === "aisilence" && (
+          <div style={card}>
+            {head("무음 삭제", "말 사이 쉬는 곳을 줄여요. 클립은 그대로 두고 길이만 짧아져요.")}
+            <button type="button" onClick={() => openSilence()} disabled={!srcAll.length} style={main(Boolean(srcAll.length))}>무음 찾아서 줄이기</button>
+            <button type="button" onClick={() => restoreAllCuts()} disabled={!hasCuts} style={sub(hasCuts)}>줄인 무음 원래대로</button>
+            {noSrc}
+          </div>
+        )}
+        {kind === "airatio" && (
+          <div style={card}>
+            {head("화면 비율 자동", `쓴 영상·사진을 살펴 가로가 많으면 16:9, 세로가 많으면 9:16 으로 맞춰요. 지금 ${project.ratio}`)}
+            <button type="button" onClick={autoRatio} style={main(true)}>비율 알아서 맞추기</button>
+          </div>
+        )}
+        <div style={{ fontSize: 11.5, color: C.dim, lineHeight: 1.55, padding: "0 2px" }}>자막 모양(뉴스 띠·글꼴·색)은 맨 위 자막 줄 막대를 누르면 오른쪽 속성에서 고쳐요.</div>
+      </div>
+    );
+  };
+  const TL_GROUPS: { id: string; label: string; icon: string; subs: [string, string][] }[] = [
+    { id: "media", label: "미디어", icon: "image", subs: [["library", "미디어"], ["library:fav", "즐겨찾기"], ["library:free", "오픈자료"], ...((b as { web?: boolean }).web ? [] : [["project", "프로젝트"] as [string, string]])] },
+    { id: "audio", label: "오디오", icon: "music", subs: [["music", "음악"], ["sfx", "효과음"], ["voice", "AI 목소리"]] },
+    { id: "text", label: "텍스트", icon: "text", subs: [["text", "텍스트"]] },
+    { id: "graphic", label: "그래픽", icon: "sticker", subs: [["sticker", "그래픽"]] },
+    { id: "trans", label: "전환", icon: "transition", subs: [["trans", "전환"]] },
+    { id: "aiedit", label: "AI편집", icon: "sub", subs: [["aisub", "AI 음성 분석"], ["aitext", "텍스트 자동 분석"], ["aisilence", "무음 삭제"], ["airatio", "화면 비율 자동"]] }, // 자막 만들기 — 꾸미기는 자막 줄 막대 → 오른쪽 속성 (2026-12-24 사장님 "좌측 캡션은 이거 아니야")
+  ];
+  const TL_LEFT: [string, string][] = ([["project", "프로젝트"], ["library", "미디어"], ["text", "텍스트"], ["sticker", "그래픽"], ["trans", "전환"], ["sfx", "효과음"], ["music", "음악"]] as [string, string][]).filter(([k]) => !(k === "project" && (b as { web?: boolean }).web));
+  const tlRightOverride = ["anim", "subanim", "voice", "source", "ratio"].includes(panel) ? panel : "";
+  const TOOLS: [TlTool, string, string][] = [["v", "선택 도구 (V)", "M5 3l13 8-6 1.5L9 19z"], ["a", "앞으로 트랙 선택 도구 (A) — 누른 곳부터 뒤에 있는 것 모두", "M4 5v14M8 12h12M15 7l5 5-5 5"], ["c", "자르기 도구 · 면도칼 (C) — 누른 자리에서 나누기", "M15.5 2.5l6 6L8.5 21.5l-6-6zM10 11.5l2.5 2.5M3 21l2.5-2.5"], ["h", "손 도구 (H) — 타임라인 끌어 보기", "M8 12V6a1.5 1.5 0 013 0v5V4.5a1.5 1.5 0 013 0V11V6a1.5 1.5 0 013 0v8c0 4-2.5 6-6 6s-5-2-7-5l-2-3a1.5 1.5 0 012.5-1.5L8 14"], ["t", "문자 도구 (T) — 누른 트랙·시각에 글자 넣기", "M5 6V4h14v2M12 4v16M9 20h6"]];
+  const CARD: React.CSSProperties = { borderRadius: 8, overflow: "hidden", background: C.panel }; // 캡컷처럼 칸 = 둥근 판
+  const tlLayout = (
+    <div style={{ ...CAPCUT_VARS, flex: 1, minHeight: 0, display: "flex", flexDirection: "column", background: C.bg, color: C.text }}>
+      {tlTopBar}
+      <div style={{ height: tlTopH, flexShrink: 0, display: "flex", minHeight: 0, gap: 0, padding: "4px 4px 0" }}>
+        {/* 왼쪽 위 — 자료 (사진·영상·텍스트·그래픽·전환·효과음·음악), 캡컷처럼 */}
+        {tlWin.proj && (
+          <div style={{ ...CARD, width: TL_PJ, flexShrink: 0, display: "flex", flexDirection: "column", minHeight: 0 }}>
+            {/* 캡컷처럼 — 위에 묶음 탭(아이콘 + 이름), 안쪽 왼편에 분류 목록 (2026-12-24 사장님 "미디어 오디오 텍스트 등등 캡컷에 맞춰줘") */}
+            {(() => {
+              const base = (k: string) => k.split(":")[0];
+              const grp = TL_GROUPS.find((g) => g.subs.some(([k]) => base(k) === (leftKind === "aiedit" ? "library" : leftKind))) || TL_GROUPS[0];
+              const curKey = leftKind === "library" ? (libCtl === "mine" ? "library" : `library:${libCtl}`) : leftKind;
+              const cur = grp.subs.some(([k]) => base(k) === leftKind) ? leftKind : base(grp.subs[0][0]);
+              const pick = (k2: string) => { const [k, t] = k2.split(":"); setLeftKind(k); if (k === "library") { setLibOpen(true); setLibCtl(t || "mine"); } };
+              return (<>
+                <div style={{ display: "flex", gap: 2, padding: "6px 6px 4px", borderBottom: `1px solid ${C.line}`, flexShrink: 0, overflowX: "auto" }}>
+                  {TL_GROUPS.map((g) => {
+                    const on = g.id === grp.id;
+                    return (
+                      <button key={g.id} type="button" onClick={() => pick(g.subs[0][0])}
+                        style={{ flex: 1, minWidth: 44, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "6px 2px 5px", border: 0, borderRadius: 7, background: "transparent", color: on ? C.sel : C.sub, fontSize: 11.5, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" }}>
+                        <Icon name={g.icon} size={20} />{g.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+                  {grp.subs.length > 1 && (() => {
+                    // 캡컷처럼 — 접고 펴는 묶음 (둥근 회색 머리 + ▾), 고른 것은 청록 글자 (2026-12-24 사장님 "캡컷과 같이")
+                    const heads: [string, [string, string][]][] = grp.id === "media"
+                      ? ([["가져오기", grp.subs.filter(([k]) => k === "library" || k === "project")], ["내 보관함", grp.subs.filter(([k]) => k === "library:fav")], ["라이브러리", grp.subs.filter(([k]) => k === "library:free")]] as [string, [string, string][]][]).filter(([, xs]) => xs.length)
+                      : [[grp.label, grp.subs]];
+                    return (
+                      <div style={{ width: 118, flexShrink: 0, padding: "10px 8px", borderRight: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 6, overflowY: "auto" }}>
+                        {heads.map(([h, xs]) => {
+                          const hk = `${grp.id}:${h}`;
+                          const open = !leftFold[hk] || xs.some(([k2]) => k2 === curKey);
+                          return (
+                            <div key={hk} style={{ display: "flex", flexDirection: "column", gap: 2, flexShrink: 0 }}>
+                              <button type="button" onClick={() => setLeftFold((f) => ({ ...f, [hk]: open }))}
+                                style={{ display: "flex", alignItems: "center", height: 28, padding: "0 8px 0 10px", border: 0, borderRadius: 5, background: "#2f2f34", color: xs.some(([k2]) => k2 === curKey) ? C.sel : C.text, fontSize: 12, fontWeight: 600, fontFamily: FONT, cursor: "pointer", textAlign: "left", whiteSpace: "nowrap" }}>
+                                <span style={{ flex: 1 }}>{h}</span>
+                                <svg width="10" height="10" viewBox="0 0 10 10" style={{ transform: open ? "rotate(180deg)" : "none", opacity: 0.7 }}><path d="M2 3.5l3 3 3-3" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" /></svg>
+                              </button>
+                              {open && xs.map(([k2, t]) => {
+                                const on = k2 === curKey;
+                                return <button key={k2} type="button" onClick={() => pick(k2)}
+                                  style={{ height: 28, padding: "0 10px", border: 0, borderRadius: 5, background: on ? "#26262a" : "transparent", color: on ? C.sel : C.text, fontSize: 12, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: "pointer", textAlign: "left", whiteSpace: "nowrap" }}>{t}</button>;
+                              })}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                  <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex" }}>{cur === "trans" ? <TransBin /> : ["aisub", "aitext", "aisilence", "airatio"].includes(cur) ? aiSubEl(cur) : cur === "text" ? <TextInsertCapcut onAdd={addStyledText} /> : embed(cur, true)}</div>
+                </div>
+              </>);
+            })()}
+          </div>
+        )}
+        {tlWin.proj && sideGrip("pj")}
         {/* 가운데 위 — 프로그램 */}
-        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", background: "#141518" }}>
-          <PanelHead tabs={[["pg", `프로그램: ${project.name}`]]} active="pg" />
-          <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", padding: "6px 10px 4px", gap: 5 }}>
+        <div style={{ ...CARD, flex: 1, minWidth: 0, display: "flex", flexDirection: "column", background: C.panel, position: "relative" }}>
+          <PanelHead tabs={[["pg", peek ? `미리 보기 — ${peek.kind === "video" ? "동영상" : "사진"}` : "플레이어"]]} active="pg" />
+          {peek && <div style={{ position: "absolute", left: 0, right: 0, top: 27, bottom: 0, zIndex: 20 }}><PeekPlayer peek={peek} onClose={() => setPeek(null)} onPos={setPeekPos} seekTo={peekSeek} /></div>}
+          {/* 크게 보기 — 화면 전체를 덮는 창 (캡컷처럼), Esc·같은 단추로 돌아오기 (2026-12-24 "줌인했는데 원복이 안됨") */}
+          <div style={big ? { position: "fixed", inset: 0, zIndex: 120, background: "#0b0b0d", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "20px 30px 10px", gap: 5 } : { flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", padding: "6px 10px 4px", gap: 5 }}>
             <div style={{ display: "flex", justifyContent: "center", background: "#000" }}
               onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG_MEDIA) || e.dataTransfer.types.includes(DRAG_STICKER)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } }}
               onDrop={(e) => {
@@ -4904,7 +5641,8 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
                 const raw = e.dataTransfer.getData(DRAG_MEDIA);
                 if (raw) { e.preventDefault(); void dropOver(time, 0, raw); }
               }}>
-              <Player ref={player} project={project} width={big ? bigW : tlPrevW} onTime={setTime} onPlaying={setPlaying} previewRate={rate}
+              <div style={{ position: "relative" }}>
+              <Player ref={player} busyNote={bgSub ? "말소리 분석 중" : newsPending ? "뉴스 자막 바꾸는 중" : undefined} project={project} width={big ? Math.round(Math.max(200, Math.min(win.w - 80, ((win.h - 90) * W) / H))) : tlPrevW} onTime={setTime} onPlaying={setPlaying} previewRate={rate}
                 selLayer={selLayer} onLayerPick={(id) => setPicks([{ kind: "layer", id }])}
                 onBoxPick={(kind, id) => setPicks([{ kind: kind === "sub" ? "sub" : "clip", id }])}
                 onVisualMove={(id, box2, first) => { noteVisualMove(id, first); change((p) => { const c = findClip(p, id)?.clip; if (c) c.box = box2; }, first); }}
@@ -4924,67 +5662,94 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
                 onLayerMove={moveLayer} onVisualXf={xfVisual}
                 onLayerText={(id, text) => { updateLayer(id, { text }); say("글자를 바꿨어요"); }}
                 onSubText={(clipId, text) => actions.editSub(clipId, text)} />
+              {pvGrid && <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5, boxShadow: "inset 0 0 0 1px rgba(34,197,94,.75)", backgroundImage: "linear-gradient(to right, rgba(34,197,94,.75) 1px, transparent 1px), linear-gradient(to bottom, rgba(34,197,94,.75) 1px, transparent 1px)", backgroundSize: `${100 / 16}% ${100 / 9}%` }} />}
+              </div>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, width: tlPrevW }}>
-              <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: "#5ea2ff" }}>{fmtTime(time)}</span>
+            {/* 캡컷처럼 — 왼쪽 지금 시각(청록) / 전체, 가운데 재생, 오른쪽 빠르기·크게 보기 (2026-12-24 사장님 "캡컷과 똑같이") */}
+            <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, alignSelf: "stretch", height: 34, padding: "0 6px", marginTop: "auto" }}>
+              <span style={{ fontSize: 12.5, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}><span style={{ color: C.sel }}>{fmtTime(time)}</span><span style={{ color: C.dim }}> / </span><span style={{ color: C.text }}>{fmtTime(flat.total)}</span></span>
+              <span style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: 6 }}>
+                <button type="button" onClick={() => player.current?.seek(Math.max(0, time - 1 / 30))} title="한 프레임 뒤로 (←)" style={{ width: 24, height: 24, border: 0, background: "transparent", color: C.sub, cursor: "pointer", fontSize: 10 }}>◀|</button>
+                <button type="button" onClick={() => player.current?.toggle()} title="재생·정지 (스페이스)" style={{ width: 32, height: 32, border: 0, background: "transparent", color: C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={playing ? "pause" : "play"} size={20} stroke={2} /></button>
+                <button type="button" onClick={() => player.current?.seek(Math.min(flat.total, time + 1 / 30))} title="한 프레임 앞으로 (→)" style={{ width: 24, height: 24, border: 0, background: "transparent", color: C.sub, cursor: "pointer", fontSize: 10 }}>|▶</button>
+              </span>
               <span style={{ flex: 1 }} />
-              <button type="button" onClick={() => player.current?.seek(Math.max(0, time - 1 / 30))} title="한 프레임 뒤로 (←)" style={{ width: 22, height: 22, border: 0, background: "transparent", color: C.text, cursor: "pointer", fontSize: 11 }}>◀|</button>
-              <button type="button" onClick={() => player.current?.toggle()} title="재생·정지 (스페이스)" style={{ width: 26, height: 26, border: 0, background: "transparent", color: C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={playing ? "pause" : "play"} size={16} stroke={2} /></button>
-              <button type="button" onClick={() => player.current?.seek(Math.min(flat.total, time + 1 / 30))} title="한 프레임 앞으로 (→)" style={{ width: 22, height: 22, border: 0, background: "transparent", color: C.text, cursor: "pointer", fontSize: 11 }}>|▶</button>
-              <span style={{ flex: 1 }} />
-              <select value={rate} onChange={(e) => setRate(Number(e.target.value))} title="미리보기만 빠르게·느리게" style={{ height: 20, borderRadius: 3, border: `1px solid ${C.line2}`, background: C.card, color: C.text, fontSize: 11, fontFamily: FONT }}>
+<button type="button" onClick={() => setPvGrid(!pvGrid)} title={pvGrid ? "격자선 끄기" : "격자선 켜기 — 자리 맞추기용 (영상에는 안 들어가요)"}
+              style={{ width: 26, height: 26, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 5, border: 0, background: pvGrid ? C.accentDim : "transparent", color: pvGrid ? C.sel : C.text, cursor: "pointer", flexShrink: 0 }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 3v18M15 3v18M3 9h18M3 15h18" /></svg>
+            </button>
+            <select value={rate} onChange={(e) => setRate(Number(e.target.value))} title="미리보기만 빠르게·느리게" style={{ height: 22, padding: "0 4px", borderRadius: 4, border: 0, background: "#2a2a2e", color: C.text, fontSize: 11.5, fontFamily: FONT }}>
                 {[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => <option key={r} value={r}>{r}배</option>)}
               </select>
-              <span style={{ fontSize: 12, color: C.text, fontVariantNumeric: "tabular-nums" }}>{fmtTime(flat.total)}</span>
-              <button type="button" onClick={() => setBig(!big)} title="크게 보기" style={{ width: 22, height: 20, border: 0, background: "transparent", color: C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="zoom" size={13} /></button>
+              <button type="button" onClick={() => setBig(!big)} title={big ? "작게 보기 (Esc)" : "크게 보기"} style={{ width: 26, height: 26, border: 0, background: "transparent", color: C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={big ? "close" : "zoom"} size={16} /></button>
             </div>
           </div>
         </div>
-        {/* 오른쪽 위 — 속성 */}
+        {tlWin.props && sideGrip("pr")}
+        {/* 오른쪽 위 — 속성 · 효과 컨트롤(키프레임) · 소스 */}
         {tlWin.props && (
-          <div style={{ width: TL_PR, flexShrink: 0, display: "flex", flexDirection: "column", minHeight: 0, borderLeft: `1px solid ${C.line}` }}>
-            <PanelHead tabs={[["pr", "속성"]]} active="pr" />
-            <div style={{ flex: 1, minHeight: 0, display: "flex" }}>{tlRightOverride ? embed(tlRightOverride) : tlPropsEl()}</div>
+          <div style={{ ...CARD, width: TL_PR, flexShrink: 0, display: "flex", flexDirection: "column", minHeight: 0 }}
+            onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG_MEDIA)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } }}
+            onDrop={(e) => {
+              try { const d = JSON.parse(e.dataTransfer.getData(DRAG_MEDIA) || "{}") as { lib?: LibItem; range?: unknown }; if (d.lib && !d.range && d.lib.kind !== "audio") { e.preventDefault(); openSource(d.lib); } } catch {}
+            }}>
+            {/* 캡컷처럼 — 위에 큰 탭 (속성 · 키프레임 · 소스) */}
+            <div style={{ display: "flex", gap: 4, padding: "0 10px", height: 40, alignItems: "flex-end", borderBottom: `1px solid ${C.line}`, flexShrink: 0 }}>
+              {([["pr", "속성"], ["ec", "키프레임"], ...(srcItem ? [["src", "소스"]] : [])] as [string, string][]).map(([k2, t]) => {
+                const on = (ecTab === "src" && !srcItem ? "pr" : ecTab) === k2;
+                return <button key={k2} type="button" onClick={() => setEcTab(k2 as "pr" | "src" | "ec")}
+                  style={{ height: 36, padding: "0 12px", border: 0, borderBottom: `2px solid ${on ? C.sel : "transparent"}`, background: "transparent", color: on ? C.text : C.sub, fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: "pointer" }}>{t}</button>;
+              })}
+            </div>
+            <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+              {ecTab === "src" && srcItem ? <SourceMonitor item={srcItem} range={srcRange} onRange={setSrcRange} onOpen={openSource} onInsert={() => void srcInsert()} onOverwrite={() => void srcOverwrite()} />
+                : ecTab === "ec" ? ecEl()
+                : <div style={{ flex: 1, minHeight: 0, display: "flex" }}>{tlRightOverride ? embed(tlRightOverride) : tlPropsEl()}</div>}
+            </div>
           </div>
         )}
       </div>
       {/* 경계선 — 끌어서 위아래 크기 */}
-      <div onPointerDown={dragTl} onDoubleClick={() => { setTlTop(0); try { localStorage.removeItem("studioVideo.tlTop"); } catch {} }} title="끌어서 위·아래 크기 (두 번 누르면 처음 크기)"
-        style={{ height: 5, flexShrink: 0, cursor: "row-resize", background: C.line, touchAction: "none" }}
-        onMouseEnter={(e) => (e.currentTarget.style.background = C.accent)} onMouseLeave={(e) => (e.currentTarget.style.background = C.line)} />
-      <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-        {/* 왼쪽 아래 — 프로젝트 (자료) */}
-        {tlWin.proj && (
-          <div style={{ width: TL_PJ, flexShrink: 0, display: "flex", flexDirection: "column", minHeight: 0, borderRight: `1px solid ${C.line}`, background: C.panel }}>
-            <PanelHead tabs={TL_LEFT} active={leftKind} onTab={(k2) => { setLeftKind(k2); if (k2 === "library") setLibOpen(true); }} />
-            <div style={{ flex: 1, minHeight: 0, display: "flex" }}>{leftKind === "trans" ? <TransBin /> : embed(leftKind === "aiedit" ? "library" : leftKind, true)}</div>
-          </div>
-        )}
-        {/* 도구 막대 */}
-        <div style={{ width: 34, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 2, paddingTop: 30, background: C.panel, borderRight: `1px solid ${C.line}` }}>
-          {TOOLS.map(([k2, t, d]) => (
-            <button key={k2} type="button" title={t} onClick={() => setTool(k2)}
-              style={{ width: 28, height: 28, padding: 0, border: 0, borderRadius: 4, background: tool === k2 ? C.accent : "transparent", color: tool === k2 ? "#fff" : C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
-            </button>
-          ))}
-        </div>
+      <div onPointerDown={dragTl} onDoubleClick={() => { setTlTop(0); try { localStorage.removeItem("studioVideo.tlTop2"); } catch {} }} title="끌어서 위·아래 크기 (두 번 누르면 처음 크기)"
+        style={{ height: 4, flexShrink: 0, cursor: "row-resize", background: "transparent", touchAction: "none" }}
+        onMouseEnter={(e) => (e.currentTarget.style.background = C.accent)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")} />
+      <div style={{ flex: 1, minHeight: 0, display: "flex", gap: 4, padding: "0 4px 4px" }}>
         {/* 타임라인 */}
-        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-          <PanelHead tabs={[["tl", project.name]]} active="tl" />
-          <Timeline project={project} items={flat.items} total={flat.total} time={time} playing={playing} picks={picks} tool={tool}
-            tools={{ undo, redo, split: splitPicked, trimHere: trimPicked, remove: removePicked, flip: flipPicked, rotate: rotateSel, key: toggleKey, keyState, magnet, onMagnet: () => setMagnet(!magnet) }}
-            onSeek={(t) => player.current?.seek(t)}
+        <div style={{ ...CARD, flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+          <Timeline lead={<ToolDrop tools={TOOLS} value={tool} onChange={(k2) => setTool(k2 as TlTool)} />} project={project} items={flat.items} total={flat.total} time={hoverOn && hoverBase.current !== null ? hoverBase.current : time} playing={playing} picks={picks} tool={tool}
+            tools={{ undo, redo, split: splitPicked, trimHere: trimPicked, remove: removePicked, flip: flipPicked, rotate: rotateSel, key: toggleKey, keyState, magnet, onMagnet: () => setMagnet(!magnet), snap: snapOn, onSnap: togSnap, axis: axisOn, onAxis: togAxis }}
+            onSeek={(t) => { hoverBase.current = null; setHoverOn(false); player.current?.seek(t); }}
+            onHover={onAxisHover}
             onPicks={(list) => setPicks(list)}
             onTrimClip={trimClip}
             onMoveClip={(id, target, before) => actions.moveClips([id], target, before)}
             onLayersMove={layersMove}
             onTrack={trackOp}
+            onSubDetach={(cid, tr) => detachSub(cid, tr)}
+            onInsertTrack={(ids, kind, n) => change((p) => {
+              // 트랙 사이에 놓기 — n 번 이상 트랙을 한 칸씩 올리고 옮긴 것을 n 번에 (2026-12-24 사장님 "트랙 사이에 드레그 이동이 가능해야지")
+              settleTracks(p);
+              const on = (l: Layer) => (kind === "a" ? l.type === "music" || l.type === "sfx" : l.type === "image" || l.type === "text");
+              const set = new Set(ids);
+              for (const l of p.layers || []) {
+                if (!on(l)) continue;
+                if (set.has(l.id)) l.track = n;
+                else if (typeof l.track === "number" && l.track >= n) l.track += 1;
+              }
+              const tl = { ...(p.tl || {}) };
+              const up = (xs?: number[]) => (xs?.length ? xs.map((x) => (x >= n ? x + 1 : x)) : xs);
+              if (kind === "a") { tl.extraA = up(tl.extraA); tl.a = (tl.a ?? 2) + 1; } else { tl.extraV = up(tl.extraV); tl.v = (tl.v ?? 1) + 1; }
+              if (!ids.length) { if (kind === "a") tl.extraA = [...(tl.extraA || []), n]; else tl.extraV = [...(tl.extraV || []), n]; } // 빈 트랙 끼워 넣기 (트랙 메뉴 [위에·아래에 추가]) — 비어도 보이게
+              if (tl.names) { const nm: Record<string, string> = {}; const P = kind === "a" ? "A" : "V"; for (const [k2, v] of Object.entries(tl.names)) { const m = new RegExp(`^${P}(\\d+)$`).exec(k2); nm[m && Number(m[1]) >= n ? `${P}${Number(m[1]) + 1}` : k2] = v; } tl.names = nm; }
+              p.tl = tl;
+              settleTracks(p);
+            })}
             onDropMedia={(id, where, raw) => void (async () => { const lens = layerLens(); if (id) await onDropMedia(id, where, raw); else await onDropPreview2(raw); if (where !== "replace") keepLayerLens(lens); })()}
             onDropOver={(t, track, raw) => void dropOver(t, track, raw)}
             onDropSticker={(t, track) => void onDropSticker({ t, track })}
             onRazor={razorAt}
             onLink={linkPick}
+            onMenu={(pk, x, y) => setClipMenu({ pk, x, y })}
             onDropTrans={dropTrans}
             onTransLen={transLen}
             onTrackH={(id, h, first) => change((p) => { p.tl = { ...(p.tl || {}), h: { ...(p.tl?.h || {}), [id]: h } }; }, first)}
@@ -5010,19 +5775,19 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         .sv-dark ::-webkit-scrollbar-button, body:has(.sv-dark) ::-webkit-scrollbar-button { display: none; }
       `}</style>
       {mode === "text" && (<>
-      {/* 맨 위 탭 */}
-      <div style={{ display: "flex", alignItems: "center", gap: 4, height: 44, padding: "0 12px", background: C.panel, borderBottom: `1px solid ${C.line}` }}>
+      {/* 맨 위 탭 — 브루처럼 낮고 가볍게 (2026-12-24 사장님 "일단 상단을 깔끔하게") */}
+      <div style={{ display: "flex", alignItems: "center", gap: 2, height: 40, padding: "0 12px", background: C.panel }}>
         {railHidden && (
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("studio:rail", { detail: false }))} title="왼쪽 메뉴 보이기"
             style={{ width: 32, height: 32, border: `1px solid ${C.line2}`, borderRadius: 5, background: "transparent", color: C.text, fontSize: 17, fontWeight: 800, cursor: "pointer", marginRight: 4 }}>»</button>
         )}
-        <button type="button" onClick={goHome} title="처음 화면" style={{ display: "flex", alignItems: "center", gap: 6, height: 32, padding: "0 10px", border: 0, borderRadius: 4, background: "transparent", color: C.sub, fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>
-          <span style={{ transform: "rotate(180deg)", display: "inline-flex" }}><Icon name="chevron" size={16} /></span>처음 화면
+        <button type="button" onClick={goHome} title="처음 화면" style={{ display: "flex", alignItems: "center", gap: 4, height: 28, padding: "0 8px", border: 0, borderRadius: 4, background: "transparent", color: C.sub, fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: "pointer" }}>
+          <span style={{ transform: "rotate(180deg)", display: "inline-flex" }}><Icon name="chevron" size={13} /></span>처음
         </button>
         <span style={{ width: 1, height: 20, background: C.line, margin: "0 6px" }} />
         {TABS.map((t) => (
           <button key={t} type="button" onClick={() => setTab(t)}
-            style={{ height: 44, padding: "0 12px", border: 0, borderBottom: `2px solid ${tab === t ? C.sel : "transparent"}`, background: "transparent", color: tab === t ? C.text : C.sub, fontSize: 15, fontWeight: tab === t ? 800 : 600, fontFamily: FONT, cursor: "pointer" }}>
+            style={{ height: 40, padding: "0 10px", border: 0, borderBottom: `2px solid ${tab === t ? C.text : "transparent"}`, background: "transparent", color: tab === t ? C.text : C.sub, fontSize: 14, fontWeight: tab === t ? 800 : 500, fontFamily: FONT, cursor: "pointer" }}>
             {t}
           </button>
         ))}
@@ -5030,14 +5795,14 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         {/* 파일 이름 — 누르면 저장된 폴더를 연다 (그 파일을 골라 둔 채로, 2026-10-19 사장님) */}
         <span onClick={() => b.showFile(project.file || project.dir)} title={`${project.file || project.dir}\n누르면 저장된 폴더를 열어요`}
           onMouseEnter={(e) => { e.currentTarget.style.color = C.text; }} onMouseLeave={(e) => { e.currentTarget.style.color = C.dim; }}
-          style={{ fontSize: 13.5, color: C.dim, marginRight: 10, maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" }}>
+          style={{ fontSize: 12.5, color: C.dim, marginRight: 8, maxWidth: 320, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" }}>
           {project.name}{gssMode ? ".gss" : ""}
           {gssMode && dirty ? <span style={{ color: "#facc15", fontWeight: 700 }}> · ● 저장 안 함</span> : saved ? ` · 저장됨 ${saved}` : ""}
           {gssMode && lastBackup ? ` · 자동 저장본 ${lastBackup}` : ""}
         </span>
         {/* 저장 — 단색 아이콘 (Ctrl+S) */}
         <button type="button" onClick={() => void saveNow()} title="저장 (Ctrl+S)" aria-label="저장"
-          style={{ width: 34, height: 32, marginRight: 8, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${C.line2}`, borderRadius: 5, background: "transparent", color: dirty && gssMode ? C.text : C.sub, cursor: "pointer" }}>
+          style={{ width: 30, height: 28, marginRight: 4, display: "flex", alignItems: "center", justifyContent: "center", border: 0, borderRadius: 5, background: "transparent", color: dirty && gssMode ? C.text : C.sub, cursor: "pointer" }}>
           <Icon name="save" size={18} />
         </button>
         {/* 웹 — [빈 장면 채우기] · [AI편집] (2026-11-11 사장님) */}
@@ -5079,7 +5844,11 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
             )}
           </span>
         )}
-        <Btn primary small onClick={() => setDialog("export")}><Icon name="export" size={16} />내보내기</Btn>
+        {/* 내보내기 — 맨 위 줄 오른쪽 끝, 파일 이름·저장 옆 (2026-12-24 사장님 "내보내기 위로") */}
+        <button type="button" onClick={() => setDialog("export")}
+          style={{ height: 30, padding: "0 14px", marginLeft: 4, border: 0, borderRadius: 6, background: C.accent, color: "#fff", fontSize: 13, fontWeight: 800, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, flexShrink: 0, whiteSpace: "nowrap" }}>
+          <Icon name="export" size={15} />내보내기
+        </button>
       </div>
       </>)}
       {elTip && (
@@ -5089,37 +5858,38 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
       )}
       {mode === "text" && (<>
       {/* 리본 */}
-      <div style={{ display: "flex", alignItems: "stretch", gap: 2, minHeight: 74, padding: "6px 10px", background: C.panel, borderBottom: `1px solid ${C.line}`, overflowX: "auto" }}>
+      <div style={{ display: "flex", alignItems: "stretch", gap: 2, minHeight: 78, padding: "2px 10px 4px", background: C.panel, borderBottom: `1px solid ${C.line}`, overflowX: "auto" }}>
         {ribbon[tab].map((btn, i) =>
           btn === "|" ? (
-            <span key={i} style={{ width: 1, margin: "6px 6px", background: C.line, flexShrink: 0 }} />
+            <span key={i} style={{ width: 1, margin: "12px 5px", background: C.line, flexShrink: 0 }} />
           ) : "node" in btn ? (
             <React.Fragment key={i}>{btn.node}</React.Fragment>
           ) : (
             <button key={i} type="button" onClick={btn.onClick} disabled={btn.disabled || !btn.onClick} title={btn.title || btn.label}
-              style={{ minWidth: 70, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, padding: "4px 6px", border: 0, borderRadius: 5, background: "transparent", color: C.text, opacity: btn.disabled || !btn.onClick ? 0.35 : 1, fontSize: 12.5, fontWeight: 600, fontFamily: FONT, cursor: btn.disabled ? "default" : "pointer", lineHeight: 1.25, textAlign: "center", flexShrink: 0 }}
+              style={{ minWidth: 58, maxWidth: 84, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: 6, padding: "7px 6px 5px", border: 0, borderRadius: 5, background: "transparent", color: C.text, opacity: btn.disabled || !btn.onClick ? 0.35 : 1, fontSize: 12, fontWeight: 600, fontFamily: FONT, cursor: btn.disabled ? "default" : "pointer", lineHeight: 1.2, textAlign: "center", flexShrink: 0, wordBreak: "keep-all" }}
               onMouseEnter={(e) => !btn.disabled && (e.currentTarget.style.background = C.card)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
-              <Icon name={btn.icon} size={22} />
-              <span style={{ whiteSpace: "nowrap" }}>{btn.label}</span>
+              <Icon name={btn.icon} size={23} stroke={1.6} />
+              {/* 긴 이름은 브루처럼 두 줄로 (2026-12-24 사장님 "메뉴도 깔끔하게") */}
+              <span>{btn.label}</span>
             </button>
           )
         )}
-        {/* 요소 단추 — 오른쪽 끝, 아이콘만 한 줄 · 마우스를 올리면 바로 이름 (회의 3-29, 2026-10-19 사장님) */}
+        {/* 요소 단추 — 리본과 같은 모양(아이콘 + 이름), 오른쪽 내보내기 옆으로 (2026-12-24 사장님 "오른쪽 정렬") */}
         <span style={{ flex: 1, minWidth: 12 }} />
-        <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+        <div style={{ display: "flex", alignItems: "stretch", gap: 2, flexShrink: 0 }}>
           {(() => {
             const selL = panel === "layer" ? (project.layers || []).find((x) => x.id === selLayer) : undefined;
             const el: { icon: string; label: string; on: boolean; off?: boolean; title: string; go: () => void; txt?: string }[] = [
               // [AI 자동 편집] · [AI 이미지·영상 제작] 단추는 오른쪽 줄에서 뺐다 (2026-11-02 사장님)
               // [프로젝트] — 이 영상에 넣은 사진·영상과 프로젝트 폴더만 따로 (프리미어 프로젝트 창처럼, 2026-11-02 사장님)
               // 웹에서는 [프로젝트] 칸을 뺀다 (2026-11-08 사장님)
-              ...((b as { web?: boolean }).web ? [] : [{ icon: "folder", label: "프로젝트", on: panel === "project", title: "프로젝트 — 이 영상의 사진·영상 · 폴더", go: () => setPanel(panel === "project" ? "" : "project") }]),
+              // 텍스트 편집에서는 [프로젝트] 뺌 — [사진·영상] 안 '이 프로젝트'와 겹침, 타임라인에는 남김 (2026-12-24 사장님)
               { icon: "image", label: "사진·영상", on: side === "library", title: "사진·영상 고르기", go: () => { if (side === "library") { setPanel(""); setLibOpen(false); } else { setPanel(""); setLibOpen(true); } } },
-              // 메인자막 + 텍스트 = [텍스트] 하나 — 칸 위 [메인자막][텍스트] 탭 (2026-10-25 사장님)
-              { icon: "font", label: "텍스트", on: panel === "subtitle" || panel === "subanim" || panel === "text" || selL?.type === "text", title: "텍스트 — [메인자막] 모양·애니메이션 · [텍스트] 넣기·꾸미기",
+              // 메인텍스트 + 텍스트 = [텍스트] 하나 — 칸 위 [메인텍스트][텍스트] 탭 (2026-10-25 사장님)
+              { icon: "font", label: "텍스트", on: panel === "subtitle" || panel === "subanim" || panel === "text" || selL?.type === "text", title: "텍스트 — [메인텍스트] 모양·애니메이션 · [텍스트] 넣기·꾸미기",
                 go: () => {
                   if (panel === "subtitle" || panel === "subanim" || panel === "text" || selL?.type === "text") return setPanel("");
-                  setSelLayer(""); // 늘 첫 페이지 (새로 넣기·디자인) — 속성은 메인자막·T 아이콘을 누를 때만 (2026-10-25 사장님)
+                  setSelLayer(""); // 늘 첫 페이지 (새로 넣기·디자인) — 속성은 메인텍스트·T 아이콘을 누를 때만 (2026-10-25 사장님)
                   setPanel("text");
                 } },
               { icon: "sticker", label: "그래픽", on: panel === "sticker" || Boolean(selL && isSticker(selL)), title: "가격대비 짱! · 역 1분! · 초품아! — 부동산 그래픽", go: () => { setStickerTarget(""); setPanel(panel === "sticker" ? "" : "sticker"); } },
@@ -5140,18 +5910,16 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
             ];
             return el.map((x) => (
               <button key={x.label} type="button" onClick={x.go} disabled={x.off} aria-label={x.label}
-                style={{ width: 42, height: 42, display: "flex", alignItems: "center", justifyContent: "center", border: 0, borderRadius: 7, background: x.on ? C.accentDim : "transparent", color: x.on ? C.text : x.off ? C.dim : C.sub, opacity: x.off ? 0.45 : 1, cursor: x.off ? "default" : "pointer", padding: 0, boxShadow: x.on ? `inset 0 -2px 0 ${C.accent}` : undefined }}
-                onMouseEnter={(e) => {
-                  if (!x.on && !x.off) e.currentTarget.style.background = C.card;
-                  const r = e.currentTarget.getBoundingClientRect();
-                  setElTip({ text: x.off ? `${x.label} (준비 중)` : x.label, x: r.left + r.width / 2, y: r.bottom + 6 });
-                }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = x.on ? C.accentDim : "transparent"; setElTip(null); }}>
-                {x.txt ? <span style={{ fontSize: 14, fontWeight: 900, letterSpacing: -0.5 }}>{x.txt}</span> : <Icon name={x.icon} size={21} />}
+                style={{ minWidth: 58, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: 6, padding: "7px 6px 5px", border: 0, borderRadius: 5, background: x.on ? C.accentDim : "transparent", color: x.on ? C.text : x.off ? C.dim : C.text, opacity: x.off ? 0.45 : 1, cursor: x.off ? "default" : "pointer", fontSize: 12, fontWeight: 600, fontFamily: FONT, whiteSpace: "nowrap", flexShrink: 0 }}
+                onMouseEnter={(e) => { if (!x.on && !x.off) e.currentTarget.style.background = C.card; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = x.on ? C.accentDim : "transparent"; }}>
+                {x.txt ? <span style={{ fontSize: 14, fontWeight: 900, letterSpacing: -0.5 }}>{x.txt}</span> : <Icon name={x.icon} size={23} stroke={1.6} />}
+                <span>{x.label}</span>
               </button>
             ));
           })()}
         </div>
+
       </div>
 
       </>)}
@@ -5163,14 +5931,15 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           {previewEl}
           {/* 지금 클립 정보 */}
           {cur && (
-            <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 6, padding: 12 }}>
+            // 브루처럼 깔끔하게 — 둥근 카드, 가벼운 글씨 (2026-12-24 사장님 "여기도 이렇게 깔끔하게 · 폰트부터")
+            <div style={{ background: "#17171a", border: "1px solid #2a2a2f", borderRadius: 12, padding: "12px 10px 8px" }}>
               {(() => {
                 // 잠긴 것 [모두 풀기] — 2개 이상일 때만 (배경 화면은 빼고 늘 잠금, 2026-10-21 사장님)
                 const ls = layersAt(project, cur.clip.id).filter((x) => x.lock);
                 const n = ls.length + (project.settings.subLock ? 1 : 0);
                 return (
                   <div style={{ display: "flex", alignItems: "center", marginBottom: 8 }}>
-                    <span style={{ flex: 1, fontSize: 15, fontWeight: 800 }}>클립 {cur.index + 1}</span>
+                    <span style={{ flex: 1, fontSize: 14, fontWeight: 700, paddingLeft: 4, letterSpacing: -0.2 }}>클립 {cur.index + 1}</span>
                     {n >= 2 && <button type="button" onClick={() => change((p) => { for (const x of p.layers || []) if (ls.some((y) => y.id === x.id)) delete x.lock; delete p.settings.subLock; })} title="이 클립의 잠긴 것을 모두 풀어요 (배경 화면은 그대로 잠금)"
                       style={{ height: 26, padding: "0 10px", borderRadius: 5, border: `1px solid ${C.line2}`, background: "transparent", color: "#FACC15", fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>🔓 모두 풀기 ({n})</button>}
                   </div>
@@ -5182,11 +5951,86 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
                 const off = project.settings.off || {};
                 const setOff = (k: "visual" | "source" | "voice", v: boolean) => change((p) => { p.settings.off = { ...(p.settings.off || {}), [k]: v || undefined }; });
                 const silent = c.muted || c.volume === 0;
+                const here0 = layersAt(project, c.id).filter((l) => !l.news); // 뉴스 자막은 메인텍스트 줄 하나로 (2026-12-24 사장님)
+                // 녹화 카메라 조각은 줄 하나로 — 지금 재생 위치의 조각 (없으면 첫 조각). 옮기면 같은 구간이 함께 (2026-12-24 사장님 "카메라 부분이 이상해")
+                const here = here0; // 녹화 카메라도 보통 레이어 (2026-12-24 사장님 "일반적인 레이어와 같아야")
+                const isUnder = (l: Layer) => Boolean(l.under) && l.type === "image";
+                // 줄 열쇠 — 녹화 카메라 조각은 "__cam" 하나, 메인텍스트(뉴스 자막 그림들)은 "__sub", 메인 화면은 "__vis"
+                const keyOf = (l: Layer) => l.id;
+                const audio = (l: Layer) => l.type === "music" || l.type === "sfx";
+                const overs = zLayers(project, here.filter((l) => !isUnder(l))).reverse();
+                const unders = zLayers(project, here.filter(isUnder)).reverse();
+                const hasNews = (project.layers || []).some((l) => l.news);
+                // 포토샵처럼 위가 앞 — 끌어서 순서를 바꾸는 줄들 (소리 줄은 빼고)
+                // 메인텍스트 줄 자리 — 실제 층 그대로 (뉴스 자막 그림이 있는 층, 2026-12-24 사장님 "레이어가 자막 위에 카메라인데")
+                const allLs = project.layers || [];
+                const newsIdx = allLs.findIndex((l) => l.news);
+                const below = overs.findIndex((l) => allLs.indexOf(l) < newsIdx); // 뉴스 자막보다 아래 층인 첫 줄
+                const subAt = !hasNews ? 0 : below < 0 ? overs.length : below;
+                const oversTop = overs.slice(0, subAt), oversBelow = overs.slice(subAt);
+                const rowKeys = [...oversTop.map(keyOf), ...(hasNews ? ["__sub"] : []), ...oversBelow.map(keyOf), "__vis", ...unders.map(keyOf)];
+                const dragOf = (k: string) => ({ on: rowDrag === k, start: () => setRowDrag(k), end: () => { setRowDrag(""); setRowDrop(-1); } });
+                const layerRow = (l: Layer) => (
+                  <div key={l.id} data-rk={audio(l) ? undefined : keyOf(l)}>
+                  <TrackRow kind={l.type === "music" ? "ear" : "eye"} on={!l.off} icon={layerIcon(l)} name={layerTitle(l)} active={l.id === selLayer || (selGroup.length >= 2 && selGroup.includes(l.id))} hint="이 애셋 전체"
+                    onToggle={() => {
+                      if (l.news) change((p) => { const n = p.settings.news; if (n) { const s0 = new Set(n.offIds || []); if (l.off) s0.delete(l.id); else s0.add(l.id); p.settings.news = { ...n, offIds: [...s0] }; } }); // 뉴스 자막 — 다시 만들어도 꺼진 채로
+                      updateLayer(l.id, { off: !l.off || undefined });
+                    }}
+                    onOpen={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return groupToggle(l.id); setSelGroup([]); openLayer(l.id); }}
+                    // 잠금 — 모든 레이어 줄에 (휴지통 대신, 2026-12-24 사장님 "잠금이지"). 지우기는 고른 뒤 Delete 키
+                    lock={audio(l) ? undefined : { locked: Boolean(l.lock), onToggle: () => updateLayer(l.id, { lock: l.lock ? undefined : true }) }}
+                    drag={audio(l) ? undefined : dragOf(keyOf(l))} />
+                  </div>
+                );
+                const dropLine = <div style={{ height: 2, margin: "1px 0", borderRadius: 1, background: C.accent }} />;
+                const lineAt = (i: number) => (rowDrag && rowDrop === i ? dropLine : null);
                 return (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14, color: C.sub }}>
-                    <TrackRow kind="eye" on={!off.visual} icon={vis?.kind === "image" ? "image" : "video"} name={vis ? vis.name : "화면 없음 (검은 화면)"} hint="화면 레이어 — 모든 클립"
-                      onToggle={() => setOff("visual", !off.visual)} onOpen={() => (vis ? actions.openMedia(c.id, 420, 300) : actions.openVisual(c.id))}
-                      lock={vis ? { locked: visualOpen !== c.id, onToggle: () => (visualOpen === c.id ? setVisualOpen("") : openVisualXf(c.id)) } : undefined} />
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14, color: C.sub }}
+                    onDragOver={(e) => {
+                      if (!rowDrag) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "move";
+                      // 줄 가운데보다 위면 그 줄 앞, 아래면 그 뒤 (2026-12-24 사장님 "왜 레이어 드레그가 안되나")
+                      const els = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-rk]")];
+                      let i = els.length;
+                      for (let k = 0; k < els.length; k++) { const r = els[k].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { i = k; break; } }
+                      if (i !== rowDrop) setRowDrop(i);
+                    }}
+                    onDrop={(e) => {
+                      if (!rowDrag) return;
+                      e.preventDefault();
+                      const k0 = rowDrag, at = rowDrop;
+                      setRowDrag(""); setRowDrop(-1);
+                      const from = rowKeys.indexOf(k0);
+                      if (from < 0 || at < 0 || at === from || at === from + 1) return;
+                      const next = rowKeys.filter((k) => k !== k0);
+                      next.splice(at > from ? at - 1 : at, 0, k0);
+                      rowOrder(next);
+                    }}>
+                    {/* 포토샵처럼 위가 앞 (2026-12-24 사장님) — 메인텍스트 · 앞 사진·글자·카메라 · 메인 화면 · 뒤 사진 · 소리 */}
+                    {oversTop.map((l, i) => <React.Fragment key={l.id}>{lineAt(i)}{layerRow(l)}</React.Fragment>)}
+                    {lineAt(oversTop.length)}
+                    <div data-rk={hasNews ? "__sub" : undefined}>
+                    <TrackRow kind="eye" on={project.settings.subtitle.on} icon="sub" name={newsOn(project) ? "메인텍스트 · 뉴스" : "메인텍스트"} hint="메인텍스트 — 모든 클립" active={panel === "subtitle" || panel === "subanim" || selGroup.includes("__sub")}
+                      onToggle={() => change((p) => { p.settings.subtitle.on = !p.settings.subtitle.on; })}
+                      onOpen={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return groupToggle("__sub"); setSelLayer(""); setSelGroup([]); focusTextBasic(); setPanel("subtitle"); }}
+                      // 자물쇠 늘 보이게 — 잠그면 미리보기에서 안 잡힌다 (목록에서 고르면 옮기기는 된다, 2026-12-24 사장님)
+                      lock={{ locked: Boolean(project.settings.subLock), onToggle: () => change((p) => { if (p.settings.subLock) delete p.settings.subLock; else p.settings.subLock = true; }) }}
+                      drag={hasNews ? dragOf("__sub") : undefined} />
+                    </div>
+                    {oversBelow.map((l, i) => <React.Fragment key={l.id}>{i ? lineAt(oversTop.length + (hasNews ? 1 : 0) + i) : hasNews ? lineAt(oversTop.length + 1) : null}{layerRow(l)}</React.Fragment>)}
+                    {lineAt(overs.length + (hasNews ? 1 : 0))}
+                    <div ref={visRowRef} data-rk="__vis">
+                    <TrackRow kind="eye" on={!off.visual} icon={vis?.kind === "image" ? "image" : "video"} name={vis ? vis.name : "화면 없음 (검은 화면)"} hint="화면 레이어 — 모든 클립" active={Boolean(vis) && (visualOpen === c.id || selGroup.includes(`__vis:${c.id}`))}
+                      onToggle={() => setOff("visual", !off.visual)}
+                      // 누르면 고르기만 — 미리보기에서 바로 옮기기·크기 + 오른쪽 속성 칸 (메뉴는 안 띄운다, 2026-12-24 사장님)
+                      onOpen={(e) => { if (!vis) return actions.openVisual(c.id); if (e.ctrlKey || e.metaKey || e.shiftKey) return groupToggle(`__vis:${c.id}`); setSelLayer(""); setSelGroup([]); openVisualXf(c.id); setVisualClip(c.id); setPanel("visual"); }}
+                      lock={vis ? { locked: Boolean(c.vlock), onToggle: () => actions.toggleVisualLock?.(c.id) } : undefined} />
+                    </div>
+                    {unders.map((l, i) => <React.Fragment key={l.id}>{lineAt(overs.length + (hasNews ? 1 : 0) + 1 + i)}{layerRow(l)}</React.Fragment>)}
+                    {lineAt(rowKeys.length)}
+                    {here.filter(audio).map(layerRow)}
                     {c.type === "voice" ? (
                       <TrackRow kind="ear" on={!off.voice} icon="voice" name={c.voice ? `AI 목소리 ${(c.voice.duration || 0).toFixed(1)}초${silent ? " · 이 클립 무음" : ""}` : "목소리 없음"} danger={silent} hint="AI 목소리 레이어 — 모든 클립"
                         onToggle={() => setOff("voice", !off.voice)} onOpen={() => { setSelected([c.id]); setPanel("voice"); }} />
@@ -5194,14 +6038,6 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
                       <TrackRow kind="ear" on={!off.source} icon={silent ? "mute" : "mic"} name={silent ? "원본 소리 무음" : `원본 소리${c.volume && c.volume !== 1 ? ` ${Math.round(c.volume * 100)}%` : ""}`} danger={silent} hint="원본 소리 레이어 — 모든 클립"
                         onToggle={() => setOff("source", !off.source)} onOpen={() => { setSelected([c.id]); setPanel("source"); }} />
                     )}
-                    <TrackRow kind="eye" on={project.settings.subtitle.on} icon="sub" name="메인자막" hint="메인자막 — 모든 클립"
-                      onToggle={() => change((p) => { p.settings.subtitle.on = !p.settings.subtitle.on; })} onOpen={() => setPanel("subtitle")}
-                      lock={project.settings.subLock ? { locked: true, onToggle: () => change((p) => { delete p.settings.subLock; }) } : undefined} />
-                    {layersAt(project, c.id).map((l) => (
-                      <TrackRow key={l.id} kind={l.type === "music" ? "ear" : "eye"} on={!l.off} icon={layerIcon(l)} name={layerTitle(l)} active={l.id === selLayer} hint="이 애셋 전체"
-                        onToggle={() => updateLayer(l.id, { off: !l.off || undefined })} onOpen={() => openLayer(l.id)}
-                        lock={l.lock ? { locked: true, onToggle: () => updateLayer(l.id, { lock: undefined }) } : undefined} />
-                    ))}
                   </div>
                 );
               })()}
@@ -5211,11 +6047,12 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         </div>
 
         {/* 경계선 — 끌어서 미리보기 크게·작게 */}
-        <div onPointerDown={dragSplit} onDoubleClick={() => { setLeftW(412); try { localStorage.removeItem("studioVideo.leftW"); } catch {} }}
-          title="끌어서 미리보기 크게·작게 (두 번 누르면 처음 크기)"
-          style={{ width: 7, flexShrink: 0, cursor: "col-resize", background: C.line, position: "relative", touchAction: "none" }}
-          onMouseEnter={(e) => (e.currentTarget.style.background = C.accent)} onMouseLeave={(e) => (e.currentTarget.style.background = C.line)}>
-          <span style={{ position: "absolute", top: "50%", left: 1, width: 5, height: 36, marginTop: -18, borderRadius: 3, background: C.sub, opacity: 0.7, pointerEvents: "none" }} />
+        {/* 브루처럼 보이는 선은 1px, 잡는 자리는 양옆으로 넉넉히 (2026-12-24 사장님 "경계선도 얇게") */}
+        <div style={{ width: 1, flexShrink: 0, background: C.line, position: "relative", zIndex: 4 }}>
+          <div onPointerDown={dragSplit} onDoubleClick={() => { setLeftW(412); try { localStorage.removeItem("studioVideo.leftW"); } catch {} }}
+            title="끌어서 미리보기 크게·작게 (두 번 누르면 처음 크기)"
+            onMouseEnter={(e) => { (e.currentTarget.parentElement as HTMLElement).style.background = C.accent; }} onMouseLeave={(e) => { (e.currentTarget.parentElement as HTMLElement).style.background = C.line; }}
+            style={{ position: "absolute", top: 0, bottom: 0, left: -4, width: 9, cursor: "col-resize", touchAction: "none" }} />
         </div>
         </>)}
 
@@ -5301,7 +6138,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
               if (panel === "layer" || panel === "anim") { setPanel(""); setSelLayer(""); }
             }}
             onClick={(e) => { if (e.target === e.currentTarget) { setSelected([]); setSelWord(null); } }}>
-            <ClipList project={project} items={flat.items} selected={selected} selWord={selWord} curClip={cur?.clip.id || ""} curWord={curWord} selWordIs={wordIs()} playing={playing} busy={busy} actions={actions} view={view} lanes={lanes} selLayer={media?.kind === "layer" ? media.id : panel === "layer" || panel === "anim" ? selLayer : ""} onLayerDrag={dragLayer} onDropMedia={onDropMedia} onDropLayer={onDropLayer} onDropSticker={(id) => void onDropSticker({ clipId: id })} transClip={panel === "trans" ? transClip : ""} visualOpen={visualOpen} />
+            <ClipList visSel={media?.kind === "clip" ? media.id : panel === "visual" ? visualOpen : ""} subSel={quick?.kind === "sub" ? quick.id : (panel === "subtitle" || panel === "subanim" || selGroup.includes("__sub")) ? (selected.length === 1 ? selected[0] : cur?.clip.id || "") : ""} project={project} items={flat.items} selected={selected} selWord={selWord} curClip={cur?.clip.id || ""} curWord={curWord} selWordIs={wordIs()} playing={playing} busy={busy} actions={actions} view={view} lanes={lanes} selLayer={media?.kind === "layer" ? media.id : panel === "layer" || panel === "anim" ? selLayer : ""} selGroup={panel === "layer" || panel === "anim" || media?.kind === "layer" ? selGroup : undefined} onLayerDrag={dragLayer} onDropMedia={onDropMedia} onDropLayer={onDropLayer} onDropSticker={(id) => void onDropSticker({ clipId: id })} transClip={panel === "trans" ? transClip : ""} transSel={panel === "trans" && transSel.length > 1 ? transSel : undefined} visualOpen={visualOpen} />
           </div>
           </>)}
         </div>
@@ -5499,9 +6336,9 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           { icon: "lock", label: "잠그기", desc: "미리보기에서 눌러도 안 잡혀요. 왼쪽 목록의 노란 자물쇠나 빈 곳 오른쪽 클릭으로 풀어요", run: () => { updateLayer(l.id, { lock: true }); setSelLayer(""); setPanel(""); say(`"${layerTitle(l)}"을 잠갔어요`); } },
           { icon: "gear", label: "속성", desc: "오른쪽 칸에서 고쳐요", run: () => openLayer(l.id) },
         ]} />;
-        if (t === "__sub") return <QuickMenu key="pmsub" title="메인자막" what="미리보기" x={previewMenu.x} y={previewMenu.y} onClose={close} items={[
-          { icon: "lock", label: "잠그기", desc: "메인자막이 미리보기에서 안 잡혀요 (모든 클립)", run: () => { change((p) => { p.settings.subLock = true; }); say("메인자막을 잠갔어요"); } },
-          { icon: "gear", label: "속성", desc: "오른쪽 메인자막 칸", run: () => actions.pickSub?.(previewMenu.clipId) },
+        if (t === "__sub") return <QuickMenu key="pmsub" title="메인텍스트" what="미리보기" x={previewMenu.x} y={previewMenu.y} onClose={close} items={[
+          { icon: "lock", label: "잠그기", desc: "메인텍스트가 미리보기에서 안 잡혀요 (모든 클립)", run: () => { change((p) => { p.settings.subLock = true; }); say("메인텍스트를 잠갔어요"); } },
+          { icon: "gear", label: "속성", desc: "오른쪽 메인텍스트 칸", run: () => actions.pickSub?.(previewMenu.clipId) },
         ]} />;
         if (t === "__visual") {
           // 화면 크기·위치 맞추기에 바로 쓰는 것만 (2026-12-23 사장님) — 볼륨·속도·AI 그림·삭제는 클립 화면 메뉴에
@@ -5552,7 +6389,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         // 빈 곳 — 이 화면에서 잠긴 것 풀기
         const locked = [
           ...layersAt(project, previewMenu.clipId).filter((x) => x.lock && x.type !== "music" && x.type !== "sfx").map((x) => ({ key: x.id, name: layerTitle(x), icon: layerIcon(x), go: () => updateLayer(x.id, { lock: undefined }) })),
-          ...(project.settings.subLock ? [{ key: "__sub", name: "메인자막", icon: "sub", go: () => change((p) => { delete p.settings.subLock; }) }] : []),
+          ...(project.settings.subLock ? [{ key: "__sub", name: "메인텍스트", icon: "sub", go: () => change((p) => { delete p.settings.subLock; }) }] : []),
         ];
         const it = flat.items.find((x) => x.clip.id === previewMenu.clipId);
         const hasBg = Boolean(it && (it.clip.visual || (it.clip.type !== "voice" && it.clip.src)));
@@ -5562,10 +6399,65 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           ...(hasBg ? [{ icon: "screen", label: "배경 화면 옮기기·크기", desc: "배경 화면은 기본으로 잠겨 있어요. 누르면 이 클립만 풀려요", run: () => openVisualXf(previewMenu.clipId) }] : []),
         ]} />;
       })()}
+      {clipMenu && (() => {
+        // 타임라인 클립·레이어 오른쪽 단추 메뉴 — 캡컷처럼 고른 것에 바로 할 수 있는 것 모두 (2026-12-24 사장님)
+        const pk = clipMenu.pk;
+        const close = () => setClipMenu(null);
+        const press = (key: string, ctrl = false) => window.dispatchEvent(new KeyboardEvent("keydown", { key, code: key.length === 1 ? `Key${key.toUpperCase()}` : key, ctrlKey: ctrl }));
+        const clipIds = picks.filter((x) => x.kind === "clip").map((x) => x.id);
+        const viaKeys = (...keys: string[]) => { if (clipIds.length) setSelected(clipIds); let d = 0; for (const k of keys) { setTimeout(() => press(k, true), d); d += 30; } }; // 단축키와 똑같이 (고른 클립을 먼저 맞춘다)
+        const clip = pk.kind !== "layer" && pk.kind !== "trans" ? flat.items.find((x) => x.clip.id === pk.id)?.clip : undefined;
+        const lay = pk.kind === "layer" ? (project.layers || []).find((x) => x.id === pk.id) : undefined;
+        const asset = lay?.asset ? project.assets[lay.asset] : clip?.src ? project.assets[clip.src.asset] : undefined;
+        let link: boolean | null = null; // true = 다시 연결, false = 연결 해제, null = 없음
+        if (lay) link = lay.pair ? true : asset?.kind === "video" && asset.hasAudio ? false : null;
+        else if (clip && (clip.src || (clip.type === "voice" && clip.voice))) link = Boolean(clip.unlink);
+        const srcIds = picks.filter((x) => x.kind === "clip" || x.kind === "src").map((x) => x.id).filter((id) => flat.items.some((x) => x.clip.id === id && x.clip.type === "source" && x.clip.src));
+        const canPaste = clipboard.current.length > 0 || layerClip.current.length > 0;
+        type It = { t: string; k?: string; run: () => void; off?: boolean; danger?: boolean } | "-";
+        const items: It[] = [
+          { t: "복사", k: "Ctrl C", run: () => viaKeys("c") },
+          { t: "잘라내기", k: "Ctrl X", run: () => viaKeys("x") },
+          { t: "붙여넣기", k: "Ctrl V", run: () => viaKeys("v"), off: !canPaste },
+          { t: "복제", run: () => viaKeys("c", "v") },
+          { t: "삭제", k: "Del", run: removePicked, danger: true },
+          "-",
+          { t: "재생 막대에서 분할", k: "Ctrl B", run: splitPicked },
+          { t: "재생 막대 앞 지우기", k: "Q", run: () => trimPicked("l") },
+          { t: "재생 막대 뒤 지우기", k: "W", run: () => trimPicked("r") },
+          "-",
+          { t: "클립 교체", run: () => void replacePicked(pk), off: !(clip || (lay && lay.type === "image" && !lay.news)) },
+          "-",
+          { t: "좌우 반전", run: flipPicked, off: !(clip || lay?.type === "image") },
+          ...(link !== null ? [{ t: link ? "화면과 소리 다시 연결" : "화면과 소리 연결 해제", run: () => linkPick(pk, link as boolean) } as It] : []),
+          "-",
+          { t: srcIds.length > 1 ? `AI 음성 분석 — 고른 클립 ${srcIds.length}개` : "AI 음성 분석 — 이 클립", run: () => void autoSub(srcIds, true), off: !srcIds.length || Boolean(bgSub) },
+          { t: "무음 삭제", run: () => void openSilence(), off: !srcIds.length },
+          ...(clip ? [{ t: "텍스트 편집에서 보기", run: () => { setMode("text"); setSelected([clip.id]); setTimeout(() => document.querySelector(`[data-clip="${clip.id}"]`)?.scrollIntoView({ block: "center" }), 200); } } as It] : []),
+          ...(asset?.path && !(b as { web?: boolean }).web ? ["-" as It, { t: "파일 위치 열기", run: () => void b.showFile(asset.path) } as It] : []),
+        ];
+        const H = items.reduce((n, x) => n + (x === "-" ? 9 : 30), 10);
+        const top = Math.max(8, Math.min(clipMenu.y, window.innerHeight - H - 8));
+        const left = Math.min(clipMenu.x, window.innerWidth - 248);
+        return (
+          <div style={{ position: "fixed", inset: 0, zIndex: 300 }} onPointerDown={close} onContextMenu={(e) => { e.preventDefault(); close(); }}>
+            <div onPointerDown={(e) => e.stopPropagation()} style={{ position: "fixed", left, top, width: 240, padding: 5, borderRadius: 9, background: "#26262b", border: "1px solid #38383e", boxShadow: "0 12px 32px rgba(0,0,0,.55)", fontFamily: FONT }}>
+              {items.map((x, i) => x === "-" ? <div key={i} style={{ height: 1, background: "#38383e", margin: "4px 6px" }} /> : (
+                <button key={i} type="button" disabled={x.off} onClick={() => { close(); x.run(); }}
+                  onMouseEnter={(e) => { if (!x.off) e.currentTarget.style.background = "#34343a"; }} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                  style={{ display: "flex", alignItems: "center", width: "100%", height: 30, padding: "0 10px", border: 0, borderRadius: 5, background: "transparent", color: x.off ? "#5c5c63" : x.danger ? "#ff6b6b" : "#e8e8ea", fontSize: 12.5, fontWeight: 500, fontFamily: FONT, cursor: x.off ? "default" : "pointer", textAlign: "left" }}>
+                  <span style={{ flex: 1 }}>{x.t}</span>
+                  {x.k && <span style={{ fontSize: 11, color: "#8a8a92" }}>{x.k}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
       {ratioMenu && <QuickMenu title="화면 비율 — 누르면 바로 바뀌어요" what="화면 비율" x={ratioMenu.x} y={ratioMenu.y} onClose={() => setRatioMenu(null)}
         items={[...RATIO_PICK.map((r) => ({ icon: "ratio", iconEl: <RatioBox ratio={r} />, label: `${RATIO_LABEL[r]} (${r})${ratioLocked(r) ? " · 앱" : ""}`, desc: r === "9:16" ? "세로 영상 — 쇼츠·릴스·틱톡" : r === "16:9" ? "가로 영상 — 유튜브" : r === "1:1" ? "정사각형 — 피드" : r === "4:5" ? "인스타그램 피드 세로" : "예전 TV 화면 비율", on: project.ratio === r, run: () => { if (ratioLocked(r) && askApp("wide")) return; setRatio(r); } })),
           { icon: "gear", label: "채우기·자세히", desc: "사진·영상을 화면에 어떻게 채울지 (오른쪽 칸)", run: () => setPanel("ratio") }]} />}
-      {/* 클립 아이콘 메뉴 — 메인자막 · 화면전환 (사진·글자·효과음 메뉴와 같은 생김새, 2026-10-21 사장님) */}
+      {/* 클립 아이콘 메뉴 — 메인텍스트 · 화면전환 (사진·글자·효과음 메뉴와 같은 생김새, 2026-10-21 사장님) */}
       {quick && (() => {
         const items = flat.items;
         const i = items.findIndex((x) => x.clip.id === quick.id);
@@ -5580,7 +6472,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           const scope = subSel ? `고른 클립 ${selected.length}개에 적용` : "전체 클립에 적용";
           const COLORS = ["#FFFFFF", "#FFE000", "#FF8A00", "#FF3B30", "#3DFF7A", "#38D9FF", "#FF4FA3", "#111111"];
           const auto = s.posAuto === true && typeof s.x !== "number";
-          return <QuickMenu key={"qs" + it.clip.id} title={`메인자막 · 클립 ${n} · ${scope}`} what="메인자막" x={quick.x} y={quick.y} onClose={close} items={[
+          return <QuickMenu key={"qs" + it.clip.id} title={`메인텍스트 · 클립 ${n} · ${scope}`} what="메인텍스트" x={quick.x} y={quick.y} onClose={close} items={[
             { icon: "pen", label: "글 고치기", desc: "이 클립 자막 글만 고쳐요 (목소리는 그대로)", page: () => <QuickText value={subText} onSave={(t) => { actions.editSub(it.clip.id, t); close(); }} /> },
             { icon: "text", label: "글자 크기", desc: `${scope} — 끌면 바로 바뀌어요`, page: () => <QuickSlider label="글자 크기" value={s.size ?? 100} min={40} max={260} step={5} show={`${Math.round(((s.size ?? 100) / 100) * px)}`} onChange={(v) => applySub({ size: v })} /> },
             { icon: "palette", label: "색·테두리", desc: `${scope} — 글자 색과 테두리`, page: () => (
@@ -5623,13 +6515,13 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
               ) }];
             })(),
             { icon: "font", label: "텍스트로 떼어 내기", desc: "이 클립 자막을 같은 자리·모양의 텍스트로 떼어 내요. 텍스트는 마음대로 옮기고 꾸밀 수 있어요", run: () => detachSub(it.clip.id) },
-            { icon: "gear", label: "자세히 (오른쪽 칸)", desc: "글꼴·디자인·템플릿까지 오른쪽 메인자막 칸에서", run: () => actions.pickSub?.(it.clip.id) },
+            { icon: "gear", label: "자세히 (오른쪽 칸)", desc: "글꼴·디자인·템플릿까지 오른쪽 메인텍스트 칸에서", run: () => actions.pickSub?.(it.clip.id) },
           ]} />;
         }
         const tr = it.clip.trans;
         const prev = items[i - 1];
         if (!tr || !prev) return null;
-        const setTr = (patch: Partial<NonNullable<Clip["trans"]>>) => change((p) => { const c = findClip(p, it.clip.id)?.clip; if (c?.trans) c.trans = { ...c.trans, ...patch }; });
+        const setTr = (patch: Partial<NonNullable<Clip["trans"]>>) => change((p) => { for (const id of transTargets(it.clip.id)) { const c = findClip(p, id)?.clip; if (c?.trans) c.trans = { ...c.trans, ...patch }; } });
         const len = Number(tr.a) + Number(tr.b);
         return <QuickMenu key={"qt" + it.clip.id} title={`화면전환 · 클립 ${n - 1} → ${n} · ${transLabel(tr.type)}`} what="화면전환" x={quick.x} y={quick.y} onClose={close} items={[
           { icon: "transition", label: "전환 바꾸기", desc: "자주 쓰는 전환 — 전체 목록은 [더 보기]", page: () => (
@@ -5695,7 +6587,18 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         const sel = sr ? { a: pos.get(sr.from) || 1, b: pos.get(sr.to) || 1, n: sr.n } : null;
         const panelOpen = () => { setSelLayer(l.id); setPanel("layer"); };
         const anim = () => { setAnimTarget(l.id); setSelLayer(l.id); setPanel("anim"); };
+        // 지금 클립이 든 씬 — 적용 범위 [현재 씬의 모든 클립]·[처음부터·끝까지] (브루처럼)
+        const sid = items[curN - 1]?.sceneId;
+        const sIdx = items.map((x, i) => (x.sceneId === sid ? i + 1 : 0)).filter(Boolean);
+        const scene = sid && sIdx.length && project.scenes.length > 1 ? { a: sIdx[0], b: sIdx[sIdx.length - 1] } : undefined;
+        const copyIt = () => { menuClip.current = { l: structuredClone(l), span: Math.max(1, b - a + 1) }; };
+        const tools = {
+          onCopy: () => { copyIt(); say("복사했어요 — 넣을 클립을 고르고 [붙여넣기]"); },
+          onCut: () => { copyIt(); removeLayer(l.id); say("잘라 냈어요 — 넣을 클립을 고르고 [붙여넣기]"); },
+          onPaste: menuClip.current ? () => pasteLayer(curN) : undefined,
+        };
         const common = {
+          tools, scene,
           title: `${layerName(l)} · ${layerTitle(l)}`, x: media.x, y: media.y, kind: "layer" as const, range: { a, b, cur: curN, total }, sel, canRemove: true,
           onRange: (x: number, y: number) => { if (total) updateLayer(l.id, { from: items[x - 1].clip.id, to: items[y - 1].clip.id }); },
           onRemove: () => removeLayer(l.id), onClose: close,
@@ -5704,7 +6607,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         if (l.type === "text")
           return <MediaMenu key={"l" + l.id} {...common} what="글자" order={zc} onOrder={(o) => layerOrder(l.id, o)} onAnim={anim}
             extra={[{ icon: "pen", label: "글 고치기", desc: "오른쪽 칸에서 글·글꼴·색·테두리를 고쳐요 (미리보기에서 화면을 눌러도 돼요)", run: panelOpen }]}
-            extraEnd={[{ icon: "sub", label: "메인자막으로 바꾸기", desc: "이 글을 텍스트가 시작하는 클립의 메인자막으로 넣고 텍스트는 지워요", run: () => textToSub(l.id) }]}
+            extraEnd={[{ icon: "sub", label: "메인텍스트로 바꾸기", desc: "이 글을 텍스트가 시작하는 클립의 메인텍스트로 넣고 텍스트는 지워요", run: () => textToSub(l.id) }]}
             sliders={[{ label: "글자 크기", value: l.size ?? 100, min: 40, max: 260, step: 5, show: `${l.size ?? 100}%`, onChange: (v) => updateLayer(l.id, { size: v }) }]} />;
         // 음악 — 음악 바꾸기 · 소리 크기·페이드 · 적용 범위 · 삭제
         if (l.type === "music")
@@ -5827,7 +6730,7 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
         </Modal>
       )}
       {dialog === "addText" && (
-        <NewClipDialog where={selected.length ? "고른 클립 뒤에" : "맨 끝에"} ensureAsset={ensureAsset} onAdd={addNewClip} onClose={() => setDialog("")} />
+        <NewClipDialog initKind={newKind} where={selected.length ? "고른 클립 뒤에" : "맨 끝에"} ensureAsset={ensureAsset} onAdd={addNewClip} onClose={() => { setDialog(""); setNewKind(undefined); }} />
       )}
       {backups && (
         <Modal title="자동 저장본" onClose={() => setBackups(null)} width={600} footer={<><Btn onClick={() => backups[0] && b.showFile(backups[0].file)}><Icon name="folder" size={15} />폴더 열기</Btn><Btn primary onClick={() => setBackups(null)}>닫기</Btn></>}>
@@ -5914,6 +6817,36 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
           </Modal>
         );
       })()}
+      {afterRec && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONT }}>
+          <div style={{ width: 640, maxWidth: "92vw", background: "#17171a", border: "1px solid #2a2a2f", borderRadius: 16, padding: 26, color: C.text, boxShadow: "0 20px 60px rgba(0,0,0,.5)" }}>
+            <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 6 }}>어떻게 편집할까요?</div>
+            <div style={{ fontSize: 13.5, color: C.sub, marginBottom: 18 }}>녹화를 마쳤어요. 편집을 시작할 방식을 골라 주세요. 위쪽 단추로 언제든 바꿀 수 있어요.</div>
+            <div style={{ display: "flex", gap: 14 }}>
+              {([
+                ["timeline", "타임라인 편집", "캡컷식", "영상 그대로 바로 열어요. 자르기·트랙·효과 위주로 편집해요.", "자막은 필요할 때 왼쪽 위 [캡션]에서 AI 음성 분석"],
+                ["text", "텍스트 편집", "글로 편집", "말소리를 글로 받아 쓰고, 글을 지우면 영상도 잘려요.", "AI 음성 분석을 바로 시작해요 (조금 걸려요)"],
+              ] as const).map(([m, t, tag, d, note]) => (
+                <button key={m} type="button" onClick={() => pickAfterRec(m)}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = "#14b8c9"; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#2f2f35"; }}
+                  style={{ flex: 1, textAlign: "left", padding: 18, borderRadius: 12, border: "1.5px solid #2f2f35", background: "#1c1c20", color: C.text, cursor: "pointer", fontFamily: FONT, display: "flex", flexDirection: "column", gap: 8 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <Icon name={m === "timeline" ? "layers" : "text"} size={22} />
+                    <span style={{ fontSize: 17, fontWeight: 800 }}>{t}</span>
+                    <span style={{ fontSize: 11.5, color: "#14b8c9", border: "1px solid #14b8c9", borderRadius: 10, padding: "1px 8px" }}>{tag}</span>
+                  </span>
+                  <span style={{ fontSize: 13.5, lineHeight: 1.6, color: "#d6d6dc" }}>{d}</span>
+                  <span style={{ fontSize: 12.5, color: C.sub, lineHeight: 1.5 }}>{note}</span>
+                </button>
+              ))}
+            </div>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 16, fontSize: 13, color: C.sub, cursor: "pointer" }}>
+              <input type="checkbox" checked={afterRecKeep} onChange={(e) => setAfterRecKeep(e.target.checked)} />
+              다음부터 이것으로 바로 열기 ([메뉴 › 보기]에서 다시 묻게 할 수 있어요)
+            </label>
+          </div>
+        </div>
+      )}
       {dialog === "autoSub" && (() => {
         const allIds = srcItems.map((x) => x.clip.id);
         const ids = autoScope === "empty" ? noTextIds : autoScope === "all" ? allIds : selSrcIds;
@@ -5960,24 +6893,32 @@ export default function Editor({ initial, onHome, onNew, onOpen, onSwitch }: { i
 
 /* ── 내보내기 ── */
 /** 레이어 줄 — 앞 단추로 보이기(눈)·듣기(스피커) 켜고 끄기, 이름을 누르면 설정. 끄기는 설정과 따로라 다시 켜면 그대로 */
-function TrackRow({ kind, on, icon, name, hint, danger, active, onToggle, onOpen, lock }: { kind: "eye" | "ear"; on: boolean; icon: string; name: string; hint: string; danger?: boolean; active?: boolean; onToggle: () => void; onOpen: () => void; /** 메인 화면 잠금 (2026-10-21) — locked 면 🔒, 누르면 풀기·잠그기 */ lock?: { locked: boolean; onToggle: () => void } }) {
+function TrackRow({ kind, on, icon, name, hint, danger, active, onToggle, onOpen, onDelete, lock, drag }: { kind: "eye" | "ear"; on: boolean; icon: string; name: string; hint: string; danger?: boolean; active?: boolean; onToggle: () => void; onOpen: (e: React.MouseEvent) => void; /** 휴지통 — 레이어 지우기 (2026-12-24) */ onDelete?: () => void; /** 메인 화면 잠금 (2026-10-21) — locked 면 🔒, 누르면 풀기·잠그기 */ lock?: { locked: boolean; onToggle: () => void }; /** 끌어서 순서 (사진 — 화면 줄 위·아래, 2026-12-24) */ drag?: { on: boolean; start: () => void; end: () => void } }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, opacity: on ? 1 : 0.45 }}>
+    <div draggable={drag ? true : undefined} onDragStart={drag ? (e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", name); drag.start(); } : undefined} onDragEnd={drag?.end}
+      title={drag ? "끌어서 순서 바꾸기 — 화면 줄 위로 놓으면 메인 영상 뒤로" : undefined}
+      style={{ display: "flex", alignItems: "center", gap: 2, minHeight: 36, opacity: drag?.on ? 0.35 : on ? 1 : 0.45, cursor: drag ? "grab" : undefined }}>
       <button type="button" onClick={onToggle} title={`${on ? (kind === "eye" ? "숨기기" : "소리 끄기") : kind === "eye" ? "보이기" : "소리 켜기"} · ${hint}`}
-        style={{ width: 28, height: 26, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${on ? C.line2 : C.danger}`, borderRadius: 5, background: on ? "transparent" : "rgba(239,68,68,0.12)", color: on ? C.text : C.danger, cursor: "pointer", padding: 0 }}>
+        style={{ width: 28, height: 28, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", border: 0, borderRadius: 6, background: on ? "transparent" : "rgba(239,68,68,0.12)", color: on ? "#8b8b93" : C.danger, cursor: "pointer", padding: 0 }}>
         {kind === "eye" ? (
           <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{!on && <path d="M3 3l18 18" />}</svg>
         ) : (
           <Icon name={on ? "volume" : "mute"} size={16} />
         )}
       </button>
-      <button type="button" onClick={onOpen} title="눌러서 설정"
-        style={{ flex: 1, minWidth: 0, display: "flex", gap: 8, alignItems: "center", padding: "3px 4px", border: 0, borderRadius: 4, background: "transparent", color: danger ? C.danger : active ? C.text : C.sub, fontSize: 14, fontFamily: FONT, cursor: "pointer", textAlign: "left", textDecoration: on ? undefined : "line-through" }}>
-        <Icon name={icon} size={16} /><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
+      <button type="button" onClick={onOpen} title="눌러서 고르기·설정 · Ctrl+클릭으로 여러 개 · Delete 키로 지우기"
+        style={{ flex: 1, minWidth: 0, display: "flex", gap: 10, alignItems: "center", padding: "6px 8px", border: 0, borderRadius: 8, background: active ? "rgba(20,184,201,0.16)" : "transparent", color: danger ? C.danger : C.text, fontSize: 14, fontWeight: 600, letterSpacing: -0.2, fontFamily: FONT, cursor: "pointer", textAlign: "left", textDecoration: on ? undefined : "line-through" }}>
+        <span style={{ color: danger ? C.danger : "#14b8c9", display: "flex", flexShrink: 0 }}><Icon name={icon} size={18} stroke={2} /></span><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
       </button>
+      {onDelete && (
+        <button type="button" onClick={onDelete} title={active ? "지우기 (고른 것 모두 · 되돌리기로 살릴 수 있어요)" : "지우기 (되돌리기로 살릴 수 있어요)"}
+          style={{ width: 28, height: 26, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${C.line2}`, borderRadius: 5, background: "transparent", color: C.sub, cursor: "pointer", padding: 0 }}>
+          <Icon name="trash" size={14} />
+        </button>
+      )}
       {lock && (
         <button type="button" onClick={lock.onToggle} title={lock.locked ? "잠김 — 미리보기에서 안 잡혀요. 누르면 풀려서 끌어 옮기기·크기" : "풀림 — 미리보기에서 옮기기·크기. 누르면 다시 잠가요"}
-          style={{ width: 28, height: 26, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${lock.locked ? C.line2 : C.accent}`, borderRadius: 5, background: lock.locked ? "transparent" : C.accentDim, color: lock.locked ? "#FACC15" : "#5b9cff", cursor: "pointer", padding: 0 }}>
+          style={{ width: 28, height: 28, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", border: 0, borderRadius: 6, background: "transparent", color: lock.locked ? "#FACC15" : "#6b6b73", cursor: "pointer", padding: 0 }}>
           <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d={lock.locked ? "M8 11V8a4 4 0 0 1 8 0v3" : "M8 11V8a4 4 0 0 1 7.5-2"} /></svg>
         </button>
       )}
@@ -5992,7 +6933,7 @@ function offNames(p: Project) {
   if (o.visual) n.push("화면");
   if (o.source) n.push("원본 소리");
   if (o.voice) n.push("AI 목소리");
-  if (!p.settings.subtitle.on) n.push("메인자막");
+  if (!p.settings.subtitle.on) n.push("메인텍스트");
   for (const l of p.layers || []) if (l.off) n.push(layerTitle(l));
   return n;
 }

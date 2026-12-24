@@ -12,7 +12,7 @@ import { LookTile, SubPresetGrid, loadMyPresets, type TextLook } from "./SubPres
 import { VarietyGrid } from "./Variety";
 import { tplAnim } from "./templateAnims";
 
-export function TextInsertPanel({ onAdd, onClose, kindTabs }: { onAdd: (look: TextLook, anim?: LayerAnim) => void; onClose: () => void; onTemplates?: () => void; /** 제목 아래 [메인자막][텍스트] 탭 */ kindTabs?: React.ReactNode }) {
+export function TextInsertPanel({ onAdd, onClose, kindTabs }: { onAdd: (look: TextLook, anim?: LayerAnim) => void; onClose: () => void; onTemplates?: () => void; /** 제목 아래 [메인텍스트][텍스트] 탭 */ kindTabs?: React.ReactNode }) {
   // 글자 칸과 같은 순서 (2026-10-20 사장님): 기본 글자 → 내 설정(모양) → 템플릿(모양 + 움직임: 꾸민 글자 · 예능 자막 · 내 템플릿)
   const [my] = useState(() => loadMyPresets());
   const [t, setT] = useState<"deco" | "mine">("deco");
@@ -52,14 +52,56 @@ export function TextInsertPanel({ onAdd, onClose, kindTabs }: { onAdd: (look: Te
         {/* 예능 자막은 탭을 따로 두지 않고 꾸민 글자 맨 아래(뉴스 자막 바 다음)에 한 묶음으로 (2026-12-23 사장님) */}
         {t === "deco" && (
           <>
-            <SubPresetGrid value={{}} noNote onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} />
+            <SubPresetGrid roomy value={{}} noNote onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} />
             <div style={{ fontSize: 12.5, color: C.sub, fontWeight: 700, margin: "6px 0" }}>예능 자막</div>
-            <VarietyGrid value={{}} flat onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} />
+            <VarietyGrid roomy value={{}} flat onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} />
           </>
         )}
         {t === "mine" && (myTpl.length ? tiles(myTpl) : <div style={{ fontSize: 13.5, color: C.sub, lineHeight: 1.7 }}>아직 저장한 템플릿이 없어요. 글자를 넣고 [애니메이션]을 입힌 뒤 [템플릿 › 내 템플릿]에서 저장하세요.</div>)}
       </div>
     </Side>
+  );
+}
+
+/** 타임라인 편집(캡컷식) 텍스트 칸 — 왼쪽 분류 단추, 오른쪽 타일. [텍스트 추가]의 [기본 텍스트] 타일을 누르면 바로 넣기 */
+export function TextInsertCapcut({ onAdd }: { onAdd: (look: TextLook, anim?: LayerAnim) => void }) {
+  const [my] = useState(() => loadMyPresets());
+  const mySet = my.filter((x) => !x.anim);
+  const myTpl = my.filter((x) => x.anim);
+  const [cat, setCat] = useState<"add" | "set" | "deco" | "variety" | "tpl">("add");
+  const CATS: [typeof cat, string][] = [["add", "텍스트 추가"], ["deco", "꾸민 글자"], ["variety", "예능 자막"], ["tpl", "내 템플릿"], ["set", "내 설정"]];
+  const tiles = (list: typeof my) => list.length ? (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))", gap: 8 }}>
+      {list.map((pr) => (
+        <div key={pr.id}>
+          <LookTile look={pr.look} big title={`${pr.name} — 누르면 이 모양으로 넣기`} onClick={() => onAdd(pr.look, pr.anim)} />
+          <div style={{ fontSize: 11.5, color: C.sub, marginTop: 4, textAlign: "center", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{pr.name}</div>
+        </div>
+      ))}
+    </div>
+  ) : <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.7 }}>{cat === "tpl" ? "아직 저장한 템플릿이 없어요. 글자에 애니메이션을 입힌 뒤 내 템플릿으로 저장하세요." : "아직 저장한 설정이 없어요."}</div>;
+  return (
+    <div style={{ flex: 1, minHeight: 0, display: "flex", background: C.panel, color: C.text, fontFamily: FONT }}>
+      <div style={{ width: 118, flexShrink: 0, padding: "10px 8px", borderRight: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 6, overflowY: "auto" }}>
+        {CATS.map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setCat(k)}
+            style={{ height: 28, padding: "0 10px", border: 0, borderRadius: 5, background: cat === k ? "#2f2f34" : "#26262a", color: cat === k ? C.sel : C.text, fontSize: 12, fontWeight: cat === k ? 700 : 500, fontFamily: FONT, cursor: "pointer", textAlign: "left", whiteSpace: "nowrap" }}>{l}</button>
+        ))}
+      </div>
+      <div style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: 12 }}>
+        {cat === "add" && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))", gap: 8 }}>
+            <button type="button" onClick={() => onAdd({})} title="누르면 지금 자리에 기본 텍스트 넣기"
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = C.sel; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = "transparent"; }}
+              style={{ aspectRatio: "1 / 1", border: "2px solid transparent", borderRadius: 8, background: "#2a2a2e", color: C.text, fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: "pointer" }}>기본 텍스트</button>
+          </div>
+        )}
+        {cat === "deco" && <SubPresetGrid roomy value={{}} noNote onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} />}
+        {cat === "variety" && <VarietyGrid roomy value={{}} flat onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} />}
+        {cat === "tpl" && tiles(myTpl)}
+        {cat === "set" && tiles(mySet)}
+      </div>
+    </div>
   );
 }
 
@@ -133,15 +175,20 @@ export function SfxInsertPanel({ dir, onAdd, onClose }: { dir: string; onAdd: (i
     } catch (e) { setMsg(errText(e)); }
     setBusy("");
   };
-  const tabBtn = (on: boolean): React.CSSProperties => ({ flex: 1, height: 38, border: 0, borderBottom: `2px solid ${on ? C.sel : "transparent"}`, background: "transparent", color: on ? C.text : C.sub, fontSize: 14.5, fontWeight: 800, fontFamily: FONT, cursor: "pointer" });
+  // 브루처럼 깔끔하게 — 흰 밑줄 탭, 테두리 없는 줄, 동그란 듣기, 청록 [+] (2026-12-24 사장님)
+  const tabBtn = (on: boolean): React.CSSProperties => ({ flex: 1, height: 46, border: 0, borderBottom: `2px solid ${on ? C.text : "transparent"}`, background: "transparent", color: on ? C.text : C.sub, fontSize: 15, fontWeight: on ? 800 : 600, fontFamily: FONT, cursor: "pointer" });
   const row = (key: string, url: string, name: string, onPut: () => void, putBusy = false) => (
-    <div key={key} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 8px", borderRadius: 7, background: C.card, border: `1px solid ${C.line}` }}>
+    <div key={key} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 10px", borderRadius: 10 }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = "#232327")} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
       <button type="button" onClick={() => playUrl(url)} title="들어 보기"
-        style={{ width: 32, height: 32, borderRadius: 16, border: 0, background: C.panel2, color: C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        style={{ width: 36, height: 36, borderRadius: "50%", border: 0, background: "#77777e", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
         <Icon name="play" size={15} />
       </button>
       <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, fontFamily: FONT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={name}>{name}</span>
-      <Btn small onClick={onPut} disabled={putBusy}><Icon name="plus" size={14} />{putBusy ? "넣는 중…" : "넣기"}</Btn>
+      <button type="button" onClick={onPut} disabled={putBusy} title="넣기"
+        style={{ width: 30, height: 30, flexShrink: 0, borderRadius: 7, border: `1.5px solid ${C.accent}`, background: "transparent", color: C.accent, cursor: putBusy ? "default" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, opacity: putBusy ? 0.5 : 1 }}>
+        <Icon name="plus" size={17} stroke={2.2} />
+      </button>
     </div>
   );
   return (
@@ -154,7 +201,7 @@ export function SfxInsertPanel({ dir, onAdd, onClose }: { dir: string; onAdd: (i
         <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.5, marginBottom: 10 }}>▶ 로 들어 보고 [넣기]를 누르면 고른 클립(없으면 지금 클립)이 시작할 때 한 번 나와요. 단어를 고르고 넣으면 그 말 할 때.</div>
         {msg && <div style={{ marginBottom: 10, color: msg.includes("넣었어요") ? C.sub : C.danger, fontSize: 13.5 }}>{msg}</div>}
         {tab === "lib" ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2, margin: "0 -6px" }}>
             {SFX_LIST.map((x) => row(x.id, `/studio-sfx/${x.id}.mp3`, x.label, () => onAdd(x.id, x.label, vol)))}
           </div>
         ) : (

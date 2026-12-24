@@ -5,23 +5,13 @@
  *  자료가 있는 구간마다 메인 영상 조각(cam 레이어)을 맨 위에 깔고, 뉴스·좌우 반반이면 자료도 제 칸에 꽉 차게 자리를 맞춘다(camFit).
  *  영상 이어 깔기(layRolls)처럼 고칠 때마다 다시 깐다. 회원이 얼굴 화면을 옮기거나 키운 것은 다시 깔아도 그대로 둔다.
  */
-import type { Clip, Layer, Project, Ratio } from "./types";
-import type { ShapeId } from "./shapes";
+import type { CamTplDef, Clip, Layer, Project, Ratio } from "./types";
 import { flatten, layerRange, clipOrder, keepRanges, srcSpeed, type FlatItem } from "./timeline";
 
 /** 화면 칸 — 왼쪽 위(x·y)·폭·높이, 화면 비율 0~1 */
 type Box = { x: number; y: number; w: number; h: number };
-export type CamTpl = {
-  id: string;
-  name: string;
-  desc: string;
-  /** 자료 칸 — 없으면 자료는 얹은 그대로(화면 가득) */
-  mat?: Box;
-  /** 메인 영상 칸 (꽉 채워 자른다) — 없고 circle 도 없으면 자료 구간엔 메인 영상이 안 보인다 */
-  cam?: Box;
-  /** 작은 원 — 가운데 자리 · d = 지름(화면 짧은 쪽 비율) */
-  circle?: { x: number; y: number; d: number; shape: ShapeId; line: number; color: string; shadow: boolean };
-};
+/** 배치 — 자료 칸(mat) · 메인 영상 칸(cam, 꽉 채워 자른다) · 작은 원(circle, d = 화면 짧은 쪽 비율). types.ts CamTplDef */
+export type CamTpl = CamTplDef;
 
 export const CAM_TPLS: CamTpl[] = [
   // 모니터·카메라는 뺌 (2026-12-23 사장님: "필요 없어") — 모니터는 [템플릿 없음]과 같다
@@ -30,7 +20,12 @@ export const CAM_TPLS: CamTpl[] = [
   { id: "pip", name: "작은 원", desc: "자료 화면 가득 · 메인 영상은 오른쪽 아래 동그라미", circle: { x: 0.86, y: 0.8, d: 0.32, shape: "circle", line: 6, color: "#FFFFFF", shadow: true } },
 ];
 
-export const camTplOf = (p: Pick<Project, "camTpl">) => (p.camTpl ? CAM_TPLS.find((t) => t.id === p.camTpl) || null : null);
+export const camTplOf = (p: Pick<Project, "camTpl" | "camTplDef">) => (p.camTpl ? (p.camTplDef?.id === p.camTpl ? p.camTplDef : CAM_TPLS.find((t) => t.id === p.camTpl)) || null : null);
+
+/* ── 내 템플릿 (2026-12-24 사장님 "내가 템플릿을 고정할 수 있게 · 16:9 9:16 이렇게 정할 수 있게") — 이 PC 에 둔다 ── */
+const MY_KEY = "studioVideo.myCamTpls";
+export function getMyTpls(): CamTpl[] { try { const a = JSON.parse(localStorage.getItem(MY_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } }
+export function saveMyTpls(list: CamTpl[]) { try { localStorage.setItem(MY_KEY, JSON.stringify(list)); } catch {} }
 
 const SCREEN: Record<Ratio, [number, number]> = { "16:9": [1920, 1080], "9:16": [1080, 1920], "1:1": [1080, 1080], "4:5": [1080, 1350], "4:3": [1440, 1080] };
 
@@ -52,7 +47,8 @@ function circleW(d: number, W: number, H: number, ar: number) {
 
 /** 자료 = 화면 가득(또는 크게) 얹은 사진·영상 — 그래픽·글자·메인 영상 조각·앞당겨 채우기는 빼고 */
 export function isMaterial(p: Project, l: Layer) {
-  if (l.type !== "image" || l.cam || l.lead || l.stk || l.sticker || l.off || !l.asset) return false;
+  // 메인텍스트(뉴스 자막)는 자료가 아니다 — 자료 칸에 끼워 넣으면 못 옮기고 반이 잘렸다 (2026-12-24 사장님 "메인텍스트가 안 움직여")
+  if (l.type !== "image" || l.cam || l.lead || l.stk || l.sticker || l.off || !l.asset || l.news) return false;
   const a = p.assets[l.asset];
   if (!a || (a.kind !== "image" && a.kind !== "video")) return false;
   return Boolean(l.camFit) || l.fit === "cover" || l.fit === "contain" || (Number(l.w) || 0) >= 0.6;
@@ -93,7 +89,16 @@ export function layCam(p: Project) {
   const [W, H] = SCREEN[p.ratio] || SCREEN["16:9"];
   // 자료 자리 — 칸이 있는 배치면 제 칸에 맞추고, 아니면 맞추기 전 자리로 되돌린다
   const others = all.filter((l) => !l.cam).map((l) => {
-    if (!isMaterial(p, l)) return l;
+    if (!isMaterial(p, l)) {
+      // 예전에 자료로 잘못 맞춰진 메인텍스트 — 원래 자리로 되돌린다
+      if (l.camFit && l.news) {
+        const n: Layer = { ...l, ...(l.camOrig || {}) };
+        delete n.camFit; delete n.camOrig;
+        if (!l.camOrig?.crop) delete n.crop;
+        return n;
+      }
+      return l;
+    }
     if (t?.mat) {
       const a = p.assets[l.asset!];
       const ar = a.width && a.height ? a.width / a.height : 16 / 9;
@@ -144,14 +149,19 @@ export function layCam(p: Project) {
       });
     }
   }
-  p.layers = [...others, ...gen]; // 맨 위 (자료 위에 메인 영상)
+  // 맨 위 자료 바로 위 — 메인텍스트·글자·그래픽은 그 위에 그대로 (2026-12-24 "템플릿이 있으면 안되네": 맨 위에 깔린 메인 영상이 메인텍스트를 덮어 잡히지 않았다)
+  let at = -1;
+  others.forEach((l, i) => { if (isMaterial(p, l)) at = i; });
+  p.layers = [...others.slice(0, at + 1), ...gen, ...others.slice(at + 1)];
 }
 
 /** 템플릿(배치) 고르기 — 없음 = 끄기. 예전에 넣은 제목 칸은 뺀다 */
-export function applyCamTpl(p: Project, id: string | null) {
+export function applyCamTpl(p: Project, id: string | null, def?: CamTpl | null) {
   p.layers = (p.layers || []).filter((l) => !l.camTitle);
-  const t = id ? CAM_TPLS.find((x) => x.id === id) : null;
-  if (!t) delete p.camTpl; else p.camTpl = t.id;
+  const t = id ? (def && def.id === id ? def : CAM_TPLS.find((x) => x.id === id)) : null;
+  if (!t) { delete p.camTpl; delete p.camTplDef; return; }
+  p.camTpl = t.id;
+  if (def && def.id === id) p.camTplDef = JSON.parse(JSON.stringify(def)); else delete p.camTplDef;
 }
 
 /** 영상 만들기(사진 + 대본)에서 배치 템플릿을 골랐을 때 — 저절로 채운 사진·영상을 자료 칸으로 옮기고 메인 영상 자리는 비운다
@@ -172,3 +182,4 @@ export function visualsToMaterial(p: Project) {
   }
   p.layers = [...add, ...(p.layers || [])]; // 맨 아래 (글자·그래픽은 그 위)
 }
+

@@ -15,6 +15,19 @@ const gapOf = (settings) => {
   return Number.isFinite(g) && g >= 0 ? Math.min(2, g) : GAP;
 };
 
+/** 녹화 레이어 — 클립 안 a~b 초가 원본 몇 초인지 남은 조각마다 (timeline.ts syncPieces 와 같은 계산) */
+function syncPieces(clip, a, b) {
+  const sp = srcSpeed(clip);
+  const out = [];
+  let t = 0;
+  for (const r of keepRanges(clip)) {
+    const t0 = t, t1 = t + (r.e - r.s) / sp;
+    t = t1;
+    const x0 = Math.max(a, t0), x1 = Math.min(b, t1);
+    if (x1 - x0 > 0.005) out.push({ t0: x0, t1: x1, src: r.s + (x0 - t0) * sp });
+  }
+  return out;
+}
 function keepRanges(clip) {
   if (!clip.src) return [];
   let ranges = [{ s: clip.src.s, e: clip.src.e }];
@@ -393,7 +406,7 @@ function imgRect(l, a, W, H) {
   const pw = Math.max(0.03, Math.min(4, l.w ?? 0.35)) * W;
   const ph = a && a.width && a.height ? (pw * a.height) / a.width : pw;
   const cx = (l.x ?? 0.5) * W, cy = (l.y ?? 0.5) * H;
-  if ((l.kf && l.kf.length) || l.cam || l.camFit) return { left: cx - pw / 2, top: cy - ph / 2, width: pw, height: ph }; // 템플릿 배치 칸 (2026-12-23)
+  if ((l.kf && l.kf.length) || l.cam || l.camFit || l.recCam !== undefined || l.news) return { left: cx - pw / 2, top: cy - ph / 2, width: pw, height: ph }; // 템플릿 배치 칸 (2026-12-23)
   return { left: Math.max(0, Math.min(W - pw, cx - pw / 2)), top: Math.max(0, Math.min(H - ph, cy - ph / 2)), width: pw, height: ph };
 }
 /** 클립 화면 네모 (0~1) — 웹 clipBaseRect 와 같다 */
@@ -580,4 +593,4 @@ function sfxEvents(p, items, order = clipOrder(p)) {
   return ev.filter((e, i) => e.keep || !i || e.t - ev[i - 1].t > 0.12);
 }
 
-module.exports = { cropOf, kfVal, kfHas, clipKeyBase, layerRange, easeVal, kfSort, kfAt, layerAtTime, imgRect, clipBaseRect, clipKeys, adjMatrix, textEm, capEm, sfxEvents, animOf, subAnimOf, layerSpan, animAt, motionOf, motionAt, subStyleOf, srcSpeed, keepRanges, clipDuration, wordTimes, clipText, flatten, estimateSeconds, speedOf, GAP, clipOrder, layerItems, layersAt, layerWindow, musicLayers, subtitleText, zLayers, effSpacing, effLeading, subWordOf, lineWords, wordState };
+module.exports = { syncPieces, cropOf, kfVal, kfHas, clipKeyBase, layerRange, easeVal, kfSort, kfAt, layerAtTime, imgRect, clipBaseRect, clipKeys, adjMatrix, textEm, capEm, sfxEvents, animOf, subAnimOf, layerSpan, animAt, motionOf, motionAt, subStyleOf, srcSpeed, keepRanges, clipDuration, wordTimes, clipText, flatten, estimateSeconds, speedOf, GAP, clipOrder, layerItems, layersAt, layerWindow, musicLayers, subtitleText, zLayers, effSpacing, effLeading, subWordOf, lineWords, wordState };

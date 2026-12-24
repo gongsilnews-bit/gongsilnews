@@ -1,6 +1,6 @@
 /**
  * 쇼츠릴스studio 디자인 테마 (2026-11-05 사장님: "디자인 테마도 선택 · 고르면 자막부터 음악 스타일까지 · 자신의 테마도 3개")
- *  테마 하나 = 메인자막 모양 + 첫 장면 제목 상자 + 마지막 사무소 상자 + 배경음악
+ *  테마 하나 = 메인텍스트 모양 + 첫 장면 제목 상자 + 마지막 사무소 상자 + 배경음악
  *  내 테마 3칸은 이 브라우저(localStorage)에 저장
  */
 import type { SubLook } from "./SubPresets";
@@ -11,7 +11,7 @@ import { getShortsThemes } from "@/app/actions/shortsThemes";
 export type ShortsTheme = {
   id: string;
   name: string;
-  /** 메인자막 — 모양·크기·자리·움직임 */
+  /** 메인텍스트 — 모양·크기·자리·움직임 */
   sub: Partial<SubLook> & Partial<SubtitleSettings>;
   /** 첫 장면 동네·종류 상자 */
   title: { font?: string; color: string; boxColor: string };
@@ -55,7 +55,7 @@ const M = (url: string) => ({ music: url, musicName: SHORTS_MUSIC.find((m) => m.
 export const SHORTS_THEMES: ShortsTheme[] = [
   {
     id: "navy", name: "일본예능", // 2026-12-23 사장님: 옛 "깔끔 남색" → 자막·위 제목 모두 일본예능 모양
-    sub: { font: "Cafe24 Danjunghae", color: "#000000", bg: true, bgColor: "#FFFF7F", bgOpacity: 1, outlineWidth: 0, bold: true, shadow: 0, glow: "", ...TREND, anim: undefined }, // 2026-12-23 사장님: 메인자막 일본예능 09 (노란 상자·검은 글자) — 남긴 하나 · // 기본형 — 메인자막 애니메이션 없음 (앞 설정의 애니메이션도 지우게 undefined) (2026-11-09 사장님: 너무 복잡해서)
+    sub: { font: "Cafe24 Danjunghae", color: "#000000", bg: true, bgColor: "#FFFF7F", bgOpacity: 1, outlineWidth: 0, bold: true, shadow: 0, glow: "", ...TREND, anim: undefined }, // 2026-12-23 사장님: 메인텍스트 일본예능 09 (노란 상자·검은 글자) — 남긴 하나 · // 기본형 — 메인텍스트 애니메이션 없음 (앞 설정의 애니메이션도 지우게 undefined) (2026-11-09 사장님: 너무 복잡해서)
     title: { font: "Cafe24 Danjunghae", color: "#000000", boxColor: "#FFFF7F" }, // 위 제목도 일본예능 09 — 노란 상자·검은 글자 (2026-12-23)
     office: { font: "Pretendard", color: "#FFFFFF", boxColor: "#E8890C" },
     ...M("/reels-assets/bgm/lib/rm-018.mp3"),
@@ -291,7 +291,7 @@ export const lastThemeId = () => { try { const v = localStorage.getItem(LAST) ||
 export const rememberTheme = (id: string) => { try { localStorage.setItem(LAST, id); } catch {} };
 
 /** 편집한 프로젝트 → 테마 (2026-11-05 사장님: "내가 영상 편집을 하고 테마로 저장하면 테마로 저장되는 거야")
- *  메인자막 모양 · 첫 장면 제목 글(위쪽 상자) · 사무소 이름 글 · 배경음악 · 성우 */
+ *  메인텍스트 모양 · 첫 장면 제목 글(위쪽 상자) · 사무소 이름 글 · 배경음악 · 성우 */
 /** 저장한 꾸러미 + 기본 테마의 배경 성격 (단지소개는 브랜드 찾기, 뉴스칼럼은 늘 쇼츠배경) — 2026-11-06 */
 function withBase(kit: ThemeKit, base: ShortsTheme): ThemeKit {
   const b = base.kit?.apt;

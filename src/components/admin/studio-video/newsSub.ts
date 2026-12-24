@@ -1,7 +1,7 @@
 /**
  * 뉴스 자막 — 녹화와 편집이 같은 것 하나 (2026-12-23 사장님: "녹화형과 뉴스자막바를 합쳐 · 단순하게 · 일관성 있게 · 모든 기능이 다 되게")
  *  디자인은 녹화 창에서 고친 것(이 PC, gsv:camBox) 그대로 — 띠 모양·색·글자·자리·로고·이름표·제목.
- *  편집기는 메인 자막을 녹화와 같은 그리기 함수(newsGfx)로 그림을 만들어 얹는다 → 미리보기·웹 내보내기·앱 굽기가 모두 같은 그림.
+ *  편집기는 메인텍스트를 녹화와 같은 그리기 함수(newsGfx)로 그림을 만들어 얹는다 → 미리보기·웹 내보내기·앱 굽기가 모두 같은 그림.
  *  클립 자막 한 화면마다 그림 하나(news 레이어), 로고·제목·이름표는 영상 전체에 그림 하나(news "top"). 글을 고치면 저절로 다시 그린다.
  */
 import type { Asset, Layer, LibItem, Project, Settings } from "./types";
@@ -11,7 +11,15 @@ import { flatten, subtitleLines, type FlatItem } from "./timeline";
 
 export type NewsSet = {
   on: boolean;
-  /** 메인 자막 띠 (BAND_SAMPLES · "" = 녹화 기본 검정 띠) */
+  /** 지운 뉴스 자막 그림 id (news-클립id-줄번호) — 다시 만들지 않는다 (2026-12-24 사장님 "삭제해도 삭제가 안됨") */
+  hidden?: string[];
+  /** 눈을 끈 뉴스 자막 그림 id — 다시 만들어도 꺼진 채로 */
+  offIds?: string[];
+  /** 자물쇠를 푼 채로 (미리보기에서 끌어 옮기기) — 다시 만들어도 풀린 채로 (2026-12-24 사장님) */
+  free?: boolean;
+  /** 옮긴 만큼 (화면 0~1) — 모든 뉴스 자막에 같이, 새로 그린 그림에도 */
+  shift?: { x: number; y: number };
+  /** 메인텍스트 띠 (BAND_SAMPLES · "" = 녹화 기본 검정 띠) */
   band: string;
   lines: 1 | 2;
   /** 영상 전체에 — 제목 자막 · 이름표 · 로고 */
@@ -23,10 +31,26 @@ export type NewsSet = {
   nameText?: string;
   /** 이름표 띠 ("" 처음 · "none" 없음 · 샘플 · u:내 사진 · c:색) — 없으면 녹화 창 것 (2026-12-23 [기본] 칸) */
   nameBand?: string;
-  /** 글자 모양 — 메인 자막 · 이름표 (편집기 [기본]·[디자인] 칸에서 고친 것). 없으면 녹화 창 것 */
+  /** 글자 모양 — 메인텍스트 · 이름표 (편집기 [기본]·[디자인] 칸에서 고친 것). 없으면 녹화 창 것 */
   looks?: Partial<Record<NewsPart, TextLook>>;
+  /** 고른 클립만 따로 바꾼 모양 (2026-12-24 사장님 "메인텍스트에서 선택클립 적용 안된다") — 클립 id → 띠·이름표 띠·글자 모양 */
+  clipSet?: Record<string, NewsClipSet>;
 };
-/** [기본] 칸에서 고치는 곳 — 메인 자막 · 이름표 */
+/** 클립마다 따로 둘 수 있는 것 — 띠 · 이름표 띠 · 글자 모양 */
+export type NewsClipSet = Partial<Pick<NewsSet, "band" | "nameBand" | "looks">> & {
+  /** 이 클립만 뉴스 띠 없이 보통 메인텍스트 (고른 클립에 상자·글자 템플릿을 넣으면, 2026-12-24 사장님 "선택 클립인데 전체로 되었네") */
+  plain?: boolean;
+};
+/** 이 클립은 뉴스 띠 없이 보통 메인텍스트로 그린다 */
+export const newsPlain = (p: { settings: Settings }, clipId?: string) => Boolean(clipId && p.settings.news?.clipSet?.[clipId]?.plain);
+export const NEWS_CLIP_KEYS = ["band", "nameBand", "looks"] as const;
+/** 이 클립에 실제로 쓰는 모양 — 전체 모양 위에 그 클립만 바꾼 것 */
+export function newsFor(n: NewsSet, clipId?: string): NewsSet {
+  const o = clipId ? n.clipSet?.[clipId] : undefined;
+  if (!o) return n;
+  return { ...n, ...(o.band !== undefined ? { band: o.band } : {}), ...(o.nameBand !== undefined ? { nameBand: o.nameBand } : {}), ...(o.looks ? { looks: { ...(n.looks || {}), ...o.looks } } : {}) };
+}
+/** [기본] 칸에서 고치는 곳 — 메인텍스트 · 이름표 */
 export type NewsPart = "sub" | "name";
 
 /** 녹화 창의 뉴스 그래픽 디자인 (이 PC) */
@@ -77,7 +101,7 @@ function design(n: NewsSet): NewsGfx {
 }
 
 /** 글자 크기 100% = 완성 영상 몇 px (그 부분 기본 글자 × 녹화 창 크기) */
-/** 지금 글자 모양 (녹화 창과 같은 기본값 위에) — 메인자막 [기본] 칸이 보여 준다 */
+/** 지금 글자 모양 (녹화 창과 같은 기본값 위에) — 메인텍스트 [기본] 칸이 보여 준다 */
 export const newsLookOf = (n: NewsSet, k: NewsPart): TextLook => { const g = design(n); return { font: "Pretendard", bold: true, outlineWidth: 0, color: partFg(g, k), ...(g.looks?.[k] || {}) }; };
 export const newsPxPer100 = (n: NewsSet, k: NewsPart) => Math.round(PART_BASE[k] * gPos(design(n), k).s);
 
@@ -123,7 +147,9 @@ const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h
 function wanted(p: Project): Want[] {
   const n = p.settings.news;
   if (!n?.on || p.ratio !== "16:9") return [];
-  const base = design(n);
+  if (!p.settings.subtitle.on) return []; // 메인텍스트를 끄면 뉴스 자막도 (뉴스 자막 = 메인텍스트의 모양, 2026-12-24 사장님)
+  const dz = new Map<string, NewsGfx>();
+  const baseOf = (id: string) => { const o = n.clipSet?.[id]; const k = o ? JSON.stringify(o) : ""; let g = dz.get(k); if (!g) { g = design(newsFor(n, id)); dz.set(k, g); } return g; };
   const { items } = flatten(p);
   const out: Want[] = [];
   // 한 화면 글 나누기 — 띠 안 넓이에 맞는 길이로 (1줄 ≈ 글자 102px, 2줄 ≈ 69px)
@@ -133,13 +159,15 @@ function wanted(p: Project): Want[] {
     lines.forEach((ln, k) => {
       const parts = ln.text.split("\n").map((x) => x.trim()).filter(Boolean);
       const two = n.lines === 2 && parts.length > 1;
-      const g: NewsGfx = { ...base, off: { logo: true, head: true, name: !n.name, txt: true }, name: n.name ? n.nameText || "" : "", subMode: "text", sub: two ? parts[0] : parts.join(" "), sub2: two ? parts.slice(1).join(" ") : "", subLines: two ? 2 : 1 };
+      const g: NewsGfx = { ...baseOf(it.clip.id), off: { logo: true, head: true, name: !n.name, txt: true }, name: n.name ? n.nameText || "" : "", subMode: "text", sub: two ? parts[0] : parts.join(" "), sub2: two ? parts.slice(1).join(" ") : "", subLines: n.lines === 2 ? 2 : 1 }; // 2줄이면 한 줄 글도 윗줄에
       const key = hash(JSON.stringify(g));
+      if (n.hidden?.includes(`news-${it.clip.id}-${k}`)) return; // 지운 것
+      if (n.clipSet?.[it.clip.id]?.plain) return; // 이 클립은 보통 메인텍스트
       out.push({ id: `news-${it.clip.id}-${k}`, key, gfx: g, from: it.clip.id, to: it.clip.id, ...(ln.s > 0.005 ? { ts: +ln.s.toFixed(3) } : {}), ...(ln.e < it.dur - 0.005 ? { te: +ln.e.toFixed(3) } : {}) });
     });
   });
-  // 이름표는 메인 자막 띠에 붙어 그 그림에 함께 (띠 없이는 그려지지 않는다, 2026-12-23 "이름표가 안 먹어")
-  // 로고·제목은 메인자막 칸에서 뺌 (2026-12-23 사장님 "로고 제목자막은 메인자막에 있는 거 아니야") — 텍스트·그래픽으로 넣는다
+  // 이름표는 메인텍스트 띠에 붙어 그 그림에 함께 (띠 없이는 그려지지 않는다, 2026-12-23 "이름표가 안 먹어")
+  // 로고·제목은 메인텍스트 칸에서 뺌 (2026-12-23 사장님 "로고 제목자막은 메인텍스트에 있는 거 아니야") — 텍스트·그래픽으로 넣는다
   return out;
 }
 
@@ -163,6 +191,7 @@ export async function buildNews(p: Project, b: { lib: { saveImage?: (dir: string
     const ck = `${p.dir}|${w.key}`;
     let got = old && old.news === w.key && old.asset ? { asset: old.asset, box: { x: old.x ?? 0.5, y: old.y ?? 0.5, w: old.w ?? 1 } } : MADE.get(ck);
     if (got && !ok(got.asset)) got = undefined;
+    const kept = Boolean(got && old && old.asset === got.asset && old.news === w.key); // 옛 자리를 그대로 (옮긴 만큼이 이미 들어 있다)
     if (!got) {
       if (!b.lib.saveImage) throw new Error("앱을 껐다 켜 주세요 (뉴스 자막 기능을 새로 연결해요)");
       if (NONE.has(w.key)) continue;
@@ -178,17 +207,53 @@ export async function buildNews(p: Project, b: { lib: { saveImage?: (dir: string
     layers.push({
       id: w.id, type: "image", news: w.key, asset: got.asset, name: w.id === "news-top" ? "뉴스 제목·로고" : "뉴스 자막",
       from: w.from, to: w.to, ...(w.ts !== undefined ? { ts: w.ts } : {}), ...(w.te !== undefined ? { te: w.te } : {}),
-      x: got.box.x, y: got.box.y, w: got.box.w, fit: "free", opacity: 1, track: 10, lock: true,
+      x: kept ? got.box.x : got.box.x + (p.settings.news?.shift?.x || 0), y: kept ? got.box.y : got.box.y + (p.settings.news?.shift?.y || 0), w: got.box.w, fit: "free", opacity: 1, track: 10,
+      ...(p.settings.news?.offIds?.includes(w.id) ? { off: true } : {}),
     } as Layer);
   }
-  return { assets, layers };
+  return { assets, layers, shift: { ...(p.settings.news?.shift || { x: 0, y: 0 }) } };
 }
 
 /** 프로젝트에 놓기 — 뉴스 자막 그림은 맨 위 */
-export function putNews(p: Project, r: { assets: Asset[]; layers: Layer[] }) {
+export function putNews(p: Project, r: { assets: Asset[]; layers: Layer[]; shift?: { x: number; y: number } }) {
   for (const a of r.assets) p.assets[a.id] = a;
-  p.layers = [...(p.layers || []).filter((l) => !l.news), ...r.layers];
+  // 그리는 동안 끌어 옮겼거나 잠금·눈을 바꿨으면 — 지금 모습을 지킨다 (그리기 시작한 때 자리로 튀어 돌아가던 것, 2026-12-24)
+  const cur = new Map((p.layers || []).filter((l) => l.news).map((l) => [l.id, l]));
+  const sh = p.settings.news?.shift || { x: 0, y: 0 }, sh0 = r.shift || sh;
+  for (const l of r.layers) {
+    const c = cur.get(l.id);
+    if (c && c.asset === l.asset) { l.x = c.x; l.y = c.y; }
+    else { l.x = (l.x ?? 0.5) + sh.x - sh0.x; l.y = (l.y ?? 0.5) + sh.y - sh0.y; }
+    delete l.lock; // 메인텍스트처럼 미리보기에서 바로 끌어 옮긴다 (2026-12-24)
+    if (p.settings.news?.offIds?.includes(l.id)) l.off = true; else delete l.off;
+  }
+  const hid = p.settings.news?.hidden || []; // 그리는 동안 지운 것은 되살리지 않는다
+  // 자리 — 뉴스 자막이 있던 층 그대로 (클립 목록에서 끌어 순서를 바꾼 것이 다시 그려도 남게, 2026-12-24). 처음엔 맨 위
+  const all0 = p.layers || [];
+  const first = all0.findIndex((l) => l.news);
+  const rest = all0.filter((l) => !l.news);
+  // 처음엔 맨 위 — 녹화 때 얼굴이 자막 위였으면 얼굴 아래 (p.recCam.top)
+  const subZ = p.recZ ? p.recZ.indexOf("sub") : -1;
+  const camAt = subZ >= 0 ? rest.findIndex((l) => l.recKey && p.recZ!.indexOf(l.recKey) > subZ) : p.recCam?.top ? rest.findIndex((l) => l.recCam !== undefined) : -1; // 레이어별 녹화 — 녹화 창 층 순서 자리
+  const at = first >= 0 ? all0.slice(0, first).filter((l) => !l.news).length : camAt >= 0 ? camAt : rest.length;
+  // 카메라가 메인 클립인데 녹화 때 자막이 카메라 아래였으면 메인 화면 아래(under) — 그다음부터는 클립 목록에서 옮긴 대로 (2026-12-24)
+  //  층 순서는 장면마다 달라서 (원 카메라 장면 = 얼굴이 자막 위) 자막마다 그 시각 순서로 (2026-12-24 사장님 "자막이 카메라를 가림")
+  const zt = p.recZT?.length ? p.recZT : p.recZ ? [{ t: 0, z: p.recZ }] : [];
+  const clipS = new Map(p.scenes.flatMap((s) => s.clips).map((c) => [c.id, c.src?.s ?? 0]));
+  const underAt = (l: Layer) => {
+    if (!p.recCam?.main || !zt.length) return false;
+    const t = clipS.get(l.from ?? "") ?? 0;
+    let z = zt[0].z; for (const x of zt) if (x.t <= t + 1e-3) z = x.z;
+    const si = z.indexOf("sub");
+    return si >= 0 && z.indexOf("cam") > si;
+  };
+  for (const l of r.layers) {
+    const c = cur.get(l.id);
+    const under = c ? Boolean(c.under) : first >= 0 && !p.recCam?.main ? Boolean(all0[first].under) : underAt(l);
+    if (under) l.under = true; else delete l.under;
+  }
+  p.layers = [...rest.slice(0, at), ...r.layers.filter((l) => !hid.includes(l.id)), ...rest.slice(at)];
 }
 
-/** 이 클립 자막이 뉴스 자막인지 (일반 메인 자막을 그리지 않는다) */
+/** 이 클립 자막이 뉴스 자막인지 (일반 메인텍스트를 그리지 않는다) */
 export const newsOn = (p: { ratio: string; settings: Settings }) => Boolean(p.settings.news?.on && p.ratio === "16:9");

@@ -1,7 +1,7 @@
 // 굽기 전에 — 사진 올리기·스티커의 애니메이션을 칸(1/30초)마다 투명 PNG 로 그려 앱에 넘긴다 (2026-10-19, 회의 3-28 ①)
 //  미리보기(Player.tsx lookOf → animCss)와 같은 계산(timeline.animAt)·같은 자리(render.js overlayImage)라 완성 영상 = 미리보기.
 //  ffmpeg 만으로는 칸마다 크기를 바꿀 수 없어서, 움직이는 동안의 그림을 여기서 그리고 앱(render.js)은 그 그림을 그대로 얹는다.
-//  화면 글자·메인자막 애니메이션은 앱이 자막 엔진으로 칸마다 그린다 (render.js animTextEvents).
+//  화면 글자·메인텍스트 애니메이션은 앱이 자막 엔진으로 칸마다 그린다 (render.js animTextEvents).
 import type { Layer, Project, VideoBridge } from "./types";
 import { animAt, animOf, clipOrder, cropOf, flatten, imgRect, layerAtTime, layerSpan, layersAt, type FlatItem } from "./timeline";
 import { drawTemplate, isMotionStyle, tplFonts } from "./Templates";

@@ -143,7 +143,7 @@ export type AnimBodyProps = {
   text?: string; // 카드 시연 글자
   /** 카드 시연 글자 모양 — 고른 템플릿·디자인 그대로 (2026-10-21 사장님: 흰 칸 대신) */
   look?: TextLook;
-  /** 같은 종류 수 — 있으면 [이 ○만][모든 ○] 범위 단추. 없으면 scopeNote 로 안내 (자막은 메인자막 칸 범위를 따른다) */
+  /** 같은 종류 수 — 있으면 [이 ○만][모든 ○] 범위 단추. 없으면 scopeNote 로 안내 (자막은 메인텍스트 칸 범위를 따른다) */
   count?: number;
   scopeNote?: string;
   /** 애니메이션 바꾸기 — all 이면 같은 종류 모두 */
@@ -153,13 +153,13 @@ export type AnimBodyProps = {
   sfxDefault?: "auto" | "none"; // 효과음을 안 골랐을 때 (사진·글자 자동, 자막 없음)
 };
 
-/** 오른쪽 칸 — 애니메이션 (스티커·사진·글자, 메인자막). 글자는 글자 칸의 [애니메이션] 탭 안에 AnimBody 로 들어간다 */
+/** 오른쪽 칸 — 애니메이션 (스티커·사진·글자, 메인텍스트). 글자는 글자 칸의 [애니메이션] 탭 안에 AnimBody 로 들어간다 */
 export function AnimPanel({ onClose, onBack, ...body }: AnimBodyProps & { onClose: () => void; onBack?: () => void }) {
   return (
-    <Side title={body.what === "자막" ? "메인자막 애니메이션" : "애니메이션"} onClose={onClose}>
+    <Side title={body.what === "자막" ? "메인텍스트 애니메이션" : "애니메이션"} onClose={onClose}>
       {onBack && (
         <button type="button" onClick={onBack} style={{ display: "flex", alignItems: "center", gap: 4, width: "100%", padding: "10px 16px", border: 0, borderBottom: `1px solid ${C.line}`, background: "transparent", color: C.sub, fontSize: 13.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>
-          ‹ 메인자막 칸으로
+          ‹ 메인텍스트 칸으로
         </button>
       )}
       <AnimBody {...body} />
@@ -182,7 +182,7 @@ function AnimInner({ value, what, thumb, text, look, onChange, onPreview, sfxDef
   text?: string; // 카드 시연 글자
   /** 카드 시연 글자 모양 — 고른 템플릿·디자인 그대로 (2026-10-21 사장님: 흰 칸 대신) */
   look?: TextLook;
-  /** 같은 종류 수 — 있으면 [이 ○만][모든 ○] 범위 단추. 없으면 scopeNote 로 안내 (자막은 메인자막 칸 범위를 따른다) */
+  /** 같은 종류 수 — 있으면 [이 ○만][모든 ○] 범위 단추. 없으면 scopeNote 로 안내 (자막은 메인텍스트 칸 범위를 따른다) */
   count?: number;
   scopeNote?: string;
   /** 애니메이션 바꾸기 — all 이면 같은 종류 모두 */
@@ -192,7 +192,7 @@ function AnimInner({ value, what, thumb, text, look, onChange, onPreview, sfxDef
   sfxDefault?: "auto" | "none"; // 효과음을 안 골랐을 때 (사진·글자 자동, 자막 없음)
 }) {
   const [tab, setTab] = useState<"in" | "out" | "loop" | "sfx" | "word">("in");
-  const wordsOk = what === "자막"; // 단어별은 메인자막부터 (말 시각이 있어서)
+  const wordsOk = what === "자막"; // 단어별은 메인텍스트부터 (말 시각이 있어서)
   const side: "in" | "out" = tab === "out" ? "out" : "in";
   const all = false; // 적용 범위 단추 없앰 (2026-10-21) — 늘 고른 것 하나에만
   const a = value || {};

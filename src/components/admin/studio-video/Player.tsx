@@ -1,7 +1,7 @@
 "use client";
 
 // 미리보기 — 굽기(render.js)와 같은 규칙으로 화면·성우·원본 소리·음악·자막을 맞춰 보여 준다 (PC 파일을 바로 재생)
-import { newsOn } from "./newsSub";
+import { newsOn, newsPlain } from "./newsSub";
 import React, { useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef } from "react";
 import type { Clip, Layer, Project } from "./types";
 import { ShapeDeco, shapeClip } from "./ShapeDeco";
@@ -22,6 +22,8 @@ import { StkMotion, isStickerMotion, type Sticker } from "./Stickers";
 export type PlayerHandle = { play: () => void; pause: () => void; toggle: () => void; seek: (t: number) => void; time: () => number; playing: () => boolean; /** 지금 보이는 클립 화면 자리 (가운데·폭, 0~1) — 오른쪽 [크기·위치] 막대의 처음 값 */ visualBox?: (clipId: string) => { x: number; y: number; w: number } | null };
 
 type Props = {
+  /** 화면 위 작은 알림 — 뉴스 자막 바꾸는 중 (점점점, 2026-12-24) */
+  busyNote?: string;
   project: Project;
   width: number;
   onTime?: (t: number) => void;
@@ -29,7 +31,9 @@ type Props = {
   previewRate?: number;
   /** 미리보기 위 화면 글자·사진을 끌어 옮기기 / 모서리로 크기 (first = 한 번 끄는 동안 처음 바뀔 때) */
   selLayer?: string;
-  onLayerPick?: (id: string) => void;
+  /** 메인텍스트 칸을 보는 중 — 뉴스 자막 그림(= 메인텍스트)에 고른 테두리 (2026-12-24) */
+  selNews?: boolean;
+  onLayerPick?: (id: string, multi?: boolean) => void;
   /** tau = 그 레이어가 나타난 때부터 지금까지 초 (키프레임이 있으면 그 시각 점을 고친다) */
   onLayerMove?: (id: string, patch: Partial<Layer>, first: boolean, tau: number) => void;
   /** 클립 화면 돌리기·키프레임 화면 옮기기·크기 — x·y(가운데 0~1)·s(처음 크기 배수)·r(도). tau = 클립 안 시각 */
@@ -43,12 +47,12 @@ type Props = {
   onSubMove?: (patch: { x?: number; y?: number; wrap?: number; size?: number; rot?: number }, first: boolean, tau: number, clipId: string) => void;
   /** 클립 화면·자막을 눌러 고르면 (오른쪽 속성 칸 열기) */
   onBoxPick?: (kind: "visual" | "sub", clipId: string) => void;
-  /** 밖에서 메인자막 고르기 (클립 목록 자막 아이콘) — n 이 바뀔 때마다, 그 클립이 보이면 */
+  /** 밖에서 메인텍스트 고르기 (클립 목록 자막 아이콘) — n 이 바뀔 때마다, 그 클립이 보이면 */
   subPick?: { clipId: string; n: number } | null;
   /** 메인 화면 잠금 — 이 클립 id 일 때만 미리보기에서 고르기·옮기기·크기 (기본은 잠금, 2026-10-21 사장님) */
   visualOpen?: string;
   /** 메인 화면을 두 번 누르면 잠금 풀기 · 빈 곳을 누르면 다시 잠그기 */
-  onVisualOpen?: (clipId: string) => void;
+  onVisualOpen?: (clipId: string, multi?: boolean) => void;
   onVisualLock?: () => void;
   /** 미리보기 오른쪽 클릭 — target: 누른 것(레이어 id · __sub · __visual), 없으면 빈 곳 (잠그기·잠긴 것 풀기) */
   onPreviewMenu?: (m: { x: number; y: number; target: string; clipId: string }) => void;
@@ -58,6 +62,7 @@ type Props = {
 const rateOk = (r: number) => Math.max(0.0625, Math.min(16, r));
 /** 고른 것 테두리 — 포토샵처럼 가는 선 + 작은 흰 네모 */
 const SEL_LINE = "#5b9cff";
+const PICK_LINE = "#19c3d6"; // 고른 글자·사진·그래픽 테두리 — 브루처럼 청록 (2026-12-24)
 /** 돌리기 마우스 모양 — 휘어진 양쪽 화살표 (포토샵처럼, 흰 테두리로 어디서나 보이게) */
 const ROT_CURSOR = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15a8 8 0 0 0 14 0" stroke="#fff" stroke-width="4"/><path d="M5 15a8 8 0 0 0 14 0" stroke="#000" stroke-width="1.6"/><path d="M3 12l2 3 3-2M21 12l-2 3-3-2" stroke="#fff" stroke-width="4"/><path d="M3 12l2 3 3-2M21 12l-2 3-3-2" stroke="#000" stroke-width="1.6"/></g></svg>')}") 12 12, alias`;
 
@@ -126,7 +131,7 @@ function LayerVideo({ url, time, playing, rate, volume, style }: { url: string; 
   return <video ref={ref} src={url} playsInline preload="auto" style={style} />;
 }
 
-const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width, onTime, onPlaying, previewRate = 1, selLayer = "", onLayerPick, onLayerMove, onLayerText, onSubText, onVisualMove, onVisualXf, onSubMove, onBoxPick, subPick, visualOpen = "", onVisualOpen, onVisualLock, onPreviewMenu }, ref) {
+const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width, onTime, onPlaying, previewRate = 1, selLayer = "", selNews = false, onLayerPick, onLayerMove, onLayerText, onSubText, onVisualMove, onVisualXf, onSubMove, onBoxPick, subPick, visualOpen = "", onVisualOpen, onVisualLock, onPreviewMenu, busyNote }, ref) {
   const [editing, setEditing] = useState(""); // 고치는 중: 애셋 id 또는 "sub:클립id"
   const boxRef = useRef<HTMLDivElement>(null);
   const [W, H] = RATIO_SIZE[project.ratio] || RATIO_SIZE["16:9"];
@@ -512,11 +517,11 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
 
   useEffect(() => () => stop(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 자막 — 메인자막 키프레임이 있으면 그 시각 자리·크기·회전 (굽기 render.js 와 같은 값, 2026-10-20)
+  // 자막 — 메인텍스트 키프레임이 있으면 그 시각 자리·크기·회전 (굽기 render.js 와 같은 값, 2026-10-20)
   const st0 = subStyleOf(project.settings, clip);
   const subK = clip?.subKf?.length ? kfAt(clip.subKf, local, typeof st0.x === "number" && typeof st0.y === "number" ? { x: st0.x, y: st0.y, s: 1, r: Number(st0.rot) || 0, o: 1 } : { s: 1, r: Number(st0.rot) || 0, o: 1 }) : null;
   const st = subK ? { ...st0, x: subK.x, y: subK.y, size: (st0.size || 100) * subK.s, rot: subK.r } : st0;
-  const lines = clip && item && !newsOn(project) ? subtitleLines(clip, item.dur, project.settings, W, H) : []; // 뉴스 자막이면 그림(news 레이어)으로
+  const lines = clip && item && (!newsOn(project) || newsPlain(project, clip.id)) ? subtitleLines(clip, item.dur, project.settings, W, H) : []; // 뉴스 자막이면 그림(news 레이어)으로
   const line = lines.find((l) => local >= l.s && local < l.e + 0.001) || null;
   const fontPx = Math.min(W, H) * 0.062 * ((st.size || 100) / 100) * k;
   const posStyle: React.CSSProperties =
@@ -556,6 +561,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   const isVidLayer = (l: Layer) => Boolean(l.asset && project.assets[l.asset]?.kind === "video");
   /** 올린 영상 그 시각 (영상 안 초) */
   const vidTime = (l: Layer) => {
+    if (l.sync && clip?.src && clip.src.asset === l.sync.a) return Math.max(0, sourceTimeAt(clip, local) + (Number(l.sync.o) || 0)); // 녹화 레이어 — 메인과 같은 시각
     const rg = layerRange(project, l, flat.items, order);
     return (Number(l.vs) || 0) + Math.max(0, t - (rg?.s ?? 0));
   };
@@ -576,7 +582,8 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     if (!onLayerMove) return;
     e.preventDefault();
     e.stopPropagation();
-    onLayerPick?.(l.id);
+    onLayerPick?.(l.id, e.ctrlKey || e.metaKey || e.shiftKey); // Ctrl·Shift = 함께 고르기 (2026-12-24)
+    if (!canGrab(l)) return; // 잠긴 것은 이번 누름엔 고르기만
     const box = boxRef.current?.getBoundingClientRect();
     const el = opt?.rect || (e.currentTarget as HTMLElement).closest<HTMLElement>("[data-layer]")?.getBoundingClientRect();
     if (!box || !el) return;
@@ -590,8 +597,13 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     // 고정 모서리와 커지는 방향
     const right = mode === "ne" || mode === "se";
     const down = mode === "sw" || mode === "se";
-    const fx = right ? el.left : el.right;
-    const fy = down ? el.top : el.bottom;
+    // 잘라 쓴 레이어는 보이는 칸의 모서리가 기준 (2026-12-24 사장님 "칸에 딱 맞게")
+    const cb = opt?.rect ? null : cropBox(l);
+    const vis = cb ? { left: el.left + cb.l * el.width, right: el.right - cb.r * el.width, top: el.top + cb.t * el.height, bottom: el.bottom - cb.b * el.height } : el;
+    const vw = vis.right - vis.left, vh = vis.bottom - vis.top;
+    const fx = right ? vis.left : vis.right;
+    const fy = down ? vis.top : vis.bottom;
+    const ocx = el.left + el.width / 2, ocy = el.top + el.height / 2;
     let first = true;
     const move = (ev: PointerEvent) => {
       if (first && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 3) return;
@@ -601,14 +613,13 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         patch = { x: +clamp(cx + (ev.clientX - sx) / box.width, 0, 1).toFixed(4), y: +clamp(cy + (ev.clientY - sy) / box.height, 0, 1).toFixed(4) };
       } else {
         // 고정 모서리에서 손가락까지 거리로 비율을 정한다 (가로·세로 중 더 많이 끈 쪽)
-        const kx = (right ? ev.clientX - fx : fx - ev.clientX) / Math.max(1, el.width);
-        const ky = (down ? ev.clientY - fy : fy - ev.clientY) / Math.max(1, el.height);
+        const kx = (right ? ev.clientX - fx : fx - ev.clientX) / Math.max(1, vw);
+        const ky = (down ? ev.clientY - fy : fy - ev.clientY) / Math.max(1, vh);
         let k = Math.max(kx, ky);
         k = l.type === "image" ? clamp(k, 0.05 / w0, 1 / w0) : clamp(k, 30 / s0, 400 / s0);
-        const nw = el.width * k;
-        const nh = el.height * k;
-        const ncx = (fx + (right ? nw / 2 : -nw / 2) - box.left) / box.width;
-        const ncy = (fy + (down ? nh / 2 : -nh / 2) - box.top) / box.height;
+        // 고정 모서리를 그대로 두고 k 배 — 가운데도 그 모서리에서 k 배 떨어진 곳
+        const ncx = (fx + (ocx - fx) * k - box.left) / box.width;
+        const ncy = (fy + (ocy - fy) * k - box.top) / box.height;
         const pos = { x: +ncx.toFixed(4), y: +ncy.toFixed(4) };
         patch = l.type === "image" ? { ...pos, w: +(w0 * k).toFixed(3) } : { ...pos, size: Math.round(s0 * k) };
       }
@@ -622,6 +633,8 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   /* ── 클립 화면·자막 고르기 (화면 글자·사진 올리기와 같은 손잡이) ── */
   const [pick, setPick] = useState<"" | "visual" | "sub">("");
   useEffect(() => setPick(""), [clip?.id]);
+  // 클립 목록에서 메인 화면 줄을 눌러 잠금을 풀었을 때도 — 바로 테두리·크기 손잡이 (2026-12-24 사장님 "여기서는 다 선택되고 사이즈 조절도")
+  useEffect(() => { if (clip && visualOpen === clip.id) setPick("visual"); }, [visualOpen, clip?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // 메인 화면 잠금을 풀면 바로 테두리·손잡이 (2026-10-21)
   useEffect(() => { if (visualOpen && clip?.id === visualOpen) setPick("visual"); }, [visualOpen, clip?.id]); // eslint-disable-line react-hooks/set-state-in-effect
   useEffect(() => { if (selLayer) setPick(""); }, [selLayer]);
@@ -650,15 +663,24 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     const h0 = (w0 * boxW) / vAr / boxH;
     //  화면을 위아래·양옆 모두 덮을 때만 (세로 사진처럼 양옆이 빈 그림은 위아래로도 자유롭게, 2026-12-23 사장님 "왜 위아래로 안 움직이지?")
     const covers = w0 >= 0.999 && h0 >= 0.999;
-    const panX = (x: number) => (covers ? clamp(x, 1 - w0 / 2, w0 / 2) : clamp(x, 0, 1));
-    const panY = (y: number) => (covers ? clamp(y, 1 - h0 / 2, h0 / 2) : clamp(y, 0, 1));
+    // 막지 않고 마음대로 — 화면 밖까지도 (2026-12-24 사장님 "아래로 내려도 한계가 있어"). 너무 멀리 사라지지만 않게
+    void covers;
+    const panX = (x: number) => clamp(x, -1, 2);
+    const panY = (y: number) => clamp(y, -1, 2);
     const right = mode === "ne" || mode === "se";
     const down = mode === "sw" || mode === "se";
     const fx = right ? el.left : el.right;
     const fy = down ? el.top : el.bottom;
     const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
     let first = true;
+    // 끄는 동안 화면을 한 프레임에 한 번만 고친다 — 마우스 움직임마다 편집기 전체를 다시 그려 뚝뚝 끊겼다 (2026-12-24 사장님 "움직임이 자연스럽지 못해")
+    let raf = 0;
+    let lastEv: PointerEvent | null = null;
     const move = (ev: PointerEvent) => {
+      lastEv = ev;
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (lastEv) moveNow(lastEv); });
+    };
+    const moveNow = (ev: PointerEvent) => {
       if (first && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < slop) return;
       const dx = ev.clientX - sx;
       const dy = ev.clientY - sy;
@@ -697,7 +719,10 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
       }
       first = false;
     };
-    const up = () => window.removeEventListener("pointermove", move);
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      if (raf) { cancelAnimationFrame(raf); raf = 0; if (lastEv) moveNow(lastEv); } // 마지막 자리까지
+    };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up, { once: true });
   };
@@ -740,16 +765,18 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   const boxFrame = (kind: "visual" | "sub") =>
     pick === kind ? (
       <>
-        <span style={{ position: "absolute", inset: -3, border: `1px solid ${SEL_LINE}`, pointerEvents: "none" }} />
+        {kind === "sub" && <span style={{ position: "absolute", inset: -3, border: `1px solid ${SEL_LINE}`, pointerEvents: "none" }} />}
         {kind === "sub" && onSubMove && rotHandle((e) => startRotate(e, Number(st.rot) || 0, (pt, first) => clip && onSubMove(pt, first, local, clip.id), !(typeof st.x === "number" && typeof st.y === "number")))}
+        {/* 메인 화면 — 브루처럼 손잡이를 테두리 안쪽에 (화면을 꽉 채운 영상이면 바깥 손잡이가 잘려 안 보였다, 2026-12-24 사장님 "메인 동영상 선택하면 사이즈 조절") */}
+        {kind === "visual" && <span style={{ position: "absolute", inset: 0, border: `2px solid ${PICK_LINE}`, pointerEvents: "none" }} />}
         {kind === "visual" && (["n", "s", "e", "w"] as const).map((sd) => (
           <span key={sd} onPointerDown={(e) => startBox("visual", sd, e)} title="끌어서 크기 바꾸기 (반대쪽 변은 그대로)"
-            style={{ position: "absolute", ...(sd === "n" || sd === "s" ? { left: "50%", marginLeft: -4, [sd === "n" ? "top" : "bottom"]: -7 } : { top: "50%", marginTop: -4, [sd === "w" ? "left" : "right"]: -7 }), width: 8, height: 8, background: "#fff", border: `1px solid ${SEL_LINE}`, cursor: sd === "n" || sd === "s" ? "ns-resize" : "ew-resize", touchAction: "none", pointerEvents: "auto" }} />
+            style={{ position: "absolute", ...(sd === "n" || sd === "s" ? { left: "50%", marginLeft: -12, width: 24, height: 8, [sd === "n" ? "top" : "bottom"]: 4 } : { top: "50%", marginTop: -12, width: 8, height: 24, [sd === "w" ? "left" : "right"]: 4 }), borderRadius: 4, background: "#fff", border: `1.5px solid ${PICK_LINE}`, boxShadow: "0 1px 3px rgba(0,0,0,.45)", cursor: sd === "n" || sd === "s" ? "ns-resize" : "ew-resize", touchAction: "none", pointerEvents: "auto", zIndex: 2 }} />
         ))}
         {kind === "visual"
           ? (["nw", "ne", "sw", "se"] as Corner[]).map((c) => (
               <span key={c} onPointerDown={(e) => startBox("visual", c, e)} title="끌어서 크기 바꾸기 (반대쪽 모서리는 그대로)"
-                style={{ position: "absolute", [c[0] === "n" ? "top" : "bottom"]: -7, [c[1] === "w" ? "left" : "right"]: -7, width: 8, height: 8, background: "#fff", border: `1px solid ${SEL_LINE}`, cursor: c === "nw" || c === "se" ? "nwse-resize" : "nesw-resize", touchAction: "none", pointerEvents: "auto" }} />
+                style={{ position: "absolute", [c[0] === "n" ? "top" : "bottom"]: 4, [c[1] === "w" ? "left" : "right"]: 4, width: 12, height: 12, borderRadius: 3, background: "#fff", border: `1.5px solid ${PICK_LINE}`, boxShadow: "0 1px 3px rgba(0,0,0,.45)", cursor: c === "nw" || c === "se" ? "nwse-resize" : "nesw-resize", touchAction: "none", pointerEvents: "auto", zIndex: 2 }} />
             ))
           : (
             <>
@@ -769,17 +796,43 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
 
   /** 고른 애셋 테두리 + 네 모서리 크기 손잡이 */
   const frame = (l: Layer) =>
-    l.id === selLayer && onLayerMove ? (
-      <>
-        <span style={{ position: "absolute", inset: -3, border: `1px solid ${SEL_LINE}`, pointerEvents: "none" }} />
-        {rotHandle((e) => startRotate(e, Number(l.rot) || 0, (pt, first) => onLayerMove!(l.id, pt, first, tauOf(l)), l.type === "text" && !(typeof l.x === "number" && typeof l.y === "number")))}
-        {(["nw", "ne", "sw", "se"] as Corner[]).map((c) => (
+    (l.id === selLayer || (selNews && l.news)) && onLayerMove ? (
+      <span style={{ position: "absolute", pointerEvents: "none", ...cropInset(l) }}>
+        {/* 브루처럼 — 청록 테두리 + 좌우 가운데 둥근 손잡이 + 아래 가운데 돌리기 동그라미 (2026-12-24 사장님 "선택하면 이렇게") */}
+        <span style={{ position: "absolute", inset: -4, border: `2px solid ${PICK_LINE}`, borderRadius: 3, pointerEvents: "none" }} />
+        {!l.news && rotHandle((e) => startRotate(e, Number(l.rot) || 0, (pt, first) => onLayerMove!(l.id, pt, first, tauOf(l)), l.type === "text" && !(typeof l.x === "number" && typeof l.y === "number")))}
+        {/* 뉴스 자막은 자리만 옮긴다 (크기·돌리기 손잡이 없음) */}
+        {!l.news && (["nw", "ne", "sw", "se"] as Corner[]).map((c) => (
           <span key={c} onPointerDown={(e) => startDrag(l, c, e)} title="끌어서 크기 바꾸기 (반대쪽 모서리는 그대로)"
-            style={{ position: "absolute", [c[0] === "n" ? "top" : "bottom"]: -7, [c[1] === "w" ? "left" : "right"]: -7, width: 8, height: 8, background: "#fff", border: `1px solid ${SEL_LINE}`, cursor: c === "nw" || c === "se" ? "nwse-resize" : "nesw-resize", touchAction: "none" }} />
+            style={{ position: "absolute", [c[0] === "n" ? "top" : "bottom"]: -10, [c[1] === "w" ? "left" : "right"]: -10, width: 14, height: 14, background: "transparent", cursor: c === "nw" || c === "se" ? "nwse-resize" : "nesw-resize", touchAction: "none", pointerEvents: "auto" }} />
         ))}
-      </>
+        {!l.news && (["w", "e"] as const).map((sd) => (
+          <span key={sd} onPointerDown={(e) => startDrag(l, sd === "e" ? "se" : "nw", e)} title="끌어서 크기 바꾸기"
+            style={{ position: "absolute", top: "50%", [sd === "w" ? "left" : "right"]: -8, width: 8, height: 22, marginTop: -11, borderRadius: 4, background: "#fff", border: `2px solid ${PICK_LINE}`, boxSizing: "border-box", cursor: "ew-resize", touchAction: "none", pointerEvents: "auto" }} />
+        ))}
+        {!l.news && (
+          <span onPointerDown={(e) => startRotate(e, Number(l.rot) || 0, (pt, first) => onLayerMove!(l.id, pt, first, tauOf(l)), l.type === "text" && !(typeof l.x === "number" && typeof l.y === "number"))} title="끌어서 돌리기 (Shift = 15도씩)"
+            style={{ position: "absolute", left: "50%", bottom: -34, marginLeft: -11, width: 22, height: 22, borderRadius: 11, background: "rgba(255,255,255,.95)", color: "#1a1a1e", display: "flex", alignItems: "center", justifyContent: "center", cursor: ROT_CURSOR, touchAction: "none", pointerEvents: "auto", boxShadow: "0 1px 4px rgba(0,0,0,.45)" }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12a8 8 0 11-2.34-5.66" /><path d="M20 4v5h-5" /></svg>
+          </span>
+        )}
+      </span>
     ) : null;
-  const dragStyle = (l: Layer): React.CSSProperties => (onLayerMove && !l.lock ? { pointerEvents: "auto", cursor: "move", touchAction: "none", userSelect: "none" } : { pointerEvents: "none" });
+  /** 보이는 칸 (자르기) — 모양(동그라미 등)이 있으면 자르기는 안 보이므로 없음. 미리보기 clipPath 와 같은 규칙 */
+  function cropBox(l: Layer) {
+    if (l.type !== "image") return null;
+    if (!l.stk && shapeClip(l, 1, 1)) return null;
+    const cr = cropOf(l.crop);
+    return cr && l.fit !== "cover" && l.fit !== "contain" ? cr : null;
+  }
+  function cropInset(l: Layer): React.CSSProperties {
+    const cr = cropBox(l);
+    return cr ? { top: `${cr.t * 100}%`, right: `${cr.r * 100}%`, bottom: `${cr.b * 100}%`, left: `${cr.l * 100}%` } : { inset: 0 };
+  }
+  // 잠근 것도 클립 목록에서 고르면 끌어 옮길 수 있다 (2026-12-24 사장님 "뉴스자막으로 선택되면 움직일 수 없어")
+  const canGrab = (l: Layer) => Boolean(onLayerMove) && (l.news ? !project.settings.subLock || selNews : !l.lock || l.id === selLayer); // 뉴스 자막(= 메인텍스트)은 메인텍스트 자물쇠를 따른다
+  // 잠긴 것도 미리보기에서 누르면 골라진다 (2026-12-24 사장님: "선택해도 되도록 마우스 클릭") — 그 누름으로는 안 움직이고, 골라진 뒤 끌면 옮겨진다
+  const dragStyle = (l: Layer): React.CSSProperties => (canGrab(l) ? { pointerEvents: "auto", cursor: "move", touchAction: "none", userSelect: "none" } : onLayerMove ? { pointerEvents: "auto", cursor: "pointer", touchAction: "none", userSelect: "none" } : { pointerEvents: "none" });
 
   const flipOf = (o?: { flipX?: boolean; flipY?: boolean }) => (o?.flipX || o?.flipY ? `scale(${o.flipX ? -1 : 1}, ${o.flipY ? -1 : 1})` : undefined);
   // 클립 화면이 보이는 네모 — 직접 크기(box)면 그 자리, 아니면 채우기대로 (굽기 render.js 와 같은 계산)
@@ -927,13 +980,13 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
             whiteSpace: "pre", fontFamily: fontCss(l.font), fontWeight: fontWeight(l.font, l.bold !== false), fontSize: px, lineHeight: 1.25, color: withAlpha(l.color || "#FFFFFF", l.textAlpha ?? 0),
             ...patternCss(l),
             letterSpacing: `${effSpacing(l) * px}px`,
-            // 테두리·그림자·빛 — 메인자막과 같은 규칙 (없으면 예전대로 테두리 4, 검정/흰색 자동)
+            // 테두리·그림자·빛 — 메인텍스트와 같은 규칙 (없으면 예전대로 테두리 4, 검정/흰색 자동)
             ...subLookCss({ bg: l.box, outline: l.outline || (String(l.color).toUpperCase() === "#111111" ? "#fff" : "#000"), outlineWidth: l.outlineWidth ?? 4, shadow: l.shadow, shadowColor: l.shadowColor, glow: l.glow }, px, k), paintOrder: "stroke fill",
             background: l.box ? rgba(l.boxColor || "#000000", l.boxOpacity ?? 0.62) : undefined, padding: l.box ? `${px * 0.12 * (l.bgPad ?? 1)}px ${px * 0.3 * (l.bgPad ?? 1)}px` : undefined, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone",
           };
           if (editing === l.id && onLayerText)
             return <InlineEdit text={String(l.text).trim()} style={look} onDone={(t) => { setEditing(""); if (t !== null && t.trim() && t.trim() !== String(l.text).trim()) onLayerText(l.id, t.trim()); }} />;
-          // 예능 자막 모양 — 이중 테두리·그라데이션 (메인자막과 같은 방식, 굽기 render.js fancySub 와 같은 모양, 2026-10-20)
+          // 예능 자막 모양 — 이중 테두리·그라데이션 (메인텍스트와 같은 방식, 굽기 render.js fancySub 와 같은 모양, 2026-10-20)
           const o2 = !l.box && Number(l.outline2Width) > 0 ? Number(l.outline2Width) : 0;
           const grad = !l.box && l.gradTo ? l.gradTo : "";
           const fancy = Boolean(o2 || grad);
@@ -970,16 +1023,27 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         const px = b ? e.clientX - b.left : -1;
         const py = b ? e.clientY - b.top : -1;
         const onVis = Boolean(clip && visual && !visual.missing && px >= vRect.left && px <= vRect.left + vRect.width && py >= vRect.top && py <= vRect.top + vRect.height);
-        if (onVis) setPick("visual"); // 누르자마자 테두리·손잡이가 보이게
-        if (onVis && onVisualOpen && clip && visualOpen !== clip.id) onVisualOpen(clip.id);
+        const vlocked = false; // 잠근 메인 화면도 누르면 골라진다 (2026-12-24)
+        if (onVis && !vlocked && clip && onVisualOpen && (e.ctrlKey || e.metaKey || e.shiftKey)) { setPick("visual"); onVisualOpen(clip.id, true); return; } // Ctrl = 함께 고르기 // 잠근 메인 화면은 미리보기에서 안 잡힌다 (클립 목록에서 고르면 된다)
+        if (onVis && !vlocked) setPick("visual"); // 누르자마자 테두리·손잡이가 보이게
+        if (onVis && !vlocked && onVisualOpen && clip && visualOpen !== clip.id) onVisualOpen(clip.id);
         else if (!onVis && visualOpen) onVisualLock?.();
       }}
       onDoubleClick={(e) => { if (clip && visual && !(e.target as HTMLElement).closest?.("[data-layer]")) onVisualOpen?.(clip.id); }}
       onContextMenu={(e) => { if (!onPreviewMenu || !clip) return; e.preventDefault(); const t = (e.target as HTMLElement).closest?.<HTMLElement>("[data-layer]")?.dataset.layer || ""; onPreviewMenu({ x: e.clientX, y: e.clientY, target: t, clipId: clip.id }); }}>
       {/* 화면보다 크게 키운 사진·영상이 웹 기본 규칙(max-width:100%)에 가로만 눌려 찌그러지던 것 (2026-12-17 사장님: "비율조정을 하면 찌그러지게") */}
       <style>{"[data-preview] img,[data-preview] video{max-width:none!important;max-height:none!important}"}</style>
+      {busyNote && (
+        // 가운데 크게 — 하얀 점 세 개 + 글 (2026-12-24 사장님 "너무 작아 · 하얀색 점점점 크게 · 가운데에")
+        <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", zIndex: 50, pointerEvents: "none", padding: "22px 34px", borderRadius: 18, background: "rgba(10,10,12,0.72)", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, whiteSpace: "nowrap" }}>
+          <style>{"@keyframes gsvDot{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}"}</style>
+          <span style={{ display: "inline-flex", gap: 12 }}>{[0, 1, 2].map((i) => <span key={i} style={{ width: 16, height: 16, borderRadius: 8, background: "#fff", animation: `gsvDot 1s ${i * 0.16}s infinite` }} />)}</span>
+          <span style={{ fontSize: 17, fontWeight: 700 }}>{busyNote}</span>
+        </div>
+      )}
       {/* 지금 클립 화면 — 화면전환 중이면 효과대로 움직인다 */}
-      <div style={{ position: "absolute", inset: 0, overflow: "hidden", zIndex: mainZ, ...(trLook ? (tr!.live === "from" ? trLook.from : trLook.to) : {}) }}>
+      {/* 누름은 받지 않는다 — 메인 화면 뒤 사진도 눌러 고르게. 메인 화면 고르기는 바깥 판이 자리로 계산 (2026-12-24) */}
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden", zIndex: mainZ, pointerEvents: "none", ...(trLook ? (tr!.live === "from" ? trLook.from : trLook.to) : {}) }}>
         {visual?.kind === "image" ? (
           // 사진 움직임 — 채운 화면 통째로 (굽기 render.js zoompan 과 같은 계산)
           <div style={{ position: "absolute", inset: 0, transform: motionCss(clip ? motionOf(project, clip) : null, item ? (t - item.start) / Math.max(0.01, item.dur) : 0), transformOrigin: "50% 50%" }}>
@@ -1071,7 +1135,9 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
           </div>
         );
       })()}
-      {overZ.map((l0) => {
+      {(() => {
+        // 메인 영상 뒤로 보낸 사진 (2026-12-24 사장님: 클립 목록에서 화면 줄 위로 끌기) — 검은 바탕 위·메인 화면 아래 (z -1, 굽기와 같은 순서)
+        const layerEl0 = (l0: (typeof overZ)[number]) => {
         const l = resolved(l0);
         if (l.type === "text") return textEl(l);
         const a = project.assets[l.asset!];
@@ -1095,10 +1161,10 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
             const pre: Partial<Layer> = { fit: undefined, x: +((fr.left + fr.width / 2) / boxW).toFixed(4), y: +((fr.top + fr.height / 2) / boxH).toFixed(4), w: +Math.min(1, fr.width / boxW).toFixed(3) };
             startDrag({ ...l, ...pre }, mode, e, { rect, pre });
           };
-          const sel = l.id === selLayer && onLayerMove;
+          const sel = (l.id === selLayer || (selNews && l.news)) && onLayerMove;
           return (
             <div key={l.id} data-layer={l.id} onPointerDown={(e) => grab("move", e)} title="끌어서 옮기기 · 모서리로 크기 (끌면 [직접 크기]로 바뀌어요)"
-              style={{ position: "absolute", zIndex: 4, inset: 0, ...(onLayerMove && !l.lock ? { pointerEvents: "auto", cursor: "move", touchAction: "none", userSelect: "none" } : { pointerEvents: "none" }) }}>
+              style={{ position: "absolute", zIndex: 4, inset: 0, ...dragStyle(l) }}>
               <div style={{ width: "100%", height: "100%", ...lookOf(l) }}>
                 {media(l, a, { width: "100%", height: "100%", display: "block", objectFit: l.fit, opacity: op, transform: flipOf(l), pointerEvents: "none" })}
               </div>
@@ -1117,7 +1183,9 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         const { left, top, width: pw, height: ph } = imgRect(l, a, boxW, boxH);
         return (
           <div key={l.id} data-layer={l.id} data-rot="" onPointerDown={(e) => startDrag(l, "move", e)} title="끌어서 옮기기"
-            style={{ position: "absolute", zIndex: 4, left, top, width: pw, height: ph, ...dragStyle(l), transform: l.rot ? `rotate(${l.rot}deg)` : undefined }}>
+            style={{ position: "absolute", zIndex: 4, left, top, width: pw, height: ph, ...dragStyle(l), ...(cropBox(l) ? { pointerEvents: "none" } : {}), transform: l.rot ? `rotate(${l.rot}deg)` : undefined }}>
+            {/* 잘라 쓴 레이어 — 보이는 칸만 누를 수 있게 (잘려 나간 빈 곳은 아래 레이어가 눌린다) */}
+            {cropBox(l) && <span style={{ position: "absolute", zIndex: 1, ...cropInset(l), ...dragStyle(l) }} />}
             <div style={{ width: "100%", height: "100%", ...lookOf(l) }}>
               {l.stk && isStickerMotion(l.stk) ? (() => {
                 // 모션 스티커 — 나타난 뒤 지난 시간으로 순간마다 (굽기 AnimBake 와 같은 그림)
@@ -1133,7 +1201,23 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
             {frame(l)}
           </div>
         );
-      })}
+        };
+        // 녹화 레이어 — 녹화에서 안 보였던 때는 숨긴다 (영상은 그대로 두어 다시 보일 때 검게 깜빡이지 않게)
+        const layerEl = (l0: (typeof overZ)[number]) => {
+          const el = layerEl0(l0);
+          const sh = l0.sync?.show;
+          if (!sh?.length || !clip?.src || clip.src.asset !== l0.sync!.a || !React.isValidElement(el)) return el;
+          const lt = sourceTimeAt(clip, local) + (Number(l0.sync!.o) || 0);
+          if (sh.some(([a0, b0]) => lt >= a0 - 0.001 && lt < b0)) return el;
+          const e2 = el as React.ReactElement<{ style?: React.CSSProperties }>;
+          return React.cloneElement(e2, { style: { ...(e2.props.style || {}), visibility: "hidden", pointerEvents: "none" } });
+        };
+        const und = overZ.filter((l) => l.under && l.type === "image");
+        return (<>
+          {und.length > 0 && <div style={{ position: "absolute", inset: 0, zIndex: -1 }}>{und.map(layerEl)}</div>}
+          {overZ.filter((l) => !und.includes(l)).map(layerEl)}
+        </>);
+      })()}
       {(line || (clip && editing === `sub:${clip.id}`)) && (() => {
         const look: React.CSSProperties = {
           // 직접 쓴 자막에 엔터를 넣었으면 그 줄 그대로 (글자 수로 다시 나누지 않음 — 굽기와 같게)
@@ -1161,17 +1245,24 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         const free = typeof st.x === "number" && typeof st.y === "number";
         const at: React.CSSProperties = free
           ? { left: (st.x as number) * boxW, top: (st.y as number) * boxH, transform: `translate(-50%, -50%)${st.rot ? ` rotate(${st.rot}deg)` : ""}` }
-          : { left: (boxW - subW) / 2, ...posStyle };
+          : (() => {
+              // 칸은 글자에 맞게 (2026-12-24 사장님 "글씨에 맞게 칸이 나와야지") — 가운데·왼쪽·오른쪽 맞춤은 그대로
+              const ty = posStyle.transform ? ` ${posStyle.transform}` : "";
+              const al = st.align || "center";
+              if (al === "left") return { ...posStyle, left: (boxW - subW) / 2 };
+              if (al === "right") return { ...posStyle, left: (boxW + subW) / 2, transform: `translateX(-100%)${ty}` };
+              return { ...posStyle, left: boxW / 2, transform: `translateX(-50%)${ty}` };
+            })();
         return (
           <div data-layer="__sub" data-rot="" onPointerDown={onSubMove && !project.settings.subLock && !(clip && editing === `sub:${clip.id}`) ? (e) => startBox("sub", "move", e) : undefined}
             // 글자 크기·줄 간격을 바깥 칸에도 — 안 그러면 바깥 기본 줄 높이(작은 글자 1.5배)가 줄 간격을 막아 좁혀도 안 좁아진다 (2026-10-19)
-            style={{ position: "absolute", zIndex: 4, width: subW, textAlign: st.align || "center", fontSize: fontPx, lineHeight: effLeading(st), ...at, opacity: subK ? Math.max(0, Math.min(1, subK.o)) : undefined, pointerEvents: onSubMove && !project.settings.subLock ? "auto" : "none", cursor: onSubMove && !project.settings.subLock ? "move" : undefined, touchAction: "none" }}>
+            style={{ position: "absolute", zIndex: 4, width: "max-content", maxWidth: subW, textAlign: st.align || "center", fontSize: fontPx, lineHeight: effLeading(st), ...at, opacity: subK ? Math.max(0, Math.min(1, subK.o)) : undefined, pointerEvents: onSubMove && !project.settings.subLock ? "auto" : "none", cursor: onSubMove && !project.settings.subLock ? "move" : undefined, touchAction: "none" }}>
             {boxFrame("sub")}
             {clip && editing === `sub:${clip.id}` && onSubText ? (
               <InlineEdit text={full} style={look} onDone={(t) => { setEditing(""); const tidy = (x: string) => x.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n"); if (t !== null && tidy(t) !== tidy(full)) onSubText(clip.id, t); }} />
             ) : ((() => { const body = (under: React.CSSProperties | null) => (
               <span style={(() => {
-                // 메인자막 애니메이션 — 지금 보이는 자막 조각(line.s~line.e)마다 나타나고 사라진다
+                // 메인텍스트 애니메이션 — 지금 보이는 자막 조각(line.s~line.e)마다 나타나고 사라진다
                 const sa0 = clip && line ? subAnimOf(project, clip) : null;
                 const wf0 = clip && line ? subWordOf(project, clip) : null;
                 // 한 줄씩 + [인] — 인 효과는 줄마다 (아래), 덩어리에는 아웃·반복만

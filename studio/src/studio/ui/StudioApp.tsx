@@ -51,6 +51,13 @@ export default function StudioApp() {
   const [setOpen, setSetOpen] = useState(false); // 설정 창 — 지금 화면 위에 띄움 (클로드처럼)
   const [setFirst, setSetFirst] = useState<SetTab>("account");
   // 다른 화면(포토studio [AI 설정] 등)에서 설정의 한 칸을 바로 열기 (2026-12-22)
+  // 동영상studio 안 [← 처음 화면으로] — 녹화 뒤 편집 창이 덮고 있어도 닫고 처음 화면으로 (2026-12-24)
+  useEffect(() => {
+    (window as unknown as { __nsStudio?: boolean }).__nsStudio = true;
+    const h = () => { setRec(false); setRecEd(false); go({}); };
+    window.addEventListener("ns:go-home", h);
+    return () => window.removeEventListener("ns:go-home", h);
+  });
   useEffect(() => {
     const h = (e: Event) => { const t = (e as CustomEvent).detail as SetTab; setSetFirst(SET_TABS.some((x) => x.id === t) ? t : "account"); setSetOpen(true); };
     window.addEventListener("ns:open-settings", h);

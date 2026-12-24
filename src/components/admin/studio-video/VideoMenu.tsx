@@ -63,6 +63,11 @@ export default function VideoMenu({ view, onView, onMethod, web, onAuto }: { vie
   const head: React.CSSProperties = { fontSize: 12.5, fontWeight: 700, color: C.dim, margin: "14px 12px 4px" };
   return (
     <aside style={{ width: 220, flexShrink: 0, display: "flex", flexDirection: "column", gap: 4, padding: "22px 12px", background: C.panel, borderRight: `1px solid ${C.line}`, overflowY: "auto", fontFamily: FONT, color: C.text }}>
+      {/* 새 스튜디오 앱 안이면 — 처음 화면(왼쪽 큰 메뉴)으로 나가는 단추 (2026-12-24 사장님 "여기서 어떻게 나가나") */}
+      {typeof window !== "undefined" && (window as unknown as { __nsStudio?: boolean }).__nsStudio && (
+        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("ns:go-home"))}
+          style={{ alignSelf: "flex-start", margin: "0 4px 8px", padding: "5px 10px", border: `1px solid ${C.line}`, borderRadius: 6, background: "transparent", color: C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>← 처음 화면으로</button>
+      )}
       <h2 style={{ margin: "0 6px 10px", fontSize: 19, fontWeight: 800 }}>동영상studio</h2>
       {/* 웹·앱 같은 메뉴 (2026-12-17 사장님: "하나로 통일 · 안 되는 건 막자") — 웹에서 안 되는 것은 🔒 누르면 앱 안내 (appOnly.tsx) */}
       <AiSettingsBox light={theme === "light"} />

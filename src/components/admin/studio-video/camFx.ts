@@ -635,6 +635,7 @@ export function fxStream(raw: MediaStream): MediaStream {
   let dead = false;
   const frame = () => {
     if (dead || v.readyState < 2 || !v.videoWidth) return;
+    if (!ot.enabled) return; // 미리 켜 둔 카메라가 화면에 안 나오는 동안은 쉰다 (보정·배경 지우기를 돌리지 않게, 2026-12-24)
     const f = getCamFx();
     const W = v.videoWidth, H = v.videoHeight;
     if (canvas.width !== W || canvas.height !== H) {

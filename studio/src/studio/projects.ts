@@ -309,7 +309,7 @@ export function setCreditShow(p: Project, name: string, show: string): Project {
   const has = cr.some((c) => c.name === name);
   return { ...p, credits: has ? cr.map((c) => (c.name === name ? { ...c, show: v || undefined } : c)) : v ? [...cr, { name, source: "직접", credit: "", show: v }] : cr };
 }
-/** 녹화 창에서 고친 제목 자막(# 윗줄·# 아랫줄)·메인 자막(## 글)을 clip 에 그대로 (2026-12-21 사장님 "저장하면 큐시트하고 일치, 싱크되게")
+/** 녹화 창에서 고친 제목 자막(# 윗줄·# 아랫줄)·메인텍스트(## 글)을 clip 에 그대로 (2026-12-21 사장님 "저장하면 큐시트하고 일치, 싱크되게")
  *  compileCue 의 거꾸로 — 말하는 clip 하나 = 빈 줄로 나뉜 덩어리 하나. 덩어리 수가 다르면 건드리지 않는다 */
 export function applyCueText(p: Project, text: string): Project {
   const sc = scenesOf(p);

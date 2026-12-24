@@ -5,7 +5,7 @@
 //  PC 파일은 옮기지 않는다 — 폴더는 프로젝트 파일 안의 정리일 뿐
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { LibItem, Project, ProjBins } from "./types";
-import { DRAG_MEDIA, blankDragImage, errText, fmtTime, mediaDrag, videoBridge } from "./types";
+import { DRAG_MEDIA, thumbDragImage, errText, fmtTime, mediaDrag, videoBridge } from "./types";
 import { Side, type LibPickAction } from "./Panels";
 import { C, FONT, Icon } from "./ui";
 
@@ -59,7 +59,15 @@ export function ProjectPanel({ project, onBins, onPick, canReplace, onClose, pro
 
   const load = async () => {
     if (!b) return;
-    try { const [vis, aud] = await Promise.all([b.lib.list({ kind: "all", fav: false, q: "", source: "" }), b.lib.list({ kind: "audio", fav: false, q: "", source: "" })]); setItems([...vis, ...aud]); } catch (e) { setMsg(errText(e)); setItems([]); }
+    try {
+      const get = () => Promise.all([b.lib.list({ kind: "all", fav: false, q: "", source: "" }), b.lib.list({ kind: "audio", fav: false, q: "", source: "" })]).then(([vis, aud]) => [...vis, ...aud]);
+      let all = await get();
+      // 영상에 쓰는데 목록에서 빠진 것 — 되살린다 (2026-12-24 사장님: 쓰는 것은 없어지면 안 된다)
+      const have = new Set(all.map((x) => normP(x.path)));
+      const lost = [...Object.values(project.assets || {}).map((a) => a.path), ...(project.materials || []).map((m) => m.path)].filter((x): x is string => Boolean(x) && !have.has(normP(x)));
+      if (lost.length && b.lib.restore && (await b.lib.restore(lost).catch(() => [])).length) all = await get();
+      setItems(all);
+    } catch (e) { setMsg(errText(e)); setItems([]); }
   };
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -237,7 +245,7 @@ export function ProjectPanel({ project, onBins, onPick, canReplace, onClose, pro
     e.dataTransfer.setData(DRAG_MEDIA, JSON.stringify({ lib: it, ...(ids.length > 1 ? { ids } : {}) }));
     e.dataTransfer.setData("gsv-proj", JSON.stringify(ids));
     e.dataTransfer.effectAllowed = "copyMove";
-    if (pro) { blankDragImage(e); Object.assign(mediaDrag, { len: it.kind === "video" ? it.duration || 3 : it.kind === "audio" ? it.duration || 5 : 3, name: it.name, thumb: it.thumb }); }
+    if (pro) { thumbDragImage(e, ids.length); Object.assign(mediaDrag, { len: it.kind === "video" ? it.duration || 3 : it.kind === "audio" ? it.duration || 5 : 3, name: it.name, thumb: it.thumb }); }
   };
   const dropIds = (e: React.DragEvent): string[] => {
     try {

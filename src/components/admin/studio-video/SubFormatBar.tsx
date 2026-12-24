@@ -1,8 +1,8 @@
 "use client";
 
-// [서식] 탭 줄 — 브루처럼 메인자막 서식만 한 줄에 (2026-10-19 사장님)
+// [서식] 탭 줄 — 브루처럼 메인텍스트 서식만 한 줄에 (2026-10-19 사장님)
 //  서식 지우기 · 저장된 서식 · B · I · 글꼴 · 크기 · 색 | 테두리 · 배경 · 그림자 · 빛 · 간격 | 고급 | 위치 | 효과
-//  여기서 바꾸면 모든 클립 자막에 (클립마다 따로 바꾼 같은 항목도 덮는다). 자세한 것은 [고급] = 오른쪽 메인자막 칸
+//  여기서 바꾸면 모든 클립 자막에 (클립마다 따로 바꾼 같은 항목도 덮는다). 자세한 것은 [고급] = 오른쪽 메인텍스트 칸
 import React, { useEffect, useRef, useState } from "react";
 import type { Ratio, SubtitleSettings } from "./types";
 import { autoSubPosition } from "./types";
@@ -74,8 +74,8 @@ export function SubFormatBar({ sub, ratio, pxPer100, onPatch, onMore, onAnim, on
   pxPer100: number;
   /** 모든 클립 자막에 — first: 되돌리기 한 칸 새로 */
   onPatch: (p: Patch, first?: boolean) => void;
-  onMore: () => void; // [고급] — 오른쪽 메인자막 칸
-  onAnim: () => void; // [효과] — 메인자막 애니메이션
+  onMore: () => void; // [고급] — 오른쪽 메인텍스트 칸
+  onAnim: () => void; // [효과] — 메인텍스트 애니메이션
   onPresets: () => void; // 저장된 서식 › 더 보기 (사전설정 탭)
 }) {
   const px = Math.round(((sub.size || 100) / 100) * pxPer100);
@@ -166,7 +166,7 @@ export function SubFormatBar({ sub, ratio, pxPer100, onPatch, onMore, onAnim, on
         </div>
       </Drop>
       {sep}
-      <button type="button" onClick={onMore} title="메인자막 칸 — 패턴·대소문자·사전설정 등 모두" style={btnS}><Icon name="gear" size={16} />고급</button>
+      <button type="button" onClick={onMore} title="메인텍스트 칸 — 패턴·대소문자·사전설정 등 모두" style={btnS}><Icon name="gear" size={16} />고급</button>
       {sep}
       <Drop icon="sub" label="위치" width={220}>
         <Row title="자동 (영상 비율에 맞게)" on={sub.posAuto !== false && sub.x === undefined} set={(v) => onPatch(v ? { posAuto: true, position: autoSubPosition(ratio), x: undefined, y: undefined } : { posAuto: false }, true)} />
@@ -192,7 +192,7 @@ export function SubFormatBar({ sub, ratio, pxPer100, onPatch, onMore, onAnim, on
         </div>
       </Drop>
       {sep}
-      <button type="button" onClick={onAnim} title="메인자막 애니메이션 — 인·아웃·반복·단어·줄" style={btnS}><Icon name="transition" size={16} />효과</button>
+      <button type="button" onClick={onAnim} title="메인텍스트 애니메이션 — 인·아웃·반복·단어·줄" style={btnS}><Icon name="transition" size={16} />효과</button>
     </div>
   );
 }

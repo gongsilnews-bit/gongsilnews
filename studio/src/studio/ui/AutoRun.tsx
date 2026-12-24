@@ -90,13 +90,13 @@ export default function AutoRunView({ p, runId, live, onPick, onClose, onOpen, o
         </Sec>
 
         {/* 편집 계획 */}
-        {r.groups && <Sec title={`편집 계획 — 주제 묶음 ${r.groups.length}개`} sub="AI가 나눈 묶음 · 메인 자막 · 소주제 · 찾은 말">
+        {r.groups && <Sec title={`편집 계획 — 주제 묶음 ${r.groups.length}개`} sub="AI가 나눈 묶음 · 메인텍스트 · 소주제 · 찾은 말">
           {r.groups.map((g, i) => (
             <div key={i} style={{ padding: "10px 0", borderTop: i ? `1px solid ${T.line}` : undefined }}>
               <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
                 <b style={{ fontSize: 13.5 }}>{i + 1}.</b>
                 {g.title2 && <span style={{ fontSize: 12, color: T.accent, background: T.accentSoft, borderRadius: 6, padding: "1px 7px" }}>{g.title2}</span>}
-                <span style={{ fontSize: 14, fontWeight: 700 }}>{g.cap || "(메인 자막 없음)"}</span>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>{g.cap || "(메인텍스트 없음)"}</span>
                 <span style={{ fontSize: 12, color: T.sub }}>· 화면 {g.cuts}컷</span>
               </div>
               <div style={{ fontSize: 12.5, color: T.sub, marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.say}</div>

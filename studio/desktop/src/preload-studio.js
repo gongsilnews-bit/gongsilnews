@@ -238,6 +238,7 @@ if (allowed) {
         tagRemove: (id) => ipcRenderer.invoke("video:lib-tag-remove", id),
         tagSet: (ids, tag, on) => ipcRenderer.invoke("video:lib-tag-set", ids, tag, on),
         remove: (id) => ipcRenderer.invoke("video:lib-remove", id),
+        restore: (files) => ipcRenderer.invoke("video:lib-restore", files), // 영상에 쓰는 것 목록에 되살리기 (2026-12-24)
         folders: () => ipcRenderer.invoke("video:lib-folders"),
         addFolder: () => ipcRenderer.invoke("video:lib-add-folder"),
         removeFolder: (dir) => ipcRenderer.invoke("video:lib-remove-folder", dir),

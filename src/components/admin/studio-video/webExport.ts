@@ -4,10 +4,10 @@
  * 웹 동영상studio 내보내기 — 회원 PC 브라우저에서 mp4 굽기 (2026-11-05 사장님: 웹 체험판 · 1분 내외 · 서버 비용 0)
  *  장면마다 그림판(canvas)에 미리보기와 같은 계산으로 그린다 (timeline.ts 의 시간표·사진 움직임·자막 줄·레이어 범위 그대로)
  *  → 크롬 영상 압축(WebCodecs VideoEncoder H.264) · 소리(OfflineAudioContext 로 섞어 AudioEncoder AAC) → mp4-muxer 로 묶기
- *  웹에서 담는 것: 사진·영상 화면(채우기·사진 움직임), 메인자막, 화면 글자, 사진 레이어, 배경음악·효과음, 클립 목소리(AI·녹음)
+ *  웹에서 담는 것: 사진·영상 화면(채우기·사진 움직임), 메인텍스트, 화면 글자, 사진 레이어, 배경음악·효과음, 클립 목소리(AI·녹음)
  *  그래픽·화면 글자 움직임 (animAt) · 화면전환 (mixTrans) · 한 단어씩 자막 (wordState). 아직 앱에서만: 키프레임
  */
-import { newsOn } from "./newsSub";
+import { newsOn, newsPlain } from "./newsSub";
 import { Muxer, ArrayBufferTarget } from "mp4-muxer";
 import type { Clip, Layer, Project } from "./types";
 import { RATIO_SIZE } from "./types";
@@ -439,10 +439,11 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
   venc.configure({ codec, width: W, height: H, bitrate: 8_000_000, framerate: FPS, avc: { format: "avc" } });
 
   // 클립 화면 한 장 (사진·영상, 채우기·사진 움직임)
-  const drawClipAt = async (g: CanvasRenderingContext2D, item: FlatItem, lt: number) => {
+  const drawClipAt = async (g: CanvasRenderingContext2D, item: FlatItem, lt: number, pre?: (g: CanvasRenderingContext2D) => void) => {
     const cc: Clip = item.clip;
     g.fillStyle = "#000";
     g.fillRect(0, 0, W, H);
+    pre?.(g); // 메인 영상 뒤로 보낸 사진
     const vid = cc.visual?.asset || (cc.type !== "voice" ? cc.src?.asset : undefined);
     const a = vid ? p.assets[vid] : undefined;
     if (!a || !vid) return;
@@ -474,24 +475,15 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
     const it = items[ii];
     const c: Clip = it.clip;
     const local = t - it.start;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, W, H);
-    // 화면 — 화면전환 안이면 앞·뒤 클립을 섞는다 (상대 클립은 첫/마지막 장면에서 멈춘 채로, 미리보기 transAt 과 같은 시각)
-    const tr = transAt(items, t);
-    if (tr) {
-      await drawClipAt(gA, tr.from, Math.min(tr.from.dur - 0.001, t - tr.from.start));
-      await drawClipAt(gB, tr.to, Math.max(0, t - tr.to.start));
-      mixTrans(ctx, cvA, cvB, tr.type, tr.p, W, H);
-    } else {
-      await drawClipAt(ctx, it, local);
-    }
     // 겹치는 것 — 사진 레이어·화면 글자 (쌓는 순서대로)
     const over = zLayers(p, layersAt(p, c.id, order).filter((l) => {
       if (l.off || (l.type !== "text" && l.type !== "image")) return false;
       const w = layerWindow(l, c, p.settings);
       return !w || (local >= w.s && local < w.e + 0.001);
     })) as Layer[];
-    for (const l of over) {
+    // 메인 영상 뒤로 보낸 사진 (2026-12-24) — 검은 바탕 위·메인 화면 아래, 미리보기와 같은 순서
+    const under = over.filter((l) => l.under && l.type === "image");
+    const paint = (ctx: CanvasRenderingContext2D, l: Layer) => {
       // 나타나기·강조 움직임 — 미리보기와 같은 계산 (timeline.animAt, 2026-11-05 사장님: "그래픽이 어색해짐")
       const span = layerSpan(p, l, items, c.id, p.settings, order);
       const look = span ? animAt(animOf(p, l), local, span.a, span.b) : null;
@@ -533,9 +525,22 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
           x, y, w: W * 0.9, anchor,
         }));
       }
+    };
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+    // 화면 — 화면전환 안이면 앞·뒤 클립을 섞는다 (상대 클립은 첫/마지막 장면에서 멈춘 채로, 미리보기 transAt 과 같은 시각)
+    const pre = under.length ? (g: CanvasRenderingContext2D) => { for (const l of under) paint(g, l); } : undefined;
+    const tr = transAt(items, t);
+    if (tr) {
+      await drawClipAt(gA, tr.from, Math.min(tr.from.dur - 0.001, t - tr.from.start), pre);
+      await drawClipAt(gB, tr.to, Math.max(0, t - tr.to.start), pre);
+      mixTrans(ctx, cvA, cvB, tr.type, tr.p, W, H);
+    } else {
+      await drawClipAt(ctx, it, local, pre);
     }
-    // 메인자막
-    const lines = newsOn(p) ? [] : subtitleLines(c, it.dur, p.settings, W, H); // 뉴스 자막이면 그림(news 레이어)으로
+    for (const l of over) if (!under.includes(l)) paint(ctx, l);
+    // 메인텍스트
+    const lines = newsOn(p) && !newsPlain(p, c.id) ? [] : subtitleLines(c, it.dur, p.settings, W, H); // 뉴스 자막이면 그림(news 레이어)으로
     const li = lines.findIndex((x) => local >= x.s && local < x.e + 0.001);
     const line = li >= 0 ? lines[li] : null;
     const wfx = line ? subWordOf(p, c) : null;

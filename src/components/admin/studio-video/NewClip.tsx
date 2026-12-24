@@ -57,8 +57,8 @@ function MediaPick({ kind, onPick }: { kind: "image" | "video"; onPick: (it: Lib
   );
 }
 
-export function NewClipDialog({ where, ensureAsset, onAdd, onClose }: { where: string; ensureAsset: (it: LibItem) => Promise<Asset>; onAdd: (s: NewClipSpec) => void; onClose: () => void }) {
-  const [kind, setKind] = useState<Kind>("ai");
+export function NewClipDialog({ where, ensureAsset, onAdd, onClose, initKind }: { where: string; ensureAsset: (it: LibItem) => Promise<Asset>; onAdd: (s: NewClipSpec) => void; onClose: () => void; /** 클립 사이 [클립 추가] 목록에서 고른 종류로 시작 (2026-12-24) */ initKind?: Kind }) {
+  const [kind, setKind] = useState<Kind>(initKind || "ai");
   const [text, setText] = useState("");
   const [sec, setSec] = useState(3);
   const [photo, setPhoto] = useState<Asset | null>(null);

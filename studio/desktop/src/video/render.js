@@ -345,7 +345,7 @@ function subtitleLines(clip, dur, settings, W, H = Math.round((W * 9) / 16)) {
   const custom = typeof clip.subText === "string";
   const text = tl.subtitleText(clip).trim();
   if (!st.on || !text || (clip.type === "silence" && !custom) || clip.sub === false) return [];
-  if (settings.news && settings.news.on && Math.abs(W / H - 16 / 9) < 0.01) return []; // 뉴스 자막 — 그림 레이어로 굽는다 (2026-12-23)
+  if (settings.news && settings.news.on && Math.abs(W / H - 16 / 9) < 0.01 && !(settings.news.clipSet && settings.news.clipSet[clip.id] && settings.news.clipSet[clip.id].plain)) return []; // 뉴스 자막 — 그림 레이어로 굽는다 (2026-12-23) · 띠 없이 보통 메인텍스트로 바꾼 클립은 그대로 (2026-12-24)
   // 한 줄 — 실제 글자 폭(글꼴마다)으로 줄 너비에 들어가는 만큼 (timeline.ts 와 같은 계산)
   const cap = tl.capEm(st, W, H);
   const fit = (k = 1) => (s) => tl.textEm(s, st) <= cap * k;
@@ -588,6 +588,10 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     srcLbl = "ccrop";
   }
   const vb = clip.box && ok(visual) ? clip.box : null;
+  // 메인 영상 뒤로 보낸 사진 (2026-12-24 사장님) — 검은 바탕 대신 [ubase](검정 + 뒤 사진) 위에 메인 화면을 얹는다.
+  //  [ubase] 는 사진 얹기 함수가 생긴 뒤(아래 겹치는 순서 루프 앞)에 만들어 여기(ubAt) 자리에 끼워 넣는다. 미리보기·웹 굽기와 같은 순서
+  const underLs = tl.zLayers(p, layers).filter((l) => l.type === "image" && l.under);
+  const ubAt = filters.length;
   // 화면 키프레임·돌리기·진하기 (2026-10-20, 캡컷처럼) — 미리보기 Player.tsx 와 같은 계산
   //  칸마다 크기(scale) → 큰 투명 판(대각선 크기)의 "돌리기 전 자리"에 얹기 → 판 가운데로 돌리기 → 화면 크기로 자르기 → 진하기 → 바탕(검정·흐린 배경) 위에
   //  돌리기 전 자리 q = 판 가운데 + R(-r)·d (d = 가운데에서 옮긴 거리) 라서 돌린 뒤에 딱 그 자리에 온다
@@ -608,7 +612,8 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       filters.push(`[${srcLbl}]split=2[kbs][kfg]`);
       filters.push(`[kbs]scale=${Math.round(W / 4)}:${Math.round(H / 4)}:force_original_aspect_ratio=increase,crop=${Math.round(W / 4)}:${Math.round(H / 4)},gblur=sigma=8,scale=${W}:${H},colorchannelmixer=rr=0.8:gg=0.8:bb=0.8,setsar=1[kbg]`);
       fg = "kfg";
-    } else filters.push(`color=c=black:s=${W}x${H}:r=${FPS}:d=${(dur + 0.2).toFixed(3)},setsar=1[kbg]`);
+    } else if (underLs.length) filters.push(`[ubase]setsar=1[kbg]`);
+    else filters.push(`color=c=black:s=${W}x${H}:r=${FPS}:d=${(dur + 0.2).toFixed(3)},setsar=1[kbg]`);
     filters.push(`[${fg}]scale=w='max(2,2*trunc(${bw.toFixed(2)}*(${S})/2))':h='max(2,2*trunc(${bh.toFixed(2)}*(${S})/2))':eval=frame,setsar=1,format=rgba[kfs]`);
     filters.push(`color=c=black@0:s=${D}x${D}:r=${FPS}:d=${(dur + 0.2).toFixed(3)},format=rgba[kcv]`);
     const qx = `${D / 2}+(${X})*cos(${R})+(${Y})*sin(${R})`;
@@ -650,7 +655,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       filters.push(`[${km}:v]scale=${pw}:${ph},format=gray[vbm]`);
       filters.push(`[vbs][vbm]alphamerge[vbx]`);
     } else filters.push(`[${srcLbl}]scale=${pw}:${ph},setsar=1[vbx]`);
-    filters.push(`color=c=black:s=${W}x${H}:r=${FPS}:d=${dur.toFixed(3)}[vbg]`);
+    filters.push(underLs.length ? `[ubase]setsar=1[vbg]` : `color=c=black:s=${W}x${H}:r=${FPS}:d=${dur.toFixed(3)}[vbg]`);
     const deco = sb && fs.existsSync(path.join(sb.dir, "00001.png"));
     filters.push(`[vbg][vbx]overlay=x=${x0}:y=${y0}:format=auto:eof_action=pass,setsar=1[${deco ? "vfit0" : "vfit"}]`);
     if (deco) {
@@ -659,7 +664,13 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       filters.push(`[${kd}:v]format=rgba[vbd]`);
       filters.push(`[vfit0][vbd]overlay=x=${x0 - Number(sb.pad || 0)}:y=${y0 - Number(sb.pad || 0)}:format=auto:eof_action=pass,setsar=1[vfit]`);
     }
-  } else filters.push(fitFilter(srcLbl, W, H, fill, "vfit", cropBg));
+  } else if (underLs.length && fill === "contain") {
+    // 비율 유지 — 남는 칸이 검정 대신 뒤 사진
+    filters.push(`[${srcLbl}]scale=${W}:${H}:force_original_aspect_ratio=decrease,setsar=1,format=rgba[vct]`);
+    filters.push(`[ubase][vct]overlay=x=(W-w)/2:y=(H-h)/2:format=auto:eof_action=pass,setsar=1[vfit]`);
+  } else {
+    filters.push(fitFilter(srcLbl, W, H, fill, "vfit", cropBg));
+  }
   let vOut = "vfit";
   // 사진 움직임 (브루처럼 줌인·좌우·상하) — 미리보기 Player.tsx 와 같은 계산 (timeline.motionAt, 처음→끝 고르게)
   const mo = !vb && ok(visual) && visual.kind === "image" ? tl.motionOf(p, clip) : null;
@@ -714,7 +725,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     const op = Math.max(0.05, Math.min(1, Number(l.opacity ?? 1)));
     const ph = a.width && a.height ? Math.round((pw * a.height) / a.width) : pw;
     // 화면 밖으로 나가지 않게 (미리보기 Player.tsx 와 같은 계산)
-    const free = Boolean(l.cam || l.camFit); // 템플릿 배치 칸은 화면 밖까지 (잘라서 칸을 채운다, 2026-12-23)
+    const free = Boolean(l.cam || l.camFit || l.recCam !== undefined || l.news); // 메인텍스트(뉴스 자막)도 화면 밖까지 옮길 수 있게 (2026-12-24) // 템플릿 배치 칸은 화면 밖까지 (잘라서 칸을 채운다, 2026-12-23)
     const x0 = Math.round(free ? W * Number(l.x ?? 0.5) - pw / 2 : Math.max(0, Math.min(W - pw, W * Number(l.x ?? 0.5) - pw / 2)));
     const y0 = Math.round(free ? H * Number(l.y ?? 0.5) - ph / 2 : Math.max(0, Math.min(H - ph, H * Number(l.y ?? 0.5) - ph / 2)));
     const rot = (Number(l.rot) || 0) * Math.PI / 180;
@@ -763,20 +774,51 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     if (!sp) return;
     const s0 = Math.max(0, sp.a), s1 = Math.min(dur, sp.b), len = s1 - s0;
     if (len < 0.02) return;
-    let src = (Number(l.vs) || 0) + (s0 - sp.a);
-    const D0 = Number(a.duration) || 0;
-    const loop = D0 > 0.1 && src + len > D0 - 0.05;
-    if (D0 > 0.1) src = src % D0;
     const file = assetFile(a);
-    if (loop) args.push("-stream_loop", "-1");
-    // 투명 모션(.alpha.webm) — ffmpeg 기본 VP9 해독기는 투명을 버린다 → libvpx 로 읽어야 투명 그대로
-    if (/\.alpha\.webm$/i.test(file)) args.push("-c:v", "libvpx-vp9");
-    args.push("-itsoffset", s0.toFixed(3), "-ss", src.toFixed(3), "-t", len.toFixed(3), "-i", file);
-    const k = n++;
+    let inLabel;
+    let showExpr = "";
+    const fStart = filters.length;
+    let src = (Number(l.vs) || 0) + (s0 - sp.a), loop = false; // 소리(아래)도 쓴다
+    const syncPs = l.sync && clip.src && clip.src.asset === l.sync.a ? tl.syncPieces(clip, s0, s1) : null;
+    if (syncPs && syncPs.length) {
+      // 녹화 레이어 — 메인 클립과 같은 원본 시각, 지운 말은 같이 건너뛴다 (미리보기 Player vidTime 과 같게, 2026-12-24)
+      const sp0 = tl.srcSpeed(clip), o = Number(l.sync.o) || 0;
+      src = Math.max(0, syncPs[0].src + o); // 소리를 켠 녹화 레이어 — 첫 조각 시각부터
+      const labs = syncPs.map((q, qi) => {
+        args.push("-ss", Math.max(0, q.src + o).toFixed(3), "-t", ((q.t1 - q.t0) * sp0).toFixed(3), "-i", file);
+        const kq = n++;
+        filters.push(`[${kq}:v]setpts=(PTS-STARTPTS)/${sp0.toFixed(4)}[sy${j}_${qi}]`);
+        return `[sy${j}_${qi}]`;
+      });
+      filters.push(`${labs.join("")}concat=n=${labs.length}:v=1:a=0,setpts=PTS+${syncPs[0].t0.toFixed(3)}/TB[syc${j}]`);
+      inLabel = `[syc${j}]`;
+      // 녹화에서 보였던 때만 (l.sync.show — 이 영상의 초). 클립 안 시각으로 바꿔 overlay 를 그때만 켠다 (미리보기 Player 와 같게)
+      if (Array.isArray(l.sync.show) && l.sync.show.length) {
+        const wins = [];
+        for (const q of syncPs) {
+          const a0 = q.src + o, a1 = a0 + (q.t1 - q.t0) * sp0;
+          for (const [x0, x1] of l.sync.show) {
+            const u0 = Math.max(a0, Number(x0)), u1 = Math.min(a1, Number(x1));
+            if (u1 - u0 > 0.005) wins.push([q.t0 + (u0 - a0) / sp0, q.t0 + (u1 - a0) / sp0]);
+          }
+        }
+        if (!wins.length) return;
+        showExpr = wins.map(([w0, w1]) => `between(t,${w0.toFixed(3)},${w1.toFixed(3)})`).join("+");
+      }
+    } else {
+      const D0 = Number(a.duration) || 0;
+      loop = D0 > 0.1 && src + len > D0 - 0.05;
+      if (D0 > 0.1) src = src % D0;
+      if (loop) args.push("-stream_loop", "-1");
+      // 투명 모션(.alpha.webm) — ffmpeg 기본 VP9 해독기는 투명을 버린다 → libvpx 로 읽어야 투명 그대로
+      if (/\.alpha\.webm$/i.test(file)) args.push("-c:v", "libvpx-vp9");
+      args.push("-itsoffset", s0.toFixed(3), "-ss", src.toFixed(3), "-t", len.toFixed(3), "-i", file);
+      inLabel = `[${n++}:v]`;
+    }
     const lflip = flipChain(l);
     const op0 = Math.max(0, Math.min(1, Number(l.opacity ?? 1)));
     const vcr = l.fit === "cover" || l.fit === "contain" ? null : tl.cropOf(l.crop);
-    const pre = `[${k}:v]fps=${FPS},${vcr ? `format=rgba,${cropChain(vcr)},` : ""}${lflip ? lflip + "," : ""}`;
+    const pre = `${inLabel}fps=${FPS},${vcr ? `format=rgba,${cropChain(vcr)},` : ""}${lflip ? lflip + "," : ""}`;
     if (l.fit === "cover" || l.fit === "contain") {
       const sc = l.fit === "cover" ? `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}` : `scale=${W}:${H}:force_original_aspect_ratio=decrease`;
       filters.push(`${pre}${sc},setsar=1,format=rgba,colorchannelmixer=aa=${op0.toFixed(3)}[ov${j}]`);
@@ -846,13 +888,35 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       const env = volEnv(l.volKf);
       ovAud.push(`[${ka}:a]asetpts=PTS-STARTPTS,volume=${(env ? 1 : vol).toFixed(3)}${env},aresample=48000,aformat=channel_layouts=stereo${ms > 0 ? `,adelay=${ms}|${ms}` : ""},apad,atrim=duration=${dur.toFixed(3)}[ova${j}]`);
     }
+    // 보이는 때만 — 이 레이어가 넣은 overlay 들의 enable 을 바꾼다
+    if (showExpr) {
+      for (let fi = fStart; fi < filters.length; fi++) {
+        const f = filters[fi];
+        if (!/overlay=/.test(f)) continue;
+        if (/:enable='[^']*'/.test(f)) filters[fi] = f.replace(/:enable='[^']*'/, `:enable='${showExpr}'`);
+        else { const cut = f.lastIndexOf("["); filters[fi] = `${f.slice(0, cut)}:enable='${showExpr}'${f.slice(cut)}`; }
+      }
+    }
   };
   const ovAud = [];
 
   // 겹치는 것 — 뒤 → 앞 (회의 3-26): 사진·스티커는 하나씩 얹고, 이어진 화면 글자는 묶어서 자막 엔진으로 한 번에
   const isImg = (l) => l.type === "image";
   const isText = (l) => l.type === "text" && String(l.text || "").trim();
-  const zs = tl.zLayers(p, layers).filter((l) => isImg(l) || isText(l));
+  // [ubase] 만들기 — 검정 위에 뒤 사진을 쌓는 순서대로, 만든 필터는 메인 화면 앞(ubAt)으로 옮긴다
+  if (underLs.length) {
+    const mark = filters.length;
+    const keepOut = vOut;
+    filters.push(`color=c=black:s=${W}x${H}:r=${FPS}:d=${(dur + 0.2).toFixed(3)},setsar=1[ub0]`);
+    vOut = "ub0";
+    underLs.forEach((l, i) => overlayImage(l, `u${i}`));
+    filters.push(`[${vOut}]null[ubase]`);
+    // 꽉 채운 화면(채우기·흐린 배경)이면 뒤 사진은 가려진다 — 아무도 안 쓰면 버린다 (이어지지 않은 칸이 있으면 ffmpeg 가 멈춤)
+    if (!filters.some((f) => f.startsWith("[ubase]") || f.includes("[ubase][") || f.includes("[ubase]setsar"))) filters.push(`[ubase]nullsink`);
+    filters.splice(ubAt, 0, ...filters.splice(mark));
+    vOut = keepOut;
+  }
+  const zs = tl.zLayers(p, layers).filter((l) => (isImg(l) && !l.under) || isText(l));
   let tg = 0;
   for (let zi = 0; zi < zs.length; ) {
     if (isImg(zs[zi])) {

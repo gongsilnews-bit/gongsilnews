@@ -10,6 +10,8 @@ import AiHelper, { Dots, lineOf } from "./AiHelper";
 import WritingBuddy from "./WritingBuddy";
 import StepBar from "./StepBar";
 import AutoEdit, { type RunInput } from "./AutoEdit";
+import { TRANSITIONS, type TransType } from "@/components/admin/studio-video/transitions";
+import { Mini, useLoop } from "@/components/admin/studio-video/TransPanel";
 import AutoRunView from "./AutoRun";
 import ChatStudio from "./ChatStudio";
 /** 지금 돌고 있는 자동편집 회차 (화면을 옮겨도 남게) */
@@ -58,7 +60,8 @@ function sentencesOf(says: string[]) {
   for (const s of says) for (const line of s.replace(/\r/g, "").split(/\n+/)) for (const t of line.split(/(?<=[.!?。…])\s+/)) if (t.trim()) out.push(t.trim());
   return out;
 }
-const TRANS_KO: [string, string][] = [["", "서서히"], ["바로", "바로"], ["밀기", "밀기"], ["위로밀기", "위로 밀기"], ["확대", "확대"], ["닦아내기", "닦아내기"]];
+// "바로"(툭 바뀜)는 이름만 "없음" (2026-12-24 사장님 "전환 없음") — 값은 예전 그대로 "바로"
+const TRANS_KO: [string, string][] = [["바로", "없음"], ["", "서서히"], ["밀기", "밀기"], ["위로밀기", "위로 밀기"], ["확대", "확대"], ["닦아내기", "닦아내기"]];
 
 export function charsFor(len: string) {
   const m = /(\d+(?:\.\d+)?)\s*분/.exec(len), s = /(\d+)\s*초/.exec(len);
@@ -179,6 +182,7 @@ export function StepScriptClassic({ p, set, recipe, go }: P) {
 
 /* ② 큐시트 — 화면구성(템플릿)을 큐시트 안에 (계획서 2-1) */
 export function StepCue({ p, set, recipe, go, open }: P) {
+  const [voiceEd, setVoiceEd] = useState(false); // [AI 보이스로 편집] — 녹화 없이 큐시트대로 성우 목소리·자료를 넣어 편집기로 (2026-12-24 사장님)
   const ps = useMemo(() => paras(p.script), [p.script]);
   const layout = LAYOUTS.find((l) => l.id === (p.layout || recipe?.layout)) || LAYOUTS[0];
   const [thumbs, setThumbs] = useState<Record<number, string>>({});
@@ -479,7 +483,7 @@ export function StepCue({ p, set, recipe, go, open }: P) {
         ))}
         <div style={{ fontSize: 13.5, fontWeight: 600, margin: "12px 0 6px" }}>더 바라는 점 <span style={{ fontSize: 12.5, color: T.sub, fontWeight: 400 }}>· 안 써도 돼요</span></div>
         <textarea value={cueAsk.note} onChange={(e) => setCueAsk({ note: e.target.value })} rows={2} placeholder="예: 숫자가 나오는 곳은 clip을 따로 · 제목은 3번만 바뀌게" style={{ ...field, resize: "vertical", lineHeight: 1.6, fontSize: 13.5 }} />
-        <div style={{ fontSize: 12.5, color: T.sub, marginTop: 8 }}>대본 글은 그대로 두고 clip 나누기 · 메인 자막 · 제목 · 움직임 · 전환을 채우고, clip마다 어울리는 무료 영상·사진(Pixabay·공실뉴스 사진)을 AI가 골라 넣어요. 이미 영상·사진이 있는 clip은 그대로. AI 그림 프롬프트는 [이미지·영상 프롬프트 만들기]로 따로.</div>
+        <div style={{ fontSize: 12.5, color: T.sub, marginTop: 8 }}>대본 글은 그대로 두고 clip 나누기 · 메인텍스트 · 제목 · 움직임 · 전환을 채우고, clip마다 어울리는 무료 영상·사진(Pixabay·공실뉴스 사진)을 AI가 골라 넣어요. 이미 영상·사진이 있는 clip은 그대로. AI 그림 프롬프트는 [이미지·영상 프롬프트 만들기]로 따로.</div>
       </div>
     ),
     prompt: () => {
@@ -517,7 +521,7 @@ export function StepCue({ p, set, recipe, go, open }: P) {
         setScenes((sc) => sc.map((x, k) => {
           const c = by.get(k + 1);
           if (!c) return x;
-          const mv = clean(c.move), tr = clean(c.trans).replace(/\s+/g, "");
+          const mv = clean(c.move), tr = clean(c.trans).replace(/\s+/g, "").replace(/^(전환)?없음$/, "바로"); // AI 가 "없음"이라 써도 툭 바뀜
           return { ...x, head: clean(c.cap) || x.head, title: clean(c.title) || (k === 0 ? x.title || p.title.trim() || undefined : undefined), title2: clean(c.title2) || undefined,
             move: MOVES.some(([, n]) => n === mv && n !== "자동") ? mv : x.move,
             trans: TRANS_KO.some(([v]) => v && v === tr) ? tr : tr === "서서히" ? undefined : x.trans };
@@ -530,7 +534,7 @@ export function StepCue({ p, set, recipe, go, open }: P) {
       for (const c of raw) {
         const from = Number(c.from), to = Number(c.to);
         if (from !== next || !(to >= from) || to > N) return `AI 답의 문장 번호가 어긋났어요 (${next}번부터 이어져야 해요). 다시 눌러 주세요.`;
-        const mv = clean(c.move), tr = clean(c.trans);
+        const mv = clean(c.move), tr = clean(c.trans).replace(/^\s*(전환\s*)?없음\s*$/, "바로");
         out.push({ id: sceneId(), say: sentences.slice(from - 1, to).join(" "), head: clean(c.cap) || undefined, title: clean(c.title) || undefined, title2: clean(c.title2) || undefined,
           move: MOVES.some(([, n]) => n === mv && n !== "자동") ? mv : undefined,
           trans: TRANS_KO.some(([v]) => v && v === tr.replace(/\s+/g, "")) ? tr.replace(/\s+/g, "") : undefined });
@@ -711,7 +715,7 @@ export function StepCue({ p, set, recipe, go, open }: P) {
           </div>
         )}
       </div>
-      <div style={{ border: `1px solid ${T.line}`, borderRadius: 14, background: T.card }}>
+      <div>
         {scenes.map((x, i) => {
           const f = typeof x.media === "number" && x.media > 0 ? fileOf(x.media) : undefined;
           const ed = edit && edit.i === i ? edit.k : null;
@@ -733,9 +737,13 @@ export function StepCue({ p, set, recipe, go, open }: P) {
               onMouseEnter={(e) => (e.currentTarget.style.background = T.hover)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>{text || empty}</div>
           );
           return (
-            <div key={x.id} style={{ display: "grid", gridTemplateColumns: "150px 1fr 36px", gap: 12, padding: "12px 14px", borderTop: i ? `1px solid ${T.line}` : 0, alignItems: "start", position: "relative" }}>
-              {i > 0 && <Gap top onAdd={() => addScene(i)} onMerge={() => mergeUp(i)} />}
+            <div key={x.id} style={{ display: "grid", gridTemplateColumns: "150px 1fr 36px", gap: 12, padding: "14px 14px 16px", border: `1px solid ${T.line}`, borderRadius: 14, background: T.card, marginTop: i ? 36 : 0, /* clip 마다 따로 카드, 사이에 띄움 — 가운데 전환 단추 자리 (2026-12-24 사장님 "붙이지 말고 살짝 공간을") */ alignItems: "start", position: "relative" }}>
+              {i > 0 && <Gap top mid onAdd={() => addScene(i)} onMerge={() => mergeUp(i)} />}
               {i === scenes.length - 1 && <Gap onAdd={() => addScene(i + 1)} />}
+              {/* 전환 — 앞 clip 에서 이 clip 으로 넘어오는 방식. 두 clip 사이 줄 위에 (2026-12-24 사장님 "전환은 사이 사이에") */}
+              {i > 0 && (
+                <TransPick value={x.trans || ""} label={`clip ${i} → clip ${i + 1}`} onPick={(v) => patch(i, { trans: v || undefined })} onAll={(v) => setScenes((sc) => sc.map((y) => ({ ...y, trans: v || undefined })))} />
+              )}
                             {/* 화면 그림 — 비어 있으면 보이는 화면 설명을 연하게 */}
               <div style={{ position: "relative", width: 150 }}>
               <button type="button" title={f ? f.name : "눌러서 사진·동영상 넣기"} onClick={() => { pickRow.current = i; pick.current?.click(); }}
@@ -762,16 +770,6 @@ export function StepCue({ p, set, recipe, go, open }: P) {
                   {MOVES.map(([, name]) => <option key={name} value={name === "자동" ? "" : name}>움직임 · {name}</option>)}
                   <optgroup label="모든 clip에 같게">
                     {MOVES.map(([, name]) => <option key={`all-${name}`} value={`all:${name === "자동" ? "" : name}`}>모두 · {name}</option>)}
-                  </optgroup>
-                </select>
-              )}
-              {/* 전환 — 이 clip 이 시작될 때 앞 장면에서 넘어오는 방식 (2026-12-21 사장님) */}
-              {typeof x.media === "number" && x.media > 0 && (
-                <select value={x.trans || ""} onChange={(e) => { const v = e.target.value; if (v.startsWith("all:")) { const tr = v.slice(4) || undefined; setScenes((sc) => sc.map((y) => ({ ...y, trans: tr }))); } else patch(i, { trans: v || undefined }); }} title="이 clip으로 넘어올 때 — 서서히 · 바로 · 밀기 · 위로 밀기 · 확대 · 닦아내기"
-                  style={{ marginTop: 4, width: 150, height: 26, padding: "0 6px", borderRadius: 6, border: `1px solid ${T.line}`, background: T.card, color: T.sub, fontSize: 12, fontFamily: T.sans, cursor: "pointer" }}>
-                  {TRANS_KO.map(([v, nm]) => <option key={nm} value={v}>전환 · {nm}</option>)}
-                  <optgroup label="모든 clip에 같게">
-                    {TRANS_KO.map(([v, nm]) => <option key={`all-${nm}`} value={`all:${v}`}>모두 · {nm}</option>)}
                   </optgroup>
                 </select>
               )}
@@ -802,8 +800,8 @@ export function StepCue({ p, set, recipe, go, open }: P) {
                 )}
                 {/* 자막(아래 띠) · 제목(위 띠) 한 줄에 — 제목은 비우면 앞 clip 제목이 이어짐 (2026-12-21 사장님) */}
                 <div style={{ display: "grid", gridTemplateColumns: "auto 1fr auto 1fr", gap: 8, alignItems: "start", marginTop: 2, paddingTop: 6, borderTop: `1px dashed ${T.line}` }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: T.sub, background: T.hover, borderRadius: 4, padding: "1px 6px", marginTop: 2, whiteSpace: "nowrap" }}>메인 자막</span>
-                  {box("head", x.head || "", "눌러서 메인 자막 쓰기")}
+                  <span style={{ fontSize: 12, fontWeight: 600, color: T.sub, background: T.hover, borderRadius: 4, padding: "1px 6px", marginTop: 2, whiteSpace: "nowrap" }}>메인텍스트</span>
+                  {box("head", x.head || "", "눌러서 메인텍스트 쓰기")}
                   <span title="위 띠 제목 자막 — 두 줄은 '윗줄 / 아랫줄'" style={{ fontSize: 12, fontWeight: 600, color: T.sub, background: T.hover, borderRadius: 4, padding: "1px 6px", marginTop: 2, whiteSpace: "nowrap" }}>제목 자막</span>
                   {(() => {
                     // 왼쪽 = 고정 제목(윗줄) · 오른쪽 = 소주제(아랫줄) — 둘 다 비우면 앞 clip 것이 이어짐 (2026-12-21 사장님)
@@ -846,7 +844,14 @@ export function StepCue({ p, set, recipe, go, open }: P) {
       )}
       <input ref={pick} type="file" accept="image/*,video/*" multiple style={{ display: "none" }} onChange={(e) => { const fl = e.target.files; void addFiles(fl).finally(() => { e.target.value = ""; }); }} />
       {/* 큐시트는 녹화할 때만 — ✦ AI 자동편집은 ① 대본으로 옮김 (2026-12-22 사장님 "큐시트는 녹음할때나 쓰자") */}
-      <Next label="녹화하고 편집" back={() => go(1)} onClick={() => go(3)} />
+      <Next label="녹화하고 편집" back={() => go(1)} onClick={() => go(3)}
+        extra={<button type="button" title="녹화 없이 AI 성우가 clip마다 읽고, 큐시트 자료를 화면에 넣어 편집기로 가요" disabled={!scenes.some((x) => x.say.trim())} onClick={() => setVoiceEd(true)} style={btn()}>AI 보이스로 편집</button>} />
+      {voiceEd && <AutoEdit p={p} set={set} recipe={recipe} cueOnly onClose={() => setVoiceEd(false)} onDone={(gss) => {
+        try { sessionStorage.setItem("gs-video-current", JSON.stringify({ dir: gss })); } catch {}
+        set((o) => ({ ...o, video: gss, mp4: undefined, done: Array.from(new Set([...o.done, 4])) }));
+        setVoiceEd(false);
+        go(4);
+      }} />}
       {findPlans && (
         <StockFind key={findRun} plans={findPlans} onClose={() => setFindPlans(null)} onPut={putFound}
           clips={scenes.map((x) => ({ say: x.say, has: typeof x.media === "number" && x.media > 0, thumb: typeof x.media === "number" ? thumbs[x.media] : undefined }))} />
@@ -892,7 +897,7 @@ export function StepRecord({ p, set, go }: P) {
       }
       (globalThis as { __gsvLive?: unknown }).__gsvLive = { at: Date.now(), tpl: layout.id, files };
       // 녹화 창에서 번호 자료를 넣고·바꾸고·빼면 이 프로젝트에도 (다시 열어도 그대로, 2026-12-21 사장님)
-      // 녹화 창에서 제목·메인 자막을 고치면 큐시트 clip 에도 (2026-12-21 사장님 "저장하면 큐시트하고 일치")
+      // 녹화 창에서 제목·메인텍스트를 고치면 큐시트 clip 에도 (2026-12-21 사장님 "저장하면 큐시트하고 일치")
       (globalThis as { __gsvLiveText?: unknown }).__gsvLiveText = (text: string) => set((o) => applyCueText(o, text));
       (globalThis as { __gsvLiveSave?: unknown }).__gsvLiveSave = (slot: number, file: File | null) => {
         if (!file) { set((o) => ({ ...o, files: o.files.filter((x) => x.slot !== slot) })); return Promise.resolve(true); }
@@ -965,13 +970,17 @@ export function StepEdit(props: P) {
 }
 function StepEditor({ p, set, go }: P) {
   // 편집 중인 파일(.gss)을 이 프로젝트에 기억 — 다음에 ④ 를 누르면 그 파일이 다시 열린다
+  // 위 단계 막대는 뺐다 (2026-12-24 사장님 "대본 큐시트 녹화 편집 이거 없애줘", 캡컷처럼 편집기가 화면 전체) — 편집기 [처음]으로 닫으면 ③ 녹화로
+  const wasOpen = React.useRef(false);
   const onEd = React.useCallback((open: boolean, dir?: string) => {
+    if (open) wasOpen.current = true;
+    else if (wasOpen.current) { wasOpen.current = false; go(3); return; }
     // .gss 로 저장된 편집 파일이 있으면 편집까지 한 것 — ④ 에 ✓ (2026-12-18 사장님 "저장했어 편집까지는 간 걸로")
     if (open && dir) set((o) => {
       const saved = /\.gss$/i.test(dir) && !o.done.includes(4);
       return o.video === dir && !saved ? o : { ...o, video: dir, done: saved ? [...o.done, 4] : o.done };
     });
-  }, [set]);
+  }, [set, go]);
   // 편집기가 켜지기 전에 — 동영상studio 는 "편집 중인 것(gs-video-current)"을 읽어 연다
   useState(() => {
     try {
@@ -980,12 +989,10 @@ function StepEditor({ p, set, go }: P) {
     return 0;
   });
   return <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", background: T.bg }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", borderBottom: `1px solid ${T.line}`, background: T.card }}>
+    {!p.video && <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", borderBottom: `1px solid ${T.line}`, background: T.card }}>
       <button type="button" style={btn()} onClick={() => go(3)}>← 녹화</button>
-      <span style={{ fontSize: 13.5, color: T.sub, width: 200, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.title}</span>
-      {/* 편집 중에도 단계 막대가 보이게 — 지금 ④ 편집 (2026-12-18 사장님 "편집 중이니까 4번까지 가야지") */}
       <div style={{ flex: 1 }}><StepBar step={4} done={p.done} onStep={go} slim /></div>
-    </div>
+    </div>}
     {p.video ? <VideoEditor onProject={onEd} /> : (
       // 이 프로젝트의 편집 파일이 아직 없으면 — 동영상studio 첫 화면 대신 안내 (2026-12-18 사장님 "프로젝트 편집창으로")
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
@@ -1206,15 +1213,103 @@ function ClipAi({ acts, extra }: { acts: ClipAct[]; extra?: React.ReactNode }) {
 }
 
 /** 장면 사이 — 마우스를 올리면 [＋ 장면 넣기]·[합치기] */
-function Gap({ top, onAdd, onMerge }: { top?: boolean; onAdd: () => void; onMerge?: () => void }) {
+/** 전환 고르기 — 사이 줄 가운데 작은 단추, 누르면 그림 카드 6개 (2026-12-24 사장님 "좀 세련되게") */
+function TransIcon({ v, on }: { v: string; on: boolean }) {
+  const a = on ? T.accent : "#9aa3b2", b = on ? "#c9d4e6" : "#dfe3ea";
+  const box = (x: number, f: string, o = 1) => <rect x={x} y={5} width={22} height={16} rx={2.5} fill={f} opacity={o} />;
+  return (
+    <svg width={52} height={26} viewBox="0 0 52 26" aria-hidden>
+      {v === "바로" && <>{box(3, b)}<line x1={26} y1={3} x2={26} y2={23} stroke={a} strokeWidth={1.6} />{box(27, a)}</>}
+      {v === "" && <>{box(8, b)}{box(22, a, 0.55)}</>}
+      {v === "밀기" && <>{box(3, b)}{box(27, a)}<path d="M20 13h10m-3-3 3 3-3 3" stroke="#fff" strokeWidth={1.6} fill="none" /></>}
+      {v === "위로밀기" && <><rect x={15} y={1} width={22} height={11} rx={2.5} fill={b} /><rect x={15} y={13} width={22} height={12} rx={2.5} fill={a} /><path d="M26 22v-7m-3 3 3-3 3 3" stroke="#fff" strokeWidth={1.6} fill="none" /></>}
+      {v === "확대" && <><rect x={15} y={5} width={22} height={16} rx={2.5} fill={b} /><rect x={20} y={9} width={12} height={8} rx={1.5} fill={a} /><path d="M17 7l3 2m15-2-3 2M17 19l3-2m15 2-3-2" stroke={a} strokeWidth={1.2} /></>}
+      {v === "닦아내기" && <><rect x={15} y={5} width={22} height={16} rx={2.5} fill={b} /><path d="M15 7.5a2.5 2.5 0 0 1 2.5-2.5H28v16H17.5a2.5 2.5 0 0 1-2.5-2.5z" fill={a} /><line x1={28} y1={3} x2={28} y2={23} stroke={a} strokeWidth={1.6} /></>}
+    </svg>
+  );
+}
+// 위 여섯 개(없음·서서히·밀기·위로 밀기·확대·닦아내기)와 같은 것은 빼고 — 편집기 전환 목록 그대로
+const TRANS_SAME = ["fade", "slideleft", "slideup", "zoomin", "wiperight"];
+const TRANS_MORE = TRANSITIONS.filter((x) => !TRANS_SAME.includes(x.id));
+const TRANS_GROUPS = [...new Set(TRANS_MORE.map((x) => x.group))];
+function MoreTile({ id, label, adv, on, onPick }: { id: string; label: string; adv: boolean; on: boolean; onPick: () => void }) {
+  const [hover, setHover] = useState(false);
+  const p = useLoop(hover); // 마우스를 올리면 움직인다 (편집기 전환 목록처럼)
+  return (
+    <button type="button" title={label} onClick={onPick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      style={{ display: "flex", flexDirection: "column", gap: 4, padding: 4, borderRadius: 8, border: `1px solid ${on ? T.accent : T.line}`, background: on ? T.accentSoft : T.card, cursor: "pointer", fontFamily: T.sans, position: "relative" }}>
+      <Mini type={id as TransType} p={p} />
+      <span style={{ fontSize: 11.5, fontWeight: on ? 700 : 500, color: on ? T.accent : T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", width: "100%", textAlign: "center" }}>{label}</span>
+      {adv && <span style={{ position: "absolute", top: 6, right: 6, fontSize: 9.5, fontWeight: 700, color: "#fff", background: "rgba(15,23,42,.65)", borderRadius: 4, padding: "1px 4px" }}>고급</span>}
+    </button>
+  );
+}
+function TransPick({ value, label, onPick, onAll }: { value: string; label: string; onPick: (v: string) => void; onAll: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [all, setAll] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("mousedown", off);
+    window.addEventListener("keydown", esc);
+    return () => { window.removeEventListener("mousedown", off); window.removeEventListener("keydown", esc); };
+  }, [open]);
+  const name = TRANS_KO.find(([v]) => v === value)?.[1] || TRANSITIONS.find((x) => x.id === value)?.label || "서서히";
+  const pick = (v: string) => { (all ? onAll : onPick)(v); setOpen(false); };
+  return (
+    <div ref={ref} style={{ position: "absolute", top: -33, left: "50%", transform: "translateX(-50%)", zIndex: open ? 40 : 6 /* 열면 아래 clip 전환 단추보다 위 */ }}>
+      <button type="button" onClick={() => setOpen((o) => !o)} title={`${label} 넘어갈 때`}
+        style={{ display: "flex", alignItems: "center", gap: 6, height: 28, padding: "0 12px 0 10px", borderRadius: 999, border: `1px solid ${open ? T.accent : T.line}`, background: T.card, color: open ? T.accent : T.sub, fontSize: 12.5, fontWeight: 600, fontFamily: T.sans, cursor: "pointer", boxShadow: "0 1px 4px rgba(15,23,42,.06)", whiteSpace: "nowrap" }}>
+        <span style={{ fontSize: 11, color: T.dim, fontWeight: 500 }}>전환</span>
+        <span>{name}</span>
+        <svg width={10} height={10} viewBox="0 0 10 10" aria-hidden><path d="M2 3.5 5 6.5 8 3.5" stroke="currentColor" strokeWidth={1.5} fill="none" /></svg>
+      </button>
+      {open && (
+        <div style={{ position: "absolute", top: 34, left: "50%", transform: "translateX(-50%)", width: 480, maxHeight: 460, overflowY: "auto", padding: 12, borderRadius: 12, background: T.card, border: `1px solid ${T.line}`, boxShadow: "0 12px 32px rgba(15,23,42,.14)" }}>
+          <div style={{ fontSize: 12, color: T.dim, marginBottom: 8, fontFamily: T.sans }}>{label} 넘어갈 때</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+            {TRANS_KO.map(([v, nm]) => {
+              const on = v === value;
+              return (
+                <button key={nm} type="button" onClick={() => pick(v)}
+                  style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 4px 7px", borderRadius: 8, border: `1px solid ${on ? T.accent : T.line}`, background: on ? T.accentSoft : T.card, color: on ? T.accent : T.text, fontSize: 12.5, fontWeight: on ? 700 : 500, fontFamily: T.sans, cursor: "pointer" }}>
+                  <TransIcon v={v} on={on} />
+                  {nm}
+                </button>
+              );
+            })}
+          </div>
+          {/* 편집기의 모든 전환 (기본·고급) — 녹화 창에서는 서서히로 보이고, [AI 보이스로 편집]·편집기에서 그 전환으로 (2026-12-24 사장님 "모든 전환효과 고급효과도") */}
+          {TRANS_GROUPS.map((g) => (
+            <div key={g}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: T.sub, margin: "12px 0 6px", fontFamily: T.sans }}>{g}</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
+                {TRANS_MORE.filter((x) => x.group === g).map((x) => <MoreTile key={x.id} id={x.id} label={x.label} adv={x.tier === "adv"} on={x.id === value} onPick={() => pick(x.id)} />)}
+              </div>
+            </div>
+          ))}
+          <div style={{ fontSize: 11.5, color: T.dim, marginTop: 10, lineHeight: 1.5, fontFamily: T.sans }}>아래 전환은 녹화 창에서는 서서히로 보이고, [AI 보이스로 편집]과 편집기에서는 고른 전환으로 나와요.</div>
+          <label style={{ position: "sticky", bottom: -12, display: "flex", alignItems: "center", gap: 6, margin: "10px -12px -12px", padding: "8px 12px 10px", background: T.card, borderTop: `1px solid ${T.line}`, fontSize: 12.5, color: T.sub, fontFamily: T.sans, cursor: "pointer" }}>
+            <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} style={{ accentColor: T.accent }} />
+            모든 clip에 같게
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
+function Gap({ top, mid, onAdd, onMerge }: { top?: boolean; /** 가운데에 전환 칸이 있다 — 단추를 양옆으로 */ mid?: boolean; onAdd: () => void; onMerge?: () => void }) {
   const [on, setOn] = useState(false);
   const b: React.CSSProperties = { border: `1px solid ${T.accent}`, background: T.card, color: T.accent, borderRadius: 999, padding: "3px 12px", fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: T.sans, boxShadow: "0 2px 8px rgba(0,0,0,.08)" };
   return (
     <div onMouseEnter={() => setOn(true)} onMouseLeave={() => setOn(false)}
-      style={{ position: "absolute", left: 0, right: 0, ...(top ? { top: -13 } : { bottom: -13 }), height: 26, zIndex: 4, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+      style={{ position: "absolute", left: 0, right: 0, ...(top ? { top: -32 } : { bottom: -13 }), height: 26, zIndex: 4, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
       {on && <>
         <div style={{ position: "absolute", left: 14, right: 14, top: 12, borderTop: `2px solid ${T.accent}` }} />
         <button type="button" style={{ ...b, position: "relative" }} onClick={() => { setOn(false); onAdd(); }}>＋ clip 넣기</button>
+        {mid && <span style={{ width: 160 }} />}
         {onMerge && <button type="button" style={{ ...b, position: "relative" }} onClick={() => { setOn(false); onMerge(); }}>⇅ 합치기</button>}
       </>}
     </div>

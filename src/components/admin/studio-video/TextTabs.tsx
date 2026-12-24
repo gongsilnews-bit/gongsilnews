@@ -3,7 +3,7 @@
 // 글자 칸 — 캡컷처럼 탭으로 (회의 3-28, 2026-10-19 사장님)
 //  ① 텍스트 (기본 · 디자인 · 내 설정 = 모양만)  ② 애니메이션 (인 · 아웃 · 반복 · 효과음)  ③ 템플릿 (꾸민 글자 · 예능 자막 · 내 템플릿 = 모양 + 움직임)
 //  (2026-10-20 사장님: 텍스트를 만들고 → 애니메이션을 입히고 → 템플릿으로. 말풍선은 스티커로)
-//  메인자막·화면 글자가 같이 쓴다. 어느 탭에서나 맨 아래 [사전 설정으로 저장]
+//  메인텍스트·화면 글자가 같이 쓴다. 어느 탭에서나 맨 아래 [사전 설정으로 저장]
 import React, { useEffect, useState } from "react";
 import type { LayerAnim } from "./types";
 import { DEFAULT_FONT } from "@/lib/studio-video/fonts";
@@ -53,7 +53,7 @@ const FOCUS_EVT = "studio-text-basic";
 export const focusTextBasic = () => { resetTextTabs(); window.dispatchEvent(new Event(FOCUS_EVT)); };
 
 export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, anim, bubble, onClose, footerTop, pxPer100 = 67, titleExtra, posEl, basicBottom, sample, kindTabs, newsEl, newsCount }: {
-  /** 메인자막 [뉴스 자막] 묶음 — 녹화와 같은 뉴스 자막 고르기 (2026-12-23). 있으면 그 묶음에서 이것을 보인다 */
+  /** 메인텍스트 [뉴스 자막] 묶음 — 녹화와 같은 뉴스 자막 고르기 (2026-12-23). 있으면 그 묶음에서 이것을 보인다 */
   newsEl?: React.ReactNode;
   newsCount?: number;
   /** 제목 자리 — "텍스트" + 지금 고치는 것 (2026-10-25) */
@@ -61,15 +61,15 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
   /** 템플릿 칸 미리보기 글 — 지금 자막·글자 (2026-10-21) */
   sample?: string;
   title: string;
-  /** 제목 줄 오른쪽 — 메인자막 적용 범위 단추 */
+  /** 제목 줄 오른쪽 — 메인텍스트 적용 범위 단추 */
   titleExtra?: React.ReactNode;
-  /** [기본] 색상 아래·문자 간격 위 — 메인자막 위치 */
+  /** [기본] 색상 아래·문자 간격 위 — 메인텍스트 위치 */
   posEl?: React.ReactNode;
   /** [기본] 맨 아래 — 화면 글자 적용 범위·순서 */
   basicBottom?: React.ReactNode;
   /** 글자 크기 100% 일 때 완성 영상에서의 글자 크기 (px) — 크기를 % 대신 글자 크기 숫자로 보여 준다 */
   pxPer100?: number;
-  /** 맨 아래 고정 줄 — 메인자막 적용 범위 [전체 적용][선택 클립 적용] (어느 탭에서나 보이게) */
+  /** 맨 아래 고정 줄 — 메인텍스트 적용 범위 [전체 적용][선택 클립 적용] (어느 탭에서나 보이게) */
   footerTop?: React.ReactNode;
   /** photo = 이미지 편집 글자 (애니메이션 탭 없음, 크기는 픽셀 그대로) */
   kind: "sub" | "layer" | "photo";
@@ -78,7 +78,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
   onLook: (patch: TextLook) => void;
   /** 사전 설정 스타일 — 그 모양 그대로 (클립마다 따로 바꾼 모양까지 덮는다) */
   onPresetLook: (look: SubLook) => void;
-  /** [텍스트 › 기본] 맨 위 — 메인자막: 적용 범위·이 클립 자막·보이기·위치 / 화면 글자: 글·자리·적용 범위·순서 */
+  /** [텍스트 › 기본] 맨 위 — 메인텍스트: 적용 범위·이 클립 자막·보이기·위치 / 화면 글자: 글·자리·적용 범위·순서 */
   basicTop?: React.ReactNode;
   anim?: AnimBodyProps;
   /** [텍스트 › 말풍선] — 화면 글자만 */
@@ -292,7 +292,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
               </div>
               {posEl}
               {/* 말머리 (옛 이름 머리 딱지, 2026-10-31 사장님) — 자막 위 왼쪽 작은 글 (NEWS·속보 …), 자막과 같이 움직인다 (2026-10-22 사장님) */}
-              {kind === "photo" && /* 메인자막에선 뺌 (2026-12-23 사장님 "말머리 없애줘") */ (
+              {kind === "photo" && /* 메인텍스트에선 뺌 (2026-12-23 사장님 "말머리 없애줘") */ (
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
                   <span style={{ ...label, margin: 0, flexShrink: 0 }}>말머리</span>
                   <Toggle on={Boolean(look.tag)} onChange={(v) => onLook({ tag: v ? "NEWS" : "", ...(v && !look.tagColor ? { tagColor: "#1D4ED8" } : {}) })} />
@@ -377,7 +377,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
                 look.outline || "#000000", (c) => onLook({ outline: c }),
                 Math.round(Number(look.outlineWidth ?? (kind === "sub" ? 3 : 4))) || 3, 1, 12, (v) => onLook({ outlineWidth: v }),
                 Math.round((look.outlineAlpha ?? 0) * 100), (v) => onLook({ outlineAlpha: v ? v / 100 : undefined }))}
-              {/* 예능 자막 — 이중 테두리 · 그라데이션 (메인자막, 2026-10-19 사장님) */}
+              {/* 예능 자막 — 이중 테두리 · 그라데이션 (메인텍스트, 2026-10-19 사장님) */}
               {(() => {
                 const o2 = Number(look.outline2Width || 0) > 0;
                 const ok2 = !look.bg;
@@ -555,7 +555,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
 // 기본템플릿 묶음 단추 맨 끝(뉴스 자막 바 옆)에 예능 자막 한 묶음 (2026-12-23 사장님)
 const VARIETY_TAB = "예능 자막";
 const NEWS_TAB = "뉴스 자막";
-/** 템플릿·디자인 묶음 — 뉴스 자막은 메인자막 [속성 › 기본]의 뉴스 자막 칸 하나로 (2026-12-23 사장님 "기본 템플릿에서 뉴스 자막 없애줘") */
+/** 템플릿·디자인 묶음 — 뉴스 자막은 메인텍스트 [속성 › 기본]의 뉴스 자막 칸 하나로 (2026-12-23 사장님 "기본 템플릿에서 뉴스 자막 없애줘") */
 const TPL_GROUPS = [...BASIC_GROUPS, ...EFFECT_GROUPS, VARIETY_TAB].filter((g) => g !== NEWS_TAB);
 const VARIETY_COUNT = VARIETY_PRESETS.reduce((n, g) => n + g.items.length, 0);
 const VARIETY_IDS = new Set(VARIETY_PRESETS.flatMap((g) => g.items.map((x) => x.id)));

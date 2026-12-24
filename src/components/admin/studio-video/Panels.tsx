@@ -5,7 +5,7 @@ import { VoiceAvatar, koVoice } from "./voiceKo";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { LibTag, Asset, Layer, LibItem, Project, ProjBins, Ratio, Fill, StockItem, Settings } from "./types";
 import { AiImagesTab } from "./AiImages";
-import { DRAG_MEDIA, blankDragImage, mediaDrag, RATIO_LABEL, RATIO_PICK, autoSubPosition, errText, videoBridge, fmtTime } from "./types";
+import { DRAG_MEDIA, thumbDragImage, mediaDrag, RATIO_LABEL, RATIO_PICK, autoSubPosition, errText, videoBridge, fmtTime } from "./types";
 import { STUDIO_VOICES, VOICE_MOODS, voicePhoto, findVoice, MY_VOICE_ID, isTypecast, isEleven } from "@/lib/studio-video/voices";
 import { ElevenMark, ElevenTab, FavStar, TypecastMark, TypecastTab, useVoiceFavs } from "./TypecastVoices";
 import { MyVoicePane } from "./MyVoice";
@@ -43,12 +43,20 @@ export function VoiceFace({ id, name, size = 52 }: { id: string; name: string; s
   );
 }
 
-export function Side({ title, onClose, children, footer, titleExtra, tabs }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; /** 제목 오른쪽 작은 단추들 */ titleExtra?: React.ReactNode; /** 제목 자리에 따로 그린 제목 — 있으면 제목 글 대신 (텍스트 칸: "텍스트 · 메인자막 · 클립 3", 2026-10-25 사장님) */ tabs?: React.ReactNode }) {
+export function Side({ title, onClose, children, footer, titleExtra, tabs }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; /** 제목 오른쪽 작은 단추들 */ titleExtra?: React.ReactNode; /** 제목 자리에 따로 그린 제목 — 있으면 제목 글 대신 (텍스트 칸: "텍스트 · 메인텍스트 · 클립 3", 2026-10-25 사장님) */ tabs?: React.ReactNode }) {
+  // 넓히기 단추 — 브루처럼 제목 오른쪽 단추로 칸을 넓게/원래대로 (모든 칸 같이 기억, 2026-12-24 사장님)
+  const [wide, setWide] = useState(() => { try { return localStorage.getItem("studioVideo.sideWide") === "1"; } catch { return false; } });
+  const flip = () => setWide((w) => { const n = !w; try { localStorage.setItem("studioVideo.sideWide", n ? "1" : "0"); } catch { /* */ } return n; });
   return (
-    <aside style={{ position: "relative", width: 380, flexShrink: 0, display: "flex", flexDirection: "column", background: C.panel, borderLeft: `1px solid ${C.line}`, fontFamily: FONT, color: C.text, minHeight: 0 }}>
+    <aside style={{ position: "relative", width: wide ? "min(680px, 46vw)" : 380, flexShrink: 0, display: "flex", flexDirection: "column", background: C.panel, borderLeft: `1px solid ${C.line}`, fontFamily: FONT, color: C.text, minHeight: 0 }}>
       <div style={{ display: "flex", alignItems: "center", padding: "14px 16px", borderBottom: `1px solid ${C.line}` }}>
         {tabs ? <span style={{ flex: titleExtra ? undefined : 1, minWidth: 0, display: "flex" }}>{tabs}</span> : <span style={{ flex: titleExtra ? undefined : 1, fontSize: 17, fontWeight: 800, whiteSpace: "nowrap" }}>{title}</span>}
         {titleExtra && <span style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: "flex-end", gap: 4, marginRight: 8 }}>{titleExtra}</span>}
+        <button type="button" className="gsv-wide" onClick={flip} title={wide ? "원래 너비로" : "넓게 보기"} style={{ width: 30, height: 30, marginRight: 6, border: 0, borderRadius: 6, background: C.card, color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            {wide ? <><path d="M4 4v16" /><path d="M8 12h12" /><path d="M15 7l5 5-5 5" /></> : <><path d="M20 4v16" /><path d="M16 12H4" /><path d="M9 7l-5 5 5 5" /></>}
+          </svg>
+        </button>
         <button type="button" onClick={onClose} title="닫기" style={{ border: 0, background: "transparent", color: C.sub, cursor: "pointer" }}>
           <Icon name="close" size={22} />
         </button>
@@ -61,8 +69,42 @@ export function Side({ title, onClose, children, footer, titleExtra, tabs }: { t
 
 // 내 자료 폴더 — 큰 칩 줄은 빼고, 목록 맨 위에 작은 줄로 (프리미어 프로젝트 칸처럼, 2026-10-25 사장님)
 const FOLDERS = true;
-const tabBtn = (on: boolean): React.CSSProperties => ({ flex: 1, height: 38, border: 0, borderBottom: `2px solid ${on ? C.sel : "transparent"}`, background: "transparent", color: on ? C.text : C.sub, fontSize: 14.5, fontWeight: 800, fontFamily: FONT, cursor: "pointer" });
-const chip = (on: boolean): React.CSSProperties => ({ height: 32, padding: "0 12px", borderRadius: 5, border: `1px solid ${on ? C.sel : C.line2}`, background: on ? C.sel : "transparent", color: on ? C.selText : C.sub, fontSize: 13.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" });
+// 브루처럼 깔끔하게 (2026-12-24 사장님 "디자인 전체적으로 이렇게 깔끔하게") — 탭: 흰 밑줄 · 칩: 고르면 회색 알약, 아니면 얇은 테두리
+const tabBtn = (on: boolean): React.CSSProperties => ({ flex: 1, height: 46, border: 0, borderBottom: `2px solid ${on ? C.text : "transparent"}`, background: "transparent", color: on ? C.text : C.sub, fontSize: 15, fontWeight: on ? 800 : 600, fontFamily: FONT, cursor: "pointer" });
+const chipBase = (on: boolean): React.CSSProperties => ({ height: 34, padding: "0 12px", borderRadius: 8, border: `1px solid ${on ? "#38383e" : "#2e2e33"}`, background: on ? "#38383e" : "transparent", color: on ? C.text : C.sub, fontSize: 13.5, fontWeight: on ? 800 : 600, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" });
+const chip = chipBase;
+/** 선 탭 — 칸 없이 글자와 밑줄만 (2026-12-24 사장님 "선으로 깔끔하게") */
+// 브루처럼 칸을 고르게 나눠 크게 — 고른 탭은 흰 글씨·굵은 밑줄 (2026-12-24 사장님 "가독성 있게 클릭하면 체크되게")
+const lineTab = (on: boolean): React.CSSProperties => ({ flex: 1, height: 44, padding: "0 4px", marginBottom: -1, border: 0, borderBottom: `2.5px solid ${on ? C.text : "transparent"}`, background: "transparent", color: on ? C.text : "#8b8b93", fontSize: 15.5, fontWeight: on ? 800 : 500, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" });
+
+/** 캡컷식 작은 펼침 메뉴 — 단추를 누르면 아래에 목록 (✓ = 지금 것) */
+type DropItem = { label: string; on?: boolean; danger?: boolean; onClick: () => void } | "|";
+function Drop({ trigger, items, title, align = "right" }: { trigger: React.ReactNode; items: DropItem[]; title?: string; align?: "left" | "right" }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const off = () => setOpen(false);
+    window.addEventListener("pointerdown", off);
+    return () => window.removeEventListener("pointerdown", off);
+  }, [open]);
+  return (
+    <span style={{ position: "relative", display: "inline-flex", flexShrink: 0 }} onPointerDown={(e) => e.stopPropagation()}>
+      <button type="button" title={title} onClick={() => setOpen(!open)}
+        style={{ height: 30, padding: "0 6px", border: 0, borderRadius: 6, background: open ? "#3a3a40" : "transparent", color: C.text, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 3 }}>{trigger}</button>
+      {open && (
+        <div style={{ position: "absolute", top: 34, [align]: 0, zIndex: 50, minWidth: 190, padding: "6px 0", borderRadius: 8, background: "#2b2b30", border: "1px solid #3a3a40", boxShadow: "0 12px 30px rgba(0,0,0,.55)" } as React.CSSProperties}>
+          {items.map((x, i) => x === "|" ? <div key={i} style={{ height: 1, background: "#3a3a40", margin: "5px 0" }} /> : (
+            <button key={i} type="button" onClick={() => { x.onClick(); setOpen(false); }}
+              style={{ width: "100%", height: 34, padding: "0 14px 0 10px", border: 0, background: "transparent", color: x.danger ? "#f26d6d" : C.text, fontSize: 13, fontWeight: x.danger ? 700 : 400, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, textAlign: "left", whiteSpace: "nowrap" }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "#36363c")} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+              <span style={{ width: 16, display: "flex", color: x.danger ? "#f26d6d" : C.sel }}>{x.danger ? <Icon name="trash" size={15} /> : x.on && <Icon name="check" size={15} stroke={2.4} />}</span>{x.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </span>
+  );
+}
 
 /* ── 자료 고르기 ── */
 export type LibPickAction = "replace" | "insert" | "overlay";
@@ -77,9 +119,14 @@ export function keywordsOf(text: string): string[] {
   return out.slice(0, 10);
 }
 
-export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab = "mine", overlay = false, target, aiClips, pro, onAiMake, onTrim, onBins, only }: { /** 프로젝트를 따로 뺀 칸 — "proj" = [프로젝트] 칸 (폴더), "all" = 사진·영상 칸 (모든 자료). 없으면 [이 프로젝트]·[전체] 전환 (2026-11-02 사장님) */ only?: "proj" | "all"; /** 프로젝트 폴더 저장 — 있으면 [이 프로젝트]·[전체] (2026-11-02 사장님) */ onBins?: (b: ProjBins) => void; /** 텍스트 편집 — 두 번 누르면 쓸 부분(사진은 길이) 고르는 창 (2026-10-25 사장님) */ onTrim?: (item: LibItem) => void; /** [AI 이미지·영상 제작] 열기 (2026-10-21 사장님: 사진·영상 쪽에서) */ onAiMake?: () => void; project: Project; canReplace: boolean; onPick: (item: LibItem, action: LibPickAction) => Promise<void> | void; onClose: () => void; initialTab?: string; overlay?: boolean; /** 고른 클립 — 무료 자료에서 [교체할 이미지]·찾기 낱말 */ target?: { thumb: string; text: string } | null; /** 타임라인 편집 (캡컷처럼) — 썸네일 ＋ 단추로 넣기, 넣기 단추·크게 보기 없음 */ pro?: { onPlus: (item: LibItem) => void | Promise<void>; /** 두 번 누르면 소스 모니터에 열기 (2026-10-25) */ onSource?: (item: LibItem) => void }; /** [AI 그림] 탭 — 클립별 AI 그림 (편집 화면에서만) */ aiClips?: { selected: string[]; ensureAsset: (item: LibItem) => Promise<Asset>; apply: (fn: (p: Project) => void) => void } }) {
+export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab = "mine", overlay = false, target, aiClips, pro, onAiMake, onTrim, onBins, only, tabCtl, onRange }: { /** 브루처럼 그림 위 [⋯] › 삽입 범위 (텍스트 편집, 2026-12-24 사장님) */ onRange?: { hasSel: boolean; hasScene: boolean; run: (it: LibItem, scope: "sel" | "cur" | "scene" | "all" | "new") => void }; /** 바깥(캡컷식 왼쪽 분류)에서 정하는 탭 — 있으면 안쪽 탭 줄을 숨긴다 (2026-12-24) */ tabCtl?: string; /** 프로젝트를 따로 뺀 칸 — "proj" = [프로젝트] 칸 (폴더), "all" = 사진·영상 칸 (모든 자료). 없으면 [이 프로젝트]·[전체] 전환 (2026-11-02 사장님) */ only?: "proj" | "all"; /** 프로젝트 폴더 저장 — 있으면 [이 프로젝트]·[전체] (2026-11-02 사장님) */ onBins?: (b: ProjBins) => void; /** 텍스트 편집 — 두 번 누르면 쓸 부분(사진은 길이) 고르는 창 (2026-10-25 사장님) */ onTrim?: (item: LibItem) => void; /** [AI 이미지·영상 제작] 열기 (2026-10-21 사장님: 사진·영상 쪽에서) */ onAiMake?: () => void; project: Project; canReplace: boolean; onPick: (item: LibItem, action: LibPickAction) => Promise<void> | void; onClose: () => void; initialTab?: string; overlay?: boolean; /** 고른 클립 — 무료 자료에서 [교체할 이미지]·찾기 낱말 */ target?: { thumb: string; text: string } | null; /** 타임라인 편집 (캡컷처럼) — 썸네일 ＋ 단추로 넣기, 넣기 단추·크게 보기 없음 */ pro?: { onPlus: (item: LibItem) => void | Promise<void>; /** 누르면 가운데 플레이어에 미리 보기 (캡컷처럼, 2026-12-24) */ onPeek?: (m: { kind: "video" | "image"; url: string; name: string; t: number; auto?: boolean; n?: number }) => void; /** 지금 미리 보는 영상 자리 — 그 그림에 세로 줄 */ peek?: { url: string; t: number; dur: number; playing: boolean } | null; /** 멈춰 있을 때 그 그림 위 마우스 자리로 */ onPeekSeek?: (t: number) => void; /** 두 번 누르면 소스 모니터에 열기 (2026-10-25) */ onSource?: (item: LibItem) => void }; /** [AI 그림] 탭 — 클립별 AI 그림 (편집 화면에서만) */ aiClips?: { selected: string[]; ensureAsset: (item: LibItem) => Promise<Asset>; apply: (fn: (p: Project) => void) => void } }) {
   const b = videoBridge();
   const [tab, setTab] = useState(only === "proj" ? "mine" : initialTab === "drone" ? "free" : initialTab === "vacancy" || initialTab === "store" || initialTab === "ai" ? "mine" : initialTab);
+  useEffect(() => { if (tabCtl) setTab(tabCtl); }, [tabCtl]);
+  // 타임라인 편집(캡컷식) — 분류 단추는 작은 글자 탭으로 (2026-12-24 "미디어 캡컷 스타일로")
+  const chip = (on: boolean): React.CSSProperties => pro
+    ? { height: 24, padding: "0 9px", borderRadius: 12, border: "none", background: on ? C.card : "transparent", color: on ? C.text : C.dim, fontSize: 12, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: "pointer" }
+    : chipBase(on);
   const [vacOn, setVacOn] = useState(initialTab === "vacancy"); // 내 자료 › [공실 사진]
   const [kind, setKind] = useState<"all" | "image" | "video">("all");
   const [fav, setFav] = useState(false);
@@ -89,6 +136,10 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   // 고르기 — 여러 개 골라 목록에서 빼기 (PC 파일은 그대로, 다시 불러오면 다시 보인다)
   const [selMode, setSelMode] = useState(false);
   const [chk, setChk] = useState<string[]>([]);
+  /** 영상 그림 위에 마우스 — 캡컷처럼 세로 줄이 따라가며 그 자리 장면 (2026-12-24 사장님 "클릭하면 줄이 가고 캡컷과 같이") */
+  const [scrub, setScrub] = useState<{ id: string; f: number } | null>(null);
+  const [band, setBand] = useState<{ l: number; t: number; r: number; b: number } | null>(null);
+  const lastChk = useRef(""); // Shift+클릭 범위의 시작
   const [q, setQ] = useState("");
   // 보기 — 사진으로 / 리스트로 (이 PC 에 기억) · 리스트 정렬 · 내 폴더 (2026-10-22 사장님)
   const [view, setViewS] = useState<"grid" | "list">(() => { try { return localStorage.getItem("gsv-lib-view") === "list" ? "list" : "grid"; } catch { return "grid"; } });
@@ -98,10 +149,17 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   const [tag, setTag] = useState(""); // 고른 폴더 ("" = 전체) — 지금은 폴더를 숨겨서 늘 ""
   const [tagMenu, setTagMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [itemMenu, setItemMenu] = useState<{ ids: string[]; x: number; y: number } | null>(null);
+  // 그림 위 [⋯] 메뉴 · [⤢] 크게 보기 (브루처럼, 2026-12-24 사장님)
+  const [tileMenu, setTileMenu] = useState<{ it: LibItem; x: number; y: number; sub: boolean } | null>(null);
+  const [bigView, setBigView] = useState<{ list: LibItem[]; i: number } | null>(null);
   const [naming, setNaming] = useState<{ id: string; name: string } | null>(null); // 새 폴더 · 이름 바꾸기
   const [dropTag, setDropTag] = useState("");
   const loadTags = async () => { try { if (b?.lib.tags) setTags(await b.lib.tags()); } catch {} };
   const [items, setItems] = useState<LibItem[] | null>(null);
+  // 방금 PC에서 불러온 것 — 이 칸이 열려 있는 동안 목록 맨 앞에 (2026-12-24 사장님: 예전에 불러온 파일이면 뒤에 묻혀 있던 것)
+  const fresh = useRef<string[]>([]);
+  const restored = useRef(false); // 쓰는 것 되살리기 — 칸을 열 때 한 번
+  const listTop = useRef<HTMLDivElement>(null);
   // [이 프로젝트] · [전체] — 이 프로젝트에 넣은 것·영상에 쓴 것만 / 모든 자료. 폴더는 프로젝트 안에만 (프리미어의 빈처럼, 2026-11-02 사장님)
   const [scope, setScope] = useState<"proj" | "all">(only || (onBins ? "proj" : "all"));
   const [pf, setPf] = useState(""); // 들어가 있는 프로젝트 폴더 ("" = 이 프로젝트 전체)
@@ -198,7 +256,29 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
     if (!b) return;
     setItems(null);
     try {
-      setItems(await b.lib.list({ kind, fav: fav || tab === "fav", q, source: tab === "ai" || aiOnly ? "ai" : rec ? "record" : cap ? "capture" : "", ...(tag ? { tag } : {}) } as Parameters<typeof b.lib.list>[0]));
+      const ask = () => b.lib.list({ kind, fav: fav || tab === "fav", q, source: tab === "ai" || aiOnly ? "ai" : rec ? "record" : cap ? "capture" : "", ...(tag ? { tag } : {}) } as Parameters<typeof b.lib.list>[0]);
+      let got = await ask();
+      // 영상에 쓰는데 목록에서 빠진 것 — 한 번 되살린다 (2026-12-24 사장님: 쓰는 것은 없어지면 안 된다)
+      if (!restored.current && b.lib.restore && tab === "mine") {
+        restored.current = true;
+        const all = await b.lib.list({ kind: "all", fav: false, q: "", source: "" });
+        const have = new Set(all.map((x) => normP(x.path)));
+        const lost = [...usedPaths].length ? [...Object.values(project.assets || {}).map((a) => a.path), ...(project.materials || []).map((m) => m.path)].filter((x): x is string => Boolean(x) && !have.has(normP(x))) : [];
+        if (lost.length && (await b.lib.restore(lost).catch(() => [])).length) got = await ask();
+      }
+      // 편집기가 저절로 만든 뉴스 자막 그림은 내 자료에 보이지 않게 (2026-12-24 사장님 "뉴스 자막은 빼야지") — 파일은 영상에 쓰이니 그대로 둔다
+      got = got.filter((x) => !/^뉴스자막_/.test(x.name || ""));
+      // 타임라인 편집 — 이 프로젝트에 쓰인 사진·영상은 내 자료 목록에 없어도 모두 (2026-12-24 사장님 "모두 하면 다 나와야지 프로젝트에 있는 것이")
+      if (pro && tab === "mine" && !q && !fav && !rec && !cap && !aiOnly && !tag) {
+        const newsIds = new Set((project.layers || []).filter((l) => l.news && l.asset).map((l) => l.asset!));
+        const have = new Set(got.map((x) => normP(x.path)));
+        const extra: LibItem[] = Object.values(project.assets || {})
+          .filter((a) => a.kind !== "audio" && !a.missing && !newsIds.has(a.id) && !/^뉴스자막_/.test(a.name || "") && !have.has(normP(a.path)) && (kind === "all" || a.kind === kind))
+          .map((a) => ({ id: a.id, path: a.path, name: a.name, kind: a.kind, source: "project", fav: false, duration: a.duration, width: a.width, height: a.height, url: a.url, thumb: a.thumb || (a.kind === "image" ? a.url : ""), ready: true }));
+        got = [...got, ...extra];
+      }
+      const f = fresh.current;
+      setItems(f.length ? [...f.map((id) => got.find((x) => x.id === id)).filter((x): x is LibItem => Boolean(x)), ...got.filter((x) => !f.includes(x.id))] : got);
       void loadTags();
     } catch (e) {
       setMsg(errText(e));
@@ -230,10 +310,14 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
     const added = await b.lib.pick();
     if (added.length) {
       addProj(added.map((x) => x.id)); // 불러온 것은 이 프로젝트에 (들어가 있는 폴더가 있으면 그 폴더로)
+      const ids = added.map((x) => x.id);
+      fresh.current = [...ids, ...fresh.current.filter((id) => !ids.includes(id))];
       setTab("mine");
       setVacOn(false);
+      setSortBy("date"); // 이름·길이 순이면 맨 앞에 안 오니
       await load();
       setPicked(added[0]);
+      requestAnimationFrame(() => listTop.current?.scrollIntoView({ block: "nearest" }));
     }
   };
   // 검색어가 없으면 부동산 영상에 어울리는 기본 자료를 보여 준다 (검색창은 비워 둔 채로, 2026-10-29 사장님)
@@ -437,8 +521,14 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
     setBusy("");
   };
   // 목록에서 빼기 (PC 파일은 그대로) — 그림 위 ✕ · Del 키 · [고르기] 여러 개
-  const drop = async (ids: string[]) => {
-    if (!b || !ids.length) return;
+  const drop = async (ids0: string[]) => {
+    if (!b || !ids0.length) return;
+    // 영상에 쓰고 있는 것은 빼지 않는다 (2026-12-24 사장님)
+    const used = (items || []).filter((it) => ids0.includes(it.id) && usedIn(it)).map((it) => it.id);
+    const ids = ids0.filter((id) => !used.includes(id));
+    if (used.length) setMsg(ids.length ? `영상에 쓰고 있는 ${used.length}개는 뺄 수 없어서 남겨 두고, 나머지 ${ids.length}개만 뺐어요.` : `영상에 쓰고 있는 사진·영상이라 뺄 수 없어요.`);
+    else setMsg("");
+    if (!ids.length) return;
     try {
       for (const id of ids) await b.lib.remove(id);
     } catch (e) {
@@ -449,14 +539,32 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
     setChk((v) => v.filter((x) => !ids.includes(x)));
     load();
   };
+  /** Ctrl+클릭 = 하나씩 더하기·빼기, Shift+클릭 = 범위 (2026-12-24 사장님) — [선택]을 안 눌러도 바로 여러 개 고르기로 */
+  const multiClick = (e: React.MouseEvent, id: string, list: { id: string }[]) => {
+    if (tab !== "mine" || !(e.ctrlKey || e.metaKey || e.shiftKey)) return false;
+    const base = selMode ? chk : picked ? [picked.id] : [];
+    if (!selMode) { setSelMode(true); setPicked(null); }
+    let next: string[];
+    if (e.shiftKey && lastChk.current) {
+      const a = list.findIndex((x) => x.id === lastChk.current), z = list.findIndex((x) => x.id === id);
+      const range = a >= 0 && z >= 0 ? list.slice(Math.min(a, z), Math.max(a, z) + 1).map((x) => x.id) : [id];
+      next = [...base, ...range.filter((x) => !base.includes(x))];
+    } else next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
+    setChk(next);
+    lastChk.current = id;
+    return true;
+  };
   useEffect(() => {
-    if (tab !== "mine" || !picked) return;
+    const many = selMode && tab === "mine" && chk.length > 0;
+    if (tab !== "mine" || (!picked && !many)) return;
     const k = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (e.key !== "Delete" || t?.closest?.("input, textarea, [contenteditable]")) return;
       e.preventDefault();
       e.stopPropagation();
-      if (projOn) dropProj([picked.id]); else void drop([picked.id]);
+      // 여러 개 골랐으면 그것 모두 (목록에서만 빼기 — PC 파일은 그대로)
+      const ids = many ? chk : picked ? [picked.id] : [];
+      if (projOn) dropProj(ids); else void drop(ids);
     };
     window.addEventListener("keydown", k, true);
     return () => window.removeEventListener("keydown", k, true);
@@ -501,11 +609,11 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
           return (
             <React.Fragment key={it.id}>
               <div role="button" draggable title="눌러서 고르기 · 클립으로 끌어다 놓기"
-                onClick={() => { if (picking) return setChk((v) => (v.includes(it.id) ? v.filter((x) => x !== it.id) : [...v, it.id])); setInlineId(it.id); setPicked(it); }}
+                onClick={(e) => { if (multiClick(e, it.id, list)) return; if (picking) { lastChk.current = it.id; return setChk((v) => (v.includes(it.id) ? v.filter((x) => x !== it.id) : [...v, it.id])); } setInlineId(it.id); setPicked(it); }}
                 onDoubleClick={() => (pro ? pro.onSource?.(it) : onTrim?.(it))}
                 onContextMenu={(e) => { e.preventDefault(); if (FOLDERS) setItemMenu({ ids: picking && chk.includes(it.id) ? chk : [it.id], x: e.clientX, y: e.clientY }); }}
                 onMouseEnter={(e) => setHover({ item: it, y: (e.currentTarget as HTMLElement).getBoundingClientRect().top })} onMouseLeave={() => setHover(null)} // 크게 보기 (사진 보기와 같게)
-                onDragStart={(e) => { setHover(null); e.dataTransfer.setData(DRAG_MEDIA, JSON.stringify({ lib: it, ...(picking && chk.includes(it.id) ? { ids: chk } : {}) })); e.dataTransfer.effectAllowed = "copy"; if (pro) { blankDragImage(e); Object.assign(mediaDrag, { len: it.kind === "video" ? it.duration || 3 : it.kind === "audio" ? it.duration || 5 : 3, name: it.name, thumb: it.thumb }); } }}
+                onDragStart={(e) => { setHover(null); e.dataTransfer.setData(DRAG_MEDIA, JSON.stringify({ lib: it, ...(picking && chk.includes(it.id) ? { ids: chk } : {}) })); e.dataTransfer.effectAllowed = "copy"; if (pro) { thumbDragImage(e, picking && chk.includes(it.id) ? chk.length : 1); Object.assign(mediaDrag, { len: it.kind === "video" ? it.duration || 3 : it.kind === "audio" ? it.duration || 5 : 3, name: it.name, thumb: it.thumb }); } }}
                 onDragEnd={() => { mediaDrag.len = 0; }}
                 style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 6px", borderRadius: 6, cursor: "pointer", background: on ? "rgba(59,130,246,0.16)" : "transparent", border: `1px solid ${on ? C.accent : "transparent"}` }}>
                 {picking && <span style={{ width: 16, height: 16, borderRadius: 3, border: `2px solid ${on ? C.accent : C.line2}`, background: on ? C.accent : "transparent", flexShrink: 0 }} />}
@@ -636,18 +744,73 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
       </div>
     );
   };
+  /** 빈 곳에서 끌어 네모로 여러 개 고르기 — 캡컷처럼 (2026-12-24 사장님 "드레그하면 선택되도록"). Ctrl 을 누르고 끌면 더하기 */
+  const gridEl = useRef<HTMLDivElement | null>(null);
+  const bandStart = (e: { button: number; target: EventTarget | null; currentTarget: EventTarget | null; clientX: number; clientY: number; ctrlKey: boolean; metaKey: boolean }) => {
+    if (e.button !== 0 || tab !== "mine" || e.target !== e.currentTarget) return;
+    const box = gridEl.current;
+    if (!box) return;
+    const x0 = e.clientX, y0 = e.clientY, add = e.ctrlKey || e.metaKey;
+    const base = add ? (selMode ? chk : picked ? [picked.id] : []) : [];
+    let moved = false;
+    const mv = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+      moved = true;
+      const r = { l: Math.min(x0, ev.clientX), t: Math.min(y0, ev.clientY), r: Math.max(x0, ev.clientX), b: Math.max(y0, ev.clientY) };
+      setBand(r);
+      const hit: string[] = [];
+      box.querySelectorAll<HTMLElement>("[data-libid]").forEach((el) => {
+        const q = el.getBoundingClientRect();
+        if (q.right >= r.l && q.left <= r.r && q.bottom >= r.t && q.top <= r.b) hit.push(el.dataset.libid!);
+      });
+      setSelMode(true); setPicked(null);
+      setChk([...base, ...hit.filter((x) => !base.includes(x))]);
+      if (hit.length) lastChk.current = hit[hit.length - 1];
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up);
+      setBand(null);
+      if (!moved && !add) { setChk([]); setSelMode(false); setPicked(null); } // 빈 곳 한 번 누르기 = 고른 것 풀기
+    };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+  };
+  // 그림 아래·옆 빈 곳(칸 전체)에서도 끌어 고르기 — 캡컷처럼 (2026-12-24 사장님 "공간을 줘서 드레그 가능하게")
+  const bandRef = useRef(bandStart);
+  bandRef.current = bandStart;
+  useEffect(() => {
+    let sc: HTMLElement | null = gridEl.current?.parentElement || null;
+    while (sc && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+    if (!sc) return;
+    const el = sc;
+    const down = (ev: PointerEvent) => { if (ev.target === el) bandRef.current({ button: ev.button, target: el, currentTarget: el, clientX: ev.clientX, clientY: ev.clientY, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey }); };
+    el.addEventListener("pointerdown", down);
+    return () => el.removeEventListener("pointerdown", down);
+  });
   const grid = (list: (LibItem | StockItem)[], onClick: (x: LibItem | StockItem) => void) => (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, padding: "10px 14px" }}>
+    <div ref={gridEl} onPointerDown={bandStart} style={{ alignContent: "start", display: "grid", gridTemplateColumns: pro ? "repeat(auto-fill, minmax(112px, 1fr))" : "repeat(auto-fill, minmax(150px, 1fr))", gap: pro ? "12px 10px" : 10, padding: tab === "mine" ? (pro ? "8px 36px 140px 14px" : "12px 36px 140px 16px") : pro ? "8px 14px" : "12px 16px" }}>{/* 오른쪽·아래 빈 틈 — 꽉 차도 끌어 고를 자리 (2026-12-24 사장님 "틈 좀 만들어줘") */}
       {list.map((it) => {
         const on = picked && "ready" in it && picked.id === it.id;
         const dur = "duration" in it && it.duration ? it.duration : 0;
         return (
           <React.Fragment key={it.id}>
-          <button type="button" onClick={() => {
-            if (picking && "ready" in it) return setChk((v) => (v.includes(it.id) ? v.filter((x) => x !== it.id) : [...v, it.id]));
+          <div style={pro ? { minWidth: 0 } : { display: "contents" }}>
+          <button type="button" data-libid={"ready" in it ? it.id : undefined} onClick={(e) => {
+            if ("ready" in it && multiClick(e, it.id, list.filter((x) => "ready" in x))) return;
+            if (picking && "ready" in it) { lastChk.current = it.id; return setChk((v) => (v.includes(it.id) ? v.filter((x) => x !== it.id) : [...v, it.id])); }
             if ("ready" in it) setInlineId(it.id);
+            // 누르면 가운데 플레이어에서 처음부터 재생 (캡컷처럼, 2026-12-24 사장님 "클릭하면 처음부터 플레이되도록")
+            if (pro?.onPeek && (it.kind === "video" || it.kind === "image")) {
+              setScrub(null);
+              pro.onPeek({ kind: it.kind, url: it.url, name: "name" in it ? it.name : "", t: 0, auto: it.kind === "video", n: Date.now() });
+            }
             onClick(it);
           }} onDoubleClick={() => { if ("ready" in it) { if (pro) pro.onSource?.(it); else onTrim?.(it); } }} onMouseEnter={(e) => setHover({ item: it, y: (e.currentTarget as HTMLElement).getBoundingClientRect().top })} onMouseLeave={() => setHover(null)}
+            onMouseMove={(e) => {
+              const pk = pro?.peek;
+              if (!pk || pk.playing || it.kind !== "video" || pk.url !== it.url || !pk.dur) return;
+              const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+              pro?.onPeekSeek?.(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * pk.dur);
+            }}
             onContextMenu={(e) => { if (!FOLDERS || !("ready" in it) || tab !== "mine") return; e.preventDefault(); setItemMenu({ ids: picking && chk.includes(it.id) ? chk : [it.id], x: e.clientX, y: e.clientY }); }}
             draggable title="눌러서 고르기 · 클립 목록이나 미리보기로 끌어다 놓기"
             onDragStart={(e) => {
@@ -655,27 +818,52 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
               e.dataTransfer.setData(DRAG_MEDIA, JSON.stringify("ready" in it ? { lib: it, ...(picking && chk.includes(it.id) ? { ids: chk } : {}) } : { stock: it }));
               e.dataTransfer.effectAllowed = "copy";
               // 타임라인 편집 — 큰 그림 대신 타임라인에 길이만큼 자리 (2026-10-25)
-              if (pro) { blankDragImage(e); Object.assign(mediaDrag, { len: it.kind === "video" ? ("duration" in it && it.duration) || 3 : 3, name: "name" in it ? it.name : "", thumb: it.thumb }); }
+              if (pro) { thumbDragImage(e, "ready" in it && picking && chk.includes(it.id) ? chk.length : 1); Object.assign(mediaDrag, { len: it.kind === "video" ? ("duration" in it && it.duration) || 3 : 3, name: "name" in it ? it.name : "", thumb: it.thumb }); }
             }}
             onDragEnd={() => { mediaDrag.len = 0; }}
-            style={{ position: "relative", aspectRatio: "16 / 10", padding: 0, borderRadius: 4, overflow: "hidden", border: `2px solid ${(picking ? chk.includes(it.id) : on) ? C.accent : "transparent"}`, background: "#000", cursor: "pointer" }}>
+            style={{ position: "relative", width: pro ? "100%" : undefined, aspectRatio: pro ? "16 / 10" : "1 / 1", padding: 0, borderRadius: pro ? 6 : 10, overflow: "hidden", border: `2px solid ${(picking ? chk.includes(it.id) : on) ? (pro ? C.sel : C.accent) : pro ? "transparent" : "#2f2f34"}`, background: pro ? "#000" : it.kind === "image" ? "repeating-conic-gradient(#3a3a3f 0% 25%, #2a2a2e 0% 50%) 0 0 / 16px 16px" : "#2c2d31", cursor: "pointer", display: pro ? "block" : undefined }}>
             {picking && "ready" in it && (
               <span style={{ position: "absolute", left: 5, top: 5, zIndex: 1, width: 22, height: 22, borderRadius: 4, border: `2px solid ${chk.includes(it.id) ? C.accent : "#fff"}`, background: chk.includes(it.id) ? C.accent : "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}>
                 {chk.includes(it.id) && <Icon name="check" size={15} stroke={2.6} />}
               </span>
             )}
-            {it.thumb ? <img src={it.thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <span style={{ color: C.dim, fontSize: 12 }}>준비 중</span>}
+            {it.thumb ? <img src={it.thumb} alt="" style={{ width: "100%", height: "100%", objectFit: pro ? "cover" : "contain", display: "block" }} /> : <span style={{ color: C.dim, fontSize: 12 }}>준비 중</span>}
+            {pro && it.kind === "video" && pro.peek && pro.peek.url === it.url && pro.peek.dur > 0 && (
+              // 미리 보는 영상 — 재생하면 줄이 따라가고, 멈춰 있으면 마우스 자리로 (캡컷처럼, 2026-12-24 사장님 "정지하면 마우스가 있는 곳에서 멈추도록")
+              <span style={{ position: "absolute", top: 0, bottom: 0, left: `${Math.min(100, (pro.peek.t / pro.peek.dur) * 100)}%`, width: 2, marginLeft: -1, background: "#fff", boxShadow: "0 0 3px rgba(0,0,0,.6)", pointerEvents: "none", zIndex: 1 }} />
+            )}
             {/* 마우스를 올리면 왼쪽 위 ✕ — 목록에서 빼기 */}
-            {tab === "mine" && !picking && "ready" in it && hover?.item.id === it.id && (
+            {tab === "mine" && !picking && !onRange && "ready" in it && hover?.item.id === it.id && (
               <span role="button" title={projOn ? "이 프로젝트에서 빼기 ([전체]·PC 파일은 그대로)" : "목록에서 빼기 (PC 파일은 그대로)"} draggable={false}
                 onClick={(e) => { e.stopPropagation(); if (projOn) dropProj([it.id]); else void drop([it.id]); }}
                 style={{ position: "absolute", left: 4, top: 4, zIndex: 1, width: 26, height: 26, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.6)", color: "#fff", cursor: "pointer" }}>
                 <Icon name="close" size={15} stroke={2.2} />
               </span>
             )}
-            {it.kind === "video" && <span style={{ position: "absolute", left: 6, bottom: 5, fontSize: 12, fontWeight: 700, color: "#fff", background: "rgba(0,0,0,0.6)", padding: "1px 5px", borderRadius: 3 }}>{dur ? fmtTime(dur, false) : "영상"}</span>}
-            {pro && plusBtn(it)}
-            {"fav" in it && (
+            {it.kind === "video" && (pro
+              ? <span style={{ position: "absolute", right: 6, top: 4, fontSize: 11.5, fontWeight: 600, color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,.9)" }}>{dur ? fmtTime(dur, false) : ""}</span>
+              : <span style={{ position: "absolute", left: 8, bottom: 8, fontSize: 12.5, fontWeight: 700, color: "#fff", background: "rgba(0,0,0,0.7)", padding: "2px 7px", borderRadius: 6 }}>{dur ? fmtTime(dur, false) : "영상"}</span>)}
+            {pro && hover?.item.id === it.id && plusBtn(it)}
+            {!pro && onRange && !picking && "ready" in it && (hover?.item.id === it.id || tileMenu?.it.id === it.id) && (
+              <span style={{ position: "absolute", right: 6, top: 6, zIndex: 2, display: "flex", gap: 4 }}>
+                {([["big", "크게 보기"], ["more", "더 보기"]] as const).map(([k, tt]) => (
+                  <span key={k} role="button" title={tt} draggable={false}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const lib = list.filter((x): x is LibItem => "ready" in x);
+                      if (k === "big") return setBigView({ list: lib, i: Math.max(0, lib.findIndex((x) => x.id === it.id)) });
+                      const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                      setTileMenu(tileMenu?.it.id === it.id ? null : { it: it as LibItem, x: r.left, y: r.bottom + 6, sub: false });
+                    }}
+                    style={{ width: 28, height: 28, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(20,20,22,0.82)", color: "#fff", cursor: "pointer" }}>
+                    {k === "big"
+                      ? <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" /></svg>
+                      : <span style={{ fontSize: 16, lineHeight: 1, letterSpacing: 0.5 }}>⋯</span>}
+                  </span>
+                ))}
+              </span>
+            )}
+            {"fav" in it && (!pro || it.fav || hover?.item.id === it.id) && (
               <span role="button" title={it.fav ? "즐겨찾기 빼기" : "즐겨찾기"} draggable={false}
                 onClick={async (e) => {
                   e.stopPropagation();
@@ -684,11 +872,13 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
                   if (picked && picked.id === it.id) setPicked({ ...picked, fav });
                   load();
                 }}
-                style={{ position: "absolute", right: 4, top: 4, width: 26, height: 26, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.45)", color: it.fav ? "#FACC15" : "#fff", cursor: "pointer" }}>
+                style={{ position: "absolute", ...(pro ? { left: 4, bottom: 4, width: 22, height: 22 } : onRange ? { right: 6, bottom: 6, width: 26, height: 26 } : { right: 4, top: 4, width: 26, height: 26 }), borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.45)", color: it.fav ? "#FACC15" : "#fff", cursor: "pointer" }}>
                 <svg width={16} height={16} viewBox="0 0 24 24" fill={it.fav ? "#FACC15" : "none"} stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" /></svg>
               </span>
             )}
           </button>
+          {pro && <div title={"name" in it ? it.name : ""} style={{ fontSize: 11.5, color: C.sub, marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{"name" in it ? it.name : ""}</div>}
+          </div>
           {/* 고른 자료가 있는 줄 바로 아래에 단추 (두 칸 줄이라 줄 끝에서) */}
           {inlinePick && (() => {
             const pi = list.findIndex((x) => x.id === inlinePick.id);
@@ -751,10 +941,12 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   return (
     <Side title={only === "proj" ? "프로젝트" : "사진 · 영상 고르기"} onClose={onClose} footer={footer}>
       {hovered}
-      {only !== "proj" && <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
+      {band && <div style={{ position: "fixed", left: band.l, top: band.t, width: band.r - band.l, height: band.b - band.t, border: "1px solid #14b8c9", background: "rgba(20,184,201,0.12)", zIndex: 9999, pointerEvents: "none" }} />}
+      {only !== "proj" && !tabCtl && <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
         {/* [AI 사진] 탭은 뺐다 (2026-10-21 사장님: AI 편집 화면 편집판과 겹친다) — 만든 AI 그림은 내 자료 › AI 그림 */}
-        {[["fav", "즐겨찾기"], ["mine", "내 자료"], ["free", "오픈자료"]].map(([k, l]) => (
-          <button key={k} type="button" onClick={() => { setTab(k); setMsg(""); }} style={tabBtn(tab === k)}>{l}</button>
+        {/* 즐겨찾기는 아래 [전체 | 즐겨찾기] 줄로 옮김 (브루처럼, 2026-12-24 사장님) */}
+        {[["mine", "내 자료"], ["free", "오픈자료"]].map(([k, l]) => (
+          <button key={k} type="button" onClick={() => { setTab(k); setMsg(""); }} style={tabBtn(tab === k || (k === "mine" && tab === "fav"))}>{l}</button>
         ))}
       </div>}
       {busy && <div style={{ padding: "10px 14px", fontSize: 14, color: C.sub }}>{busy}</div>}
@@ -786,6 +978,66 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
           )}
         </div>
       )}
+      {/* 그림 위 [⋯] — 삽입 범위 › · 삭제 (브루처럼) */}
+      {tileMenu && onRange && (() => {
+        const W = 170, left = Math.min(tileMenu.x, window.innerWidth - W * 2 - 16), top = Math.min(tileMenu.y, window.innerHeight - 140);
+        const itemSt = (off?: boolean, red?: boolean): React.CSSProperties => ({ width: "100%", height: 36, padding: "0 12px", border: 0, borderRadius: 6, background: "transparent", color: off ? C.dim : red ? "#f26d6d" : C.text, fontSize: 13.5, fontWeight: 700, fontFamily: FONT, cursor: off ? "default" : "pointer", display: "flex", alignItems: "center", gap: 8, textAlign: "left", whiteSpace: "nowrap" });
+        const hov = (e: React.MouseEvent, on: boolean) => { (e.currentTarget as HTMLElement).style.background = on ? "#36363c" : "transparent"; };
+        const go = (sc: "sel" | "cur" | "scene" | "all" | "new") => { const it = tileMenu.it; setTileMenu(null); onRange.run(it, sc); };
+        const box: React.CSSProperties = { position: "fixed", zIndex: 80, width: W, padding: 5, borderRadius: 10, background: "#2b2b30", border: "1px solid #3a3a40", boxShadow: "0 12px 30px rgba(0,0,0,.55)" };
+        return (
+          <>
+            <div onPointerDown={() => setTileMenu(null)} style={{ position: "fixed", inset: 0, zIndex: 79 }} />
+            <div style={{ ...box, left, top }}>
+              <button type="button" style={{ ...itemSt(), background: tileMenu.sub ? "#36363c" : "transparent" }} onMouseEnter={() => setTileMenu({ ...tileMenu, sub: true })}>
+                <Icon name="plus" size={15} stroke={2.2} /><span style={{ flex: 1 }}>삽입 범위</span><Icon name="chevron" size={13} />
+              </button>
+              {tab === "mine" && !projOn && (
+                <button type="button" style={itemSt(false, true)} onMouseEnter={(e) => { hov(e, true); setTileMenu({ ...tileMenu, sub: false }); }} onMouseLeave={(e) => hov(e, false)}
+                  onClick={() => { const id = tileMenu.it.id; setTileMenu(null); void drop([id]); }}>
+                  <Icon name="trash" size={15} />삭제
+                </button>
+              )}
+              {tileMenu.sub && (
+                <div style={{ ...box, position: "absolute", left: W - 2, top: 0 }}>
+                  {([["sel", "선택된 클립", !onRange.hasSel], ["cur", "현재 클립", false], ["scene", "현재 씬", !onRange.hasScene], ["all", "전체 클립", false], ["new", "새로운 클립", false]] as const).map(([k, l, off]) => (
+                    <button key={k} type="button" disabled={off} style={itemSt(off)} onMouseEnter={(e) => !off && hov(e, true)} onMouseLeave={(e) => hov(e, false)} onClick={() => go(k)}>{l}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        );
+      })()}
+      {/* [⤢] 크게 보기 — ‹ › 로 넘겨 보기 */}
+      {bigView && (() => {
+        const it = bigView.list[bigView.i];
+        if (!it) return null;
+        const step = (d: number) => setBigView({ ...bigView, i: (bigView.i + d + bigView.list.length) % bigView.list.length });
+        const arrow = (d: number) => (
+          <button type="button" onClick={(e) => { e.stopPropagation(); step(d); }} title={d < 0 ? "이전" : "다음"}
+            style={{ width: 44, height: 44, borderRadius: 22, border: 0, background: "rgba(255,255,255,.12)", color: "#fff", fontSize: 24, cursor: "pointer", flexShrink: 0 }}>{d < 0 ? "‹" : "›"}</button>
+        );
+        return (
+          <div onClick={() => setBigView(null)} onKeyDown={(e) => { if (e.key === "Escape") setBigView(null); if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); }} tabIndex={-1} ref={(el) => el?.focus()}
+            style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.78)", display: "flex", alignItems: "center", justifyContent: "center", gap: 18, outline: "none" }}>
+            {bigView.list.length > 1 && arrow(-1)}
+            <div onClick={(e) => e.stopPropagation()} style={{ width: "min(70vw, 1100px)", borderRadius: 12, overflow: "hidden", background: "#17171a", border: "1px solid #2a2a2f" }}>
+              <div style={{ display: "flex", alignItems: "center", padding: "12px 16px", fontSize: 14, fontWeight: 700, color: C.text, fontFamily: FONT }}>
+                <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.name}</span>
+                <span style={{ color: C.sub, fontWeight: 600, marginRight: 12 }}>{bigView.i + 1} / {bigView.list.length}</span>
+                <button type="button" onClick={() => setBigView(null)} title="닫기" style={{ border: 0, background: "transparent", color: C.sub, cursor: "pointer", display: "flex" }}><Icon name="close" size={20} /></button>
+              </div>
+              <div style={{ background: "#000", display: "flex", alignItems: "center", justifyContent: "center", height: "min(62vh, 620px)" }}>
+                {it.kind === "video"
+                  ? <video key={it.id} src={it.url} controls autoPlay style={{ maxWidth: "100%", maxHeight: "100%" }} />
+                  : <img key={it.id} src={it.url || it.thumb} alt="" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />}
+              </div>
+            </div>
+            {bigView.list.length > 1 && arrow(1)}
+          </div>
+        );
+      })()}
       {/* 자료 메뉴 (오른쪽 클릭) — 폴더에 넣기 · 빼기 */}
       {itemMenu && (
         <div onMouseLeave={() => setItemMenu(null)} style={{ position: "fixed", left: Math.min(itemMenu.x, window.innerWidth - 220), top: Math.min(itemMenu.y, window.innerHeight - 300), zIndex: 4000, minWidth: 200, maxHeight: 300, overflowY: "auto", padding: "4px 0", background: C.card, border: `1px solid ${C.line2}`, borderRadius: 8, boxShadow: "0 10px 30px rgba(0,0,0,0.5)" }}>
@@ -832,34 +1084,79 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
                 ))}
               </div>
             )}
+            {pro ? (
+              // 캡컷처럼 — [＋ 가져오기 ▾] · 찾기 · 보기 · 정렬 ▾ · 거르기 ▾ 한 줄 (2026-12-24 사장님 "이것과 같이 같은 스타일로")
+              <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                <Drop align="left" title="사진·영상 가져오기" trigger={
+                  <span style={{ height: 30, padding: "0 12px 0 6px", marginLeft: -6, borderRadius: 15, background: "#2f2f34", fontSize: 12.5, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
+                    <span style={{ width: 18, height: 18, borderRadius: 9, background: C.sel, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={12} stroke={2.6} /></span>가져오기
+                  </span>}
+                  items={[{ label: "장치에서", onClick: () => void fromPc() }, ...(onBins && b?.lib.pickDir ? [{ label: "폴더째", onClick: () => void fromDir() }] : [])]} />
+                {!(vacOn && tab === "mine") && (
+                  <span style={{ flex: 1, minWidth: 60, height: 30, display: "flex", alignItems: "center", gap: 6, padding: "0 10px", borderRadius: 6, background: "#1f1f23", border: "1px solid #34343a" }}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={C.dim} strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                    <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && load()} placeholder="미디어 검색" style={{ flex: 1, minWidth: 0, height: 28, border: 0, outline: "none", background: "transparent", color: C.text, fontSize: 12.5, fontFamily: FONT }} />
+                  </span>
+                )}
+                {vacOn && tab === "mine" && <span style={{ flex: 1 }} />}
+                <span style={{ width: 1, height: 16, background: C.line, margin: "0 2px" }} />
+                <button type="button" title={view === "grid" ? "리스트로 보기" : "사진으로 보기"} onClick={() => setView(view === "grid" ? "list" : "grid")}
+                  style={{ width: 30, height: 30, border: 0, borderRadius: 6, background: "transparent", color: C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, flexShrink: 0 }}>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">{view === "grid" ? <><rect x="3.5" y="4" width="7" height="6" rx="1.5" /><rect x="13.5" y="4" width="7" height="6" rx="1.5" /><rect x="3.5" y="14" width="7" height="6" rx="1.5" /><rect x="13.5" y="14" width="7" height="6" rx="1.5" /></> : <><rect x="3.5" y="5" width="17" height="5" rx="1.5" /><rect x="3.5" y="14" width="17" height="5" rx="1.5" /></>}</svg>
+                </button>
+                <Drop title="정렬" trigger={<><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M4 6h9M4 12h6M4 18h4M17 5v14M14 16l3 3 3-3" /></svg><Icon name="down" size={10} /></>}
+                  items={[{ label: "가져온 시간", on: sortBy === "date", onClick: () => setSortBy("date") }, { label: "이름", on: sortBy === "name", onClick: () => setSortBy("name") }, { label: "기간", on: sortBy === "dur", onClick: () => setSortBy("dur") }]} />
+                <Drop title="거르기" trigger={<><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M3 5h18M7 12h10M10 19h4" /></svg><Icon name="down" size={10} /></>}
+                  items={[
+                    { label: "모두", on: kind === "all" && !vacOn && !rec && !cap && !aiOnly, onClick: () => { setKind("all"); setVacOn(false); setRec(false); setCap(false); setAiOnly(false); } },
+                    { label: "동영상", on: kind === "video" && !vacOn, onClick: () => { setKind("video"); setVacOn(false); } },
+                    { label: "이미지", on: kind === "image" && !vacOn, onClick: () => { setKind("image"); setVacOn(false); } },
+                    ...(tab === "mine" ? ["|" as const,
+                      ...(only !== "proj" ? [{ label: "공실 사진", on: vacOn, onClick: () => { setVacOn(!vacOn); setRec(false); setCap(false); setAiOnly(false); } }] : []),
+                      { label: "녹화", on: rec && !vacOn, onClick: () => { setRec(!rec); setCap(false); setAiOnly(false); setVacOn(false); } },
+                      { label: "캡쳐", on: cap && !vacOn, onClick: () => { setCap(!cap); setRec(false); setAiOnly(false); setVacOn(false); } },
+                      { label: "AI 그림", on: aiOnly && !vacOn, onClick: () => { setAiOnly(!aiOnly); setRec(false); setCap(false); setVacOn(false); } }] : []),
+                    "|",
+                    { label: selMode ? "여러 개 고르기 끝" : "여러 개 고르기", on: selMode, onClick: () => { setSelMode(!selMode); setChk([]); setPicked(null); } },
+                    ...((binMode ? projOn : FOLDERS && tab === "mine" && b?.lib.tagAdd) ? [{ label: "새 폴더", onClick: () => { setTag(""); setPf(""); setNaming({ id: "", name: "" }); } }] : []),
+                  ]} />
+              </div>
+            ) : (
             <div style={{ display: "flex", gap: 6 }}>
               <Btn primary onClick={fromPc} style={{ flex: 1 }}><Icon name="plus" size={18} />PC에서 불러오기</Btn>
               {onBins && only !== "all" && tab === "mine" && b?.lib.pickDir && <Btn onClick={() => void fromDir()} title="PC 폴더를 통째로 — 그 이름으로 이 프로젝트에 폴더가 생겨요 (PC 파일은 그대로)"><Icon name="folder" size={16} />폴더째</Btn>}
             </div>
-            <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
-              {(["all", "image", "video"] as const).map((k) => <button key={k} type="button" onClick={() => { setKind(k); setVacOn(false); }} style={chip(kind === k && !vacOn)}>{k === "all" ? "전체" : k === "image" ? "사진" : "영상"}</button>)}
-              {tab === "mine" && only !== "proj" && <button type="button" onClick={() => { setVacOn(!vacOn); setRec(false); setCap(false); setAiOnly(false); }} style={chip(vacOn)} title="내 공실의 등록 사진 · 공실열람 검증·지도·로드뷰 화면">공실 사진</button>}
-              {tab === "mine" && <button type="button" onClick={() => { setRec(vacOn ? true : !rec); setCap(false); setAiOnly(false); setVacOn(false); }} style={chip(rec && !vacOn)} title="강의·화면·카메라로 녹화한 영상만 (앱\07 녹화파일\강의영상)">녹화</button>}
-              {tab === "mine" && <button type="button" onClick={() => { setCap(vacOn ? true : !cap); setRec(false); setAiOnly(false); setVacOn(false); }} style={chip(cap && !vacOn)} title="유튜브에서 [캡쳐]한 장면 · 화면캡처 사진 (07 녹화파일\화면캡쳐) — 출처가 함께 붙어요">캡쳐</button>}
-              {tab === "mine" && <button type="button" onClick={() => { setAiOnly(vacOn ? true : !aiOnly); setRec(false); setCap(false); setVacOn(false); }} style={chip(aiOnly && !vacOn)} title="만든 AI 그림만 (문서\(앱 폴더)\08 AI생성물\AI이미지)">AI 그림</button>}
+            )}
+            {pro && <div style={{ fontSize: 12.5, color: C.sub, margin: "12px 0 0" }}>{vacOn ? "공실 사진" : rec ? "녹화" : cap ? "캡쳐" : aiOnly ? "AI 그림" : kind === "video" ? "동영상" : kind === "image" ? "이미지" : "모두"}</div>}
+            {/* 공실 사진·녹화·캡쳐·AI 그림 탭은 뺌 (2026-12-24 사장님 "이거 다 빼") */}
+            {!pro && <div style={{ display: "flex", marginTop: 10, alignItems: "center", borderBottom: `1px solid ${C.line}` }}>
+              {(["all", "image", "video"] as const).map((k) => <button key={k} type="button" onClick={() => { setKind(k); setVacOn(false); }} style={lineTab(kind === k && !vacOn)}>{k === "all" ? "전체" : k === "image" ? "사진" : "영상"}</button>)}
               <span style={{ flex: 1 }} />
-              <button type="button" onClick={() => { setSelMode(!selMode); setChk([]); setPicked(null); }} style={chip(selMode)} title="여러 개 골라 목록에서 빼기">{selMode ? "선택 끝" : "선택"}</button>
+              {/* [선택] 단추는 뺌 (2026-12-24 사장님) — 여러 개는 Ctrl·Shift+클릭 */}
               {(binMode ? projOn : FOLDERS && tab === "mine" && b?.lib.tagAdd) && (
                 <button type="button" title={binMode ? "이 프로젝트에 새 폴더" : "새 폴더"} onClick={() => { setTag(""); setPf(""); setNaming({ id: "", name: "" }); }}
                   style={{ width: 30, height: 28, border: `1px solid ${C.line2}`, borderRadius: 6, background: "transparent", color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><path d="M12 11v5M9.5 13.5h5" /></svg>
                 </button>
               )}
-              {/* 사진으로 / 리스트로 */}
-              <span style={{ display: "flex", border: `1px solid ${C.line2}`, borderRadius: 6, overflow: "hidden" }}>
-                {(["grid", "list"] as const).map((v) => (
-                  <button key={v} type="button" title={v === "grid" ? "사진으로 보기" : "리스트로 보기"} onClick={() => setView(v)}
-                    style={{ width: 30, height: 28, border: 0, background: view === v ? C.accentDim : "transparent", color: view === v ? C.text : C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">{v === "grid" ? <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /> : <path d="M4 6h16M4 12h16M4 18h16" />}</svg>
-                  </button>
+            </div>}
+            {/* [전체 | 즐겨찾기] — 브루처럼 회색 알약 (2026-12-24 사장님) */}
+            {!pro && !tabCtl && !projOn && (tab === "mine" || tab === "fav") && (
+              <div style={{ display: "flex", gap: 6, marginTop: 12, alignItems: "center" }}>
+                {([["mine", "전체"], ["fav", "즐겨찾기"]] as const).map(([k, l]) => (
+                  <button key={k} type="button" onClick={() => { setTab(k); setMsg(""); setVacOn(false); }}
+                    style={{ height: 34, padding: "0 13px", borderRadius: 8, border: 0, background: tab === k ? "#38383e" : "transparent", color: tab === k ? C.text : C.sub, fontSize: 14, fontWeight: tab === k ? 800 : 600, fontFamily: FONT, cursor: "pointer" }}>{l}</button>
                 ))}
-              </span>
-            </div>
+                <span style={{ flex: 1 }} />
+                {/* [⋯] — [전체 | 즐겨찾기] 줄 오른쪽 끝으로 옮김 (브루처럼) — 브루처럼 전체 삭제 (2026-12-24 사장님). 목록에서만 빼고 PC 파일은 그대로, 영상에 쓰는 것은 남김 */}
+              {tab === "mine" && !vacOn && !projOn && shown && shown.length > 0 && (() => {
+                const all = kind === "all" && !rec && !cap && !aiOnly && !q;
+                const label = all ? "내 이미지·비디오 전체 삭제" : `보이는 ${shown.length}개 모두 삭제`;
+                return <Drop title="더 보기" trigger={<span style={{ fontSize: 18, lineHeight: 1, letterSpacing: 1, color: C.sub }}>⋯</span>}
+                  items={[{ label, danger: true, onClick: () => { if (window.confirm(`${label}할까요?\n\n목록에서만 빠지고 PC 파일은 그대로 있어요. 영상에 쓰고 있는 것은 남겨 둬요.`)) void drop(shown.map((x) => x.id)); } }]} />;
+              })()}
+              </div>
+            )}
             {selMode && shown && (
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 10, padding: "8px 10px", borderRadius: 6, background: C.card, border: `1px solid ${C.line2}`, flexWrap: "wrap" }}>
                 <button type="button" onClick={() => setChk(chk.length === shown.length ? [] : shown.map((x) => x.id))} style={chip(shown.length > 0 && chk.length === shown.length)}>
@@ -899,18 +1196,23 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
                 <option value="">{vacs === null ? "내 공실 불러오는 중…" : `공실을 고르세요 (${vacs.length}개)`}</option>
                 {(vacs || []).map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
               </select>
-            ) : (
+            ) : pro ? null : (
               <>
-                <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-                  <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && load()} placeholder="파일 이름으로 찾기" style={{ ...input, height: 36, fontSize: 14 }} />
-                  <Btn small onClick={load}><Icon name="search" size={16} /></Btn>
-                </div>
-                <div style={{ fontSize: 12.5, color: C.dim, marginTop: 8, lineHeight: 1.5 }}>{tab === "fav" ? "★ 를 누른 사진·영상이 모여요 (내 자료·오픈자료·AI 사진)." : projOn ? "이 영상에 불러오거나 쓴 사진·영상만 모여요. 폴더로 나누려면 폴더 위로 끌어다 놓거나 오른쪽 클릭하세요." : onBins && tab === "mine" ? (only === "all" ? "지금까지 불러온 모든 사진·영상이에요. 오른쪽 클릭으로 [프로젝트]에 넣을 수 있어요." : "지금까지 불러온 모든 사진·영상이에요. 오른쪽 클릭으로 이 프로젝트에 넣을 수 있어요.") : "앱로 만든 사진·영상과 불러온 파일이 자동으로 모여요."}</div>
+                {/* [파일 이름으로 찾기] 칸은 뺌 (2026-12-24 사장님) */}
+                {/* 안내 글도 뺌 (2026-12-24 사장님 "멘트 빼줘") */}
               </>
             )}
           </div>
+          <div ref={listTop} />
           {folderRows()}
-          {vacOn && tab === "mine" && !vac ? null : shown === null ? <div style={{ padding: 20, color: C.sub, fontSize: 14 }}>불러오는 중…</div> : shown.length ? (view === "list" ? listView(shown) : grid(shown, (x) => setPicked(x as LibItem))) : <div style={{ padding: 20, color: C.sub, fontSize: 14, lineHeight: 1.6 }}>{tab === "fav" ? "아직 즐겨찾기가 없어요. 사진·영상 오른쪽 위 ☆ 를 눌러 주세요." : projOn && pf ? "이 폴더는 비어 있어요. 사진·영상을 폴더 이름 위로 끌어다 놓거나, 오른쪽 클릭해서 넣어 주세요." : projOn ? <>이 프로젝트에 아직 사진·영상이 없어요.<br />[PC에서 불러오기]·[폴더째]로 불러오거나, {only ? "[사진·영상]" : "[전체]"}에서 오른쪽 클릭해서 넣어 주세요.</> : "아직 자료가 없어요. [PC에서 불러오기]를 눌러 주세요."}</div>}
+          {vacOn && tab === "mine" && !vac ? null : shown === null ? <div style={{ padding: 20, color: C.sub, fontSize: 14 }}>불러오는 중…</div> : shown.length ? (view === "list" && pro ? listView(shown) : grid(pro ? [...shown].sort((a2, c2) => sortBy === "name" ? a2.name.localeCompare(c2.name, "ko") : sortBy === "dur" ? (c2.duration || 0) - (a2.duration || 0) : 0) : shown, (x) => setPicked(x as LibItem))) : <div style={{ padding: 20, color: C.sub, fontSize: 14, lineHeight: 1.6 }}>{tab === "fav" ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", padding: "70px 10px 20px" }}>
+              <span style={{ width: 48, height: 48, borderRadius: 10, background: "#2c2c31", color: C.text, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="star" size={24} stroke={1.7} /></span>
+              <div style={{ fontSize: 16, fontWeight: 800, color: C.text, marginTop: 16 }}>즐겨찾기가 비어 있어요</div>
+              <div style={{ fontSize: 14, color: C.sub, marginTop: 10, lineHeight: 1.6 }}>자주 쓰는 사진·영상을<br />즐겨찾기해 보세요.</div>
+              <button type="button" onClick={() => setTab("mine")} style={{ marginTop: 18, height: 38, padding: "0 14px", borderRadius: 8, border: "1px solid #3a3a40", background: "transparent", color: C.text, fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>전체 보기</button>
+            </div>
+          ) : projOn && pf ? "이 폴더는 비어 있어요. 사진·영상을 폴더 이름 위로 끌어다 놓거나, 오른쪽 클릭해서 넣어 주세요." : projOn ? <>이 프로젝트에 아직 사진·영상이 없어요.<br />[PC에서 불러오기]·[폴더째]로 불러오거나, {only ? "[사진·영상]" : "[전체]"}에서 오른쪽 클릭해서 넣어 주세요.</> : "아직 자료가 없어요. [PC에서 불러오기]를 눌러 주세요."}</div>}
         </>
       )}
 
@@ -1242,9 +1544,9 @@ export function VoicePanel({ project, initial, pickLabel, targetCount, wordCount
   );
 }
 
-/* ── 메인자막 (자막 서식) ── */
+/* ── 메인텍스트 (자막 서식) ── */
 export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onSubText, range, anim, pxPer100, ratio, kfEl, kindTabs, onDetach, newsEl, newsCount, newsTop, newsLook, lines }: {
-  /** 줄 수 — 메인자막 한 화면 1줄·2줄 (일반 자막·뉴스 자막 같이, 2026-12-23 사장님) */
+  /** 줄 수 — 메인텍스트 한 화면 1줄·2줄 (일반 자막·뉴스 자막 같이, 2026-12-23 사장님) */
   lines?: { v: 1 | 2; set: (n: 1 | 2) => void };
   /** [기본] 맨 위 — 녹화 창과 같은 뉴스 자막 칸 (켜기·줄 수·이름표·배경, 2026-12-23) */
   newsTop?: React.ReactNode;
@@ -1253,11 +1555,11 @@ export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onS
   /** 디자인 › [뉴스 자막] — 녹화와 같은 뉴스 자막 (2026-12-23) */
   newsEl?: React.ReactNode;
   newsCount?: number;
-  /** 제목 아래 [메인자막][텍스트] 탭 */
+  /** 제목 아래 [메인텍스트][텍스트] 탭 */
   kindTabs?: React.ReactNode;
   /** 이 클립 자막을 같은 모양의 텍스트로 떼어 내기 (2026-10-25 사장님) */
   onDetach?: (clipId: string) => void;
-  /** 이 클립 메인자막 키프레임 칸 (2026-10-20) */
+  /** 이 클립 메인텍스트 키프레임 칸 (2026-10-20) */
   kfEl?: React.ReactNode;
   settings: Settings;
   /** 영상 비율 — 위치 [자동] */
@@ -1358,7 +1660,7 @@ export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onS
     </>
   );
   return (
-    <TextTabs title="메인자막" kind="sub" kindTabs={kindTabs} onClose={onClose} basicTop={top} anim={anim} posEl={newsLook ? undefined : posEl} sample={draft} newsEl={newsEl} newsCount={newsCount}
+    <TextTabs title="메인텍스트" kind="sub" kindTabs={kindTabs} onClose={onClose} basicTop={top} anim={anim} posEl={newsLook ? undefined : posEl} sample={draft} newsEl={newsEl} newsCount={newsCount}
       footerTop={range && (() => {
         // 적용 범위 — 맨 아래 고정 줄 [전체 적용][선택 클립 적용][↺] (2026-10-19 사장님)
         const b = (icon: string, on: boolean, ok: boolean, text: string, title: string, go: () => void) => (
@@ -1369,9 +1671,9 @@ export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onS
         );
         return (
           <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-            {b("applyAll", newsLook ? true : range.mode === "all", true, "전체 클립 적용", `바꾸는 서식·애니메이션을 영상 전체 자막에${range.own > 0 ? ` (따로 바꾼 클립 ${range.own}개는 바꾼 항목만 그대로)` : ""}`, () => range.onMode("all"))}
-            {b("applySel", !newsLook && range.mode === "sel", !newsLook && range.selCount > 0, `선택 클립 적용 (${range.selCount})`, newsLook ? "뉴스 자막은 영상 전체가 같은 모양이에요" : range.selCount ? `고른 클립 ${range.selCount}개에만` : "클립을 먼저 골라 주세요 (카드 왼쪽 네모 칸)", () => range.onMode("sel"))}
-            <button type="button" onClick={range.onReset} disabled={Boolean(newsLook) || range.mode !== "sel"} title="고른 클립을 전체 서식으로 (되돌리기)"
+            {b("applyAll", range.mode === "all", true, "전체 클립 적용", `바꾸는 서식·애니메이션을 영상 전체 자막에${range.own > 0 ? ` (따로 바꾼 클립 ${range.own}개는 바꾼 항목만 그대로)` : ""}`, () => range.onMode("all"))}
+            {b("applySel", range.mode === "sel", range.selCount > 0, `선택 클립 적용 (${range.selCount})`, range.selCount ? `고른 클립 ${range.selCount}개에만` : "클립을 먼저 골라 주세요 (카드 왼쪽 네모 칸)", () => range.onMode("sel"))}
+            <button type="button" onClick={range.onReset} disabled={range.mode !== "sel"} title="고른 클립을 전체 서식으로 (되돌리기)"
               style={{ width: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 6, border: `1px solid ${C.line2}`, background: "transparent", color: range.mode === "sel" ? C.text : C.dim, opacity: range.mode === "sel" ? 1 : 0.45, cursor: range.mode === "sel" ? "pointer" : "default", padding: 0 }}>
               <Icon name="undo" size={16} />
             </button>
@@ -1575,33 +1877,53 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
     if (next && !busy) void addDl(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dlNew, dlDone, busy]);
-  const row = (key: string, on: boolean, playBtn: React.ReactNode, body: React.ReactNode, right: React.ReactNode, dbl?: () => void, thumb?: string) => (
-    <div key={key}
-      onClick={(e) => { if ((e.target as HTMLElement).closest("button, select, input")) return; setRowSel(rowSel === key ? "" : key); }}
-      onMouseEnter={() => setRowHover(key)} onMouseLeave={() => setRowHover((v) => (v === key ? "" : v))}
-      onDoubleClick={(e) => { if (!dbl || (e.target as HTMLElement).closest("button")) return; dbl(); }} title={dbl ? "두 번 누르면 쓸 부분만 골라 넣어요" : undefined} style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 6, border: `1px solid ${on ? C.accent : C.line}`, background: C.card }}>
-      {/* 앞에 음악 표지 — 인스타 음악처럼, 미리듣기 단추를 표지 위에 겹친다 (2026-11-02 사장님) */}
-      <span style={{ position: "relative", width: 40, height: 40, flexShrink: 0, borderRadius: 6, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,.55)",
-        background: thumb ? `center / cover url(${thumb})` : on ? C.accent : "linear-gradient(135deg, #4f46e5, #0ea5e9)", boxShadow: on ? `inset 0 0 0 2px ${C.accent}` : "inset 0 0 0 1px rgba(255,255,255,.12)" }}>
-        {!thumb && <Icon name="music" size={20} />}
-        {playBtn}
-      </span>
-      {body}
-      {right}
-    </div>
-  );
+  // 브루처럼 — 테두리 없는 줄, 동그란 미리듣기, 이름 아래 길이, 오른쪽 청록 [+] (2026-12-24 사장님)
+  const row = (key: string, on: boolean, playBtn: React.ReactNode, body: React.ReactNode, right: React.ReactNode, dbl?: () => void, thumb?: string) => {
+    const lit = on || rowHover === key || rowSel === key;
+    return (
+      <div key={key}
+        onClick={(e) => { if ((e.target as HTMLElement).closest("button, select, input")) return; setRowSel(rowSel === key ? "" : key); }}
+        onMouseEnter={() => setRowHover(key)} onMouseLeave={() => setRowHover((v) => (v === key ? "" : v))}
+        onDoubleClick={(e) => { if (!dbl || (e.target as HTMLElement).closest("button")) return; dbl(); }} title={dbl ? "두 번 누르면 쓸 부분만 골라 넣어요" : undefined}
+        style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, padding: "9px 10px", borderRadius: 10, background: on ? "#123a40" : lit ? "#232327" : "transparent" }}>
+        <span style={{ position: "relative", width: 38, height: 38, flexShrink: 0, borderRadius: "50%", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff",
+          background: thumb ? `center / cover url(${thumb})` : "#77777e" }}>
+          {playBtn}
+        </span>
+        {body}
+        {right}
+      </div>
+    );
+  };
   const playBtn = (id: string, url: string) => (
     <button type="button" onClick={() => play(id, url)} title="미리듣기"
-      style={{ position: "absolute", inset: 0, border: 0, background: listen === id ? "rgba(0,0,0,.45)" : "rgba(0,0,0,.18)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <Icon name={listen === id ? "pause" : "play"} size={17} />
+      style={{ position: "absolute", inset: 0, border: 0, background: listen === id ? "rgba(0,0,0,.45)" : "rgba(0,0,0,.22)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <Icon name={listen === id ? "pause" : "play"} size={16} />
+    </button>
+  );
+  const nameDur = (name: string, dur?: number, tip?: string) => (
+    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }} title={tip}>
+      <span style={{ fontSize: 14.5, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
+      <span style={{ fontSize: 12.5, color: C.sub }}>{dur ? fmtTime(dur, false) : ""}</span>
+    </span>
+  );
+  const addBtn = (on: boolean, wait: boolean, onClick: () => void) => (
+    <button type="button" onClick={onClick} disabled={wait} title={on ? "지금 쓰는 음악" : "넣기"}
+      style={{ width: 30, height: 30, flexShrink: 0, borderRadius: 7, border: `1.5px solid ${C.accent}`, background: on ? C.accent : "transparent", color: on ? "#fff" : C.accent, cursor: wait ? "default" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, opacity: wait ? 0.5 : 1 }}>
+      <Icon name={on ? "check" : "plus"} size={17} stroke={2.2} />
     </button>
   );
 
   return (
     <Side title={choose ? "배경 음악 고르기" : current ? "음악 바꾸기" : "배경 음악 넣기"} onClose={onClose}>
-      <div style={{ padding: "12px 14px", borderBottom: `1px solid ${C.line}`, fontSize: 14.5, lineHeight: 1.6 }}>
+      {!choose && !current ? (
+        <div style={{ display: "flex", alignItems: "center", padding: "16px 20px", borderBottom: `1px solid ${C.line}`, fontSize: 15 }}>
+          <span style={{ flex: 1, fontWeight: 800 }}>적용 범위</span>
+          <span style={{ color: C.text, fontWeight: 600 }}>{rangeText}</span>
+        </div>
+      ) : <div style={{ padding: "12px 14px", borderBottom: `1px solid ${C.line}`, fontSize: 14.5, lineHeight: 1.6 }}>
         {choose ? <>{current ? <>지금 고른 곡: <b>{current.name}</b><br /></> : null}아래에서 고르면 이 영상의 배경 음악이 돼요.</> : current ? <>지금 음악: <b>{current.name || "음악"}</b><br />아래에서 고르면 이 음악이 바뀌어요.</> : <>아래에서 고르면 <b>{rangeText}</b>에 음악이 깔려요.</>}
-      </div>
+      </div>}
       <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
         <button type="button" onClick={() => switchTab("lib")} style={tabBtn(tab === "lib")}>내 음악</button>
         <button type="button" onClick={() => switchTab("mine")} style={tabBtn(tab === "mine")}>음악 가져오기</button>
@@ -1648,22 +1970,21 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
               </div>
             </div>
           )}
-          <div style={{ padding: "10px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ padding: "10px 10px", display: "flex", flexDirection: "column", gap: 2 }}>
             {mood === "즐겨찾기" && !libFavs.length && <div style={{ color: C.sub, fontSize: 14, padding: 6 }}>아직 즐겨찾기한 음악이 없어요. 곡 옆 ☆을 누르면 여기에 모여요.</div>}
             {MUSIC_PICKABLE.filter((t) => !hiddenLib.includes(t.id) && (mood === "즐겨찾기" ? libFavs.includes(t.id) : t.mood === mood)).map((t) =>
               row(
                 t.id,
                 current?.name === t.label,
                 playBtn(t.id, `/reels-assets/bgm/lib/${t.id.slice(4)}.mp3`),
-                <span style={{ flex: 1, fontSize: 15, fontWeight: 700 }}>{t.label}</span>,
+                nameDur(t.label, t.duration),
                 <>
-                  <span style={{ fontSize: 13, color: C.dim }}>{fmtTime(t.duration, false)}</span>
-                  <button type="button" title={libFavs.includes(t.id) ? "즐겨찾기 빼기" : "즐겨찾기"} onClick={() => toggleLibFav(t.id)}
-                    style={{ width: 30, height: 30, flexShrink: 0, border: 0, background: "transparent", color: libFavs.includes(t.id) ? "#facc15" : C.dim, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <Icon name="star" size={16} stroke={libFavs.includes(t.id) ? 2.4 : 1.6} />
-                  </button>
-                  <Btn small primary={current?.name === t.label} onClick={() => pickLib(t.id, t.label)} disabled={busy === t.id}>{busy === t.id ? "받는 중…" : current?.name === t.label ? "선택됨" : "선택"}</Btn>
-                  {(rowSel === t.id || rowHover === t.id) ? <button type="button" title="내 음악에서 빼기" onClick={() => { saveHidden([...hiddenLib, t.id]); setRowSel(""); }} style={{ width: 26, height: 26, flexShrink: 0, border: 0, borderRadius: 13, background: "rgba(0,0,0,0.6)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}><Icon name="close" size={15} stroke={2.2} /></button> : <span style={{ width: 26, flexShrink: 0 }} />}
+                  {(rowSel === t.id || rowHover === t.id) && <button type="button" title="내 음악에서 빼기" onClick={() => { saveHidden([...hiddenLib, t.id]); setRowSel(""); }} style={{ width: 26, height: 26, flexShrink: 0, border: 0, background: "transparent", color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}><Icon name="close" size={15} stroke={2} /></button>}
+                  {(libFavs.includes(t.id) || rowSel === t.id || rowHover === t.id) && <button type="button" title={libFavs.includes(t.id) ? "즐겨찾기 빼기" : "즐겨찾기"} onClick={() => toggleLibFav(t.id)}
+                    style={{ width: 28, height: 28, flexShrink: 0, border: 0, background: "transparent", color: libFavs.includes(t.id) ? "#facc15" : C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <Icon name="star" size={17} stroke={libFavs.includes(t.id) ? 2.4 : 1.7} />
+                  </button>}
+                  {addBtn(current?.name === t.label, busy === t.id, () => pickLib(t.id, t.label))}
                 </>,
                 onTrim && !choose ? () => void pickLib(t.id, t.label, true) : undefined,
                 t.thumb
@@ -1683,13 +2004,12 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
                     `my-${it.id}`,
                     on,
                     playBtn(it.id, it.url),
-                    <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={it.name}>{name}</span>,
+                    nameDur(name, it.duration, it.name),
                     <>
-                      <span style={{ fontSize: 13, color: C.dim, flexShrink: 0 }}>{it.duration ? fmtTime(it.duration, false) : ""}</span>
-                      <Btn small primary={on} onClick={() => pickMine(it)} disabled={busy === it.id}>{busy === it.id ? "넣는 중…" : on ? "선택됨" : "선택"}</Btn>
-                      {(rowSel === `my-${it.id}` || rowHover === `my-${it.id}`) ? (
-                        <button type="button" title="내 음악에서 빼기" onClick={() => { setCatOf(it.id, ""); setRowSel(""); }} style={{ width: 26, height: 26, flexShrink: 0, border: 0, borderRadius: 13, background: "rgba(0,0,0,0.6)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}><Icon name="close" size={15} stroke={2.2} /></button>
-                    ) : <span style={{ width: 26, flexShrink: 0 }} />}
+                      {(rowSel === `my-${it.id}` || rowHover === `my-${it.id}`) && (
+                        <button type="button" title="내 음악에서 빼기" onClick={() => { setCatOf(it.id, ""); setRowSel(""); }} style={{ width: 26, height: 26, flexShrink: 0, border: 0, background: "transparent", color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}><Icon name="close" size={15} stroke={2} /></button>
+                      )}
+                      {addBtn(on, busy === it.id, () => pickMine(it))}
                     </>,
                     onTrim && !choose ? () => void pickMine(it, true) : undefined
                   );
@@ -1752,22 +2072,21 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
                   it.id,
                   on,
                   playBtn(it.id, it.url),
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={it.name}>{name}</span>,
+                  nameDur(name, it.duration, it.name),
                   <>
-                    <span style={{ fontSize: 13, color: C.dim, flexShrink: 0 }}>{it.duration ? fmtTime(it.duration, false) : ""}</span>
                     <button type="button" title={it.fav ? "즐겨찾기 빼기" : "즐겨찾기"} onClick={async () => { await b?.lib.fav(it.id, !it.fav); loadMine(); }}
-                      style={{ width: 30, height: 30, flexShrink: 0, border: 0, background: "transparent", color: it.fav ? C.text : C.dim, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <Icon name="star" size={16} stroke={it.fav ? 2.4 : 1.6} />
+                      style={{ width: 28, height: 28, flexShrink: 0, border: 0, background: "transparent", color: it.fav ? "#facc15" : C.dim, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <Icon name="star" size={17} stroke={it.fav ? 2.4 : 1.7} />
                     </button>
-                    <Btn small primary={on} onClick={() => pickMine(it)} disabled={busy === it.id}>{busy === it.id ? "넣는 중…" : on ? "선택됨" : "선택"}</Btn>
+                    {addBtn(on, busy === it.id, () => pickMine(it))}
                     {/* 내 음악의 분류로 보내기 — 고르면 [내 음악] 그 분류에 함께 나온다 */}
                     <select value={myCat[it.id] || ""} title="내 음악으로 보내기" onChange={(e) => { setCatOf(it.id, e.target.value); setMsg(e.target.value ? `"${name}"을 내 음악 › ${catLabel(e.target.value)}에 넣었어요` : `"${name}"을 내 음악에서 뺐어요`); loadMineAll(); }}
-                      style={{ height: 30, flexShrink: 0, borderRadius: 6, border: `1px solid ${myCat[it.id] ? C.accent : C.line2}`, background: C.card, color: myCat[it.id] ? C.accent : C.text, fontSize: 12.5, fontWeight: 700, padding: "0 4px", cursor: "pointer" }}>
+                      style={{ height: 30, flexShrink: 0, borderRadius: 7, border: `1px solid ${myCat[it.id] ? C.accent : "#2e2e33"}`, background: "transparent", color: myCat[it.id] ? C.accent : C.text, fontSize: 12.5, fontWeight: 700, padding: "0 4px", cursor: "pointer" }}>
                       <option value="">내 음악으로 ▾</option>
                       {CATS.map((c) => <option key={c} value={c}>{myCat[it.id] === c ? `✓ ${catLabel(c)}` : catLabel(c)}</option>)}
                     </select>
                     {(rowSel === it.id || rowHover === it.id) ? (
-                      <button type="button" title="목록에서 삭제 (PC 파일은 그대로)" onClick={async () => { await b?.lib.remove(it.id); setRowSel(""); loadMine(); loadMineAll(); }} style={{ width: 26, height: 26, flexShrink: 0, border: 0, borderRadius: 13, background: "rgba(0,0,0,0.6)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}><Icon name="close" size={15} stroke={2.2} /></button>
+                      <button type="button" title="목록에서 삭제 (PC 파일은 그대로)" onClick={async () => { await b?.lib.remove(it.id); setRowSel(""); loadMine(); loadMineAll(); }} style={{ width: 26, height: 26, flexShrink: 0, border: 0, borderRadius: 13, background: "transparent", color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}><Icon name="close" size={15} stroke={2.2} /></button>
                     ) : <span style={{ width: 26, flexShrink: 0 }} />}
                   </>,
                   onTrim && !choose ? () => void pickMine(it, true) : undefined

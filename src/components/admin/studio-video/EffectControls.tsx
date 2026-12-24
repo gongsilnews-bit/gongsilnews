@@ -99,7 +99,20 @@ export function EffectControls({ name, groups, kf, tau, dur, onSeek, onWatch, on
   });
   const X = (t: number) => (dur > 0 ? (t / dur) * (tw - 10) + 5 : 5);
   const tOf = (x: number) => Math.max(0, Math.min(dur, ((x - 5) / Math.max(1, tw - 10)) * dur));
-  const LEFT = "58%";
+  // 왼쪽 항목 · 오른쪽 작은 타임라인 — 가운데 경계를 끌어 너비 조절 (2026-12-24 사장님 "여기도 좌우 조절되게")
+  const [leftPct, setLeftPct] = useState(() => { try { const v = Number(localStorage.getItem("studioVideo.ecLeft")); return v >= 20 && v <= 85 ? v : 58; } catch { return 58; } });
+  const LEFT = `${leftPct}%`;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const gripDown = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const box = rootRef.current?.getBoundingClientRect();
+    if (!box) return;
+    let last = leftPct;
+    const mv = (ev: PointerEvent) => { last = Math.round(Math.max(20, Math.min(85, ((ev.clientX - box.left) / box.width) * 100))); setLeftPct(last); };
+    const up = () => { window.removeEventListener("pointermove", mv); try { localStorage.setItem("studioVideo.ecLeft", String(last)); } catch {} };
+    window.addEventListener("pointermove", mv);
+    window.addEventListener("pointerup", up, { once: true });
+  };
 
   if (empty)
     return (
@@ -150,7 +163,11 @@ export function EffectControls({ name, groups, kf, tau, dur, onSeek, onWatch, on
   );
 
   return (
-    <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", fontFamily: FONT, color: C.text, fontSize: FS }}>
+    <div ref={rootRef} style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", fontFamily: FONT, color: C.text, fontSize: FS }}>
+      <div title="끌어서 왼쪽·오른쪽 너비 바꾸기 · 두 번 누르면 처음대로" onPointerDown={gripDown}
+        onDoubleClick={() => { setLeftPct(58); try { localStorage.removeItem("studioVideo.ecLeft"); } catch {} }}
+        onMouseEnter={(e) => (e.currentTarget.style.background = C.accent)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+        style={{ position: "absolute", top: 0, bottom: 0, left: `calc(${LEFT} - 2px)`, width: 4, zIndex: 6, cursor: "col-resize", touchAction: "none" }} />
       {/* 머리: 이름 | 작은 타임라인 눈금 */}
       <div style={{ display: "flex", height: 22, borderBottom: `1px solid ${C.line}`, flexShrink: 0 }}>
         <div style={{ width: LEFT, padding: "0 8px", display: "flex", alignItems: "center", fontWeight: 700, color: C.sub, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</div>

@@ -37,7 +37,7 @@ type Props = {
   what?: string;
   /** 그 종류만의 것 (맨 위) — 누르면 하고 닫힌다 */
   extra?: { icon: string; label: string; desc: string; run: () => void }[];
-  /** 삭제 바로 위에 넣는 항목 (글자 → 메인자막으로 바꾸기, 2026-10-25) */
+  /** 삭제 바로 위에 넣는 항목 (글자 → 메인텍스트로 바꾸기, 2026-10-25) */
   extraEnd?: { icon: string; label: string; desc: string; run: () => void }[];
   /** [크기·설정 ›] 안의 끌개 · 켜고 끄기 (글자 크기 · 사진 크기·진하기 · 음악 볼륨·페이드) */
   sliders?: { label: string; value: number; min: number; max: number; step: number; show: string; onChange: (v: number) => void }[];
@@ -63,6 +63,10 @@ type Props = {
   /** 클립 소리 (원본 소리가 있는 영상 클립만) */
   sound?: { muted: boolean; value: number; onMute: (v: boolean) => void; onVolume: (v: number, first: boolean) => void; none?: boolean /* 소리 없는 영상 — 흐리게 */; note?: string };
   onRange: (a: number, b: number) => void;
+  /** 브루처럼 맨 위 아이콘 줄 — 자르기·복사·붙여넣기·삭제 (애셋 메뉴, 2026-12-24 사장님) */
+  tools?: { onCut: () => void; onCopy: () => void; onPaste?: () => void };
+  /** 지금 클립이 든 씬의 클립 번호 범위 — 적용 범위 [현재 씬의 모든 클립] 등 */
+  scene?: { a: number; b: number };
   /** 사진 움직임 (클립 화면이 사진일 때만) — 지금 값, 크기, 고른 클립 수·사진 클립 수, 바꾸기 (적용 범위 one/sel/all) */
   motion?: { value: string; power: string; selCount: number; allCount: number; onPick: (m: string, scope: "one" | "sel" | "all") => void; onPower: (pw: string, scope: "one" | "sel" | "all") => void };
   onOrder?: (o: MediaOrder) => void;
@@ -138,7 +142,7 @@ export default function MediaMenu(p: Props) {
       { icon: "range", label: "적용 범위 변경", desc: p.kind === "clip" ? "이 화면을 다른 클립에도 똑같이 써요" : `이 ${what}이(가) 몇 번 클립부터 몇 번 클립까지 나올지 정해요`, sub: true, pg: "range" as Pg, run: go("range") },
       ...(p.kind === "layer" && p.order ? [{ icon: "layers", label: "순서", desc: "그래픽·사진·글자가 겹칠 때 어느 것을 위에 둘지 정해요", sub: true, off: !p.order.up && !p.order.down, pg: "order" as Pg, run: go("order") }] : []),
       ...(p.extraEnd || []).map((x) => ({ ...x, run: done(x.run) })),
-      { icon: "trash", label: "삭제", desc: p.kind === "clip" ? "이 클립의 화면만 지워요. 글·목소리·자막은 그대로예요" : `이 ${what}을(를) 지워요`, danger: true, off: !p.canRemove, run: done(p.onRemove) },
+      ...(p.tools ? [] : [{ icon: "trash", label: "삭제", desc: p.kind === "clip" ? "이 클립의 화면만 지워요. 글·목소리·자막은 그대로예요" : `이 ${what}을(를) 지워요`, danger: true, off: !p.canRemove, run: done(p.onRemove) }]),
     ];
   } else if (page === "fit") {
     head = "채우기";
@@ -153,10 +157,14 @@ export default function MediaMenu(p: Props) {
     head = "적용 범위 변경";
     items = [
       ...(p.sel && p.sel.n > 1 ? [{ icon: "applySel", label: `고른 클립 ${p.sel.n}개로`, desc: `고른 클립 ${p.sel.a}번부터 ${p.sel.b}번까지`, on: a === p.sel.a && b === p.sel.b, run: done(() => p.onRange(p.sel!.a, p.sel!.b)) }] : []),
+      // 브루 차례 — "맨 처음·맨 끝" = 영상 전체, "처음·끝" = 지금 씬 (2026-12-24 사장님)
+      { icon: "range", label: "전체 클립으로", desc: `클립 1번부터 ${total}번까지 모두`, on: a === 1 && b === total, run: done(() => p.onRange(1, total)) },
+      ...(p.scene ? [{ icon: "range", label: "현재 씬의 모든 클립", desc: `클립 ${p.scene.a}번부터 ${p.scene.b}번까지 (지금 씬)`, on: a === p.scene.a && b === p.scene.b, run: done(() => p.onRange(p.scene!.a, p.scene!.b)) }] : []),
+      { icon: "range", label: "맨 처음부터 현재 클립까지", desc: `클립 1번부터 ${cur}번까지`, on: a === 1 && b === cur, run: done(() => p.onRange(1, cur)) },
+      ...(p.scene ? [{ icon: "range", label: "처음부터 현재 클립까지", desc: `이 씬 처음 클립 ${p.scene.a}번부터 ${cur}번까지`, on: a === p.scene.a && b === cur, run: done(() => p.onRange(p.scene!.a, cur)) }] : []),
+      ...(p.scene ? [{ icon: "range", label: "현재 클립부터 끝까지", desc: `클립 ${cur}번부터 이 씬 끝 클립 ${p.scene.b}번까지`, on: a === cur && b === p.scene.b, run: done(() => p.onRange(cur, p.scene!.b)) }] : []),
+      { icon: "range", label: "현재 클립부터 맨 끝까지", desc: `클립 ${cur}번부터 ${total}번까지`, on: a === cur && b === total, run: done(() => p.onRange(cur, total)) },
       { icon: "range", label: "이 클립에만", desc: `클립 ${cur}번에서만`, on: a === cur && b === cur, run: done(() => p.onRange(cur, cur)) },
-      { icon: "range", label: "전체 클립으로 (처음부터 끝까지)", desc: `클립 1번부터 ${total}번까지 모두`, on: a === 1 && b === total, run: done(() => p.onRange(1, total)) },
-      { icon: "range", label: "처음부터 현재 클립까지", desc: `클립 1번부터 ${cur}번까지`, run: done(() => p.onRange(1, cur)) },
-      { icon: "range", label: "현재 클립부터 끝까지", desc: `클립 ${cur}번부터 ${total}번까지`, run: done(() => p.onRange(cur, total)) },
     ];
   } else if (page === "ai") {
     head = "AI 이미지 생성하기";
@@ -214,9 +222,21 @@ export default function MediaMenu(p: Props) {
     <>
       <div ref={boxRef} onClick={(e) => e.stopPropagation()} onMouseLeave={() => setHover(null)}
         style={{ position: "fixed", left, top, zIndex: 70, width: W, padding: 6, background: C.panel, border: `1px solid ${C.line2}`, borderRadius: 8, boxShadow: "0 12px 36px rgba(0,0,0,0.45)", fontFamily: FONT, color: C.text }}>
-        <div style={{ padding: "6px 10px 8px", fontSize: 12.5, color: C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</div>
+        {p.tools ? (
+          // 브루처럼 맨 위 아이콘 줄 — 자르기 · 복사 · 붙여넣기 · 삭제
+          <div style={{ display: "flex", gap: 2, padding: "2px 2px 6px", marginBottom: 4, borderBottom: `1px solid ${C.line}` }} onMouseEnter={() => { setPage(""); setHover(null); }}>
+            {([["cut", "자르기", p.tools.onCut, false], ["copy", "복사", p.tools.onCopy, false], ["paste", "붙여넣기", p.tools.onPaste, false], ["trash", "삭제", p.canRemove ? p.onRemove : undefined, true]] as [string, string, (() => void) | undefined, boolean][]).map(([ic, tt, fn, red]) => (
+              <button key={ic} type="button" title={tt} disabled={!fn} onClick={fn ? done(fn) : undefined}
+                style={{ width: 36, height: 32, border: 0, borderRadius: 6, background: "transparent", color: !fn ? C.dim : red ? C.danger : C.text, opacity: fn ? 1 : 0.45, cursor: fn ? "pointer" : "default", display: "flex", alignItems: "center", justifyContent: "center" }}
+                onMouseOver={(e) => { if (fn) (e.currentTarget as HTMLElement).style.background = C.cardHover; }}
+                onMouseOut={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}>
+                <Icon name={ic} size={18} />
+              </button>
+            ))}
+          </div>
+        ) : <div style={{ padding: "6px 10px 8px", fontSize: 12.5, color: C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</div>}
         {main.map((it, i) => row(it, i, true))}
-        <div style={{ padding: "6px 10px 2px", fontSize: 11.5, color: C.dim }}>{what} 메뉴 · Esc 로 닫기</div>
+        {!p.tools && <div style={{ padding: "6px 10px 2px", fontSize: 11.5, color: C.dim }}>{what} 메뉴 · Esc 로 닫기</div>}
         {/* 마우스를 올린 항목 설명 — 메뉴 바로 옆에 (하위 메뉴가 없는 항목만) */}
         {hover && !page && (
           <div style={{ position: "absolute", left: W + 6, top: hover.top, width: 230, padding: "8px 10px", borderRadius: 6, background: "#111", border: `1px solid ${C.line2}`, color: "#eee", fontSize: 12.5, lineHeight: 1.5, pointerEvents: "none", boxShadow: "0 6px 18px rgba(0,0,0,0.4)" }}>

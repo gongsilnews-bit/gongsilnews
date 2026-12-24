@@ -1,6 +1,6 @@
 "use client";
 
-// 메인자막 [사전 설정 스타일] — 캡컷처럼 눌러서 바로 (2026-10-18 사장님: 자막에서도 사전설정을 미리 만들어 두기)
+// 메인텍스트 [사전 설정 스타일] — 캡컷처럼 눌러서 바로 (2026-10-18 사장님: 자막에서도 사전설정을 미리 만들어 두기)
 //  글꼴·색·테두리·상자·그림자·네온 빛을 한 번에 바꾼다. 크기·자리·줄 너비는 그대로.
 //  굽기(render.js subtitleStyle)와 미리보기(Player.tsx)가 같은 항목을 쓴다.
 import React, { useEffect, useState } from "react";
@@ -11,7 +11,7 @@ import { tplPreviewStyles } from "./tplPreviewAnim";
 import { loadFont } from "./Pickers";
 
 export type SubLook = Pick<SubtitleSettings, "font" | "color" | "outline" | "outlineWidth" | "bg" | "bgColor" | "bgOpacity" | "bold" | "shadow" | "shadowColor" | "glow" | "outline2" | "outline2Width" | "gradTo" | "gradType" | "gradAngle" | "gradA" | "gradB" | "tag" | "tagColor">;
-/** 글자 모양 (메인자막·화면 글자 같이 쓰는 이름) — 사전설정에 크기·자간·행간까지 */
+/** 글자 모양 (메인텍스트·화면 글자 같이 쓰는 이름) — 사전설정에 크기·자간·행간까지 */
 export type TextLook = Partial<SubLook> & { size?: number; spacing?: number; leading?: number; italic?: boolean; underline?: boolean; textCase?: "upper" | "lower" | "title"; align?: "left" | "center" | "right"; bgPad?: number; shadowAlpha?: number; glowSize?: number; glowAlpha?: number; outlineAlpha?: number; textAlpha?: number; /** 가로·세로 비율 (1 = 100%, 이미지 편집에서 Shift+끌기로 늘인 글자) */ hScale?: number; vScale?: number; /** 단락 글자 칸 (이미지 편집 — 문자 도구로 끌어 만든 칸, 칸 너비에서 줄바꿈) */ boxW?: number; boxH?: number; /** 텍스트 뒤틀기 (이미지 편집 — 포토샵과 같은 15가지, 값은 %) */ warp?: { style: string; vertical?: boolean; bend?: number; h?: number; v?: number } };
 type Preset = { id: string; label: string; look: SubLook };
 
@@ -143,7 +143,7 @@ export const SUB_PRESETS: { group: string; items: Preset[] }[] = [
     ],
   },
   {
-    group: "뉴스 자막", items: [ // 메인자막에서는 녹화와 같은 뉴스 자막 목록(NewsPick)으로 (2026-12-23)
+    group: "뉴스 자막", items: [ // 메인텍스트에서는 녹화와 같은 뉴스 자막 목록(NewsPick)으로 (2026-12-23)
       P("nbs-blue", "뉴스 바 · 파랑", { font: "Pretendard", color: "#0B1F4D", outlineWidth: 0, bg: true, bgColor: "#FFFFFF", bgOpacity: 1, bold: true , tag: "NEWS", tagColor: "#1D4ED8"}),
       P("nbs-red", "뉴스 바 · 빨강", { font: "Pretendard", color: "#111111", outlineWidth: 0, bg: true, bgColor: "#FFFFFF", bgOpacity: 1, bold: true , tag: "NEWS", tagColor: "#C62828"}),
       P("nbs-navy", "뉴스 바 · 남색", { font: "Pretendard", color: "#0B1F4D", outlineWidth: 0, bg: true, bgColor: "#FFFFFF", bgOpacity: 1, bold: true , tag: "NEWS", tagColor: "#0B1F4D"}),
@@ -161,7 +161,7 @@ function same(s: Partial<SubtitleSettings>, l: SubLook) {
     eq(s.glow || "", l.glow || "") && Number(s.shadow || 0) === Number(l.shadow || 0);
 }
 
-/** 미리보기·칸 그림에 쓰는 CSS (Player.tsx 메인자막과 같은 규칙) — px = 글자 크기, k = 화면 배율 */
+/** 미리보기·칸 그림에 쓰는 CSS (Player.tsx 메인텍스트와 같은 규칙) — px = 글자 크기, k = 화면 배율 */
 /** 패턴·대소문자 CSS (미리보기) — 굽기 render.js 와 같은 규칙 */
 export const patternCss = (s: { italic?: boolean; underline?: boolean; textCase?: string }): React.CSSProperties => ({
   fontStyle: s.italic ? "italic" : undefined,
@@ -240,7 +240,7 @@ export function LookTile({ look, on, title, onClick, big }: { look: TextLook; on
   );
 }
 
-export function SubPresetGrid({ value, onPick, groups, star, animOf, sample, noNote }: { value: Partial<SubtitleSettings>; onPick: (look: SubLook, meta: { group: string; index: number }) => void; groups?: string[]; star?: LookStar; /** 템플릿 — 칸 안에서 그 움직임으로 (2026-10-21) */ animOf?: (group: string, index: number) => LayerAnim; /** 미리보기 글 — 지금 자막·글자 (없으면 가나) */ sample?: string; /** 아래 안내 글 숨김 (뒤에 다른 칸이 이어질 때) */ noNote?: boolean }) {
+export function SubPresetGrid({ value, onPick, groups, star, animOf, sample, noNote, roomy }: { /** 넓게 — 두 칸·큰 글자·밝은 회색 바탕 (텍스트 넣기 칸, 2026-12-24 사장님 "가독성 좋게") */ roomy?: boolean; value: Partial<SubtitleSettings>; onPick: (look: SubLook, meta: { group: string; index: number }) => void; groups?: string[]; star?: LookStar; /** 템플릿 — 칸 안에서 그 움직임으로 (2026-10-21) */ animOf?: (group: string, index: number) => LayerAnim; /** 미리보기 글 — 지금 자막·글자 (없으면 가나) */ sample?: string; /** 아래 안내 글 숨김 (뒤에 다른 칸이 이어질 때) */ noNote?: boolean }) {
   const [hov, setHov] = useState(""); // 템플릿 — 마우스를 올린 칸만 움직임 미리보기 (2026-10-21 사장님)
   const sampleText = (sample || "").replace(/\s+/g, " ").trim().slice(0, 10) || "가나";
   // 사전설정에 쓰는 글꼴 미리 받기
@@ -253,7 +253,7 @@ export function SubPresetGrid({ value, onPick, groups, star, animOf, sample, noN
       {SUB_PRESETS.filter((g) => !groups || groups.includes(g.group)).map((g) => (
         <div key={g.group} style={{ marginBottom: 10 }}>
           <div style={{ fontSize: 12.5, color: C.sub, fontWeight: 700, margin: "6px 0" }}>{g.group}</div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}>
+          <div style={{ display: "grid", gridTemplateColumns: roomy ? "1fr 1fr" : "repeat(5, 1fr)", gap: roomy ? 8 : 6 }}>
             {g.items.map((p) => {
               const on = same(value, p.look);
               const l = p.look;
@@ -261,14 +261,14 @@ export function SubPresetGrid({ value, onPick, groups, star, animOf, sample, noN
                 <span key={p.id} style={{ position: "relative", display: "block" }}>
                 <button type="button" title={p.label} onClick={() => onPick(p.look, { group: g.group, index: g.items.indexOf(p) })}
                   onMouseEnter={() => animOf && setHov(`${g.group}:${p.id}`)} onMouseLeave={() => animOf && setHov("")}
-                  style={{ width: "100%", height: 50, borderRadius: 7, border: `2px solid ${on ? C.accent : "transparent"}`, background: l.glow ? "#0d0f15" : "#2b303b", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, overflow: "hidden" }}>
+                  style={{ width: "100%", height: roomy ? 76 : 50, borderRadius: roomy ? 10 : 7, border: `2px solid ${on ? C.accent : "transparent"}`, background: l.glow ? (roomy ? "#23262e" : "#0d0f15") : roomy ? "#8b8d94" : "#2b303b", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, overflow: "hidden" }}>
                   {(() => { const live = Boolean(animOf) && hov === `${g.group}:${p.id}`; const pa = live ? tplPreviewStyles(animOf!(g.group, g.items.indexOf(p))) : null; return (
                   <span style={pa ? pa.outer : undefined}><span style={pa ? pa.inner : undefined}>
                   <span style={{
-                    fontFamily: fontCss(l.font), fontWeight: l.bold ? 800 : 500, fontSize: live && sampleText.length > 3 ? Math.max(11, Math.round(56 / sampleText.length)) : 21, whiteSpace: "nowrap", lineHeight: 1.15, color: l.color, paintOrder: "stroke fill",
+                    fontFamily: fontCss(l.font), fontWeight: l.bold ? 800 : 500, fontSize: live && sampleText.length > 3 ? Math.max(11, Math.round((roomy ? 110 : 56) / sampleText.length)) : roomy ? 27 : 21, whiteSpace: "nowrap", lineHeight: 1.15, color: l.color, paintOrder: "stroke fill",
                     background: l.bg ? `${l.bgColor}${Math.round((l.bgOpacity ?? 0.62) * 255).toString(16).padStart(2, "0")}` : undefined, padding: l.bg ? "1px 6px" : undefined, borderRadius: l.bg ? 3 : undefined,
-                    ...subLookCss(l, 21, 0.45),
-                  }}>{live ? sampleText : "가나"}</span>
+                    ...subLookCss(l, roomy ? 27 : 21, 0.45),
+                  }}>{live ? sampleText : roomy ? "텍스트" : "가나"}</span>
                   </span></span>); })()}
                 </button>
                 {star && <StarBtn on={star.has(`${g.group}:${p.id}`)} onClick={() => star.toggle(`${g.group}:${p.id}`, p.look, { group: g.group, index: g.items.indexOf(p) }, p.label)} />}

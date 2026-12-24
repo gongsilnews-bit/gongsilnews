@@ -6,7 +6,7 @@ import { fileURLToPath } from "url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const from = path.join(here, "..", "..", "public");
 const to = path.join(here, "..", "public");
-const LIST = ["mediapipe", "studio-fonts", "studio-sfx", "studio-voices", "studio-video", "studio-styles", "studio-samples", "studio-brands", "studio-cam-logo.png"];
+const LIST = ["mediapipe", "studio-fonts", "studio-sfx", "studio-voices", "studio-video", "studio-styles", "studio-samples", "studio-brands", "studio-cam-logo.png", "reels-assets/bgm/lib", "reels-assets/bgm/thumbs"]; // 배경 음악 미리듣기·표지 (2026-12-24 없어서 404)
 for (const n of LIST) {
   const a = path.join(from, n), b = path.join(to, n);
   if (!fs.existsSync(a)) { console.log("없음:", n); continue; }

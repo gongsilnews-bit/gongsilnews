@@ -2,11 +2,11 @@
 /**
  * ✦ AI 자동편집 — ① 대본에서 바로, 진짜 자동으로 "편집 파일(.gss)"을 만들어 동영상studio 편집기로 연다
  *  (2026-12-22 사장님 "자동편집은 말 그대로 진짜 자동 — 링크만 넣었더니 알아서 편집하더라 같은 것", 큐시트는 녹화할 때만)
- *  0) 편집 계획 — 회원 PC 의 AI(Claude Code 등)가 clip 나누기·제목·메인 자막·움직임·전환·화면 검색어. AI 가 없거나 실패하면 앱이 혼자(문장으로 나누기·낱말 검색)
+ *  0) 편집 계획 — 회원 PC 의 AI(Claude Code 등)가 clip 나누기·제목·메인텍스트·움직임·전환·화면 검색어. AI 가 없거나 실패하면 앱이 혼자(문장으로 나누기·낱말 검색)
  *  0') 화면 자료 — clip 마다 Pixabay·위키미디어·공실뉴스 사진에서 찾아 받아 넣는다 (위키미디어는 출처 자막)
  *  1) 큐시트 → 편집 파일 (clip 하나 = 편집기 클립 하나, 화면 = 그 clip 자료)
  *  2) clip 마다 고른 성우 목소리 + 단어 시간 (텍스트 편집 화면에서 단어 칩·AI 목소리로 보인다)
- *  3) 제목 자막·메인 자막·출처 = 편집기 화면 글자(텍스트) — 회원이 전부 고칠 수 있다
+ *  3) 제목 자막·메인텍스트·출처 = 편집기 화면 글자(텍스트) — 회원이 전부 고칠 수 있다
  *  4) 저장(.gss) → 이 프로젝트에 기억 → ④ 편집에서 열린다
  *  대본 글은 절대 바꾸지 않는다. (12-21 의 하이퍼프레임스 MP4 굽기 방식은 12-22 에 뺌)
  */
@@ -22,6 +22,7 @@ import { uid, type Clip, type Layer, type Motion, type Project as EdProject } fr
 import { VoicePanel } from "@/components/admin/studio-video/Panels";
 import { LIGHT } from "@/components/admin/studio-video/ui";
 import { T, btn, field } from "./theme";
+import { TRANSITIONS } from "@/components/admin/studio-video/transitions";
 
 const LIGHT_VARS = { ...Object.fromEntries(Object.entries(LIGHT).map(([k, v]) => [`--st-${k}`, v])), colorScheme: "light" } as React.CSSProperties;
 
@@ -107,7 +108,8 @@ function simplePlan(say: string): FindPlan {
 const errText = (e: unknown) => String((e as Error)?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
 
 export type RunInput = Omit<AutoOpts, "log" | "live" | "report">;
-export default function AutoEdit({ p, set, recipe, onClose, onDone, onRun }: { p: Project; set: (fn: (p: Project) => Project) => void; recipe?: Recipe; onClose: () => void; onDone: (gss: string) => void;
+export default function AutoEdit({ p, set, recipe, onClose, onDone, onRun, cueOnly }: { p: Project; set: (fn: (p: Project) => Project) => void; recipe?: Recipe; onClose: () => void; onDone: (gss: string) => void;
+  /** ② 큐시트 [AI 보이스로 편집] — 큐시트 clip·자료 그대로, 성우만 고른다 (2026-12-24 사장님) */ cueOnly?: boolean;
   /** 대본에서 새로 자동 — 기록 페이지에서 만든다 */ onRun?: (o: RunInput, set: AutoSet) => void }) {
   const s = studio();
   // 고른 것 — 이 프로젝트에 남긴 것 → 지난번 고른 것 → 기본 (2026-12-22 사장님 "그 사항이 저장되어도")
@@ -148,7 +150,7 @@ export default function AutoEdit({ p, set, recipe, onClose, onDone, onRun }: { p
   const [find, setFind] = useState<"" | "video" | "photo" | "none">((saved.find as "" | "video" | "photo" | "none") || "");
   // 큐시트를 이미 짜 두었으면(녹화용) 그것을 쓸지 — 아니면 대본에서 새로 자동 (2026-12-22)
   const hasCue = (p.scenes || []).some((x) => typeof x.media === "number" || x.head || x.title2);
-  const [useCue, setUseCue] = useState(false); // 기본은 늘 대본에서 새로 자동 — 지난 자동편집이 큐시트에 남아 저절로 켜지던 것 (2026-12-22)
+  const [useCue, setUseCue] = useState(!!cueOnly); // 기본은 늘 대본에서 새로 자동 — 지난 자동편집이 큐시트에 남아 저절로 켜지던 것 (2026-12-22)
   const [step, setStep] = useState<string[]>([]);
   const [live, setLive] = useState(""); // 지금 하는 일 한 줄
   const [busy, setBusy] = useState(false);
@@ -323,7 +325,7 @@ export default function AutoEdit({ p, set, recipe, onClose, onDone, onRun }: { p
           if (a?.kind === "video") { delete c.visualHold; c.visualVolume = it.sound ? 1 : 0; } // 짧은 영상은 처음부터 반복 (멈춤 화면 없이)
         } else if (a?.kind === "video") c.visualVolume = 0;
         const first = x.kind === "before" ? x.k === 0 : !it.before.length;
-        const tr = first ? TRANS[it.trans] : "fade";
+        const tr = first ? TRANS[it.trans] || (TRANSITIONS.some((t) => t.id === it.trans) ? it.trans : undefined) : "fade"; // 큐시트에서 고른 편집기 전환(기본·고급) 그대로
         if (j > 0 && tr) c.trans = { type: tr, a: 0.25, b: 0.25 };
       });
       // 자료가 없는 clip — 검은 화면 대신 앞(없으면 뒤) clip 화면을 이어서
@@ -356,8 +358,8 @@ export default function AutoEdit({ p, set, recipe, onClose, onDone, onRun }: { p
         throw new Error(`성우 목소리를 ${says.length - ok}개 못 만들었어요.\n${fail}`);
       }
 
-      // ③ 제목 자막·메인 자막·출처 — 편집기 화면 글자 (고칠 수 있게)
-      log("③ 제목 자막·메인 자막·출처 넣는 중");
+      // ③ 제목 자막·메인텍스트·출처 — 편집기 화면 글자 (고칠 수 있게)
+      log("③ 제목 자막·메인텍스트·출처 넣는 중");
       const layers: Layer[] = ep.layers || [];
       const box = { box: true, boxColor: "#000000", boxOpacity: 0.55, font: "Pretendard", bold: true, color: "#FFFFFF" };
       // 제목 자막 — 같은 제목·소주제가 이어지는 clip 끼리 하나 (위쪽)
@@ -373,8 +375,8 @@ export default function AutoEdit({ p, set, recipe, onClose, onDone, onRun }: { p
       plan.forEach((x, j) => {
         const it = items[x.i];
         const c = clips[j];
-        // 메인 자막(head) — 그 clip 이 시작할 때 3초, 자막 위쪽에 큰 띠
-        if (x.kind === "say" && it.head) layers.push({ id: uid(), type: "text", name: "메인 자막", text: it.head, from: c.id, to: c.id, te: 3, x: 0.5, y: 0.7, size: 115, ...box, boxColor: "#1e2a5a", boxOpacity: 0.9, track: 3 } as Layer);
+        // 메인텍스트(head) — 그 clip 이 시작할 때 3초, 자막 위쪽에 큰 띠
+        if (x.kind === "say" && it.head) layers.push({ id: uid(), type: "text", name: "메인텍스트", text: it.head, from: c.id, to: c.id, te: 3, x: 0.5, y: 0.7, size: 115, ...box, boxColor: "#1e2a5a", boxOpacity: 0.9, track: 3 } as Layer);
         // 출처 — 그 자료가 보이는 동안 오른쪽 위에 작게 (위키미디어 사진은 반드시)
         const credit = x.kind === "say" ? it.credit : it.before[x.k]?.credit;
         if (credit) layers.push({ id: uid(), type: "text", name: "출처", text: credit, from: c.id, to: c.id, x: 0.86, y: 0.05, size: 42, ...box, bold: false, boxOpacity: 0.45, track: 4 } as Layer);
@@ -400,8 +402,9 @@ export default function AutoEdit({ p, set, recipe, onClose, onDone, onRun }: { p
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(20,24,32,.35)", display: "flex", alignItems: "center", justifyContent: "center" }} onClick={() => !busy && onClose()}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 540, maxWidth: "92vw", background: T.card, borderRadius: 16, border: `1px solid ${T.line}`, boxShadow: "0 20px 60px rgba(0,0,0,.18)", padding: "22px 24px", fontFamily: T.sans }}>
-        <div style={{ fontFamily: T.serif, fontSize: 22, marginBottom: 4 }}>✦ AI 자동편집</div>
-        <div style={{ fontSize: 13.5, color: T.sub, lineHeight: 1.6, marginBottom: 16 }}>대본만 있으면 <b style={{ color: T.text }}>알아서 편집</b>해요. clip 나누기 · 성우 목소리 · 자막 · 제목 · 화면 자료(무료 영상·사진)까지 넣어 <b style={{ color: T.text }}>편집기</b>에서 열고, 무엇이든 고칠 수 있어요. 대본 글은 그대로예요.</div>
+        <div style={{ fontFamily: T.serif, fontSize: 22, marginBottom: 4 }}>{cueOnly ? "AI 보이스로 편집" : "✦ AI 자동편집"}</div>
+        {cueOnly ? <div style={{ fontSize: 13.5, color: T.sub, lineHeight: 1.6, marginBottom: 16 }}>녹화 없이 <b style={{ color: T.text }}>AI 성우가 clip마다 읽고</b>, 큐시트에 넣은 사진·영상·움직임·전환·자막을 그대로 넣어 <b style={{ color: T.text }}>편집기</b>에서 열어요. 대본 글은 그대로예요.</div> :
+        <div style={{ fontSize: 13.5, color: T.sub, lineHeight: 1.6, marginBottom: 16 }}>대본만 있으면 <b style={{ color: T.text }}>알아서 편집</b>해요. clip 나누기 · 성우 목소리 · 자막 · 제목 · 화면 자료(무료 영상·사진)까지 넣어 <b style={{ color: T.text }}>편집기</b>에서 열고, 무엇이든 고칠 수 있어요. 대본 글은 그대로예요.</div>}
 
         <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 6 }}>성우</div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
@@ -427,6 +430,7 @@ export default function AutoEdit({ p, set, recipe, onClose, onDone, onRun }: { p
           </div>
         )}
 
+        {!cueOnly && <>
         <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 6 }}>스타일 <span style={{ fontSize: 12.5, color: T.sub, fontWeight: 400 }}>· 자막 · 제목 띠 · 정보 바 · 전환 · 배경 음악이 한 벌로</span></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 14 }}>
           {[{ id: "auto", label: "✦ AI가 고르기", desc: "대본·요청·참고 주소를 보고 AI가 맞는 스타일을 골라요", swatch: [T.accent, "#ffffff"] }, ...AUTO_PACKS].map((x) => { const on = packId === x.id; return (
@@ -437,7 +441,7 @@ export default function AutoEdit({ p, set, recipe, onClose, onDone, onRun }: { p
             </button>); })}
         </div>
         <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 6 }}>스타일 요청 <span style={{ fontSize: 12.5, color: T.sub, fontWeight: 400 }}>· 안 써도 돼요</span></div>
-        <textarea value={request} disabled={busy || useCue} onChange={(e) => setRequest(e.target.value)} rows={2} placeholder="예: 다큐처럼 진지하게 · 메인 자막은 숫자를 크게 · 실제 인물 사진을 많이" style={{ ...field, resize: "vertical", fontSize: 13.5, lineHeight: 1.6, marginBottom: 8 }} />
+        <textarea value={request} disabled={busy || useCue} onChange={(e) => setRequest(e.target.value)} rows={2} placeholder="예: 다큐처럼 진지하게 · 메인텍스트는 숫자를 크게 · 실제 인물 사진을 많이" style={{ ...field, resize: "vertical", fontSize: 13.5, lineHeight: 1.6, marginBottom: 8 }} />
         <input value={ref} disabled={busy || useCue} onChange={(e) => setRef(e.target.value)} placeholder="참고 주소 (유튜브·블로그 등, 안 써도 돼요)" style={{ ...field, fontSize: 13.5, marginBottom: 4 }} />
         <div style={{ fontSize: 12, color: T.sub, marginBottom: 14 }}>참고 주소는 편집 계획 AI가 열어 분위기·말투를 참고해요. 유튜브는 제목·설명 정도만 읽을 수 있어요.</div>
         <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 6 }}>분위기</div>
@@ -453,11 +457,12 @@ export default function AutoEdit({ p, set, recipe, onClose, onDone, onRun }: { p
           {ais.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           <option value="">AI 없이 — 앱이 문장으로 나눠요 (빠름)</option>
         </select>
-        <div style={{ fontSize: 12.5, color: T.sub, marginBottom: 14 }}>{ai ? "AI가 clip 나누기 · 메인 자막 · 제목 · 움직임 · 전환 · 화면 검색어를 정해요 (1~2분)." : "AI 없이 하면 제목·메인 자막은 비어 있고, 화면은 문장 낱말로 찾아요."}</div>
+        <div style={{ fontSize: 12.5, color: T.sub, marginBottom: 14 }}>{ai ? "AI가 clip 나누기 · 메인텍스트 · 제목 · 움직임 · 전환 · 화면 검색어를 정해요 (1~2분)." : "AI 없이 하면 제목·메인텍스트는 비어 있고, 화면은 문장 낱말로 찾아요."}</div>
         {hasCue && <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, marginBottom: 14, cursor: "pointer" }}>
           <input type="checkbox" checked={useCue} disabled={busy} onChange={(e) => setUseCue(e.target.checked)} />
           ② 큐시트에 짜 둔 clip·자료 그대로 쓰기 <span style={{ color: T.sub }}>(끄면 대본에서 새로 자동)</span>
         </label>}
+        </>}
         <div style={{ fontSize: 12.5, color: T.sub, marginBottom: 12 }}>{useCue ? `clip ${nClip}개 · 큐시트대로` : `화면 약 ${nClip}컷 — 문장마다 화면이 바뀌어요 (긴 문장은 둘로). 주제 묶음·자막은 편집 계획에서 정해요`}</div>
 
         {step.length > 0 && <div style={{ background: T.hover, borderRadius: 10, padding: "10px 12px", fontSize: 13, lineHeight: 1.7, marginBottom: 12, whiteSpace: "pre-wrap" }}>{step.join("\n")}{busy ? `  (${sec}초)` : ""}{live ? <div style={{ color: T.sub, fontSize: 12.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>· {live}</div> : null}</div>}

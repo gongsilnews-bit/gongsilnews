@@ -1,7 +1,7 @@
 "use client";
 /**
  * ✦ AI 자동편집 v2 — 영상 품질 먼저 (2026-12-22 사장님 "영상이 너무 단순하고 촌스러워서 · 영상 퀄리티가 중요해 · 다시 제대로")
- *  1) 편집 계획 (회원 AI 한 번) — 문장 번호로 주제 묶음(group) · 메인 자막 · 소주제 · 전환 · 화면 검색어
+ *  1) 편집 계획 (회원 AI 한 번) — 문장 번호로 주제 묶음(group) · 메인텍스트 · 소주제 · 전환 · 화면 검색어
  *     + real: 실제 인물·장소·사건의 영어 고유명사 → 위키미디어 실사진 (사장님 "해당하는 영상도 찾아 왔으면")
  *  2) 빠른 컷 — 문장 하나 = 편집기 clip 하나, 문장마다 다른 화면 (긴 문장은 쉼표에서 둘로)
  *  3) 화면 자료 — 묶음마다 [위키미디어 실사진 ↔ Pixabay 영상·사진] 번갈아, 겹치지 않게, 위키미디어는 출처 자막
@@ -88,7 +88,7 @@ ${sents.map((t, i) => `${i + 1}. ${t}`).join("\n")}
 - 1번부터 ${sents.length}번까지 빠짐없이, 순서대로, 겹치지 않게 (다음 묶음의 from = 앞 묶음의 to + 1).
 
 [묶음마다 정할 것]
-- cap: 메인 자막 — 그 묶음의 핵심을 뉴스 헤드라인처럼. 15자 안팎, 명사형, 따옴표·마침표·이모지 없이. 숫자가 있으면 숫자를 살려서.
+- cap: 메인텍스트 — 그 묶음의 핵심을 뉴스 헤드라인처럼. 15자 안팎, 명사형, 따옴표·마침표·이모지 없이. 숫자가 있으면 숫자를 살려서.
 - title2: 소주제 — 화면 위 작은 띠. 10자 안팎 (예: "현역 시절" · "커터의 비밀").
 - trans: 이 묶음으로 넘어올 때 전환 — 서서히 · 밀기 · 위로밀기 · 확대 · 닦아내기 중 하나.
 - real: 이 묶음이 말하는 **실제 인물·장소·사건·물건**의 영어 고유명사 검색어 0~2개 (예: "Mariano Rivera", "Yankee Stadium", "Panama City"). 위키미디어 공용에서 실제 사진을 찾을 때 씁니다. 고유명사가 없으면 [].
@@ -98,7 +98,7 @@ ${sents.map((t, i) => `${i + 1}. ${t}`).join("\n")}
 - ${o.ref?.trim() ? "참고 주소 말고는" : ""} 검색하지 말고, 파일도 열지 말고 바로 답하세요.
 
 [답하는 꼴] JSON 하나만, 다른 말 없이:
-{${o.pack ? "" : '"pack":"news",'}"groups":[{"from":1,"to":3,"cap":"메인 자막","title2":"소주제","trans":"서서히","real":["Mariano Rivera"],"kind":"video","en":["baseball pitcher stadium night","baseball close up"],"ko":""}]}`;
+{${o.pack ? "" : '"pack":"news",'}"groups":[{"from":1,"to":3,"cap":"메인텍스트","title2":"소주제","trans":"서서히","real":["Mariano Rivera"],"kind":"video","en":["baseball pitcher stadium night","baseball close up"],"ko":""}]}`;
 }
 async function makePlan(o: AutoOpts, sents: string[]): Promise<{ groups: Group[]; pack?: string }> {
   const { p, ai } = o;
@@ -258,7 +258,7 @@ export async function autoBuild(o: AutoOpts, b: AutoBridge, setProject: (fn: (p:
   ep.settings.subtitle = { ...ep.settings.subtitle, ...(pre ? { ...(PLAIN_LOOK as Partial<EdProject["settings"]["subtitle"]>), ...pre.look } : {}), anim: { ...(ep.settings.subtitle.anim || {}), in: P.subIn as never, out: "fade" } };
   // 제목 — 왼쪽 위, 영상 내내
   if (p.title.trim()) layers.push({ id: uid(), type: "text", name: "AI 제목", from: first, to: last, text: p.title.trim().slice(0, 30), pos: "top", align: "left", size: 55, color: P.title.fg, bold: true, box: true, boxColor: P.title.box, boxOpacity: P.title.op } as Layer);
-  // 정보 바 — 묶음이 시작할 때 (소주제 + 메인 자막), 팩의 자막바 템플릿 그래픽
+  // 정보 바 — 묶음이 시작할 때 (소주제 + 메인텍스트), 팩의 자막바 템플릿 그래픽
   const keyDef = TEMPLATES.find((x) => x.label === P.key.tpl);
   if (keyDef && b.lib.saveImage) {
     await tplFonts().catch(() => {});

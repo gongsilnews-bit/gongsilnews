@@ -52,13 +52,15 @@ export type ClipActions = {
   editSpoken: (id: string, text: string) => void; // 말한 내용 고치기 — 단어 칸까지 고치고 단어 시각을 소리에 다시 맞춤 (녹화 클립)
   restoreCut: (id: string, i: number | "all") => void; // 무음 줄이기 원래대로 (한 곳 / 모두)
   addCut: (id: string, g: { s: number; e: number }) => void; // 쉼 [..] 하나 줄이기
-  newClipBefore: (id: string) => void; // 클립 사이 [+ 새 클립] — 이 클립 앞에 글 클립
+  newClipBefore: (id: string, kind?: "ai" | "empty" | "photo" | "video" | "text") => void; // 클립 사이 [+ 새 클립] — 이 클립 앞에 글 클립
   openTrans: (id: string, add: boolean) => void;
-  /** 자막 아이콘 — 그 클립으로 가서 미리보기에서 메인자막 고르기 (2026-10-20 사장님) */
+  /** 자막 아이콘 — 그 클립으로 가서 미리보기에서 메인텍스트 고르기 (2026-10-20 사장님) */
   pickSub?: (id: string) => void;
-  /** 클립 아이콘 메뉴 (2026-10-21 사장님) — 메인자막 아이콘 · 화면전환 칩을 누르면 바로 옆에 1차 메뉴 → 2차 바로 고치기 */
+  /** 클립 아이콘 메뉴 (2026-10-21 사장님) — 메인텍스트 아이콘 · 화면전환 칩을 누르면 바로 옆에 1차 메뉴 → 2차 바로 고치기 */
   openSubMenu?: (id: string, x: number, y: number) => void;
   openTransMenu?: (id: string, x: number, y: number) => void;
+  /** Ctrl+클릭 — 화면전환 여러 곳 함께 고르기 (2026-12-24 사장님) */
+  toggleTrans?: (id: string) => void;
   /** 메인 화면 잠금 풀기·잠그기 (썸네일 위 노란 자물쇠, 2026-10-21 사장님) */
   toggleVisualLock?: (id: string) => void; // 클립 사이 화면전환 — 이 클립 앞(앞 클립에서 넘어오는) 전환 열기 · add: 없으면 새로
 };
@@ -76,7 +78,13 @@ type Props = {
   actions: ClipActions;
   view: "detail" | "simple";
   lanes: { entries: LaneEntry[]; lanes: number; singles?: LaneEntry[] };
+  /** 메인텍스트를 고른 클립 — 그 클립의 M 칸을 청록으로 채운다 (2026-12-24 사장님 "메인도 바뀌게") */
+  subSel?: string;
+  /** 화면(썸네일) 메뉴·속성을 연 클립 — 썸네일 테두리를 청록으로 (2026-12-24 사장님) */
+  visSel?: string;
   selLayer: string;
+  /** Ctrl+클릭으로 함께 고른 애셋 (2026-12-24 사장님) — 미리보기에서 하나를 옮기면 같이 움직인다 */
+  selGroup?: string[];
   onLayerDrag: LayerDrag;
   /** 자료 칸에서 끌어 놓기 — before/after: 그 자리에 새 클립, replace: 그 클립 화면 바꾸기 */
   onDropMedia?: (clipId: string, where: "before" | "after" | "replace", raw: string) => void;
@@ -86,6 +94,8 @@ type Props = {
   onDropSticker?: (clipId: string) => void;
   /** 오른쪽 칸에 열린 화면전환 (뒤 클립 id) */
   transClip?: string;
+  /** Ctrl+클릭으로 함께 고른 화면전환 (뒤 클립 id) */
+  transSel?: string[];
   /** 미리보기에서 잠금이 풀린 메인 화면 (클립 id) */
   visualOpen?: string;
 };
@@ -187,7 +197,7 @@ function SubLine({ c, p, empty, open = 0 }: { c: Clip; p: Props; empty?: string;
     // 자막은 연필(✎)을 눌러야 고친다 — 글자를 눌러도 열리지 않게 (잘못 눌러 고치기 칸이 열리던 것)
     <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8, height: 32, padding: "0 6px", borderRadius: 4, textAlign: "left", fontFamily: FONT }}>
       <span style={{ flex: "0 1 auto", minWidth: 0, fontSize: 15, color: c.sub === false ? C.dim : text ? C.text : C.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{text ? text.replace(/\r?\n/g, " ↵ ") : empty || " "}</span>
-      <button type="button" title={spoken ? "자막 고치기 · 말한 내용 고치기" : "자막만 고치기 (목소리는 그대로)"} onClick={(e) => { e.stopPropagation(); setDraft(text); setEdit(true); p.actions.pickSub?.(c.id); /* 오른쪽 칸도 이 클립 메인자막 속성으로 (2026-12-23 사장님) */ }}
+      <button type="button" title={spoken ? "자막 고치기 · 말한 내용 고치기" : "자막만 고치기 (목소리는 그대로)"} onClick={(e) => { e.stopPropagation(); setDraft(text); setEdit(true); p.actions.pickSub?.(c.id); /* 오른쪽 칸도 이 클립 메인텍스트 속성으로 (2026-12-23 사장님) */ }}
         style={{ width: 28, height: 28, padding: 0, border: 0, borderRadius: 4, background: "transparent", color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
         onMouseEnter={(e) => (e.currentTarget.style.background = C.line2)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
         <Icon name="pen" size={16} />
@@ -284,6 +294,15 @@ function ClipCard({ project, it, n, p }: { project: Project; it: FlatItem; n: nu
 
   return (
     <div onClick={(e) => p.actions.selectClip(c.id, e.ctrlKey || e.metaKey || e.shiftKey)} data-clip={c.id}
+      // Ctrl·Shift+클릭은 카드 안 어디든(썸네일·단추 위도) 클립 여러 개 고르기 (2026-12-24 사장님) — 단어(여러 단어)·사진 칩(함께 고르기)·글 칸은 빼고
+      onClickCapture={(e) => {
+        if (!(e.ctrlKey || e.metaKey || e.shiftKey)) return;
+        const t = e.target as HTMLElement;
+        if (t.closest("[data-keepword], [data-layer-ui], input, textarea, select, [contenteditable]")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        p.actions.selectClip(c.id, true);
+      }}
       // 끌어서 옮기기 — 고른 클립 중 하나를 끌면 고른 클립 모두.
       //  빈 곳·번호 쪽을 잡았을 때만 (막대·단추·단어·글 칸·떠 있는 칸을 끌 때 클립이 같이 끌려 흔들리던 문제)
       draggable={!editing && !aiOpen}
@@ -520,15 +539,15 @@ function ClipCard({ project, it, n, p }: { project: Project; it: FlatItem; n: nu
         {(p.view === "detail" || (isSrc && subOpen > 0)) && (
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: `1px solid ${C.line}` }}>
             {/* 이 클립에만 있는 애셋 (글자·그래픽·사진·효과음) — 2개 클립 이상이면 왼쪽 줄로 나간다 */}
-            <SingleChips list={(p.lanes.singles || []).filter((x) => x.a === it.index)} selLayer={p.selLayer} onDrag={p.onLayerDrag} thumbOf={(l) => (l.asset ? project.assets[l.asset]?.thumb || "" : "")} />
+            <SingleChips list={(p.lanes.singles || []).filter((x) => x.a === it.index && !(x.layer.under && x.layer.type === "image"))} selLayer={p.selLayer} group={p.selGroup} onDrag={p.onLayerDrag} thumbOf={(l) => { const as = l.asset ? project.assets[l.asset] : undefined; return as ? as.thumb || (as.kind === "image" ? as.url : "") || "" : ""; }} />
             {/* 끌어서 다른 클립으로 화면 옮기기 (2026-10-21 사장님) — 화면이 있는 클립끼리면 서로 바꾼다 */}
             <button type="button" data-drop-replace="" draggable={Boolean(thumb)} onDragStart={(e) => { e.stopPropagation(); setPeek(null); e.dataTransfer.effectAllowed = "copyMove"; e.dataTransfer.setData(DRAG_MEDIA, JSON.stringify({ fromClip: c.id })); }} onMouseEnter={(e) => thumb && asset && setPeek(e.currentTarget.getBoundingClientRect())} onMouseLeave={() => setPeek(null)}
               onClick={(e) => { e.stopPropagation(); setPeek(null); if (!thumb) return p.actions.openVisual(c.id); const r = e.currentTarget.getBoundingClientRect(); p.actions.openMedia(c.id, r.right + 8, r.top - 4); }} title={thumb ? "눌러서 채우기·반전·교체·AI 이미지·적용 범위" : "화면 넣기"}
-              style={{ position: "relative", width: 54, height: 34, padding: 0, border: `1px solid ${C.line2}`, borderRadius: 4, background: "#000", overflow: "hidden", cursor: "pointer", flexShrink: 0 }}>
+              style={{ position: "relative", width: 54, height: 34, padding: 0, border: `1px solid ${p.visSel === c.id ? "#14b8c9" : C.line2}`, boxShadow: p.visSel === c.id ? "0 0 0 2px #14b8c9" : undefined, borderRadius: 4, background: "#000", overflow: "hidden", cursor: "pointer", flexShrink: 0 }}>
               {thumb ? <img src={thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : <span style={{ color: C.dim, fontSize: 11 }}>화면</span>}
               {/* 메인 화면 잠금 — 노란 자물쇠 = 잠김(미리보기에서 안 잡힘), 파란 = 풀림. 누르면 바꾸기 */}
               {thumb && p.actions.toggleVisualLock && (() => {
-                const locked = p.visualOpen !== c.id;
+                const locked = Boolean(c.vlock); // 고르기(visualOpen)와 따로 (2026-12-24)
                 return (
                   <span role="button" title={locked ? "잠김 — 미리보기에서 안 잡혀요. 누르면 풀려서 끌어 옮기기·크기" : "풀림 — 미리보기에서 옮기기·크기. 누르면 다시 잠가요"}
                     onClick={(e) => { e.stopPropagation(); setPeek(null); p.actions.toggleVisualLock!(c.id); }}
@@ -546,7 +565,17 @@ function ClipCard({ project, it, n, p }: { project: Project; it: FlatItem; n: nu
                 </span>
               )}
             </button>
+            {/* 메인 영상 뒤로 보낸 사진 — 메인 화면 오른쪽 (왼쪽일수록 앞, 2026-12-24 사장님) */}
+            <SingleChips list={(p.lanes.singles || []).filter((x) => x.a === it.index && x.layer.under && x.layer.type === "image")} selLayer={p.selLayer} group={p.selGroup} onDrag={p.onLayerDrag} thumbOf={(l) => { const as = l.asset ? project.assets[l.asset] : undefined; return as ? as.thumb || (as.kind === "image" ? as.url : "") || "" : ""; }} />
             {peek && asset && <Peek asset={asset} rect={peek} start={c.visual ? c.visual.s : c.src?.s || 0} flipX={c.flipX} flipY={c.flipY} />}
+            <button type="button" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); if (p.actions.openSubMenu) p.actions.openSubMenu(c.id, r.right + 8, r.top - 4); else p.actions.pickSub?.(c.id); }} title="눌러서 메인텍스트 메뉴 — 글·크기·색·위치·애니메이션"
+              // 메인텍스트 = T 픽토그램 (2026-12-24 사장님 "메인텍스트로 하자 · T") — 옆 칸 칩과 같은 청록 테두리
+              style={{ width: 36, height: 36, padding: 0, border: `1.5px solid ${p.subSel === c.id ? "#14b8c9" : "rgba(20,184,201,.8)"}`, borderRadius: 8, background: p.subSel === c.id ? "#14b8c9" : "rgba(20,184,201,.1)", color: p.subSel === c.id ? "#fff" : "#14b8c9", cursor: "pointer", position: "relative", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+              onMouseEnter={(e) => { if (p.subSel !== c.id) e.currentTarget.style.background = "rgba(20,184,201,.25)"; }} onMouseLeave={(e) => { if (p.subSel !== c.id) e.currentTarget.style.background = "rgba(20,184,201,.1)"; }}>
+              <Icon name="text" size={22} stroke={2.2} />
+              {/* 메인텍스트 표시 — 오른쪽 위 작은 M (점 대신, 2026-12-24 사장님 "점 빼고 m 작게") */}
+              <span style={{ position: "absolute", bottom: 2, right: 3, fontSize: 9, fontWeight: 900, lineHeight: 1, color: p.subSel === c.id ? "#fff" : "#14b8c9", fontFamily: FONT, pointerEvents: "none" }}>M</span>
+            </button>
             {/* ▶ 여기부터 듣기 / ■ 멈춤 — 흰 선 아이콘 (스페이스바도 같다) */}
             {(() => {
               const on = Boolean(p.playing && playingHere);
@@ -557,11 +586,6 @@ function ClipCard({ project, it, n, p }: { project: Project; it: FlatItem; n: nu
                 </button>
               );
             })()}
-            <button type="button" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); if (p.actions.openSubMenu) p.actions.openSubMenu(c.id, r.right + 8, r.top - 4); else p.actions.pickSub?.(c.id); }} title="눌러서 메인자막 메뉴 — 글·크기·색·위치·애니메이션"
-              style={{ width: 24, height: 24, padding: 0, border: 0, borderRadius: 4, background: "transparent", color: C.dim, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = C.text)} onMouseLeave={(e) => (e.currentTarget.style.color = C.dim)}>
-              <Icon name="sub" size={18} />
-            </button>
             <SubLine c={c} p={p} empty="자막 넣기" open={subOpen} />
             {busy && <span style={{ fontSize: 13, color: C.sub }}>{busy}</span>}
             {c.type === "voice" && !c.voice && !busy && clipText(c) && <span style={{ fontSize: 13, color: C.dim }}>목소리 없음</span>}
@@ -589,7 +613,7 @@ function ClipCard({ project, it, n, p }: { project: Project; it: FlatItem; n: nu
         </button>
         {c.type === "voice" && speedOf(c, project.settings) !== 1 && <span style={{ fontSize: 12, color: C.dim }}>빠르기 {speedOf(c, project.settings)}배</span>}
         {c.type !== "voice" && srcSpeed(c) !== 1 && <span style={{ fontSize: 12, color: C.dim }}>빠르기 {srcSpeed(c)}배</span>}
-        {c.subStyle && Object.keys(c.subStyle).length > 0 && <span title="이 클립은 메인자막 서식을 따로 바꿨어요" style={{ fontSize: 11.5, fontWeight: 700, color: C.accent, border: `1px solid ${C.accent}`, borderRadius: 4, padding: "0 5px" }}>자막 따로</span>}
+        {c.subStyle && Object.keys(c.subStyle).length > 0 && <span title="이 클립은 메인텍스트 서식을 따로 바꿨어요" style={{ fontSize: 11.5, fontWeight: 700, color: C.accent, border: `1px solid ${C.accent}`, borderRadius: 4, padding: "0 5px" }}>자막 따로</span>}
       </div>
     </div>
   );
@@ -612,38 +636,65 @@ function TransSlot({ c, p, open }: { c: Clip; p: Props; open: boolean }) {
     if (!menu) setHover(false);
   };
   React.useEffect(() => () => clearTimeout(timer.current), []);
-  // 가로 단추 (아까처럼 크게) — 누르면 실행하고 닫힘
-  const item = (icon: string, label: string, run: () => void) => (
-    <button type="button" onClick={(e) => { e.stopPropagation(); setMenu(false); setHover(false); run(); }}
-      style={{ height: 30, padding: "0 14px", borderRadius: 15, border: `1px solid ${C.line2}`, background: C.panel, color: C.text, fontSize: 13.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", boxShadow: "0 4px 14px rgba(0,0,0,0.4)" }}
-      onMouseEnter={(e) => (e.currentTarget.style.borderColor = C.accent)} onMouseLeave={(e) => (e.currentTarget.style.borderColor = C.line2)}>
-      <Icon name={icon} size={15} />{label}
+  // 브루처럼 — 틈에 머물면 점선 + [클립 추가] 알약 + 작은 동그란 단추(씬 나누기·화면전환), [클립 추가]를 누르면 종류 목록 (2026-12-24 사장님 "깔끔하게 픽토그램")
+  const close = () => { setMenu(false); setHover(false); };
+  const P = (d: React.ReactNode, sz = 16) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
+  const PICTO = {
+    add: P(<><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M20 9v6M17 12h6" /></>, 15),
+    ai: P(<><circle cx="9" cy="8" r="3.5" /><path d="M3 20c.6-3.6 3-5.5 6-5.5s5.4 1.9 6 5.5" /><path d="M17.5 7.5c.9.9.9 2.6 0 3.5M20 5c2.2 2.2 2.2 6.3 0 8.5" /></>),
+    empty: P(<><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M7 15l10-6" /></>),
+    photo: P(<><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="M4 18l5.5-5 4 3.5 3-2.5L21 17" /></>),
+    video: P(<><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3 9h18M7 5l2 4M12 5l2 4M17 5l2 4" /><path d="M10.5 12.5v4l3.5-2z" /></>),
+    text: P(<><path d="M5 7V5h14v2M12 5v14M9 19h6" /></>),
+    split: P(<><path d="M12 3v6M9 6l3 3 3-3M12 21v-6M9 18l3-3 3 3M4 12h16" /></>, 15),
+    trans: P(<><path d="M4 8h13M14 5l3 3-3 3M20 16H7M10 13l-3 3 3 3" /></>, 15),
+  };
+  const row = (icon: React.ReactNode, label: string, run: () => void) => (
+    <button type="button" onClick={(e) => { e.stopPropagation(); close(); run(); }}
+      style={{ width: "100%", height: 34, padding: "0 12px", border: 0, borderRadius: 6, background: "transparent", color: C.text, fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 10, whiteSpace: "nowrap", textAlign: "left" }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = C.card)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+      <span style={{ display: "flex", color: C.sub }}>{icon}</span>{label}
     </button>
   );
+  const round = (icon: React.ReactNode, title: string, run: () => void) => (
+    <button type="button" title={title} onClick={(e) => { e.stopPropagation(); close(); run(); }}
+      style={{ width: 26, height: 22, padding: 0, borderRadius: 6, border: `1px solid ${C.accent}`, background: C.panel, color: C.accent, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>{icon}</button>
+  );
+  const show = hover || menu;
   return (
     <div onMouseEnter={enter} onMouseLeave={leave}
       style={{ position: "absolute", left: 0, right: 0, top: -10, height: 20, zIndex: menu ? 30 : 3, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, pointerEvents: "auto" }}>
+      {/* 점선 — 넣을 자리 */}
+      {show && <span style={{ position: "absolute", left: 0, right: 0, top: 9, borderTop: `2px dashed ${C.accent}`, opacity: 0.8, pointerEvents: "none" }} />}
       {/* 넣은 화면전환은 늘 칩으로 · 오른쪽 칸에 열려 있으면 빼도 [화면전환 없음] 칩으로 (갑자기 사라지지 않게, 2026-10-21 사장님) */}
       {(t || open) && (
-        <button type="button" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); if (t && p.actions.openTransMenu) p.actions.openTransMenu(c.id, r.right + 8, r.top - 4); else p.actions.openTrans(c.id, false); }} title="눌러서 화면전환 메뉴 — 바꾸기·길이·모두 똑같이·삭제"
-          style={{ height: 22, padding: "0 10px", borderRadius: 11, border: `1px solid ${C.accent}`, background: open ? C.accent : C.accentDim, color: open ? "#fff" : C.text, fontSize: 12, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>
+        <button type="button" onClick={(e) => { e.stopPropagation(); if ((e.ctrlKey || e.metaKey) && p.actions.toggleTrans) return p.actions.toggleTrans(c.id); const r = e.currentTarget.getBoundingClientRect(); if (t && p.actions.openTransMenu) p.actions.openTransMenu(c.id, r.right + 8, r.top - 4); else p.actions.openTrans(c.id, false); }} title="눌러서 화면전환 메뉴 — 바꾸기·길이·모두 똑같이·삭제 · Ctrl+클릭으로 여러 곳을 함께 골라 한꺼번에 바꿔요"
+          style={{ position: "relative", height: 22, padding: "0 10px", borderRadius: 11, border: `1px solid ${C.accent}`, background: open ? C.accent : C.accentDim, color: open ? "#fff" : C.text, fontSize: 12, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>
           ↔ {t ? `${transLabel(t.type)} · ${(Number(t.a) + Number(t.b)).toFixed(1)}초` : "화면전환 없음"}
         </button>
       )}
-      {(hover || menu) && !menu && (
-        <button type="button" onClick={(e) => { e.stopPropagation(); setMenu(true); }} title="여기에 넣기 — 새 클립 · 화면전환 · 새 씬"
-          style={{ width: 22, height: 22, padding: 0, borderRadius: 11, border: `1px solid ${C.line2}`, background: C.panel, color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 800, lineHeight: 1 }}>＋</button>
-      )}
-      {/* (＋)를 누르면 — 좌우 가운데에 가로로 [＋ 새 클립] [↔ 화면전환] [⊟ 여기서 새 씬] */}
-      {menu && (
-        <>
-          <span onClick={(e) => { e.stopPropagation(); setMenu(false); setHover(false); }} style={{ position: "fixed", inset: 0, zIndex: 30 }} />
-          <span onClick={(e) => e.stopPropagation()} style={{ position: "relative", zIndex: 31, display: "inline-flex", alignItems: "center", gap: 8 }}>
-            {item("plus", "새 클립", () => p.actions.newClipBefore(c.id))}
-            {item("transition", t ? "화면전환 바꾸기" : "화면전환", () => p.actions.openTrans(c.id, !t))}
-            {item("scene", "여기서 새 씬", () => p.actions.sceneBreak(c.id))}
-          </span>
-        </>
+      {show && (
+        <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <button type="button" onClick={(e) => { e.stopPropagation(); setMenu(!menu); }} title="여기에 새 클립 넣기"
+            style={{ height: 22, minWidth: 150, padding: "0 14px", borderRadius: 6, border: `1px solid ${C.accent}`, background: menu ? C.accentDim : C.panel, color: C.accent, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap" }}>
+            {PICTO.add}클립 추가
+          </button>
+          {!t && round(PICTO.trans, "여기에 화면전환 넣기", () => p.actions.openTrans(c.id, true))}
+          {round(PICTO.split, "여기서 새 씬으로 나누기", () => p.actions.sceneBreak(c.id))}
+          {menu && (
+            <>
+              <span onClick={(e) => { e.stopPropagation(); close(); }} style={{ position: "fixed", inset: 0, zIndex: 30 }} />
+              <span onClick={(e) => e.stopPropagation()}
+                style={{ position: "absolute", left: 0, top: 28, zIndex: 31, width: 200, padding: 6, borderRadius: 10, border: `1px solid ${C.line2}`, background: C.panel, boxShadow: "0 12px 30px rgba(0,0,0,0.45)", display: "flex", flexDirection: "column" }}>
+                {row(PICTO.ai, "AI 목소리 클립", () => p.actions.newClipBefore(c.id, "ai"))}
+                {row(PICTO.empty, "빈 클립", () => p.actions.newClipBefore(c.id, "empty"))}
+                {row(PICTO.photo, "이미지 클립", () => p.actions.newClipBefore(c.id, "photo"))}
+                {row(PICTO.video, "비디오 클립", () => p.actions.newClipBefore(c.id, "video"))}
+                {row(PICTO.text, "텍스트 클립", () => p.actions.newClipBefore(c.id, "text"))}
+              </span>
+            </>
+          )}
+        </span>
       )}
     </div>
   );
@@ -785,7 +836,7 @@ export default function ClipList(p: Props) {
     const many = Boolean(clipId) && p.selected.length > 1 && p.selected.includes(clipId!);
     return (
       <div {...drop} style={{ display: "flex", flexShrink: 0, position: "relative", alignSelf: "stretch" }}>
-        <Gutter entries={p.lanes.entries} lanes={p.lanes.lanes} idx={idx} pass={pass} selLayer={p.selLayer} onDrag={p.onLayerDrag} />
+        <Gutter entries={p.lanes.entries} lanes={p.lanes.lanes} idx={idx} pass={pass} selLayer={p.selLayer} group={p.selGroup} onDrag={p.onLayerDrag} />
         <div data-layer-ui="" style={{ width: SPARE_W, position: "relative" }}>
           {/* 한 클립에만 있는 애셋을 고르면 — 그 클립 옆에 파란 세로줄 하나 (왼쪽 줄과 같은 모양, 브루처럼). 위·아래 손잡이를 끌면 범위가 늘어난다 */}
           {!pass && (() => {
@@ -858,7 +909,7 @@ export default function ClipList(p: Props) {
               <div key={it.clip.id} data-row={it.clip.id} style={{ display: "flex" }}>
                 {gutter(it.index, false, it.clip.id)}
                 <div style={{ flex: 1, minWidth: 0, position: "relative" }} {...dropProps(it.clip.id)}>
-                  {n > 0 && <TransSlot c={it.clip} p={p} open={p.transClip === it.clip.id} />}
+                  {n > 0 && <TransSlot c={it.clip} p={p} open={p.transClip === it.clip.id || !!p.transSel?.includes(it.clip.id)} />}
                   <ClipCard project={project} it={it} n={++n} p={p} />
                   {drop?.id === it.clip.id && drop.where === "sticker" && (
                     <div style={{ position: "absolute", inset: "6px 0", border: `2px solid ${C.accent}`, borderRadius: 8, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(59,130,246,0.12)" }}>

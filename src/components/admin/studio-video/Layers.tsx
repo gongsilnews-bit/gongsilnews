@@ -84,13 +84,16 @@ export function computeLanes(p: Project, items: FlatItem[]): { entries: LaneEntr
 
 /** 카드 안 작은 아이콘 — 한 클립에만 있는 애셋 (누르면 설정, 아래로 끌면 범위를 늘려 왼쪽 줄로 나간다) */
 /** thumbOf — 올린 영상이면 그 영상 썸네일을 아이콘 대신 보여 준다 (2026-10-25 사장님: 무슨 영상인지 보이게) */
-export function SingleChips({ list, selLayer, onDrag, thumbOf }: { list: LaneEntry[]; selLayer: string; onDrag: LayerDrag; thumbOf?: (l: Layer) => string }) {
+export function SingleChips({ list, selLayer, group, onDrag, thumbOf }: { list: LaneEntry[]; selLayer: string; /** Ctrl+클릭으로 함께 고른 것 (2026-12-24) */ group?: string[]; onDrag: LayerDrag; thumbOf?: (l: Layer) => string }) {
   if (!list.length) return null;
   return (
-    <span data-layer-ui="" style={{ display: "flex", gap: LANE_W - 26, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+    <span data-layer-ui="" style={{ display: "flex", gap: 6, flexShrink: 0, alignItems: "center" }} onClick={(e) => e.stopPropagation()}>
       {list.map(({ layer }) => {
-        const on = layer.id === selLayer;
-        const th = isVideoLayer(layer) && thumbOf ? thumbOf(layer) : "";
+        const on = layer.id === selLayer || Boolean(group?.includes(layer.id));
+        // 그림은 그림, 영상은 영상, 그래픽은 그래픽 픽토그램 — 썸네일 대신 리본과 같은 아이콘 (2026-12-24 사장님)
+        const th = "";
+        const pic = "";
+        const pict = isSticker(layer) ? "sticker" : isVideoLayer(layer) ? "video" : layer.type === "image" ? "image" : layerIcon(layer);
         return (
           <button key={layer.id} type="button" data-nodrag="" draggable={false}
             onPointerDown={(ev) => {
@@ -102,14 +105,17 @@ export function SingleChips({ list, selLayer, onDrag, thumbOf }: { list: LaneEnt
             onMouseDown={(ev) => ev.preventDefault()} onDragStart={(ev) => { ev.preventDefault(); ev.stopPropagation(); }}
             onClick={(ev) => ev.stopPropagation()}
             title={`${layerName(layer)}: ${layerTitle(layer)} — 이 클립에만 있어요 (누르면 메뉴 · 좌우로 끌면 겹치는 순서, 왼쪽일수록 앞 · 위아래 클립으로 끌면 범위가 늘어나 왼쪽 줄로 나가요)`}
-            style={{ width: th ? 46 : 26, height: 26, borderRadius: 6, border: `1.5px solid ${on ? C.accent : C.line2}`, background: on ? C.accent : C.panel2, color: on ? "#fff" : C.text, opacity: layer.off ? 0.35 : 1,
+            // 브루처럼 — 청록 테두리·청록 아이콘으로 또렷하게 (2026-12-24 사장님 "여기도 훨씬 가독성이 좋음")
+            style={{ width: th ? 60 : 30, height: 30, borderRadius: 7, border: `1.5px solid ${on ? "#14b8c9" : "rgba(20,184,201,.8)"}`, boxShadow: on && th ? "0 0 0 2px #14b8c9" : undefined, background: pic ? (on ? "rgba(20,184,201,.35)" : "rgba(255,255,255,.06)") : on ? "#14b8c9" : "rgba(20,184,201,.1)", color: on ? "#fff" : "#14b8c9", opacity: layer.off ? 0.35 : 1,
               display: "flex", alignItems: "center", justifyContent: "center", cursor: "grab", padding: 0, touchAction: "none", position: "relative", overflow: "hidden" }}>
             {th ? (
               <>
                 <img src={th} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", pointerEvents: "none" }} />
                 <span style={{ position: "absolute", right: 1, bottom: 1, width: 12, height: 12, borderRadius: 3, background: "rgba(0,0,0,0.6)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}><Icon name="play" size={8} /></span>
               </>
-            ) : <Icon name={layerIcon(layer)} size={14} />}
+            ) : pic ? (
+              <img src={pic} alt="" draggable={false} style={{ width: "88%", height: "88%", objectFit: "contain", display: "block", pointerEvents: "none" }} />
+            ) : <Icon name={pict} size={18} stroke={2.2} />}
           </button>
         );
       })}
@@ -214,38 +220,39 @@ export type LayerDrag = (id: string, end: "from" | "to", ev: React.PointerEvent)
  * 카드 하나 옆의 줄들. idx = 이 카드의 차례. pass = 씬 제목·빈칸처럼 카드가 아닌 줄 (막대만 이어 그린다, idx 는 다음 카드 차례)
  * 위 아이콘을 끌면 시작 클립, 아래 손잡이를 끌면 끝 클립이 바뀐다 (아이콘을 그냥 누르면 설정 칸)
  */
-export function Gutter({ entries, lanes, idx, pass, selLayer, onDrag }: { entries: LaneEntry[]; lanes: number; idx: number; pass?: boolean; selLayer: string; onDrag: LayerDrag }) {
+export function Gutter({ entries, lanes, idx, pass, selLayer, group, onDrag }: { entries: LaneEntry[]; lanes: number; idx: number; pass?: boolean; selLayer: string; group?: string[]; onDrag: LayerDrag }) {
   if (!lanes) return null;
   return (
     <div data-layer-ui="" style={{ width: lanes * LANE_W + 6, flexShrink: 0, display: "flex" }}>
       {Array.from({ length: lanes }, (_, lane) => {
         const e = entries.find((x) => x.lane === lane && (pass ? x.a < idx && x.b >= idx : x.a <= idx && x.b >= idx));
         if (!e) return <div key={lane} style={{ width: LANE_W }} />;
-        const on = e.layer.id === selLayer;
+        const on = e.layer.id === selLayer || Boolean(group?.includes(e.layer.id));
         const dim = e.layer.off ? 0.35 : 1; // 꺼 둔 애셋은 흐리게
-        const color = on ? C.accent : C.line2;
+        // 브루처럼 — 줄은 늘 청록, 고르면 진하게·끝에 동그라미 손잡이 (2026-12-24 사장님)
+        const color = on ? "#14b8c9" : "rgba(20,184,201,.55)";
         const first = !pass && e.a === idx;
         const last = !pass && e.b === idx;
         return (
           <div key={lane} style={{ width: LANE_W, position: "relative", opacity: dim }} title={e.layer.off ? "꺼 둔 애셋 (미리보기 아래에서 다시 켤 수 있어요)" : undefined}>
-            <span style={{ position: "absolute", left: LANE_W / 2 - 1, width: 2, top: first ? (on ? 6 : 22) : 0, bottom: last ? 18 : 0, background: color, borderRadius: 1 }} />
+            <span style={{ position: "absolute", left: LANE_W / 2 - 1, width: 2, top: first ? (on ? 6 : 22) : 0, bottom: last ? (on ? 17 : 18) : 0, background: color, borderRadius: 1 }} />
             {/* 고른 줄 — 위에도 손잡이 (위로도 늘이고 줄일 수 있게, 브루처럼) */}
             {first && on && (
               <span onPointerDown={(ev) => onDrag(e.layer.id, "from", ev)} onClick={(ev) => ev.stopPropagation()} title="위아래로 끌어서 시작 클립 바꾸기"
                 style={{ position: "absolute", left: LANE_W / 2 - 11, width: 22, height: 12, top: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "ns-resize", touchAction: "none", zIndex: 1 }}>
-                <span style={{ width: 16, height: 5, borderRadius: 3, background: color }} />
+                <span style={{ width: 9, height: 9, borderRadius: "50%", background: color, boxShadow: "0 0 0 2px rgba(0,0,0,.35)" }} />
               </span>
             )}
             {last && (
               <span onPointerDown={(ev) => onDrag(e.layer.id, "to", ev)} onClick={(ev) => ev.stopPropagation()} title="위아래로 끌어서 끝 클립 바꾸기"
                 style={{ position: "absolute", left: LANE_W / 2 - 11, width: 22, height: 14, bottom: 11, display: "flex", alignItems: "center", justifyContent: "center", cursor: "ns-resize", touchAction: "none" }}>
-                <span style={{ width: 16, height: 5, borderRadius: 3, background: color }} />
+                {on ? <span style={{ width: 9, height: 9, borderRadius: "50%", background: color, boxShadow: "0 0 0 2px rgba(0,0,0,.35)" }} /> : <span style={{ width: 8, height: 2, borderRadius: 1, background: color }} />}
               </span>
             )}
             {first && (
               <button type="button" onPointerDown={(ev) => onDrag(e.layer.id, "from", ev)} onClick={(ev) => ev.stopPropagation()} title={`${layerName(e.layer)}: ${layerTitle(e.layer)} (누르면 설정, 위아래로 끌면 시작 클립 바꾸기)`}
-                style={{ position: "absolute", left: LANE_W / 2 - 13, top: on ? 14 : 10, width: 26, height: 26, borderRadius: 6, border: `1.5px solid ${on ? C.accent : C.line2}`, background: on ? C.accent : C.panel2, color: on ? "#fff" : C.text, display: "flex", alignItems: "center", justifyContent: "center", cursor: "grab", padding: 0, touchAction: "none" }}>
-                <Icon name={layerIcon(e.layer)} size={15} />
+                style={{ position: "absolute", left: LANE_W / 2 - 13, top: on ? 14 : 10, width: 26, height: 26, borderRadius: 7, border: "1.5px solid #14b8c9", background: on ? "#14b8c9" : "#10252a", color: on ? "#fff" : "#14b8c9", display: "flex", alignItems: "center", justifyContent: "center", cursor: "grab", padding: 0, touchAction: "none" }}>
+                <Icon name={isSticker(e.layer) ? "sticker" : isVideoLayer(e.layer) ? "video" : layerIcon(e.layer)} size={16} stroke={2.2} />
               </button>
             )}
           </div>
@@ -474,66 +481,76 @@ export function VisualPanel({ project, clip, n, total, cur, many, sound, trim, o
   return (
     <Side title={`화면 속성 · 클립 ${n}`} onClose={onClose}
       footer={clip.visual ? <Btn small onClick={onRemove} style={{ color: C.danger }}><Icon name="trash" size={15} />이 클립 화면 지우기</Btn> : undefined}>
-      {/* 맨 위 한 줄 — 작은 그림 · 이름 · 교체 · 시작점 */}
-      <div style={{ padding: "12px 16px", borderBottom: `1px solid ${C.line}` }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ width: 64, height: 40, flexShrink: 0, borderRadius: 4, overflow: "hidden", background: "#000" }}>
+      {/* 브루처럼 깔끔하게 정리 (2026-12-24 사장님 "너무 복잡해 · 이쁘게 깔끔하게") — 카드 · 한 줄 항목 · 흰 밑줄 탭 */}
+      <div style={{ padding: "14px 16px 6px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: 10, borderRadius: 10, background: "#1c1c20", border: "1px solid #2a2a2f" }}>
+          <div style={{ width: 72, height: 46, flexShrink: 0, borderRadius: 6, overflow: "hidden", background: "#000" }}>
             {a && (a.kind === "video"
               ? <video src={a.url} muted playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transform: flip }} />
               : <img src={a.thumb || a.url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transform: flip }} />)}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13.5, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a?.name || "화면 없음"}</div>
-            {a && <div style={{ fontSize: 12, color: C.dim, marginTop: 2 }}>{a.kind === "video" ? `영상 ${Math.round(a.duration || 0)}초` : "사진"}{a.width ? ` · ${a.width}×${a.height}` : ""}</div>}
+            {a && <div style={{ fontSize: 12, color: C.sub, marginTop: 3 }}>{a.kind === "video" ? `영상 ${Math.round(a.duration || 0)}초` : "사진"}{a.width ? ` · ${a.width}×${a.height}` : ""}</div>}
           </div>
-          <Btn small onClick={onReplace}><Icon name="swap" size={15} />교체</Btn>
+          <button type="button" onClick={onReplace} title="다른 사진·영상으로 바꾸기"
+            style={{ height: 30, padding: "0 10px", borderRadius: 7, border: "1px solid #34343a", background: "transparent", color: C.text, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 5, flexShrink: 0 }}><Icon name="swap" size={14} />교체</button>
         </div>
-        {onStart && (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
-            {trim ? (
-              <>
-                <Btn small onClick={onStart}><Icon name="cut" size={15} />시작·끝 자르기</Btn>
-                <span style={{ fontSize: 12.5, color: C.sub }}>{fmtTime(trim.s, false)} ~ {fmtTime(trim.e, false)}</span>
-              </>
-            ) : <><Btn small onClick={onStart}><Icon name="video" size={15} />시작점</Btn>
-            <span style={{ fontSize: 12.5, color: C.sub }}>{(clip.visual?.s || 0) > 0 ? `${Math.floor((clip.visual?.s || 0) / 60)}:${String(Math.floor((clip.visual?.s || 0) % 60)).padStart(2, "0")}부터` : "처음부터"}</span></>}
-          </div>
-        )}
-        {parts && <div style={{ marginTop: 10 }}><div style={{ fontSize: 12, color: C.dim, fontWeight: 700, marginBottom: 5 }}>바꿀 곳</div>{parts.scope}</div>}
-        {/* 채우기 — 탭 위, 늘 보이게 (2026-12-23 사장님 "위로 넣으라는 말이야") */}
-            <div style={{ marginTop: 10 }}>
-              <div style={{ ...label, marginBottom: 8 }}>채우기</div>
-              <div style={{ display: "flex", gap: 6 }}>
+      </div>
+      {(() => {
+        const line: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, padding: "8px 16px", minHeight: 40 };
+        const name: React.CSSProperties = { width: 64, flexShrink: 0, fontSize: 13.5, fontWeight: 600, color: C.text };
+        const seg = (on: boolean): React.CSSProperties => ({ flex: 1, height: 30, borderRadius: 7, border: 0, background: on ? "#3a3a40" : "transparent", color: on ? C.text : C.sub, fontSize: 12.5, fontWeight: on ? 800 : 600, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 });
+        const segBox: React.CSSProperties = { flex: 1, minWidth: 0, display: "flex", gap: 2, padding: 3, borderRadius: 9, background: "#1c1c20", border: "1px solid #2a2a2f" };
+        return (
+          <div style={{ paddingBottom: 8, borderBottom: `1px solid ${C.line}` }}>
+            {onStart && (
+              <div style={line}>
+                <span style={name}>{trim ? "자르기" : "시작점"}</span>
+                <button type="button" onClick={onStart} title={trim ? "영상 앞뒤 자르기" : "영상의 어느 부분부터 쓸지"}
+                  style={{ flex: 1, height: 32, padding: "0 12px", borderRadius: 7, border: "1px solid #2e2e33", background: "transparent", color: C.text, fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                  <Icon name={trim ? "cut" : "video"} size={15} />
+                  <span style={{ flex: 1, textAlign: "left" }}>{trim ? `${fmtTime(trim.s, false)} ~ ${fmtTime(trim.e, false)}` : (clip.visual?.s || 0) > 0 ? `${Math.floor((clip.visual?.s || 0) / 60)}:${String(Math.floor((clip.visual?.s || 0) % 60)).padStart(2, "0")}부터` : "처음부터"}</span>
+                  <Icon name="chevron" size={13} />
+                </button>
+              </div>
+            )}
+            {parts && <div style={line}><span style={name}>바꿀 곳</span><div style={{ flex: 1, minWidth: 0 }}>{parts.scope}</div></div>}
+            {/* 채우기 — 탭 위, 늘 보이게 (2026-12-23 사장님) */}
+            <div style={line}>
+              <span style={name}>채우기</span>
+              <div style={segBox}>
                 {FILLS.map(([v, ic, t, d]) => (
-                  <button key={v} type="button" onClick={() => onFit(v)} title={`${t} — ${d}`}
-                    style={{ ...chip(fill === v), flex: 1, height: 58, padding: "4px 2px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, fontSize: 12 }}>
-                    <Icon name={ic} size={20} />
-                    {t}
-                  </button>
+                  <button key={v} type="button" onClick={() => onFit(v)} title={`${t} — ${d}`} style={seg(fill === v)}><Icon name={ic} size={15} />{t === "잘라서 채우기" ? "꽉 채우기" : t}</button>
                 ))}
               </div>
             </div>
-        {/* 소리 — 채우기 밑, 늘 보이게 (2026-12-23 사장님). 소리 없는 사진이면 안 보임 */}
-        {sound && (
-          <div style={{ marginTop: 12 }}>
-            <div style={{ ...label, marginBottom: 8 }}>소리 <span style={{ color: C.sub, fontWeight: 600 }}>· {sound.label || "이 클립의 원본 소리"}</span></div>
-            <VolumeControl muted={sound.muted} value={sound.value} onMute={sound.onMute} onVolume={sound.onVolume} />
+            {/* 소리 — 한 줄 (소리 없는 사진이면 안 보임) */}
+            {sound && (
+              <div style={line}>
+                <span style={name}>소리</span>
+                <div style={{ flex: 1, minWidth: 0 }}><VolumeControl compact muted={sound.muted} value={sound.value} onMute={sound.onMute} onVolume={sound.onVolume} /></div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
-      {/* 기능별 탭 */}
+        );
+      })()}
+      {/* 기능별 탭 — 흰 밑줄 */}
       <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
         {TABS.map(([k, l]) => (
           <button key={k} type="button" onClick={() => setTab(k)}
-            style={{ flex: 1, height: 40, border: 0, borderBottom: `2px solid ${tab === k ? C.accent : "transparent"}`, background: "transparent", color: tab === k ? C.text : C.sub, fontSize: 14, fontWeight: 800, fontFamily: FONT, cursor: "pointer" }}>{l}</button>
+            style={{ flex: 1, height: 44, border: 0, borderBottom: `2px solid ${tab === k ? C.text : "transparent"}`, background: "transparent", color: tab === k ? C.text : C.sub, fontSize: 14.5, fontWeight: tab === k ? 800 : 600, fontFamily: FONT, cursor: "pointer" }}>{l}</button>
         ))}
       </div>
       {tab === "basic" && (
         <>
           {parts?.basic}
-          <div style={{ ...row, display: "flex", gap: 6 }}>
-            <button type="button" onClick={() => onFlip("x")} title="왼쪽과 오른쪽을 거울처럼 뒤집어요" style={{ ...chip(Boolean(clip.flipX)), flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="flipH" size={17} />좌우 반전</button>
-            <button type="button" onClick={() => onFlip("y")} title="위와 아래를 뒤집어요" style={{ ...chip(Boolean(clip.flipY)), flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="flipV" size={17} />상하 반전</button>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 16px 14px" }}>
+            <span style={{ width: 64, flexShrink: 0, fontSize: 13.5, fontWeight: 600, color: C.text }}>반전</span>
+            {([["x", "flipH", "좌우", "왼쪽과 오른쪽을 거울처럼 뒤집어요", Boolean(clip.flipX)], ["y", "flipV", "상하", "위와 아래를 뒤집어요", Boolean(clip.flipY)]] as const).map(([ax, ic, t, d, on]) => (
+              <button key={ax} type="button" onClick={() => onFlip(ax)} title={d}
+                style={{ flex: 1, height: 32, borderRadius: 7, border: `1px solid ${on ? "#14b8c9" : "#2e2e33"}`, background: on ? "rgba(20,184,201,.15)" : "transparent", color: on ? "#14b8c9" : C.text, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name={ic} size={15} />{t}</button>
+            ))}
           </div>
           {/* [이 화면을 다른 클립에도]는 뺌 — 클립 화면 메뉴 [적용 범위 변경]에 있음 (2026-12-23 사장님) */}
         </>
@@ -553,7 +570,7 @@ export function LayerPanel({ project, layer, items, selRange, onChange, onRemove
   curClip?: string;
   /** 화면 글자 → 말풍선 스티커로 바꾸기 */
   onBubble?: (s: Sticker) => Promise<void>;
-  /** 화면 글자 — 제목 아래 [메인자막][텍스트] 탭 · [메인자막으로 바꾸기] (2026-10-25 사장님) */
+  /** 화면 글자 — 제목 아래 [메인텍스트][텍스트] 탭 · [메인텍스트로 바꾸기] (2026-10-25 사장님) */
   kindTabs?: React.ReactNode;
   onToSub?: () => void;
   /** 화면 글자 — [애니메이션] 탭 (글자 칸 탭, 회의 3-28) */
@@ -665,7 +682,7 @@ export function LayerPanel({ project, layer, items, selRange, onChange, onRemove
       </Side>
     );
   }
-  // 화면 글자 — 메인자막과 같은 글자 칸 탭 (텍스트 / 애니메이션 / 사전설정)
+  // 화면 글자 — 메인텍스트와 같은 글자 칸 탭 (텍스트 / 애니메이션 / 사전설정)
   if (layer.type === "text" && textAnim) {
     const autoOutline = String(layer.color).toUpperCase() === "#111111" ? "#FFFFFF" : "#000000";
     const look: TextLook = {
@@ -705,8 +722,8 @@ export function LayerPanel({ project, layer, items, selRange, onChange, onRemove
               {onToSub && (
                 <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
                   {<Btn small onClick={() => { window.clearTimeout(textTimer.current); if (draft.trim() && draft !== layer.text) onChange({ text: draft }); onToSub(); }}
-                    title="이 글을 텍스트가 시작하는 클립의 메인자막으로 넣고, 텍스트는 지워요 (자막 모양은 메인자막 서식을 따라요)">
-                    <Icon name="sub" size={15} />메인자막으로 바꾸기
+                    title="이 글을 텍스트가 시작하는 클립의 메인텍스트로 넣고, 텍스트는 지워요 (자막 모양은 메인텍스트 서식을 따라요)">
+                    <Icon name="sub" size={15} />메인텍스트로 바꾸기
                   </Btn>}
                 </div>
               )}
@@ -714,7 +731,7 @@ export function LayerPanel({ project, layer, items, selRange, onChange, onRemove
           </>
         }
         posEl={
-          // 자리 — 메인자막 위치처럼 색상 아래·문자 간격 위 (2026-10-19 사장님)
+          // 자리 — 메인텍스트 위치처럼 색상 아래·문자 간격 위 (2026-10-19 사장님)
           <div style={{ ...row, display: "flex", flexDirection: "column", gap: 8 }}>
             <span style={label}>자리</span>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

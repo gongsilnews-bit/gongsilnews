@@ -21,7 +21,7 @@ const infoOf = (t: string) => TRANSITIONS.find((x) => x.id === t);
 const sfxFor = (t: string) => infoOf(t)?.sfx || "whoosh-short";
 
 /** 효과 미리보기 — 1(앞 화면) → 2(뒤 화면). 크기를 재서 고급 효과(가리개·빛)도 같은 모양으로 */
-function Mini({ type, p, a, b }: { type: TransType; p: number; a?: string; b?: string }) {
+export function Mini({ type, p, a, b }: { type: TransType; p: number; a?: string; b?: string }) {
   const ref = React.useRef<HTMLDivElement | null>(null);
   const [sz, setSz] = React.useState({ w: 160, h: 90 });
   React.useEffect(() => {
@@ -50,7 +50,7 @@ function Mini({ type, p, a, b }: { type: TransType; p: number; a?: string; b?: s
 }
 
 /** 0→1 반복 (1.6초 동안 넘어가고 잠깐 쉼) */
-function useLoop(on: boolean) {
+export function useLoop(on: boolean) {
   const [p, setP] = React.useState(0.45);
   React.useEffect(() => {
     if (!on) return;
@@ -169,14 +169,15 @@ export function TransPanel({ trans: trans0, from, to, maxA, maxB, onChange, onRe
             <div style={{ fontSize: 12.5, color: C.dim, marginTop: 8 }}>아래에서 전환을 고르면 바로 들어가요.</div>
           </div>
         ) : open ? (
-          <div style={{ position: "sticky", top: 0, zIndex: 3, background: C.panel, margin: "0 -16px 12px", padding: "12px 16px 14px", borderBottom: `1px solid ${C.line}`, boxShadow: "0 8px 16px rgba(0,0,0,0.35)" }}>
+          // 맨 위에 붙여 두지 않는다 — 오른쪽 속성 칸처럼 좁고 낮으면 미리보기가 칸을 다 덮어 아래 목록으로 못 내려갔다 (2026-12-24 사장님 "아래로 쭉 내려가지 않네")
+          <div style={{ margin: "0 -16px 12px", padding: "12px 16px 14px", borderBottom: `1px solid ${C.line}` }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
               <span style={{ fontSize: 14, fontWeight: 800 }}>{cur?.label || "화면전환"}</span>
               {cur?.tier === "adv" && <span style={{ fontSize: 11, fontWeight: 800, color: "#FACC15", border: "1px solid #FACC15", borderRadius: 4, padding: "1px 5px" }}>고급</span>}
               <button type="button" onClick={() => toggleFav(trans.type)} title="즐겨찾기" style={{ border: 0, background: "transparent", color: fav.includes(trans.type) ? "#FACC15" : C.dim, fontSize: 16, cursor: "pointer", padding: 0 }}>★</button>
               <button type="button" title="닫기 — 보던 목록 그대로" onClick={() => setOpen(false)} style={{ marginLeft: "auto", width: 26, height: 26, border: 0, borderRadius: 4, background: "transparent", color: C.sub, fontSize: 18, lineHeight: "26px", padding: 0, cursor: "pointer" }}>×</button>
             </div>
-            <Mini type={trans.type as TransType} p={big} a={fromThumb} b={toThumb} />
+            <div style={{ maxWidth: 300, margin: "0 auto" }}><Mini type={trans.type as TransType} p={big} a={fromThumb} b={toThumb} /></div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 10 }}>
               <span style={{ fontSize: 12.5, color: C.sub, width: 40 }}>길이</span>
               {[0.3, 0.6, 1, 1.5].map((v) => (
@@ -257,35 +258,39 @@ function BinTile({ id, name, onPick }: { id: TransType; name: string; onPick?: (
   return (
     <div role="button" draggable title={`${name} — 끌어서 클립 사이 경계에 놓으세요 (누르면 고른 클립 앞에 넣기)`}
       onDragStart={(e) => { e.dataTransfer.setData(DRAG_TRANS, JSON.stringify({ kind: "video", type: id } satisfies TransDrop)); e.dataTransfer.effectAllowed = "copy"; }}
-      onMouseEnter={() => setOn(true)} onMouseLeave={() => setOn(false)} onClick={onPick}
-      style={{ cursor: "grab", borderRadius: 5, padding: 3, border: `1px solid ${C.line2}`, background: C.panel2 }}>
-      <Mini type={id} p={p} />
-      <div style={{ fontSize: 11.5, fontWeight: 700, color: C.text, marginTop: 3, textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</div>
+      onMouseEnter={() => setOn(true)} onMouseLeave={() => setOn(false)} onClick={onPick} style={{ cursor: "grab", minWidth: 0 }}>
+      <div style={{ borderRadius: 8, overflow: "hidden", border: `2px solid ${on ? C.sel : "transparent"}`, background: "#2a2a2e" }}><Mini type={id} p={p} /></div>
+      <div style={{ fontSize: 11.5, color: C.sub, marginTop: 4, textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</div>
     </div>
   );
 }
+/** 전환 모음 — 캡컷처럼 왼쪽에 분류 메뉴, 오른쪽에 전환 그림 (2026-12-24 사장님 "전환도 마찬가지") */
 export function TransBin({ onPick }: { onPick?: (type: TransType) => void }) {
   const groups = [...new Set(TRANSITIONS.map((t) => t.group))];
-  const head: React.CSSProperties = { fontSize: 12, fontWeight: 800, color: C.sub, margin: "10px 0 6px" };
+  const [cat, setCat] = React.useState<string>(groups[0] || "");
+  const navBtn = (on: boolean): React.CSSProperties => ({ height: 28, padding: "0 10px", border: 0, borderRadius: 5, background: on ? "#2f2f34" : "#26262a", color: on ? C.sel : C.text, fontSize: 12, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: "pointer", textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flexShrink: 0 });
   return (
-    <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 10px 14px", fontFamily: FONT }}>
-      <div style={{ fontSize: 11.5, color: C.dim, lineHeight: 1.5, marginTop: 6 }}>끌어서 타임라인의 <b style={{ color: C.text }}>클립과 클립 사이</b>에 놓으세요.</div>
-      <div style={{ ...head, color: C.text, fontSize: 13 }}>오디오 전환</div>
-      <div role="button" draggable title="크로스페이드 — A1 소리 경계에 끌어다 놓으면 앞 소리는 작아지고 뒤 소리는 커지며 이어져요"
-        onDragStart={(e) => { e.dataTransfer.setData(DRAG_TRANS, JSON.stringify({ kind: "audio" } satisfies TransDrop)); e.dataTransfer.effectAllowed = "copy"; }}
-        style={{ display: "flex", alignItems: "center", gap: 8, cursor: "grab", borderRadius: 5, padding: "7px 8px", border: `1px solid ${C.line2}`, background: C.panel2, fontSize: 12.5, fontWeight: 700, color: C.text }}>
-        <svg width="34" height="18" viewBox="0 0 34 18" fill="none" stroke="#2dd4bf" strokeWidth="2" strokeLinecap="round"><path d="M2 3l30 12" /><path d="M2 15L32 3" /></svg>
-        크로스페이드
-      </div>
-      <div style={{ ...head, color: C.text, fontSize: 13 }}>비디오 전환</div>
-      {groups.map((g) => (
-        <div key={g}>
-          <div style={head}>{g}</div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-            {TRANSITIONS.filter((t) => t.group === g).map((t) => <BinTile key={t.id} id={t.id} name={t.label} onPick={onPick ? () => onPick(t.id) : undefined} />)}
+    <div style={{ flex: 1, minHeight: 0, display: "flex", fontFamily: FONT, color: C.text }}>
+      <nav style={{ width: 118, flexShrink: 0, padding: "10px 8px", borderRight: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 6, overflowY: "auto" }}>
+        {groups.map((g) => <button key={g} type="button" onClick={() => setCat(g)} style={navBtn(cat === g)}>{g}</button>)}
+        <button type="button" onClick={() => setCat("__audio")} style={navBtn(cat === "__audio")}>오디오 전환</button>
+      </nav>
+      <div style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "0 12px 14px" }}>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: C.sub, margin: "12px 0 8px" }}>{cat === "__audio" ? "오디오 전환" : cat}</div>
+        {cat === "__audio" ? (
+          <div role="button" draggable title="크로스페이드 — A1 소리 경계에 끌어다 놓으면 앞 소리는 작아지고 뒤 소리는 커지며 이어져요"
+            onDragStart={(e) => { e.dataTransfer.setData(DRAG_TRANS, JSON.stringify({ kind: "audio" } satisfies TransDrop)); e.dataTransfer.effectAllowed = "copy"; }}
+            style={{ display: "flex", alignItems: "center", gap: 8, cursor: "grab", borderRadius: 8, padding: "10px 12px", background: "#2a2a2e", fontSize: 12.5, fontWeight: 700, color: C.text }}>
+            <svg width="34" height="18" viewBox="0 0 34 18" fill="none" stroke="#2dd4bf" strokeWidth="2" strokeLinecap="round"><path d="M2 3l30 12" /><path d="M2 15L32 3" /></svg>
+            크로스페이드
           </div>
-        </div>
-      ))}
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(92px, 1fr))", gap: 10 }}>
+            {TRANSITIONS.filter((t) => t.group === cat).map((t) => <BinTile key={t.id} id={t.id} name={t.label} onPick={onPick ? () => onPick(t.id) : undefined} />)}
+          </div>
+        )}
+        <div style={{ fontSize: 11.5, color: C.dim, lineHeight: 1.5, marginTop: 12 }}>끌어서 타임라인의 클립과 클립 사이에 놓으세요.</div>
+      </div>
     </div>
   );
 }

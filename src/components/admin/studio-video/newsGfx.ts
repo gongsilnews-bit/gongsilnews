@@ -38,13 +38,13 @@ export type NewsGfx = {
   noBand?: Partial<Record<PartKey, boolean>>;
   /** 글 뒤 배경 — 없으면 처음 샘플 · "none" 없음 · "s:빨강…" 샘플 · "u:id" 내 사진 (2026-12-21 사장님 "사진은 다 정할 수 있게") */
   band?: Partial<Record<PartKey, string>>;
-  /** 제목 자막 줄 수 (없으면 2줄) · 메인 자막 줄 수 (없으면 1줄) */
+  /** 제목 자막 줄 수 (없으면 2줄) · 메인텍스트 줄 수 (없으면 1줄) */
   headLines?: 1 | 2;
   subLines?: 1 | 2;
-  /** 메인 자막 2줄일 때 아랫줄 (직접 쓰기) */
+  /** 메인텍스트 2줄일 때 아랫줄 (직접 쓰기) */
   sub2?: string;
 };
-/** 글을 가진 부분 — 제목 자막 윗줄·아랫줄 · 이름표 · 메인 자막 · 텍스트 */
+/** 글을 가진 부분 — 제목 자막 윗줄·아랫줄 · 이름표 · 메인텍스트 · 텍스트 */
 export type PartKey = "h1" | "h2" | "name" | "sub" | "sub2" | "txt";
 export const PART_KEYS: PartKey[] = ["h1", "h2", "name", "sub", "sub2", "txt"];
 /** 글자 크기 100% 일 때 글자 크기 (px, 배율 1) */
@@ -81,14 +81,14 @@ export const GFX_DEF: Record<GKey, GPos> = {
   sub: { x: 96, y: 849, s: 1 },
   txt: { x: 760, y: 480, s: 1 },
 };
-export const GFX_NAMES: Record<GKey, string> = { logo: "로고", head: "제목 자막", name: "이름표", sub: "메인 자막", txt: "텍스트" };
-/** 이름표 띠 높이 (메인 자막 위에 붙음, 배율 1 기준) */
+export const GFX_NAMES: Record<GKey, string> = { logo: "로고", head: "제목 자막", name: "이름표", sub: "메인텍스트", txt: "텍스트" };
+/** 이름표 띠 높이 (메인텍스트 위에 붙음, 배율 1 기준) */
 export const NAME_H = 60;
-/** 메인 자막 상자 위쪽에 이름표가 붙어 있으면 그 높이 — 상자 자리 → 띠 자리(pos.y) 셈에 */
+/** 메인텍스트 상자 위쪽에 이름표가 붙어 있으면 그 높이 — 상자 자리 → 띠 자리(pos.y) 셈에 */
 export const nameLift = (g: NewsGfx | undefined, s: number) => (gOn(g, "name") && g?.name ? NAME_H * s * szOf(g?.looks?.name) : 0);
 export const gOn = (g: NewsGfx | undefined, k: GKey) => !g?.off?.[k];
 export const gPos = (g: NewsGfx | undefined, k: GKey): GPos => {
-  // 이름표 — 따로 옮기기 전엔 메인 자막 바로 위 왼쪽에 붙어 같이 움직인다 (2026-12-21 사장님 "이름표 레이어 조절되게")
+  // 이름표 — 따로 옮기기 전엔 메인텍스트 바로 위 왼쪽에 붙어 같이 움직인다 (2026-12-21 사장님 "이름표 레이어 조절되게")
   if (k === "name" && !g?.pos?.name) {
     const sp = gPos(g, "sub");
     return { x: sp.x, y: sp.y - NAME_H * sp.s * szOf(g?.looks?.name), s: sp.s };
@@ -447,9 +447,8 @@ function paintLook(g: CanvasRenderingContext2D, t0: string, x: number, y: number
 }
 
 /* ── 글 뒤 배경(띠) — 샘플 그림 · 내 사진 (2026-12-21 사장님) ── */
-export const BAND_SAMPLES: [string, string][] = [["s:red", "빨강 사선"], ["s:white", "흰 사선"], ["s:dark", "검정 띠"], ["s:blue", "파랑 사선"], ["s:navy", "남색 상자"], ["s:glass", "반투명 검정"], ["s:yellow", "노랑 상자"],
-  // 편집기 "뉴스 자막 바" 5개를 합침 — 흰 상자 + 왼쪽 위 NEWS 딱지 (2026-12-23 사장님: "녹화형과 뉴스자막바를 합쳐")
-  ["s:nb-1D4ED8", "NEWS 파랑"], ["s:nb-C62828", "NEWS 빨강"], ["s:nb-0B1F4D", "NEWS 남색"], ["s:nb-0F766E", "NEWS 초록"], ["s:nb-111111", "NEWS 검정"]];
+export const BAND_SAMPLES: [string, string][] = [["s:red", "빨강 사선"], ["s:white", "흰 사선"], ["s:dark", "검정 띠"], ["s:blue", "파랑 사선"], ["s:navy", "남색 상자"], ["s:glass", "반투명 검정"], ["s:yellow", "노랑 상자"]];
+// NEWS 딱지 띠 5개(s:nb-…)는 고르는 칸에서 뺐다 (2026-12-24 사장님 "news 꼬리표 없애줘"). 예전에 고른 작업은 그대로 그려진다
 export type BandImg = { id: string; url: string };
 export const BAND_IMG_MAX = 12;
 const KEY_BAND = "gsv:bandImgs";
@@ -505,7 +504,7 @@ function bandEl(id: string): HTMLImageElement | null {
   return im.complete && im.naturalWidth ? im : null;
 }
 /** 배경 그리기 — 사진은 양 끝(높이의 절반 넓이)은 그대로, 가운데만 늘려 사선·둥근 끝이 찌그러지지 않게 */
-/** 이름표 꼬리표 — 메인 자막 띠 왼쪽 위에 붙는 작은 띠, 띠마다 어울리는 색 (2026-12-23 사장님 "뉴스자막을 이렇게 틀을") */
+/** 이름표 꼬리표 — 메인텍스트 띠 왼쪽 위에 붙는 작은 띠, 띠마다 어울리는 색 (2026-12-23 사장님 "뉴스자막을 이렇게 틀을") */
 export function nameTabOf(sub: string | undefined, col = GFX_COLOR): { bg: string; fg: string; slant: boolean } {
   if (sub?.startsWith("s:nb-")) return { bg: "#" + sub.slice(5), fg: "#ffffff", slant: false };
   if (sub?.startsWith("c:")) return { bg: mix(sub.slice(2), 0, 0.4), fg: "#ffffff", slant: true };
@@ -616,6 +615,25 @@ const splitHalf = (s: string): [string, string] => {
 export type GItem = { key: GKey; rect: Rect; full?: Rect; draw: (g: CanvasRenderingContext2D) => void; empty: boolean };
 
 /** 켜진 그래픽 — 자리(rect)와 그리기. preview 면 빈 글 자리에 "두 번 눌러 쓰기" 안내를 그린다 (녹화엔 빈 것은 안 그림) */
+/** 제목 자막 — 글·자리·색 (레이어별 녹화가 편집기 텍스트 레이어로 넘길 때, 그림과 같은 계산) */
+export type HeadInfo = { rows: { text: string; x: number; y: number; px: number; bg: string; fg: string; bold: number }[] };
+export function headInfo(gfx: NewsGfx | undefined, script: string, heads?: [string, string] | null): HeadInfo | null {
+  if (!gOn(gfx, "head")) return null;
+  const [s1, s2] = scriptHeads(script);
+  const col = gfx?.color || GFX_COLOR;
+  const cl = gfx?.cols || {};
+  const p = gPos(gfx, "head"), s = p.s;
+  const one = gfx?.headLines === 1;
+  const t1 = heads ? heads[0] : gfx?.h1 ?? s1, t2 = one ? "" : heads ? heads[1] : gfx?.h2 ?? s2;
+  const L1 = gfx?.looks?.h1, L2 = gfx?.looks?.h2, k1 = szOf(L1), k2 = szOf(L2);
+  const h1 = 50 * s * k1, h2 = one ? 0 : 46 * s * k2, sl = 26 * s, pad = 34 * s;
+  const p1 = 35.5 * s * k1, p2 = 33.5 * s * k2;
+  const W = Math.max(500 * s, twL(L1, p1, 800, t1) + pad * 2 + sl, one ? 0 : twL(L2, p2, 700, t2) + pad * 2 + sl);
+  const rows: HeadInfo["rows"] = [];
+  if (t1) rows.push({ text: t1, x: p.x + (W - sl * 0.75) / 2, y: p.y + h1 / 2, px: p1, bg: cl.h1Bg || col, fg: cl.h1Fg || "#fff3d9", bold: 800 });
+  if (t2) rows.push({ text: t2, x: p.x + (W - sl * 0.25) / 2, y: p.y + h1 + h2 / 2, px: p2, bg: cl.h2Bg || "#ffffff", fg: cl.h2Fg || "#151515", bold: 700 });
+  return rows.length ? { rows } : null;
+}
 export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: boolean, capText?: string, heads?: [string, string] | null): GItem[] {
   const col = gfx?.color || GFX_COLOR;
   const cl = gfx?.cols || {};
@@ -736,7 +754,8 @@ export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: bool
     if (two && byScript) [ta, tb] = splitHalf(raw);
     // 2줄 = 띠(배경)는 하나, 그 안에 글이 두 줄 (2026-12-21 사장님 "2단이 아니라")
     const LS = gfx?.looks?.sub;
-    const twoNow = two && Boolean(tb || (!byScript && preview));
+    // 2줄로 정했으면 글이 한 줄뿐이어도 두 줄 띠의 윗줄에 (2026-12-24 사장님 "1줄만 있더라도 위에 줄에")
+    const twoNow = two && Boolean(tb || !byScript || preview);
     const kk = twoNow ? 0.68 : 1; // 두 줄이면 글자를 조금 작게
     const W = 1728 * s, pad = 52 * s;
     const H = 145 * s * szOf(LS) * (twoNow ? 1.45 : 1);
@@ -773,7 +792,7 @@ export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: bool
         g.restore();
       });
     };
-    /** 글 한 줄 — 넓이에 맞게 글자를 줄인다 (두 줄 모두 메인 자막 모양) */
+    /** 글 한 줄 — 넓이에 맞게 글자를 줄인다 (두 줄 모두 메인텍스트 모양) */
     const line = (g: CanvasRenderingContext2D, t: string, y: number, h: number) => {
       const x = p.x, k = "sub" as const;
       if (!t) return;
@@ -800,7 +819,7 @@ export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: bool
         rect: r,
         empty: !ta && !tb,
         draw: (g) => {
-          if (!ta && !tb) return hint(g, rb, byScript ? "대본 따라가기 — 대본에 ## 자막 줄을 넣어 주세요" : "메인 자막 — 두 번 눌러 쓰기");
+          if (!ta && !tb) return hint(g, rb, byScript ? "대본 따라가기 — 대본에 ## 자막 줄을 넣어 주세요" : "메인텍스트 — 두 번 눌러 쓰기");
           bandAll(g, p.y, H);
           if (twoNow) { const m = H * 0.06; line(g, ta, p.y + m, (H - m * 2) / 2); line(g, tb, p.y + H / 2, (H - m * 2) / 2); }
           else line(g, ta, p.y, H);
@@ -808,8 +827,8 @@ export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: bool
       });
     }
   }
-  // 이름표 — 따로 옮기고 크기 바꾸는 레이어 (처음엔 메인 자막 위에 붙어 있음, 2026-12-21 사장님)
-  // 메인 자막을 끄면 이름표도 같이 꺼진다 (2026-12-21 사장님)
+  // 이름표 — 따로 옮기고 크기 바꾸는 레이어 (처음엔 메인텍스트 위에 붙어 있음, 2026-12-21 사장님)
+  // 메인텍스트를 끄면 이름표도 같이 꺼진다 (2026-12-21 사장님)
   const nt = gOn(gfx, "name") && gOn(gfx, "sub") ? gfx?.name || "" : "";
   if (nt) {
     const p = gPos(gfx, "name"), s = p.s, LN = gfx?.looks?.name;
@@ -822,7 +841,7 @@ export function gfxItems(gfx: NewsGfx | undefined, script: string, preview: bool
       empty: false,
       draw: (g) => {
         g.save();
-        // 따로 고른 배경이 없으면 — 메인 자막 띠에 어울리는 꼬리표 (빨강 사선엔 진한 빨강, 흰 사선엔 검정, NEWS 상자엔 딱지 색…)
+        // 따로 고른 배경이 없으면 — 메인텍스트 띠에 어울리는 꼬리표 (빨강 사선엔 진한 빨강, 흰 사선엔 검정, NEWS 상자엔 딱지 색…)
         let tabFg = "#f6e9e4";
         band(g, "name", x, y, NW, nh, () => {
           if (cl.nameBg) {

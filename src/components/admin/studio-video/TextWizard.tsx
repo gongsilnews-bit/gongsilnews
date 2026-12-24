@@ -473,6 +473,8 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
   const [fill, setFillS] = useState<Fill>("cover"); // 채우기 켬 = 화면을 꽉 (잘라서) · 끔 = 다 보이게
   const [confirm, setConfirm] = useState(false);
   const [gen, setGen] = useState<{ title: string; detail?: string; frac?: number } | null>(null);
+  // 만드는 동안 방금 넣은 그림 — 브루처럼 진행 창 가운데에 (2026-12-24 사장님 "영상 만들 때 이렇게 이미지가 뜸")
+  const [genPic, setGenPic] = useState<{ url: string; video: boolean } | null>(null);
 
   const pickStyle = (s: VideoStyle | null) => {
     setStyle(s);
@@ -914,6 +916,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
     const vLater = visualLater || aiFlow; // AI 이미지·영상 — 화면 자료는 다음 단계에서
     const off = b.onProgress((t, f) => setGen((g) => ({ title: g?.title || "만드는 중…", detail: t, frac: typeof f === "number" ? f : g?.frac })));
     try {
+      setGenPic(null);
       setGen({ title: "프로젝트를 만드는 중…", frac: 0.02 });
       // 작성 중 초안(.gss)이 있으면 그 파일을 그대로 쓴다 (파일이 두 개 생기지 않게). 이름을 바꿨으면 먼저 이름부터
       let p: Project;
@@ -1054,6 +1057,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
       const addAsset = async (item: LibItem) => {
         const a = await b.project.addAsset(item.id);
         p.assets[a.id] = a;
+        if (item.kind === "image" || item.kind === "video") setGenPic({ url: item.kind === "image" ? item.url || item.thumb || "" : item.thumb || "", video: item.kind === "video" });
         return a.id;
       };
       const photos: string[] = [];
@@ -1261,7 +1265,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
       // 자동 음소거 = 화면으로 넣은 영상(첨부·무료 비디오)의 원래 소리만 끈다 — AI 보이스는 그대로 (2026-10-22 사장님)
       //  (clip.muted 는 AI 목소리까지 끄므로 쓰지 않는다 · 화면 영상 소리는 visualVolume: 0 = 끔, 1 = 원래대로)
       for (const c of p.scenes.flatMap((x) => x.clips)) { const a = c.visual?.asset ? p.assets[c.visual.asset] : null; if (a && a.kind === "video") c.visualVolume = autoMute ? 0 : 1; }
-      // 뉴스 자막 바의 NEWS 딱지는 메인자막 [머리 딱지]로 — 자막과 같이 움직인다 (따로 그림 레이어를 만들지 않음, 2026-10-22)
+      // 뉴스 자막 바의 NEWS 딱지는 메인텍스트 [머리 딱지]로 — 자막과 같이 움직인다 (따로 그림 레이어를 만들지 않음, 2026-10-22)
       // 꾸미기 2~6 — 제목 · 채널명 · 화면전환 · 엔딩 · 썸네일 틀 (2026-10-22 사장님 회의)
       try {
         const its = p.scenes.flatMap((s) => s.clips);
@@ -1445,7 +1449,7 @@ export default function TextWizard({ onCancel, onDone, onRecord, resume, seed, l
             <Btn onClick={() => stop("open")}><Icon name="check" size={16} />여기까지 만든 것으로 열기</Btn>
           </>
         )}>
-        <Working title={gen.title} detail={gen.detail || "[중지하고 닫기]를 누르면 만들지 않고 대본으로 돌아가요"} frac={gen.frac ?? null} />
+        <Working title={gen.title} detail={gen.detail || "[중지하고 닫기]를 누르면 만들지 않고 대본으로 돌아가요"} frac={gen.frac ?? null} pic={genPic?.url || undefined} note="이 창을 닫으면 영상이 만들어지지 않아요" />
       </Modal>
     );
   }

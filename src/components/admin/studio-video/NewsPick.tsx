@@ -1,7 +1,7 @@
 "use client";
 /**
- * 메인자막 › 디자인 › [뉴스 자막] (2026-12-23 사장님: "녹화형과 뉴스자막바를 합쳐 · 단순하게 · 일관성 있게")
- *  녹화 창과 같은 목록 하나 — 띠를 고르면 메인 자막이 녹화와 똑같은 뉴스 자막(그림)으로. 1줄·2줄 · 제목 자막·이름표·로고 켜기
+ * 메인텍스트 › 디자인 › [뉴스 자막] (2026-12-23 사장님: "녹화형과 뉴스자막바를 합쳐 · 단순하게 · 일관성 있게")
+ *  녹화 창과 같은 목록 하나 — 띠를 고르면 메인텍스트가 녹화와 똑같은 뉴스 자막(그림)으로. 1줄·2줄 · 제목 자막·이름표·로고 켜기
  */
 import { useState } from "react";
 import { C, FONT, Toggle, input, label } from "./ui";
@@ -18,7 +18,7 @@ export default function NewsPick(props: Parameters<typeof NewsBasic>[0]) {
   return <NewsBasic {...props} />;
 }
 
-/* ── 메인자막 › 속성 › 기본 — 녹화 창 [텍스트 › 메인 자막]과 같은 칸 (2026-12-23 사장님 "편집에서 메인자막에 이렇게")
+/* ── 메인텍스트 › 속성 › 기본 — 녹화 창 [텍스트 › 메인텍스트]과 같은 칸 (2026-12-23 사장님 "편집에서 메인텍스트에 이렇게")
    뉴스 자막 켜기 · 줄 수 · 이름표 · 배경·글자 모양을 고칠 곳 [자막][이름표] · 배경(처음·없음·샘플·내 사진·＋·자유 색상) · 글자 모양 처음대로.
    글꼴·크기·색 같은 글자 모양은 이 아래 [기본] 칸이 고른 곳(자막·이름표)을 고친다 */
 const thumbs = new Map<string, string>();
@@ -38,7 +38,7 @@ const bandThumb = (b: string, tab = false) => {
   return u;
 };
 
-export function NewsBasic({ news, ratio, part, onPart, onChange }: { news?: NewsSet; ratio: string; part: NewsPart; onPart: (p: NewsPart) => void; onChange: (n: NewsSet | null) => void }) {
+export function NewsBasic({ news, ratio, part, onPart, onChange, busy }: { news?: NewsSet; ratio: string; part: NewsPart; onPart: (p: NewsPart) => void; onChange: (n: NewsSet | null) => void; /** 다시 그리는 중 — [배경] 옆에 "바꾸는 중 ···" */ busy?: boolean }) {
   const [, setVer] = useState(0);
   if (ratio !== "16:9") return null;
   const on = Boolean(news?.on);
@@ -81,7 +81,12 @@ export function NewsBasic({ news, ratio, part, onPart, onChange }: { news?: News
           {([["sub", "자막"], ["name", "이름표"]] as [NewsPart, string][]).map(([k, n]) => <button key={k} type="button" onClick={() => onPart(k)} style={chip(k === p)}>{n}</button>)}
         </div>
       )}
-      <span style={{ ...label, marginTop: 4 }}>배경</span>
+      <span style={{ ...label, marginTop: 4, display: "flex", alignItems: "center", gap: 8 }}>배경{busy && (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 600, color: "#14b8c9" }}>
+          <style>{"@keyframes gsvDot{0%,80%,100%{opacity:.25}40%{opacity:1}}"}</style>
+          바꾸는 중<span style={{ display: "inline-flex", gap: 3 }}>{[0, 1, 2].map((i) => <span key={i} style={{ width: 4, height: 4, borderRadius: 2, background: "#14b8c9", animation: `gsvDot 1s ${i * 0.16}s infinite` }} />)}</span>
+        </span>
+      )}</span>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         {tile("", "처음 모양", "처음")}
         {tile("none", "배경 없이 글자만", "없음")}

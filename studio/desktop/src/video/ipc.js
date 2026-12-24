@@ -437,6 +437,14 @@ function register(base) {
     return (await library.add([file], { source: "sticker" }))[0];
   });
   ipcMain.handle("video:lib-remove", (_e, id) => library.remove(id));
+  // 영상에 쓰는 사진·영상을 목록에 되살리기 (2026-12-24 — 목록에서 빼 버렸어도 프로젝트에 쓰는 것은 다시 보이게)
+  //  PC 에 있는 사진·영상 파일만 · 편집용 사본(video-cache)은 빼고
+  ipcMain.handle("video:lib-restore", (_e, files) => {
+    const cache = path.resolve(library.cacheDir()).toLowerCase() + path.sep;
+    const ok = [...new Set((files || []).map((f) => String(f || "")).filter((f) => f && !/^[a-z]+:\/\//i.test(f) && !f.startsWith("gsremote:")).map((f) => path.resolve(f)))]
+      .filter((f) => !f.toLowerCase().startsWith(cache) && /\.(jpe?g|png|webp|gif|bmp|mp4|mov|m4v|webm|mkv|avi)$/i.test(f) && fs.existsSync(f));
+    return ok.length ? library.add(ok, { source: "local" }) : [];
+  });
   ipcMain.handle("video:lib-folders", () => library.folders());
   ipcMain.handle("video:lib-add-folder", async (e) => {
     const r = await dialog.showOpenDialog(winOf(e), { title: "자동으로 가져올 폴더", properties: ["openDirectory"] });
