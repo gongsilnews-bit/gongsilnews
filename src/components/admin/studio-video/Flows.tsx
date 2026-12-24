@@ -708,8 +708,9 @@ async function importVideos(method: Method, ratio: Ratio, items: LibItem[], name
               try {
                 const ca = await b.project.addAsset(rx.cam.id);
                 p.assets[ca.id] = ca;
-                // 카메라 파일에 소리가 있으면 카메라가 메인 클립 (2026-12-24 사장님 "메인클립은 배경이 아니라 카메라여야") — 배경은 맨 아래 레이어로
-                const main = Boolean(ca.hasAudio && ca.kind === "video");
+                // 2026-12-24 저녁 사장님 확정 (캡컷처럼): 메인 클립(V1) = 화면 녹화 — 소리·자막·문장 나누기 기준. 카메라는 녹화 때 층 순서대로 위 트랙 영상 레이어 (소리 꺼 둠)
+                //  화면 녹화에 소리가 없을 때만 예전처럼 카메라가 메인
+                const main = Boolean(ca.hasAudio && ca.kind === "video") && !a.hasAudio;
                 p.recCam = { asset: ca.id, base: main ? ca.id : a.id, geo: rx.geo, ...(rx.camTop ? { top: true } : {}), ...(main ? { main: true } : {}) };
                 if (main) whole.src = { asset: ca.id, s: 0, e: ca.duration };
               } catch {}
@@ -878,6 +879,18 @@ async function importVideos(method: Method, ratio: Ratio, items: LibItem[], name
             }
             if (p.ratio === "16:9" && (rx.caps.length || rx.name)) {
               p.settings.news = { ...newsFromRec(), on: true, name: rx.name };
+              // 녹화 중 디자인을 바꿨으면 — 클립마다 그때 디자인 (띠·이름표 띠·글자 모양·색·자리)
+              if (rx.gst && rx.gst.length > 1) {
+                const gs = rx.gst;
+                const at = (t: number) => { let g = gs[0].g; for (const x of gs) if (x.t <= t + 1e-3) g = x.g; return g as Partial<NewsGfx>; };
+                for (const cl of clips) {
+                  const g = at(((cl.src?.s ?? 0) + (cl.src?.e ?? 0)) / 2);
+                  const bd = (k: "sub" | "name") => g.band?.[k] || (g.noBand?.[k] ? "none" : "");
+                  const { looks, band: _b, noBand: _nb, subLines: _sl, ...rg } = g as Partial<NewsGfx> & Record<string, unknown>;
+                  void _b; void _nb; void _sl;
+                  cl.newsRec = { band: bd("sub"), nameBand: bd("name"), ...(looks ? { looks: looks as Record<string, unknown> } : {}), rg };
+                }
+              }
               p.settings.subtitle.on = true;
             }
           }
@@ -3090,7 +3103,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
   const streams = useRef<MediaStream[]>([]);
   const rec = useRef<MediaRecorder | null>(null);
   // 레이어별 녹화 (2026-12-24 사장님: "레이어별로 따로 녹화해서 편집창에서") — 바탕·얼굴 따로 찍고, 얼굴 자리·메인텍스트 글은 기록
-  const sepRef = useRef<{ base: MediaStream; cam: MediaStream | null; scr: MediaStream | null; cue: MediaStream | null; sgeo: RecGeo[]; qgeo: RecGeo[]; geo: RecGeo[]; caps: RecCap[]; name: boolean; t0: number; camTop?: boolean; gfx: RecGfx[]; gl: Record<string, string>; zl: { t: number; z: string[] }[] } | null>(null);
+  const sepRef = useRef<{ base: MediaStream; cam: MediaStream | null; scr: MediaStream | null; cue: MediaStream | null; sgeo: RecGeo[]; qgeo: RecGeo[]; geo: RecGeo[]; caps: RecCap[]; name: boolean; t0: number; camTop?: boolean; gfx: RecGfx[]; gl: Record<string, string>; zl: { t: number; z: string[] }[]; gs: { t: number; g: Record<string, unknown> }[]; gsl: string } | null>(null);
   /** 따로 찍는 파일들 — 얼굴 · 모니터 · 큐시트 자료 (소리 없이) */
   const sideRec = useRef<{ k: "cam" | "scr" | "cue"; r: MediaRecorder; token: string; writes: Promise<void> }[]>([]);
   const writes = useRef<Promise<void>>(Promise.resolve()); // 녹화 조각 쓰기 줄 (차례대로)
@@ -3919,6 +3932,13 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
       lastQGeo = logGeo(S.qgeo, cueHit ? { ...cueGeo(cueHit), ...(to ? { to } : {}) } : { hide: true }, lastQGeo);
       if (curCap !== lastCap || !S.caps.length) { lastCap = curCap; S.caps.push({ t: S.caps.length ? t : 0, text: curCap }); }
       if (curName) S.name = true;
+      // 뉴스 자막 디자인 — 세팅을 바꾸면 띠·글자·색·자리가 달라진다. 바뀐 때를 적어 편집기에서 클립마다 그 모양으로 (2026-12-24 사장님 "녹화는 여러가지 했는데 1가지만 나와")
+      {
+        const gg = camBoxRef.current.gfx;
+        const gv: Record<string, unknown> = { ...pickG(gg), pos: { sub: gg?.pos?.sub, name: gg?.pos?.name } };
+        const gj = JSON.stringify(gv);
+        if (gj !== S.gsl) { S.gsl = gj; S.gs.push({ t: S.gs.length ? t : 0, g: gv }); }
+      }
       // 제목 자막·로고·글 — 모양이 바뀌면 그 그림을 잘라 남긴다 (그림이 새로 그려질 때만 비교)
       if (gDirty || !S.gfx.length) {
         gDirty = false;
@@ -4199,7 +4219,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
     const out = new MediaStream([...video.getVideoTracks(), ...(audio ? audio.getAudioTracks() : [])]);
     outAll.current = out;
     // 레이어별 녹화 — 녹화는 바탕(+소리)·얼굴 따로 (미리보기는 합친 화면 그대로)
-    sepRef.current = sepOn ? { base: new MediaStream([...baseCv.captureStream(30).getVideoTracks(), ...(audio ? audio.getAudioTracks() : [])]), cam: new MediaStream([...camRecCv.captureStream(30).getVideoTracks(), ...(audio ? audio.getAudioTracks().map((tr) => tr.clone()) : [])]) /* 소리도 — 카메라가 편집창 메인 클립 (2026-12-24) ·  모니터로 시작해 녹화 중에 카메라 세팅으로 바꿔도 얼굴이 남게 — 늘 찍는다 (2026-12-24) */, scr: scrRecCv.captureStream(30), cue: cueRecCv.captureStream(30), sgeo: [], qgeo: [], geo: [], caps: [], name: false, t0: 0, gfx: [], gl: {}, zl: [] } : null;
+    sepRef.current = sepOn ? { base: new MediaStream([...baseCv.captureStream(30).getVideoTracks(), ...(audio ? audio.getAudioTracks() : [])]), cam: new MediaStream([...camRecCv.captureStream(30).getVideoTracks(), ...(audio ? audio.getAudioTracks().map((tr) => tr.clone()) : [])]) /* 소리도 — 카메라가 편집창 메인 클립 (2026-12-24) ·  모니터로 시작해 녹화 중에 카메라 세팅으로 바꿔도 얼굴이 남게 — 늘 찍는다 (2026-12-24) */, scr: scrRecCv.captureStream(30), cue: cueRecCv.captureStream(30), sgeo: [], qgeo: [], geo: [], caps: [], name: false, t0: 0, gfx: [], gl: {}, zl: [], gs: [], gsl: "" } : null;
     if (preview.current) {
       preview.current.srcObject = out;
       preview.current.muted = true;
@@ -4259,7 +4279,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
       }
       r.start(1000);
       for (const x of sideRec.current) x.r.start(1000);
-      if (S) { S.geo = []; S.sgeo = []; S.qgeo = []; S.caps = []; S.gfx = []; S.gl = {}; S.name = false; S.t0 = performance.now(); }
+      if (S) { S.geo = []; S.sgeo = []; S.qgeo = []; S.caps = []; S.gfx = []; S.gl = {}; S.gs = []; S.gsl = ""; S.name = false; S.t0 = performance.now(); }
       rec.current = r;
       setSec(0);
       setPhase("rec");
@@ -4319,7 +4339,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
           if (x.k !== "cam" && !geo.some((g0) => !g0.hide)) { void b.lib.remove(it2.id).catch(() => {}); continue; } // 카메라는 메인 클립이라 늘 남긴다
           out[x.k] = { item: it2, geo };
         }
-        item.rec = { cam: out.cam?.item, geo: out.cam ? S.geo : [], scr: out.scr, cue: out.cue, caps: S.caps.some((x) => x.text) ? S.caps : [], name: S.name, camTop: Boolean(S.camTop), gfx: S.gfx.some((x) => x.url) ? S.gfx : [], z: [...zRef.current], ...(S.zl.length > 1 ? { zt: S.zl } : {}) };
+        item.rec = { cam: out.cam?.item, geo: out.cam ? S.geo : [], scr: out.scr, cue: out.cue, caps: S.caps.some((x) => x.text) ? S.caps : [], name: S.name, camTop: Boolean(S.camTop), gfx: S.gfx.some((x) => x.url) ? S.gfx : [], z: [...zRef.current], ...(S.zl.length > 1 ? { zt: S.zl } : {}), ...(S.gs.length > 1 ? { gst: S.gs } : {}) };
         S.t0 = 0;
       }
       onRecorded(item, prUse ? pr.text.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n").trim() : ""); // 큐시트 줄(# ·## ·#01)은 빼고 읽은 글만 // 프롬프터 대본 → 편집 화면 자막 글

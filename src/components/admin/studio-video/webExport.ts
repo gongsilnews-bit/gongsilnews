@@ -482,7 +482,7 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
       return !w || (local >= w.s && local < w.e + 0.001);
     })) as Layer[];
     // 메인 영상 뒤로 보낸 사진 (2026-12-24) — 검은 바탕 위·메인 화면 아래, 미리보기와 같은 순서
-    const under = over.filter((l) => l.under && l.type === "image");
+    const under = over.filter((l) => l.under && l.type === "image" && !l.news); // 메인 자막은 늘 맨 위
     const paint = (ctx: CanvasRenderingContext2D, l: Layer) => {
       // 나타나기·강조 움직임 — 미리보기와 같은 계산 (timeline.animAt, 2026-11-05 사장님: "그래픽이 어색해짐")
       const span = layerSpan(p, l, items, c.id, p.settings, order);

@@ -217,8 +217,12 @@ function layerWindow(layer, clip, settings) {
 /** 화면 위에 겹치는 것의 쌓는 순서 — 뒤 → 앞. src/components/admin/studio-video/timeline.ts zLayers 와 같다 (회의 3-26) */
 function zLayers(p, layers) {
   const vis = (layers || []).filter((l) => l.type === "image" || l.type === "text");
-  if (p && p.layerZ) return vis;
-  return [...vis.filter((l) => l.type !== "text"), ...vis.filter((l) => l.type === "text")];
+  let base = p && p.layerZ ? vis : [...vis.filter((l) => l.type !== "text"), ...vis.filter((l) => l.type === "text")];
+  // 캡컷처럼 — 트랙이 정해져 있으면 위 트랙이 앞. 메인 자막(뉴스 자막)은 늘 맨 위 (편집기 timeline.ts 와 같다, 2026-12-24)
+  const rest = base.filter((l) => !l.news);
+  if (rest.length && rest.every((l) => typeof l.track === "number")) base = rest.map((l, i) => [l, i]).sort((a, b) => a[0].track - b[0].track || a[1] - b[1]).map((x) => x[0]);
+  else base = rest;
+  return [...base, ...vis.filter((l) => l.news)];
 }
 /* ── 문자 간격·줄 간격 자동 (기본) — src/components/admin/studio-video/timeline.ts 와 같은 계산 ── */
 function autoLeading(s) {

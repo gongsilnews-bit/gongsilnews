@@ -29,6 +29,13 @@ export const hasShapeDeco = (o?: ShapeLook | null) => Boolean(o && (Number(o.sha
 
 const f = (n: number) => +n.toFixed(2);
 
+/** 모양이 실제로 보이는 칸 — 동그라미·별 등은 가운데 정사각, 나머지는 칸 전체. 양쪽에서 들어간 만큼(px) */
+export function shapeInset(id: ShapeId | undefined, w: number, h: number): { x: number; y: number } {
+  if (!id || id === "rect" || id === "round" || id === "pill") return { x: 0, y: 0 };
+  const s = Math.min(w, h);
+  return { x: (w - s) / 2, y: (h - s) / 2 };
+}
+
 /** 가로 w × 세로 h 칸 안의 모양 경로 (SVG path, 0~w · 0~h) */
 export function shapePath(id: ShapeId | undefined, w: number, h: number): string {
   const s = Math.min(w, h);

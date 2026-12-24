@@ -94,7 +94,7 @@ type Props = {
 const HEAD = 180; // 트랙 머리 — 아이콘만, 캡컷처럼 넉넉하게 (2026-12-24 사장님 "왼쪽도 좀 크게" → "여기 좀 넓게" 180)
 const RULER = 24;
 const SUB_GAP = 6; // 자막 줄과 V 트랙 사이 칸막이
-const H_V = 34; // 위 V 트랙 (캡컷처럼 낮고 둥근 막대, 2026-12-24)
+const H_V = 46; // 위 V 트랙 — 영상·사진은 메인처럼 그림 띠가 보이게 (캡컷처럼, 2026-12-24 사장님 "영상은 이렇게 나와야 해")
 const H_SUB = 28;
 const H_V1 = 68; // 메인 — 캡컷처럼 크게, 썸네일이 줄지어
 const H_A = 38; // A1·A2
@@ -446,7 +446,8 @@ export default function TimelineView(p: Props) {
     // 올린 영상 소리 — 영상과 같은 번호 트랙으로 (V2 → A2, V3 → A3, 프리미어처럼 2026-10-25 사장님).
     //  A2 는 AI 목소리 줄이라 그 시간에 AI 목소리가 있으면, 그 자리가 차 있으면 아래 빈 줄로
     const voiceFree = (r: { s: number; e: number }) => !items.some((it) => it.clip.voice && it.start < r.e - 0.001 && r.s < it.start + it.dur - 0.001);
-    for (const l of (project.layers || []).filter((x) => x.type === "image" && isVid(x) && !x.pair && ranges.has(x.id) && project.assets[x.asset!]?.hasAudio)) {
+    // 2026-12-24 사장님: 캡컷처럼 올린 영상 소리는 그 영상 막대 안에 — 아래 소리 줄로 따로 빼지 않는다 (연결 해제하면 따로 된 소리 레이어로)
+    for (const l of (project.layers || []).filter((x) => x.type === "image" && isVid(x) && !x.pair && ranges.has(x.id) && project.assets[x.asset!]?.hasAudio && false)) {
       const r = ranges.get(l.id)!;
       const vt = vPlace.find((q) => q.l.id === l.id)?.track ?? 2;
       let tr = vt <= 2 && voiceFree(r) && free(2, r) ? 2 : Math.max(3, vt);
@@ -1004,6 +1005,31 @@ export default function TimelineView(p: Props) {
     const icon = l.type === "text" ? "font" : l.type === "music" ? "music" : l.type === "sfx" ? "bell" : vid ? "video" : isSticker(l) ? "sticker" : "image";
     const a = l.asset ? project.assets[l.asset] : null;
     const thumb = (l.type === "image" && a && (a.thumb || (a.kind === "image" ? a.url : ""))) || "";
+    // 영상·사진 — 메인 클립처럼 그림 띠 + 위에 이름 (캡컷처럼, 2026-12-24 사장님). 그래픽(스티커)·글자는 색 막대 그대로
+    //  사진(PNG 등)은 그림을 깔지 않는다 — 색 막대와 이름만 (2026-12-24 사장님 "PNG 이렇게 보이게 하지마 복잡해 보여")
+    const strip = !linked && vid && Boolean(thumb) && !isSticker(l) && r.h >= 40;
+    const sound = strip && vid && !l.pair && Boolean(a?.hasAudio);
+    const sVol = l.muted ? 0 : l.volume ?? 1;
+    if (strip) return (
+      <div key={l.id} data-pk={`layer:${l.id}`} onContextMenu={onCtx({ kind: "layer", id: l.id })} onPointerDown={(e) => startLayer(l, "move", track, e)}
+        title={`${layerTitle(l)} — 끌어서 시각·트랙 옮기기 · 양 끝으로 길이`}
+        style={{ position: "absolute", left: X(rg.s), top: r.y + 2, width: w, height: r.h - 4, borderRadius: 7, boxSizing: "border-box", overflow: "hidden", cursor: "grab", opacity: l.off ? 0.4 : 1, color: "#fff",
+          border: `${on ? 2 : 1}px solid ${on ? "#fff" : col}`, boxShadow: on ? "0 0 0 1px #fff" : undefined, background: "#0d4d52" }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 14, bottom: sound ? 13 : 2, background: `#123 url("${thumb}") repeat-x left center / auto 100%`, pointerEvents: "none" }} />
+        <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 14, display: "flex", alignItems: "center", gap: 3, padding: "0 4px", pointerEvents: "none", overflow: "hidden" }}>
+          <span style={{ display: "flex", flexShrink: 0 }}><Icon name={icon} size={10} /></span>
+          {w > 40 && <span style={{ fontSize: 10, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{a?.name || layerTitle(l)}</span>}
+          {w > 46 && <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 9.5, fontWeight: 700, padding: "0 4px", borderRadius: 3, background: "rgba(0,0,0,.35)" }}>{(rg.e - rg.s).toFixed(2)}</span>}
+        </div>
+        {sound && (
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 13, background: sVol > 0 ? "rgba(8,60,58,.85)" : "rgba(0,0,0,.6)", borderTop: `1px solid ${COL.source}`, pointerEvents: "none" }}>
+            <span style={{ position: "absolute", left: 4, top: 0, fontSize: 8.5, fontWeight: 700, lineHeight: "12px", whiteSpace: "nowrap", textShadow: "0 1px 2px #000" }}>{sVol > 0 ? `영상 소리 ${Math.round(sVol * 100)}%` : "영상 소리 꺼짐"}</span>
+          </div>
+        )}
+        {on && kfDots(l.kf?.map((q) => ({ t: q.t + rg.s })), X(rg.s))}
+        {on && !locked(r.id) && handles((e) => startLayer(l, "l", track, e), (e) => startLayer(l, "r", track, e))}
+      </div>
+    );
     return (
       <div key={l.id + (linked ? "_a" : "")} data-pk={`layer:${l.id}`} onContextMenu={onCtx({ kind: "layer", id: l.id })} onPointerDown={(e) => (linked ? pickOne({ kind: "layer", id: l.id }, e) : startLayer(l, "move", track, e))}
         title={`${linked ? "올린 영상 소리 · " : ""}${layerTitle(l)} — ${linked ? "영상과 연결 (영상을 옮기면 같이 · 오른쪽 클릭 = 연결 해제)" : l.pair ? "연결 해제됨 — 따로 옮겨요 (오른쪽 클릭 = 연결)" : "끌어서 시각·트랙 옮기기 · 양 끝으로 길이"}`}
@@ -1163,14 +1189,16 @@ export default function TimelineView(p: Props) {
                     title={`클립 ${i + 1} · ${fmtTime(it.dur)}\n${name}\n끌어서 순서 바꾸기 · 두 번 누르면 텍스트 편집에서 단어 고치기`}
                     style={{ position: "absolute", left: moving?.id === c.id ? moving.x : X(mvAt.current?.get(c.id) ?? it.start), top: r.y + 2 + (moving?.id === c.id ? -6 : 0), width: w, height: r.h - 4, boxSizing: "border-box", borderRadius: 7, overflow: "hidden", cursor: moving?.id === c.id ? "grabbing" : "grab",
                       zIndex: moving?.id === c.id ? 20 : undefined, transition: moving && moving.id !== c.id ? "left 120ms ease-out" : undefined, pointerEvents: moving?.id === c.id ? "none" : undefined,
-                      border: `${on ? 2 : 1}px solid ${on ? "#fff" : COL.main}`, boxShadow: moving?.id === c.id ? "0 8px 22px rgba(0,0,0,.6), 0 0 0 1px #fff" : on ? "0 0 0 1px #fff" : undefined, background: thumb ? `#123 url("${thumb}") repeat-x left center / auto 100%` : "#1d3a40", opacity: moving?.id === c.id ? 0.92 : 1 }}>
-                    <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 15, background: "linear-gradient(rgba(0,0,0,.75), rgba(0,0,0,0))", display: "flex", alignItems: "center", gap: 4, padding: "0 4px", pointerEvents: "none" }}>
+                      border: `${on ? 2 : 1}px solid ${on ? "#fff" : COL.main}`, boxShadow: moving?.id === c.id ? "0 8px 22px rgba(0,0,0,.6), 0 0 0 1px #fff" : on ? "0 0 0 1px #fff" : undefined, background: "#0d4d52", opacity: moving?.id === c.id ? 0.92 : 1 }}>
+                    {/* 캡컷처럼 — 위 띠에 이름·길이, 그 아래 그림 띠 (2026-12-24 사장님 "그냥 이렇게 깔끔하게") */}
+                    {thumb && <div style={{ position: "absolute", left: 0, right: 0, top: 16, bottom: srcPiece(c) && !c.unlink ? 18 : 2, background: `#123 url("${thumb}") repeat-x left center / auto 100%`, pointerEvents: "none" }} />}
+                    <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 16, display: "flex", alignItems: "center", gap: 4, padding: "0 4px", pointerEvents: "none", overflow: "hidden" }}>
                       <span style={{ fontSize: 10, fontWeight: 800, color: "#fff" }}>{i + 1}</span>
-                      {w > 60 && <span style={{ fontSize: 10, color: "#e5e7eb", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</span>}
+                      {w > 60 && <span style={{ fontSize: 10, color: "#e5e7eb", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{name}</span>}
+                      {w > 46 && <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 9.5, fontWeight: 700, color: "#fff", padding: "0 4px", borderRadius: 3, background: "rgba(0,0,0,.35)" }}>{it.dur.toFixed(2)}</span>}
                     </div>
                     {/* 영상의 소리 — 캡컷처럼 클립 아래쪽에 같이 (연결 해제하면 아래 소리 줄로 따로) */}
                     {srcPiece(c) && !c.unlink && <ClipWave project={project} it={it} />}
-                    {w > 46 && <span style={{ position: "absolute", right: 4, bottom: srcPiece(c) && !c.unlink ? 20 : 2, fontSize: 9.5, fontWeight: 700, color: "#fff", textShadow: "0 1px 2px #000", pointerEvents: "none" }}>{it.dur.toFixed(2)}</span>}
                     {(c.adj || c.rot || (c.opacity ?? 1) < 1) && w > 36 && <span title="필터·돌리기·진하기" style={{ position: "absolute", left: 4, bottom: 2, color: "#fff", display: "flex", pointerEvents: "none", filter: "drop-shadow(0 1px 1px #000)" }}><Icon name="adjust" size={10} /></span>}
                     {on && kfDots(c.kf?.map((q) => ({ t: q.t + it.start })), X(it.start))}
                     {on && !locked("V1") && handles((e) => startTrim(it, "l", e), (e) => startTrim(it, "r", e))}

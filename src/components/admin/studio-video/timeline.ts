@@ -519,10 +519,15 @@ export function layerWindow(layer: Layer, clip: Clip, settings?: Settings): { s:
  * 화면 위에 겹치는 것(사진·스티커·화면 글자)을 쌓는 순서 — 뒤 → 앞 (회의 3-26, 2026-10-19)
  *  p.layerZ 가 있으면 배열 순서 그대로, 없으면(예전 프로젝트) 사진 먼저·글자 위. 음악은 뺀다. 굽기 timeline.js 와 같다
  */
-export function zLayers<T extends { type: string }>(p: { layerZ?: number }, layers: T[]): T[] {
+export function zLayers<T extends { type: string; track?: number; news?: string }>(p: { layerZ?: number }, layers: T[]): T[] {
   const vis = layers.filter((l) => l.type === "image" || l.type === "text"); // 화면에 보이는 것만 (음악·효과음 빼고)
-  if (p.layerZ) return vis;
-  return [...vis.filter((l) => l.type !== "text"), ...vis.filter((l) => l.type === "text")];
+  let base = p.layerZ ? vis : [...vis.filter((l) => l.type !== "text"), ...vis.filter((l) => l.type === "text")];
+  // 캡컷처럼 — 트랙이 정해져 있으면 위 트랙이 앞 (2026-12-24 사장님 확정). 같은 트랙끼리는 배열 순서
+  const rest = base.filter((l) => !l.news);
+  if (rest.length && rest.every((l) => typeof l.track === "number")) base = rest.map((l, i) => [l, i] as const).sort((a, b) => a[0].track! - b[0].track! || a[1] - b[1]).map((x) => x[0]);
+  else base = rest;
+  // 메인 자막(뉴스 자막)은 늘 맨 위 — 불변 (2026-12-24 사장님 "메인 자막은 맨 위로 나오는 거야")
+  return [...base, ...vis.filter((l) => l.news)];
 }
 
 /* ── 문자 간격·줄 간격 자동 (기본) — 값이 없으면 글꼴·모양에 맞춘 자동 값, 직접 고르면 그 값 (2026-10-19 사장님) ──

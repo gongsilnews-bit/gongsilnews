@@ -4,7 +4,7 @@
  *  편집기는 메인텍스트를 녹화와 같은 그리기 함수(newsGfx)로 그림을 만들어 얹는다 → 미리보기·웹 내보내기·앱 굽기가 모두 같은 그림.
  *  클립 자막 한 화면마다 그림 하나(news 레이어), 로고·제목·이름표는 영상 전체에 그림 하나(news "top"). 글을 고치면 저절로 다시 그린다.
  */
-import type { Asset, Layer, LibItem, Project, Settings } from "./types";
+import type { Asset, Clip, Layer, LibItem, Project, Settings } from "./types";
 import { PART_BASE, drawNewsGfx, gPos, okGfx, partFg, type NewsGfx } from "./newsGfx";
 import type { TextLook } from "./SubPresets";
 import { flatten, subtitleLines, type FlatItem } from "./timeline";
@@ -19,6 +19,9 @@ export type NewsSet = {
   free?: boolean;
   /** 옮긴 만큼 (화면 0~1) — 모든 뉴스 자막에 같이, 새로 그린 그림에도 */
   shift?: { x: number; y: number };
+  /** 키운 비율 — 자막 띠(scale)·제목·로고(scaleTop), 새로 그린 그림에도 (2026-12-24 사장님 "뉴스 바 크기 조절이 안되네") */
+  scale?: number;
+  scaleTop?: number;
   /** 메인텍스트 띠 (BAND_SAMPLES · "" = 녹화 기본 검정 띠) */
   band: string;
   lines: 1 | 2;
@@ -35,6 +38,8 @@ export type NewsSet = {
   looks?: Partial<Record<NewsPart, TextLook>>;
   /** 고른 클립만 따로 바꾼 모양 (2026-12-24 사장님 "메인텍스트에서 선택클립 적용 안된다") — 클립 id → 띠·이름표 띠·글자 모양 */
   clipSet?: Record<string, NewsClipSet>;
+  /** 그릴 때만 — 녹화 때 그 클립의 색·자리 (Clip.newsRec.rg) */
+  rg?: Record<string, unknown>;
 };
 /** 클립마다 따로 둘 수 있는 것 — 띠 · 이름표 띠 · 글자 모양 */
 export type NewsClipSet = Partial<Pick<NewsSet, "band" | "nameBand" | "looks">> & {
@@ -87,6 +92,11 @@ const STRIP: (keyof NewsGfx)[] = ["sub", "sub2", "h1", "h2", "name", "txt", "sub
 /** 그릴 디자인 — 녹화 디자인 + 편집기에서 고른 띠 · 줄 수 */
 function design(n: NewsSet): NewsGfx {
   const g: NewsGfx = { ...(recNewsGfx() || {}) };
+  if (n.rg) { // 녹화 때 그 클립 디자인 (색·자리)
+    const { pos, ...rest } = n.rg as { pos?: Record<string, unknown> };
+    Object.assign(g, rest);
+    if (pos) { const ps = { ...(g.pos || {}) } as Record<string, unknown>; for (const [k, v] of Object.entries(pos)) if (v) ps[k] = v; g.pos = ps as NewsGfx["pos"]; }
+  }
   for (const k of STRIP) delete (g as Record<string, unknown>)[k];
   g.band = { ...(g.band || {}) };
   g.noBand = { ...(g.noBand || {}) };
@@ -149,7 +159,9 @@ function wanted(p: Project): Want[] {
   if (!n?.on || p.ratio !== "16:9") return [];
   if (!p.settings.subtitle.on) return []; // 메인텍스트를 끄면 뉴스 자막도 (뉴스 자막 = 메인텍스트의 모양, 2026-12-24 사장님)
   const dz = new Map<string, NewsGfx>();
-  const baseOf = (id: string) => { const o = n.clipSet?.[id]; const k = o ? JSON.stringify(o) : ""; let g = dz.get(k); if (!g) { g = design(newsFor(n, id)); dz.set(k, g); } return g; };
+  // 녹화 때 디자인(클립 newsRec) 위에 클립마다 고친 것(clipSet)
+  const recFor = (r?: Clip["newsRec"]): NewsSet => r ? { ...n, ...(r.band !== undefined ? { band: r.band } : {}), ...(r.nameBand !== undefined ? { nameBand: r.nameBand } : {}), ...(r.looks ? { looks: { ...(n.looks || {}), ...(r.looks as NewsSet["looks"]) } } : {}), ...(r.rg ? { rg: r.rg } : {}) } : n;
+  const baseOf = (c: Clip) => { const o = n.clipSet?.[c.id]; const k = JSON.stringify([o || null, c.newsRec || null]); let g = dz.get(k); if (!g) { g = design(newsFor(recFor(c.newsRec), c.id)); dz.set(k, g); } return g; };
   const { items } = flatten(p);
   const out: Want[] = [];
   // 한 화면 글 나누기 — 띠 안 넓이에 맞는 길이로 (1줄 ≈ 글자 102px, 2줄 ≈ 69px)
@@ -159,7 +171,7 @@ function wanted(p: Project): Want[] {
     lines.forEach((ln, k) => {
       const parts = ln.text.split("\n").map((x) => x.trim()).filter(Boolean);
       const two = n.lines === 2 && parts.length > 1;
-      const g: NewsGfx = { ...baseOf(it.clip.id), off: { logo: true, head: true, name: !n.name, txt: true }, name: n.name ? n.nameText || "" : "", subMode: "text", sub: two ? parts[0] : parts.join(" "), sub2: two ? parts.slice(1).join(" ") : "", subLines: n.lines === 2 ? 2 : 1 }; // 2줄이면 한 줄 글도 윗줄에
+      const g: NewsGfx = { ...baseOf(it.clip), off: { logo: true, head: true, name: !n.name, txt: true }, name: n.name ? n.nameText || "" : "", subMode: "text", sub: two ? parts[0] : parts.join(" "), sub2: two ? parts.slice(1).join(" ") : "", subLines: n.lines === 2 ? 2 : 1 }; // 2줄이면 한 줄 글도 윗줄에
       const key = hash(JSON.stringify(g));
       if (n.hidden?.includes(`news-${it.clip.id}-${k}`)) return; // 지운 것
       if (n.clipSet?.[it.clip.id]?.plain) return; // 이 클립은 보통 메인텍스트
@@ -207,7 +219,7 @@ export async function buildNews(p: Project, b: { lib: { saveImage?: (dir: string
     layers.push({
       id: w.id, type: "image", news: w.key, asset: got.asset, name: w.id === "news-top" ? "뉴스 제목·로고" : "뉴스 자막",
       from: w.from, to: w.to, ...(w.ts !== undefined ? { ts: w.ts } : {}), ...(w.te !== undefined ? { te: w.te } : {}),
-      x: kept ? got.box.x : got.box.x + (p.settings.news?.shift?.x || 0), y: kept ? got.box.y : got.box.y + (p.settings.news?.shift?.y || 0), w: got.box.w, fit: "free", opacity: 1, track: 10,
+      x: kept ? got.box.x : got.box.x + (p.settings.news?.shift?.x || 0), y: kept ? got.box.y : got.box.y + (p.settings.news?.shift?.y || 0), w: kept ? got.box.w : got.box.w * ((w.id === "news-top" ? p.settings.news?.scaleTop : p.settings.news?.scale) || 1), fit: "free", opacity: 1, track: 10,
       ...(p.settings.news?.offIds?.includes(w.id) ? { off: true } : {}),
     } as Layer);
   }
@@ -249,8 +261,9 @@ export function putNews(p: Project, r: { assets: Asset[]; layers: Layer[]; shift
   };
   for (const l of r.layers) {
     const c = cur.get(l.id);
-    const under = c ? Boolean(c.under) : first >= 0 && !p.recCam?.main ? Boolean(all0[first].under) : underAt(l);
-    if (under) l.under = true; else delete l.under;
+    // 메인 자막은 늘 맨 위 — 메인 화면 뒤로 보내지 않는다 (2026-12-24 사장님 확정, 옛 프로젝트도 다시 그리면 위로)
+    void c; void underAt;
+    delete l.under;
   }
   p.layers = [...rest.slice(0, at), ...r.layers.filter((l) => !hid.includes(l.id)), ...rest.slice(at)];
 }

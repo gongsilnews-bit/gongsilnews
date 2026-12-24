@@ -590,7 +590,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
   const vb = clip.box && ok(visual) ? clip.box : null;
   // 메인 영상 뒤로 보낸 사진 (2026-12-24 사장님) — 검은 바탕 대신 [ubase](검정 + 뒤 사진) 위에 메인 화면을 얹는다.
   //  [ubase] 는 사진 얹기 함수가 생긴 뒤(아래 겹치는 순서 루프 앞)에 만들어 여기(ubAt) 자리에 끼워 넣는다. 미리보기·웹 굽기와 같은 순서
-  const underLs = tl.zLayers(p, layers).filter((l) => l.type === "image" && l.under);
+  const underLs = tl.zLayers(p, layers).filter((l) => l.type === "image" && l.under && !l.news); // 메인 자막은 늘 맨 위
   const ubAt = filters.length;
   // 화면 키프레임·돌리기·진하기 (2026-10-20, 캡컷처럼) — 미리보기 Player.tsx 와 같은 계산
   //  칸마다 크기(scale) → 큰 투명 판(대각선 크기)의 "돌리기 전 자리"에 얹기 → 판 가운데로 돌리기 → 화면 크기로 자르기 → 진하기 → 바탕(검정·흐린 배경) 위에
@@ -916,7 +916,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     filters.splice(ubAt, 0, ...filters.splice(mark));
     vOut = keepOut;
   }
-  const zs = tl.zLayers(p, layers).filter((l) => (isImg(l) && !l.under) || isText(l));
+  const zs = tl.zLayers(p, layers).filter((l) => (isImg(l) && (!l.under || l.news)) || isText(l));
   let tg = 0;
   for (let zi = 0; zi < zs.length; ) {
     if (isImg(zs[zi])) {

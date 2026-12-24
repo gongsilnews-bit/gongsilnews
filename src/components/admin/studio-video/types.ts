@@ -113,6 +113,8 @@ export type Clip = {
   volume?: number;
   visualVolume?: number; // 첨부한 화면 영상의 소리 (0~2, 없으면 0 = 무음) — 원본 메인 소리(말소리·AI 목소리)와 섞인다
   sub?: boolean;
+  /** 녹화 때 이 클립 시간에 쓰던 뉴스 자막 디자인 (세팅마다 다른 띠·글자, 2026-12-24 사장님 "녹화는 여러가지 했는데 1가지만 나와") — 전체 적용으로 바꾸면 그 항목은 지운다 */
+  newsRec?: { band?: string; nameBand?: string; looks?: Record<string, unknown>; rg?: Record<string, unknown> };
   subStyle?: Partial<SubtitleSettings>; // 이 클립만 따로 바꾼 메인텍스트 서식 (바꾼 항목만, 나머지는 전체 서식)
   subText?: string; // 자막만 따로 쓴 글 (말소리·목소리는 그대로). 무음 클립에도 자막을 넣을 수 있다
   del?: boolean;
@@ -341,6 +343,8 @@ export type Project = {
   rolls?: Roll[];
   /** 오디오로 편집하기 — 편집 화면을 처음 열 때 받아쓰기(자동 자막)를 바로 시작한다 (한 번 하고 지운다) */
   autoSubOnOpen?: boolean;
+  /** 편집 방식 — 프로젝트마다 하나로 끝까지 (2026-12-24 사장님). 텍스트 → 타임라인 한 번 넘기기만, 되돌아가기 없음 */
+  editMode?: "text" | "timeline";
   /** 녹화할 때 프롬프터 대본 — 받아쓰기 뒤 "거의 같은 낱말"만 대본 글자로 고치는 데 쓰고 지운다 (scriptFix.ts) */
   recScript?: string;
   createdAt: string;
@@ -394,7 +398,7 @@ export type RecCap = { t: number; text: string };
 /** 레이어별 녹화가 함께 넘기는 것 — 카메라 파일 · 자리 · 자막 · 이름표 */
 /** 녹화 중 제목 자막·로고·글 그림 — t 초부터 (url "" = 안 보임), rect = 1920×1080 안 자리 */
 export type RecGfx = { t: number; key: string; url: string; /** 제목 자막 — 편집기에서 글을 고칠 수 있게 텍스트로 (2026-12-24 사장님 "텍스트로 녹화해야지") */ head?: import("./newsGfx").HeadInfo; rect: [number, number, number, number] };
-export type RecExtra = { cam?: LibItem; geo: RecGeo[]; caps: RecCap[]; name: boolean; camTop?: boolean; gfx?: RecGfx[]; z?: string[]; /** 장면마다 바뀐 층 순서 (녹화 시간, 아래 → 위) */ zt?: { t: number; z: string[] }[]; /** 모니터·큐시트 자료 — 따로 찍은 파일과 자리 (3단계) */ scr?: { item: LibItem; geo: RecGeo[] }; cue?: { item: LibItem; geo: RecGeo[] } };
+export type RecExtra = { /** 뉴스 자막 디자인이 바뀐 때 (녹화 시간) */ gst?: { t: number; g: Record<string, unknown> }[]; cam?: LibItem; geo: RecGeo[]; caps: RecCap[]; name: boolean; camTop?: boolean; gfx?: RecGfx[]; z?: string[]; /** 장면마다 바뀐 층 순서 (녹화 시간, 아래 → 위) */ zt?: { t: number; z: string[] }[]; /** 모니터·큐시트 자료 — 따로 찍은 파일과 자리 (3단계) */ scr?: { item: LibItem; geo: RecGeo[] }; cue?: { item: LibItem; geo: RecGeo[] } };
 export type LibItem = { id: string; path?: string; name: string; kind: "video" | "image" | "audio"; source: string; fav: boolean; /** 내 폴더 (이름표) */ tags?: string[]; addedAt?: number; credit?: string; duration: number; width: number; height: number; url: string; thumb: string; ready: boolean; /** 레이어별 녹화 (녹화 직후 한 번만) */ rec?: RecExtra };
 /** 모션그래픽 틀 고르기 (2026-10-28) */
 /** 인트로 글자 — 공실이 있으면 그 정보가 처음 값, 없으면 직접 (place 위 작은 글 · kind 큰 제목 · trade 딱지 · price 강조 · chips 꼬리표 · brand 사무소) */
