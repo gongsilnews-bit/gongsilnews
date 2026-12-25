@@ -244,6 +244,7 @@ if (allowed) {
         removeFolder: (dir) => ipcRenderer.invoke("video:lib-remove-folder", dir),
         musicFolder: () => ipcRenderer.invoke("video:lib-music-folder"),
         aiFolder: () => ipcRenderer.invoke("video:lib-ai-folder"), // AI 그림 모음 폴더 (0.1.11부터)
+        saveNews: (dir, o) => ipcRenderer.invoke("video:save-news", dir, o), // 뉴스 자막 그림 (2026-12-25)
         saveImage: (dir, dataUrl, name) => ipcRenderer.invoke("video:lib-save-image", dir, dataUrl, name), // 스티커 (0.1.10부터)
       },
       project: {

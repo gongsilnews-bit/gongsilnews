@@ -18,6 +18,24 @@ import { ColorPick, loadFont, registerFontDoc } from "./Pickers";
 import type { SubLook, TextLook } from "./SubPresets";
 import { partAt, BAND_IMG_MAX, BAND_SAMPLES, PART_BASE, addBandImgFile, drawBand, firstCap, getBandImgs, onBandImg, partFg, removeBandImg, type PartKey } from "./newsGfx";
 /** 자막 배경 샘플 작은 그림 */
+/** 자막 바꾸는 중 안내 — 미리보기 가운데 점 세 개 (2026-12-25 사장님 "클릭해서 바뀔 때 점점점"). 큰 녹화 창을 다시 그리지 않게 따로 */
+const noteNews = () => window.dispatchEvent(new Event("gsv:newsNote"));
+const NewsNote = () => {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const f = () => { setOn(true); clearTimeout(t); t = setTimeout(() => setOn(false), 700); };
+    window.addEventListener("gsv:newsNote", f);
+    return () => { clearTimeout(t); window.removeEventListener("gsv:newsNote", f); };
+  }, []);
+  return on ? (
+    <div data-news-note style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", zIndex: 60, pointerEvents: "none", padding: "22px 34px", borderRadius: 18, background: "rgba(10,10,12,0.72)", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, whiteSpace: "nowrap" }}>
+      <style>{"@keyframes gsvDot{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}"}</style>
+      <span style={{ display: "inline-flex", gap: 12 }}>{[0, 1, 2].map((i) => <span key={i} style={{ width: 16, height: 16, borderRadius: 8, background: "#fff", animation: `gsvDot 1s ${i * 0.16}s infinite` }} />)}</span>
+      <span style={{ fontSize: 17, fontWeight: 700 }}>뉴스자막을 바꾸고 있습니다</span>
+    </div>
+  ) : null;
+};
 const bandThumbs = new Map<string, string>();
 const bandThumb = (b: string) => {
   let u = bandThumbs.get(b);
@@ -5985,6 +6003,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
               {mode === "camera" ? "카메라 미리보기" : `${sources.find((x) => x.id === liveTarget)?.name || (isFileSrc(liveTarget) ? recFiles.find((x) => x.id === liveTarget)?.kind === "video" ? "동영상" : "사진" : "모니터")} 미리보기`}
             </span>
           )}
+          {phase === "setup" && <NewsNote />}
           {phase === "setup" && !live && <span style={{ color: C.sub, fontSize: 15 }}>모니터에 마우스를 올리면 여기에 보여요</span>}
           {phase === "count" && <span style={{ position: "absolute", fontSize: 96, fontWeight: 800, color: "#fff" }}>{count}</span>}
           {phase === "rec" && <span style={{ position: "absolute", left: 14, top: 12, display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: 800, color: "#fff" }}><span style={{ width: 12, height: 12, borderRadius: 6, background: C.danger }} />녹화 중 {fmtTime(sec, false)}</span>}
@@ -6897,7 +6916,7 @@ export function RecordFlow({ onCancel, onRecorded }: { onCancel: () => void; onR
                 // 글 뒤 배경 — 처음 모양 · 없음 · 샘플 · 내 사진 · [＋] (2026-12-21 사장님 "사진은 다 정할 수 있게", 단순하게)
                 void bandVer;
                 const cur = gx.band?.[part] ?? (gx.noBand?.[part] ? "none" : "");
-                const pick = (v: string) => { const n = { ...(gx.band || {}) }; if (v) n[part] = v; else delete n[part]; const nb = { ...(gx.noBand || {}) }; delete nb[part]; setGfx({ band: n, noBand: nb }); };
+                const pick = (v: string) => { const n = { ...(gx.band || {}) }; if (v) n[part] = v; else delete n[part]; const nb = { ...(gx.noBand || {}) }; delete nb[part]; noteNews(); setGfx({ band: n, noBand: nb }); };
                 const tile = (v: string, title: string, inner: React.ReactNode, del?: () => void) => (
                   <div key={v || "def"} style={{ position: "relative" }}>
                     <button type="button" title={title} onClick={() => pick(v)}

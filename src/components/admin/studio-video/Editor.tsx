@@ -4098,21 +4098,27 @@ export default function Editor({ initial, startEdit, onHome, onNew, onOpen, onSw
   const [pieceLine, setPieceLine] = useState<PieceLine>("h1"); // 소제목 [기본] — 고치는 줄
   const pieceTimer = useRef<Record<string, number>>({});
   const newsBusy = useRef(false);
+  const curClip = useRef("");
+  curClip.current = cur?.clip.id || "";
   const [newsTick, setNewsTick] = useState(0);
   useEffect(() => {
     if (newsBusy.current || newsUpToDate(project)) return;
     const t = setTimeout(async () => {
       newsBusy.current = true;
       try {
-        const r = await buildNews(pref.current, b as unknown as Parameters<typeof buildNews>[1]);
-        change((p) => putNews(p, r), false);
+        const p0 = pref.current, nb = b as unknown as Parameters<typeof buildNews>[1], look = JSON.stringify(p0.settings.news), stale = () => JSON.stringify(pref.current.settings.news) !== look;
+        // 보고 있는 화면 것부터 바로, 나머지는 이어서 (2026-12-25 사장님 "로딩이 오래 걸려")
+        const at = curClip.current && (p0.layers || []).some((l) => l.news) ? await buildNews(p0, nb, curClip.current, stale) : null;
+        if (at) change((p) => putNews(p, at), false);
+        const r = stale() ? null : await buildNews(pref.current, nb, undefined, stale);
+        if (r) change((p) => putNews(p, r), false);
         newsBusy.current = false;
         setNewsTick((x) => x + 1); // 그리는 동안 바뀐 것이 있으면 한 번 더
       } catch (e) {
         newsBusy.current = false; // 실패하면 다음에 고칠 때 다시 (되풀이하지 않게)
         say(errText(e));
       }
-    }, 500);
+    }, 120);
     return () => clearTimeout(t);
   }, [project, newsTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const insertAnchor = useRef(""); // 자료 칸에서 방금 넣은 클립 — 다음 넣기는 그 뒤에
@@ -5654,7 +5660,7 @@ export default function Editor({ initial, startEdit, onHome, onNew, onOpen, onSw
               void onDropPreview(e);
             }}>
             <div style={{ position: "relative" }}>
-            <Player ref={player} busyNote={bgSub ? "말소리 분석 중" : newsPending ? "뉴스 자막 바꾸는 중" : undefined} project={project} width={big ? bigW : pvW} onTime={setTime} onPlaying={setPlaying} previewRate={rate}
+            <Player ref={player} busyNote={bgSub ? "말소리 분석 중" : newsPending ? "뉴스자막을 바꾸고 있습니다" : undefined} project={project} width={big ? bigW : pvW} onTime={setTime} onPlaying={setPlaying} previewRate={rate}
               selLayer={panel === "layer" ? selLayer : ""} selNews={((panel === "subtitle" || panel === "subanim") || selGroup.includes("__sub") || (mode === "timeline" && picks[0]?.kind === "sub")) && newsOn(project)} onLayerPick={(id, multi) => { const pl = project.layers?.find((l) => l.id === id); if (multi) { const key = pl?.news ? "__sub" : id; if (!(selGroup.length >= 2 && selGroup.includes(key))) groupToggle(key); return; } if (pl?.news && selGroup.includes("__sub")) return; if (pl?.news) { setSelLayer(""); setSelGroup([]); focusTextBasic(); setPanel("subtitle"); return; } if (!selGroup.includes(id)) setSelGroup([]); if (pl?.type === "text") focusTextBasic(); openLayer(id); }}
               onBoxPick={(kind, id) => {
                 setSelLayer("");
@@ -7148,7 +7154,7 @@ export default function Editor({ initial, startEdit, onHome, onNew, onOpen, onSw
                 if (raw) { e.preventDefault(); void dropOver(time, 0, raw); }
               }}>
               <div data-pvwrap="" style={{ position: "relative" }}>
-              <Player ref={player} busyNote={bgSub ? "말소리 분석 중" : newsPending ? "뉴스 자막 바꾸는 중" : undefined} project={project} width={pvWide(big)} onTime={setTime} onPlaying={setPlaying} previewRate={rate}
+              <Player ref={player} busyNote={bgSub ? "말소리 분석 중" : newsPending ? "뉴스자막을 바꾸고 있습니다" : undefined} project={project} width={pvWide(big)} onTime={setTime} onPlaying={setPlaying} previewRate={rate}
                 selLayer={selLayer} subOn={subShown} selNews={subShown && newsOn(project) && "line"} selMore={picks.length > 1 ? picks.map((x) => (x.kind === "layer" ? x.id : x.kind === "sub" ? "__sub" : "")).filter(Boolean) : undefined} onLayerPick={(id, multi) => pickPv({ kind: "layer", id }, multi)}
                 onBoxPick={(kind, id) => pickPv({ kind: kind === "sub" ? "sub" : "clip", id })}
                 onVisualMove={(id, box2, first) => {

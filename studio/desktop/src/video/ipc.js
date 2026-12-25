@@ -436,6 +436,18 @@ function register(base) {
     fs.writeFileSync(file, Buffer.from(m[2], "base64"));
     return (await library.add([file], { source: "sticker" }))[0];
   });
+  // 뉴스 자막 그림 — 저절로 만드는 것이라 자료 목록에 넣지 않고, 크기도 화면이 알려 준다. 한 장마다 ffprobe·ffmpeg 를 켜던 것이 느렸다 (2026-12-25)
+  ipcMain.handle("video:save-news", async (_e, dir, o) => {
+    const m = /^data:image\/png;base64,(.+)$/s.exec(String((o && o.url) || ""));
+    if (!m || !dir) throw new Error("그림을 저장하지 못했습니다.");
+    const safe = String(o.name || "뉴스자막").replace(/[\/:*?"<>|\s]+/g, "").slice(0, 40), id = `news${crypto.randomBytes(8).toString("hex")}`;
+    const file = path.join(dir, "assets", `${safe}_${id.slice(4, 12)}.png`);
+    await fs.promises.mkdir(path.dirname(file), { recursive: true });
+    await fs.promises.writeFile(file, Buffer.from(m[1], "base64"));
+    media.allow(file);
+    const url = media.urlOf(file);
+    return { id, path: file, edit: "", kind: "image", name: path.basename(file), duration: 0, width: Number(o.w) || 0, height: Number(o.h) || 0, hasAudio: false, thumb: url, source: "sticker", credit: "", url };
+  });
   ipcMain.handle("video:lib-remove", (_e, id) => library.remove(id));
   // 영상에 쓰는 사진·영상을 목록에 되살리기 (2026-12-24 — 목록에서 빼 버렸어도 프로젝트에 쓰는 것은 다시 보이게)
   //  PC 에 있는 사진·영상 파일만 · 편집용 사본(video-cache)은 빼고

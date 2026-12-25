@@ -155,7 +155,7 @@ async function png(g: NewsGfx | ((c: CanvasRenderingContext2D) => void)): Promis
   return { url, box: { x: (x0 + cw / 2) / W, y: (y0 + ch / 2) / H, w: cw / W }, cw, h: ch };
 }
 /** 이미 만든 그림 — 같은 글·모양이면 다시 그리지 않는다 (1줄↔2줄을 오가도 바로) */
-const MADE = new Map<string, { asset: string; box: Box }>();
+const MADE = new Map<string, { asset: string; box: Box; a?: Asset }>();
 /** 그려 보니 빈 그림 (글이 없다) — 다시 그리지 않고, 맞는지 볼 때도 뺀다 */
 const NONE = new Set<string>();
 
@@ -250,43 +250,65 @@ export function newsUpToDate(p: Project) {
   return want.every((w) => { const l = have.get(w.id); return l && JSON.stringify(l.anim || null) === JSON.stringify(newsAnim(p, cs.get(w.from), newsAt(w.id)!.i) || null) && l.news === w.key && l.from === w.from && l.to === w.to && (l.ts ?? 0) === (w.ts ?? 0) && l.te === w.te; });
 }
 
-/** 모자란 그림을 그려 PC(웹은 이 브라우저)에 두고, 놓을 레이어 목록을 돌려준다 */
-export async function buildNews(p: Project, b: { lib: { saveImage?: (dir: string, dataUrl: string, name: string) => Promise<LibItem> }; project: { addAsset: (id: string) => Promise<Asset> } }) {
+type NewsBridge = { lib: { saveNews?: (dir: string, o: { url: string; name: string; w: number; h: number }) => Promise<Asset>; saveImage?: (dir: string, dataUrl: string, name: string) => Promise<LibItem> }; project: { addAsset: (id: string) => Promise<Asset> } };
+/** 모자란 그림을 그려 PC(웹은 이 브라우저)에 두고, 놓을 레이어 목록을 돌려준다.
+ *  first — 이 클립 것만 먼저(보고 있는 화면이 바로 바뀌게). 나머지는 옛 그림을 그대로 두고 다음 번에
+ *  stale — 그리는 동안 디자인을 또 바꿨으면 그만두고 null (헛그림을 끝까지 그리지 않게) */
+export async function buildNews(p: Project, b: NewsBridge, first?: string, stale?: () => boolean) {
   const want = wanted(p);
   const have = new Map((p.layers || []).filter((l) => l.news).map((l) => [l.id, l]));
   const assets: Asset[] = [];
   const layers: Layer[] = [];
   const ok = (id?: string) => Boolean(id && (p.assets[id] || assets.some((a) => a.id === id)) && !p.assets[id]?.missing);
-  for (const w of want) {
-    const old = have.get(w.id);
-    const ck = `${p.dir}|${w.key}`;
-    let got = old && old.news === w.key && old.asset ? { asset: old.asset, box: { x: old.x ?? 0.5, y: old.y ?? 0.5, w: old.w ?? 1 } } : MADE.get(ck);
-    if (got && !ok(got.asset)) got = undefined;
-    const kept = Boolean(got && old && old.asset === got.asset && old.news === w.key); // 옛 자리를 그대로 (옮긴 만큼이 이미 들어 있다)
-    if (!got) {
+  const place = (w: Want, got: { asset: string; box: Box }, kept: boolean) => ({
+    id: w.id, type: "image", news: w.key, asset: got.asset, name: "뉴스 자막",
+    from: w.from, to: w.to, ...(w.ts !== undefined ? { ts: w.ts } : {}), ...(w.te !== undefined ? { te: w.te } : {}),
+    x: kept ? got.box.x : got.box.x + (p.settings.news?.shift?.x || 0), y: kept ? got.box.y : got.box.y + (p.settings.news?.shift?.y || 0), w: kept ? got.box.w : got.box.w * (p.settings.news?.scale || 1), fit: "free", opacity: 1, track: 10,
+    ...(p.settings.news?.offIds?.includes(w.id) ? { off: true } : {}),
+  } as Layer);
+  const drawing = new Map<string, Promise<{ asset: string; box: Box } | null>>(); // 같은 그림은 한 번만
+  const draw = async (w: Want) => {
+    const im = await png(w.gfx);
+    if (!im) { NONE.add(w.key); return null; } // 그릴 글이 없다
+    if (w.vert) {
+      // 세로 화면 — 폭 비율(x·w)은 그대로, 높이는 세로 화면(1080×1920) 기준으로 띠 아래 끝이 VERT_BOTTOM 에
+      const hOut = (im.box.w * 1080 * im.h) / im.cw; // 놓았을 때 그림 높이 (px, 세로 화면)
+      im.box.y = Math.max(0.05, (VERT_BOTTOM * 1920 - hOut / 2) / 1920);
+    }
+    let a: Asset;
+    if (b.lib.saveNews) a = await b.lib.saveNews(p.dir, { url: im.url, name: `뉴스자막_${w.key}`, w: im.cw, h: im.h });
+    else {
       if (!b.lib.saveImage) throw new Error("앱을 껐다 켜 주세요 (뉴스 자막 기능을 새로 연결해요)");
-      if (NONE.has(w.key)) continue;
-      const im = await png(w.gfx);
-      if (!im) { NONE.add(w.key); continue; } // 그릴 글이 없다
-      if (w.vert) {
-        // 세로 화면 — 폭 비율(x·w)은 그대로, 높이는 세로 화면(1080×1920) 기준으로 띠 아래 끝이 VERT_BOTTOM 에
-        const hOut = (im.box.w * 1080 * im.h) / im.cw; // 놓았을 때 그림 높이 (px, 세로 화면)
-        im.box.y = Math.max(0.05, (VERT_BOTTOM * 1920 - hOut / 2) / 1920);
-      }
       const item = await b.lib.saveImage(p.dir, im.url, `뉴스자막_${w.key}`);
-      const a = p.assets[item.id] && !p.assets[item.id].missing ? p.assets[item.id] : await b.project.addAsset(item.id);
-      if (!p.assets[a.id]) assets.push(a);
-      got = { asset: a.id, box: im.box };
-      MADE.set(ck, got);
+      a = p.assets[item.id] && !p.assets[item.id].missing ? p.assets[item.id] : await b.project.addAsset(item.id);
+    }
+    if (!p.assets[a.id]) assets.push(a);
+    const got = { asset: a.id, box: im.box };
+    MADE.set(`${p.dir}|${w.key}`, { ...got, a });
+    return got;
+  };
+  const out: (Layer | null)[] = new Array(want.length).fill(null);
+  let next = 0, stop = false;
+  const one = async () => {
+    while (next < want.length && !stop) {
+      const i = next++, w = want[i], old = have.get(w.id);
+      if (stale?.()) { stop = true; return; }
+      if (old && old.news === w.key && old.asset && ok(old.asset)) { out[i] = place(w, { asset: old.asset, box: { x: old.x ?? 0.5, y: old.y ?? 0.5, w: old.w ?? 1 } }, true); continue; } // 옛 자리를 그대로 (옮긴 만큼이 이미 들어 있다)
+      const made = MADE.get(`${p.dir}|${w.key}`);
+      if (made?.a && !p.assets[made.asset] && !assets.some((x) => x.id === made.asset)) assets.push(made.a); // 정리하며 뺐던 그림을 다시
+      if (made && ok(made.asset)) { out[i] = place(w, made, false); continue; }
+      if (NONE.has(w.key)) continue;
+      if (first !== undefined && w.from !== first) { if (old) out[i] = old; continue; }
+      let job = drawing.get(w.key);
+      if (!job) { job = draw(w); drawing.set(w.key, job); }
+      const got = await job;
+      if (got) out[i] = place(w, got, false);
       await new Promise((r) => setTimeout(r, 0)); // 한 장마다 쉬어 화면이 멈추지 않게
     }
-    layers.push({
-      id: w.id, type: "image", news: w.key, asset: got.asset, name: "뉴스 자막",
-      from: w.from, to: w.to, ...(w.ts !== undefined ? { ts: w.ts } : {}), ...(w.te !== undefined ? { te: w.te } : {}),
-      x: kept ? got.box.x : got.box.x + (p.settings.news?.shift?.x || 0), y: kept ? got.box.y : got.box.y + (p.settings.news?.shift?.y || 0), w: kept ? got.box.w : got.box.w * (p.settings.news?.scale || 1), fit: "free", opacity: 1, track: 10,
-      ...(p.settings.news?.offIds?.includes(w.id) ? { off: true } : {}),
-    } as Layer);
-  }
+  };
+  await Promise.all([one(), one(), one(), one()]);
+  if (stop) return null;
+  layers.push(...out.filter((l): l is Layer => Boolean(l)));
   return { assets, layers, shift: { ...(p.settings.news?.shift || { x: 0, y: 0 }) } };
 }
 
@@ -294,6 +316,13 @@ export async function buildNews(p: Project, b: { lib: { saveImage?: (dir: string
 export function putNews(p: Project, r: { assets: Asset[]; layers: Layer[]; shift?: { x: number; y: number } }) {
   putNewsLayers(p, r);
   syncNewsAnim(p);
+  // 이제 안 쓰는 옛 자막 그림은 프로젝트 목록에서 뺀다 — 바꿀 때마다 쌓여 수백 개가 되면 모든 편집이 느려졌다 (2026-12-25). 파일은 그대로 (되돌리기)
+  const old = Object.values(p.assets).filter((a) => a.kind === "image" && /^뉴스자막_/.test(a.name || ""));
+  if (old.length) {
+    const used = new Set<string>(); // 레이어·클립 어디든 적혀 있으면 남긴다
+    JSON.stringify([p.layers, p.scenes, p.settings], (_k, v) => { if (typeof v === "string" && p.assets[v]) used.add(v); return v; });
+    for (const a of old) if (!used.has(a.id)) delete p.assets[a.id];
+  }
 }
 function putNewsLayers(p: Project, r: { assets: Asset[]; layers: Layer[]; shift?: { x: number; y: number } }) {
   for (const a of r.assets) p.assets[a.id] = a;
