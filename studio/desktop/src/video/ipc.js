@@ -1161,6 +1161,57 @@ function register(base) {
     return out;
   });
 
+  // 색상 오실로스코프 — 플레이어 자리만 작게 찍어 색을 센다 (2026-12-25)
+  const rectOf = (r) => { const n = (v) => Math.max(0, Math.round(Number(v) || 0)); return { x: n(r?.x), y: n(r?.y), width: Math.max(1, n(r?.width)), height: Math.max(1, n(r?.height)) }; };
+  ipcMain.handle("video:preview-shot", async (e, r) => {
+    const z = e.sender.getZoomFactor(), q = rectOf({ x: r.x * z, y: r.y * z, width: r.width * z, height: r.height * z });
+    let im = await e.sender.capturePage(q, { stayHidden: true });
+    if (im.isEmpty()) return null;
+    im = im.resize(q.width >= q.height ? { width: 400 } : { height: 400 });
+    const { width: w, height: h } = im.getSize(), data = im.toBitmap();
+    return data.length === w * h * 4 ? { data, w, h } : null;
+  });
+  // 스틸 프레임 — 그 자리를 크게 다시 그려 찍는다 (글자·사진이 원본 또렷함 그대로)
+  ipcMain.handle("video:still-shot", async (e, r, scale) => {
+    const dbg = e.sender.debugger, had = dbg.isAttached();
+    if (!had) dbg.attach("1.3");
+    try {
+      const { data } = await dbg.sendCommand("Page.captureScreenshot", { format: "png", clip: { ...r, scale: Math.max(0.1, Math.min(16, Number(scale) || 1)) } });
+      return `data:image/png;base64,${data}`;
+    } finally { if (!had) try { dbg.detach(); } catch {} }
+  });
+  // 화면 효과를 그려 둔 파일 (배경 제거·보정 등, 2026-12-25) — 프로젝트 anim 폴더에
+  ipcMain.handle("video:fx-save", (_e, dir, name, buf) => {
+    const safe = String(name || "fx").replace(/[^A-Za-z0-9_.-]/g, "").replace(/\.{2,}/g, ".").slice(-120);
+    if (!/\.(png|mp4|cube)$/.test(safe)) throw new Error("화면 효과 파일을 저장하지 못했습니다.");
+    const file = path.join(dir || require("../studio-root").dir("vid"), "anim", safe);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, Buffer.from(buf));
+    return file;
+  });
+  // 영상 파일 처리 — 손떨림 보정 등 (proc.js)
+  ipcMain.handle("video:proc", async (e, dir, o) => {
+    const a = o.asset || {}, file = a.edit && fs.existsSync(a.edit) ? a.edit : a.path;
+    if (!file || !fs.existsSync(file)) throw new Error("원본 파일을 찾지 못했어요.");
+    const r = await require("./proc").run({ file, set: o.set, mask: o.mask }, path.join(dir || require("../studio-root").dir("vid"), "assets"), (f) => send(e, "video:proc-progress", f));
+    const m = require("./media");
+    m.allow(r.path);
+    return { ...r, url: m.urlOf(r.path) };
+  });
+  ipcMain.handle("video:proc-cancel", () => require("./proc").cancel());
+  ipcMain.handle("video:still-dir", () => folders.exportDir());
+  ipcMain.handle("video:still-save", async (_e, o = {}) => {
+    const m = /^data:image\/(png|jpeg);base64,(.+)$/s.exec(String(o.dataUrl || ""));
+    if (!m) throw new Error("화면을 저장하지 못했습니다.");
+    const ext = m[1] === "jpeg" ? "jpg" : "png", base = String(o.name || "").replace(/[\\/:*?"<>|\r\n]/g, "_").trim().slice(0, 100) || "스틸 프레임";
+    const dir = o.dir || folders.exportDir();
+    fs.mkdirSync(dir, { recursive: true });
+    let file = path.join(dir, `${base}.${ext}`);
+    for (let n = 2; fs.existsSync(file); n++) file = path.join(dir, `${base}_${n}.${ext}`); // 있는 파일은 덮지 않는다
+    fs.writeFileSync(file, Buffer.from(m[2], "base64"));
+    return { file, item: o.add ? (await library.add([file]))[0] || null : null };
+  });
+
   /* ── 녹화 ── 화면/카메라는 편집 화면이 녹화하고, 조각을 앱이 PC 파일로 쓴다 */
   ipcMain.handle("video:record-sources", async () => {
     // 모니터만 (창 목록은 복잡해서 뺀다) — 실제 놓인 순서대로 왼쪽·오른쪽 모니터

@@ -86,21 +86,6 @@ export function TextFxGrid({ value, sample, onPick, flat }: { /** [기본 › �
   );
 }
 
-/* ── 트래킹 — 메뉴 자리 (움직이는 것을 따라가는 기능은 아직 없다) ── */
-export function TrackTab() {
-  const card = (on: boolean): React.CSSProperties => ({ width: 76, height: 76, borderRadius: 8, border: `2px solid ${on ? C.sel : "transparent"}`, background: "#2a2a2e", color: C.text, display: "flex", alignItems: "center", justifyContent: "center" });
-  const name: React.CSSProperties = { marginTop: 6, fontSize: 12, color: C.sub, textAlign: "center" };
-  return (
-    <div style={{ padding: "8px 16px" }}>
-      <div style={{ display: "flex", gap: 14 }}>
-        <div><div style={card(true)}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></svg></div><div style={name}>없음</div></div>
-        <div style={{ opacity: 0.4 }}><div style={card(false)}><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M2 6V2h4M18 2h4v4M22 18v4h-4M6 22H2v-4" /><circle cx="13" cy="6.4" r="1.5" /><path d="M9 11.5l3-2 2 3 2.5.6M12 9.6l-1 4 2.4 1.8.4 3M11 13.6l-1 2.6-2.2 1.6" /></svg></div><div style={name}>모션 추적</div></div>
-      </div>
-      <div style={{ marginTop: 14, fontSize: 12.5, color: C.dim, lineHeight: 1.6 }}>모션 추적은 준비 중이에요. 화면에서 움직이는 것을 글자가 따라가게 하는 기능이에요.</div>
-    </div>
-  );
-}
-
 /* ── 텍스트에서 음성으로 ── */
 let lastVoice = "";
 export function TtsTab({ voiceId, note, can, busy, web, onMake }: { voiceId: string; note: string; can: boolean; busy: boolean; web?: boolean; onMake: (o: { id: string; emotion?: string }) => void }) {

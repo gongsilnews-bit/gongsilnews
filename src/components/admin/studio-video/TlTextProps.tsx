@@ -89,6 +89,7 @@ export function TlTextBasic({ fields, l, patch, transform, sizeRow, top, onText,
           rows={3} placeholder="글자를 써 주세요"
           style={{ width: "100%", boxSizing: "border-box", resize: "vertical", padding: "8px 10px", border: 0, outline: "none", borderRadius: 6, background: "#2a2a2e", color: C.text, fontSize: 13, fontFamily: FONT, lineHeight: 1.5 }} />}
         <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
+          {lines && <div style={rowS}><span style={lab}>줄 수</span><span style={seg}>{([1, 2] as const).map((n) => <button key={n} type="button" onClick={() => lines.set(n)} style={segBtn(lines.v === n, 40)}>{n}줄</button>)}</span></div>}
           <div style={rowS}><span style={lab}>글꼴</span><div style={{ flex: 1, minWidth: 0 }}><FontPick value={l.font} onChange={(f) => patch({ font: f }, true)} /></div></div>
           {sizeRow}
           <div style={rowS}>
@@ -110,7 +111,6 @@ export function TlTextBasic({ fields, l, patch, transform, sizeRow, top, onText,
           <div style={rowS}><span style={lab}>색상</span><ColorPick value={l.color} onChange={(c) => patch({ color: c }, true)} /></div>
           <SlimRow label="문자 간격" value={Math.round((l.spacing ?? 0) * 100)} min={-10} max={50} step={1} onChange={(v, f) => patch({ spacing: v ? v / 100 : undefined }, f)} />
           {leading && <SlimRow label="줄 간격" value={Math.round(leading.v * 100)} min={90} max={250} step={5} unit="%" onChange={(v, f) => leading.set(v / 100, f)} />}
-          {lines && <div style={rowS}><span style={lab}>줄 수</span><span style={seg}>{([1, 2] as const).map((n) => <button key={n} type="button" onClick={() => lines.set(n)} style={segBtn(lines.v === n, 40)}>{n}줄</button>)}</span></div>}
           <div style={rowS}>
             <span style={lab}>정렬</span>
             <span style={seg}>

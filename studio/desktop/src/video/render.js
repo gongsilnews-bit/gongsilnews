@@ -9,6 +9,7 @@ const os = require("os");
 const log = require("electron-log/main");
 const ff = require("./ff");
 const tl = require("./timeline");
+const FX = require("./fx");
 const adv = require("./transAdv");
 const { RATIOS } = require("./project");
 const fonts = require("./fonts");
@@ -340,7 +341,26 @@ function gradBands(g, box, W, H) {
 /** 한 화면 최대 줄 수 — 고른 값(1·2·3), 없으면 예전 길게(제한 없음)·짧게(1줄) (timeline.ts maxLinesOf 와 같음) */
 const maxLinesOf = (st) => Number(st.maxLines) || (st.length === "short" ? 1 : 999);
 
-function subtitleLines(clip, dur, settings, W, H = Math.round((W * 9) / 16)) {
+/** 떼어 낸 칸 표시 (timeline.ts markCut 와 같음) — 번호를 지키려고 남겨 두고 그리지 않는다 */
+const noSp = (t) => String(t).replace(/\s+/g, "");
+function markCut(clip, lines) {
+  if (!clip.subCut || !clip.subCut.length) return lines;
+  const all = lines.map((l) => noSp(l.text)).join("");
+  const rs = [];
+  for (const q of clip.subCut) {
+    let best = -1;
+    for (let i = all.indexOf(q.t); q.t && i >= 0; i = all.indexOf(q.t, i + 1)) if (best < 0 || Math.abs(i - q.a) < Math.abs(best - q.a)) best = i;
+    if (best >= 0) rs.push([best, best + q.t.length]);
+  }
+  let at = 0;
+  return lines.map((l) => {
+    const a = at, b = (at += noSp(l.text).length);
+    const hit = rs.reduce((x, [s, e]) => x + Math.max(0, Math.min(b, e) - Math.max(a, s)), 0);
+    return hit > (b - a) / 2 ? { ...l, cut: true } : l;
+  });
+}
+const subtitleLines = (clip, dur, settings, W, H) => markCut(clip, subtitleLinesAll(clip, dur, settings, W, H));
+function subtitleLinesAll(clip, dur, settings, W, H = Math.round((W * 9) / 16)) {
   const st = tl.subStyleOf(settings, clip);
   const custom = typeof clip.subText === "string";
   const text = tl.subtitleText(clip).trim();
@@ -424,6 +444,8 @@ const cropChain = (cr) => {
   return `crop=w='iw*${f(kw)}':h='ih*${f(kh)}':x='iw*${f(cr.l)}':y='ih*${f(cr.t)}',pad=w='ceil(iw/${f(kw)}/2)*2':h='ceil(ih/${f(kh)}/2)*2':x='floor(iw/${f(kw)}*${f(cr.l)})':y='floor(ih/${f(kh)}*${f(cr.t)})':color=black@0`;
 };
 /** 색 보정·필터 — 색 행렬(3×4) → colorchannelmixer (rgba 의 알파=1 을 "더하기" 칸으로 쓴다). 미리보기 SVG feColorMatrix 와 같은 값 */
+/** 색 조정 색표(.cube, 편집 화면 aiFx.ts 가 만들어 둔 것) — 미리보기와 같은 방식(trilinear)으로 */
+const lutOf = (o) => (o && o.lut && fs.existsSync(o.lut) ? `format=rgba,lut3d=file='${String(o.lut).replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "'\\\\\\''")}':interp=trilinear` : "");
 const ccmOf = (M) => ["r", "g", "b"].map((c, i) => `${c}r=${M[i][0]}:${c}g=${M[i][1]}:${c}b=${M[i][2]}:${c}a=${M[i][3]}`).join(":");
 
 /**
@@ -486,6 +508,13 @@ function volEnv(kf) {
   e = `if(lt(t,${k[0].t.toFixed(3)}),${f(k[0].g)},${e})`;
   return `,volume='${e}':eval=frame`;
 }
+/** 소리 페이드 인·아웃 — 미리보기 Player.tsx fdOf 와 같은 식 (off = 이미 지난 초) */
+function fadeEnv(o, dur, off = 0) {
+  const fi = Math.min(dur / 2, Math.max(0, Number(o.fadeIn) || 0)), fo = Math.min(dur / 2, Math.max(0, Number(o.fadeOut) || 0));
+  if (!fi && !fo) return "";
+  const t = `(t+${off.toFixed(4)})`;
+  return `,volume='max(0,min(1,min(${fi ? `${t}/${fi.toFixed(4)}` : 1},${fo ? `(${dur.toFixed(4)}-${t})/${fo.toFixed(4)}` : 1})))':eval=frame`;
+}
 async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, edge = { in: true, out: true }, ctx = null) {
   const [W, H] = RATIOS[p.ratio] || RATIOS["16:9"];
   const st = p.settings || {};
@@ -547,40 +576,94 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
   // 촬영 클립 빠르기 — 영상(setpts)·소리(atempo) 같이
   const ssp = tl.srcSpeed(clip);
   let vIn = "vraw";
-  if (ssp !== 1 && ranges) {
+  const curv = tl.hasCurve(clip);
+  if ((ssp !== 1 || curv) && ranges) {
     if (sameAsSource && ok(visual) && visual.kind === "video") {
-      filters.push(`[vraw]setpts=PTS/${ssp.toFixed(4)}[vspd]`);
+      // 부드러운 슬로우 모션 — 느려진 만큼 비는 칸을 섞거나(blend) 움직임을 계산해(flow) 채운다
+      const slow = clip.slow && (curv || ssp < 0.99) ? `,minterpolate=fps=${FPS}:mi_mode=${clip.slow === "flow" ? "mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" : "blend"}` : "";
+      filters.push(`[vraw]setpts='${curv ? `(${tl.ptsExpr(clip)})/TB` : `PTS/${ssp.toFixed(4)}`}'${slow}[vspd]`);
       vIn = "vspd";
     }
     if (aIn) {
       const tempo = [];
       let s = ssp;
-      while (s < 0.5) { tempo.push("atempo=0.5"); s /= 0.5; }
-      tempo.push(`atempo=${s.toFixed(4)}`);
+      if (curv) { // 곡선 — 소리를 먼저 풀어 자리를 맞춘 뒤 다시 넣는다
+        const raw = path.join(tmp, `cva${idx}.raw`), out = path.join(tmp, `cvb${idx}.raw`);
+        const fa = ranges.map((r, i) => rangeAudio(0, r, i, ranges.length));
+        await ff.run(ff.ff(), ["-y", "-hide_banner", "-loglevel", "error", "-i", assetFile(srcAsset), "-filter_complex", `${fa.join(";")};${ranges.map((_, i) => `[a${i}]`).join("")}concat=n=${ranges.length}:v=0:a=1,aformat=sample_fmts=flt:channel_layouts=stereo[o]`, "-map", "[o]", "-f", "f32le", raw]);
+        require("./curve-audio").stretch(raw, out, (t) => tl.locToAcc(clip, t), dur);
+        args.push("-f", "f32le", "-ar", String(SR), "-ac", "2", "-i", out);
+        filters.push(`[${aIn}]anullsink`);
+        aIn = `${n++}:a`; tempo.push("anull");
+      } else if (clip.pitch) tempo.push(`aresample=${SR}`, `asetrate=${Math.round(SR * s)}`, `aresample=${SR}`);
+      else {
+        while (s < 0.5) { tempo.push("atempo=0.5"); s /= 0.5; }
+        tempo.push(`atempo=${s.toFixed(4)}`);
+      }
       filters.push(`[${aIn}]${tempo.join(",")}[aspd]`);
       aIn = "aspd";
     }
+  }
+  // 미리 그려 둔 화면 효과 (배경 제거·보정·재조명 …, 2026-12-25) — 색·투명을 나란히 담은 영상
+  let stackBg = null;
+  if (ok(visual) && visual.stack) {
+    if (fill === "blur" && !clip.box && clip.fx && clip.fx.al) { filters.push(`[${vIn}]split=2[stk0][stk1]`, `[stk1]${visual.stack === "v" ? "crop=iw:ih/2:0:0" : "crop=iw/2:ih:0:0"}${flipChain(clip) ? "," + flipChain(clip) : ""},setsar=1[stkbg]`); vIn = "stk0"; stackBg = "stkbg"; }
+    FX.unstack(filters, `[${vIn}]`, visual, "vstk", "m");
+    vIn = "vstk";
+  }
+  // 인·아웃 애니메이션·속도 효과를 그린 토막만 끼워 넣는다 (2026-12-25, aiFx.ts bakeFx)
+  const wins = (clip.fxw || []).filter((w) => p.assets[w.asset] && ok(p.assets[w.asset])).sort((a, b) => a.a - b.a);
+  if (wins.length && ok(visual) && !clip.blank) {
+    const w0 = p.assets[wins[0].asset], sz = `scale=${w0.width}:${w0.height},setsar=1,fps=${FPS},format=rgba`, adjW = tl.adjMatrix(clip.adj), parts = [];
+    const cut = []; let t0 = 0;
+    for (const w of wins) { if (w.a - t0 > 0.02) cut.push([t0, w.a]); t0 = w.b; }
+    if (dur - t0 > 0.02) cut.push([t0, dur + 0.5]);
+    if (cut.length) filters.push(`[${vIn}]fps=${FPS}${adjW ? `,format=rgba,colorchannelmixer=${ccmOf(adjW)}` : ""}${lutOf(clip) ? "," + lutOf(clip) : ""},${sz}${cut.length > 1 ? `,split=${cut.length}${cut.map((_, i) => `[fw${i}]`).join("")}` : "[fw0]"}`);
+    else filters.push(`[${vIn}]nullsink`);
+    cut.forEach(([a, b], i) => { filters.push(`[fw${i}]trim=start=${(a - 0.002).toFixed(4)}:end=${(b - 0.002).toFixed(4)},setpts=PTS-STARTPTS[fwc${i}]`); parts.push([a, `[fwc${i}]`]); });
+    wins.forEach((w, i) => {
+      args.push("-i", assetFile(p.assets[w.asset]));
+      FX.unstack(filters, `[${n++}:v]fps=${FPS},trim=duration=${(w.b - w.a - 0.002).toFixed(4)},setpts=PTS-STARTPTS,`, p.assets[w.asset], `fwx${i}`, `w${i}`);
+      filters.push(`[fwx${i}]${sz}[fwy${i}]`); parts.push([w.a, `[fwy${i}]`]);
+    });
+    parts.sort((a, b) => a[0] - b[0]);
+    filters.push(`${parts.map((x) => x[1]).join("")}concat=n=${parts.length}:v=1:a=0[vfxw]`);
+    vIn = "vfxw";
   }
   // [빈칸으로 두기] — 화면만 검게, 소리는 그대로 (AI 편집 화면 편집판, 2026-10-21 사장님)
   if (clip.blank) {
     filters.push(`[${vIn}]drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill[vblank]`);
     vIn = "vblank";
   }
+  // 크로마 키·마스크·피부 보정 (2026-12-25) — 반전·자르기 전에, 색 보정까지 한 번에
+  const addIn = (a) => { args.push(...a); return n++; };
+  let fxBg = stackBg, fxDone = false;
   const cflip = flipChain(clip);
+  if (ok(visual) && !clip.blank && FX.hasFx(clip.fx)) {
+    const adj0 = tl.adjMatrix(clip.adj);
+    if (FX.hasAlpha(clip.fx) && fill === "blur" && !clip.box) { // 흐린 배경은 지우지 않은 화면으로
+      filters.push(`[${vIn}]split=2[fxsrc][fxbg0]`);
+      filters.push(`[fxbg0]${cflip ? cflip + "," : ""}${adj0 ? `format=rgba,colorchannelmixer=${ccmOf(adj0)},` : ""}setsar=1[fxbg]`);
+      vIn = "fxsrc"; fxBg = "fxbg";
+    }
+    vIn = FX.apply(`[${vIn}]`, { filters, input: addIn, fx: clip.fx, ccm: adj0 ? ccmOf(adj0) : "", width: visual.width, dur, fps: FPS, tag: "m" });
+    fxDone = true;
+  }
   if (cflip) filters.push(`[${vIn}]${cflip}[vflip]`);
   let srcLbl = cflip ? "vflip" : vIn;
   // 색 보정·필터 (2026-10-20) — 채우기 전에 (흐린 배경도 같은 색)
-  const adjM = ok(visual) ? tl.adjMatrix(clip.adj) : null;
+  const adjM = ok(visual) && !fxDone && !wins.length ? tl.adjMatrix(clip.adj) : null;
   if (adjM) {
     filters.push(`[${srcLbl}]format=rgba,colorchannelmixer=${ccmOf(adjM)}[vadj]`);
     srcLbl = "vadj";
   }
+  if (ok(visual) && !clip.blank && !wins.length && lutOf(clip)) { filters.push(`[${srcLbl}]${lutOf(clip)}[vlut]`); srcLbl = "vlut"; }
   // 자르기 (2026-10-20, 프리미어 효과 컨트롤) — 반전 뒤라 좌우·위아래를 바꿔 원본 기준으로 (미리보기와 같게)
   const ccr0 = ok(visual) ? tl.cropOf(clip.crop) : null;
-  let cropBg = null;
+  let cropBg = fxBg;
   if (ccr0) {
     const cr = { l: clip.flipX ? ccr0.r : ccr0.l, r: clip.flipX ? ccr0.l : ccr0.r, t: clip.flipY ? ccr0.b : ccr0.t, b: clip.flipY ? ccr0.t : ccr0.b };
-    if ((clip.fill || st.fill || "cover") === "blur" && !clip.box) {
+    if ((clip.fill || st.fill || "cover") === "blur" && !clip.box && !fxBg) {
       filters.push(`[${srcLbl}]split=2[ccsrc][ccbg]`);
       cropBg = "ccbg";
       filters.push(`[ccsrc]format=rgba,${cropChain(cr)}[ccrop]`);
@@ -638,7 +721,9 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       rot += `,sendcmd=f=kfo${idx}.cmd,colorchannelmixer@kfo${idx}=aa=1`;
     } else if (os[0] < 0.999) rot += `,colorchannelmixer=aa=${os[0].toFixed(3)}`;
     filters.push(`${rot}[kop]`);
-    filters.push(`[kbg][kop]overlay=0:0:format=auto:eof_action=pass,setsar=1[vfit]`);
+    filters.push(`[kbg][kop]overlay=0:0:format=auto:eof_action=pass[vfit]`);
+    // 혼합 — 뒤에 사진이 있을 때만 (검은 바탕과 섞으면 까맣게만 된다, 미리보기와 같게)
+    if (clip.fx && clip.fx.blend && underLs.length) FX.blendAt(filters, filters.length - 1, "kbg", clip.fx.blend, { W, H, dur, fps: FPS, tag: "m" });
   } else if (vb) {
     // 직접 크기 — 검은 바탕 위 그 자리에 (미리보기 Player.tsx 와 같은 계산)
     const ar = visual.width && visual.height ? visual.width / visual.height : W / H;
@@ -710,20 +795,24 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     if (ok(a) && a.kind === "video") return overlayVideo(l, j, a);
     if (!ok(a) || a.kind !== "image") return;
     args.push("-loop", "1", "-framerate", String(FPS), "-t", dur.toFixed(3), "-i", assetFile(a));
-    const k = n++;
+    let k = `${n++}:v`;
+    if (lutOf(l)) { filters.push(`[${k}]${lutOf(l)}[lut${j}]`); k = `lut${j}`; }
+    if (FX.hasFx(l.fx)) k = FX.apply(`[${k}]`, { filters, input: addIn, fx: l.fx, srcAlpha: true, width: a.width, dur, fps: FPS, tag: `l${j}` });
     const op0 = Math.max(0.05, Math.min(1, Number(l.opacity ?? 1)));
     const lflip = flipChain(l);
     // 채우기 — 화면 전체에 (잘라서 / 비율 유지하며 가운데)
     if (l.fit === "cover" || l.fit === "contain") {
       const sc = l.fit === "cover" ? `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}` : `scale=${W}:${H}:force_original_aspect_ratio=decrease`;
-      filters.push(`[${k}:v]${sc},${lflip ? lflip + "," : ""}setsar=1,format=rgba,colorchannelmixer=aa=${op0.toFixed(3)}[ov${j}]`);
+      filters.push(`[${k}]${sc},${lflip ? lflip + "," : ""}setsar=1,format=rgba,colorchannelmixer=aa=${op0.toFixed(3)}[ov${j}]`);
       filters.push(`[${vOut}][ov${j}]overlay=x=(W-w)/2:y=(H-h)/2:eof_action=pass${en(l)}[vo${j}]`);
       vOut = `vo${j}`;
       return;
     }
     const pw = Math.max(8, Math.round((W * Math.max(0.03, Math.min(l.bub ? 4 : 1, Number(l.w ?? 0.35)))) / 2) * 2);
     const op = Math.max(0.05, Math.min(1, Number(l.opacity ?? 1)));
-    const ph = a.width && a.height ? Math.round((pw * a.height) / a.width) : pw;
+    const lsy = tl.syOf(l.fx);
+    const ph = Math.round((a.width && a.height ? (pw * a.height) / a.width : pw) * lsy);
+    const phs = lsy === 1 ? -2 : Math.max(2, Math.round(ph / 2) * 2);
     // 화면 밖으로 나가지 않게 (미리보기 Player.tsx 와 같은 계산)
     const free = Boolean(l.cam || l.camFit || l.recCam !== undefined || l.news || l.bub); // bub = 글자 뒤 말풍선 (2026-12-25) // 메인텍스트(뉴스 자막)도 화면 밖까지 옮길 수 있게 (2026-12-24) // 템플릿 배치 칸은 화면 밖까지 (잘라서 칸을 채운다, 2026-12-23)
     const x0 = Math.round(free ? W * Number(l.x ?? 0.5) - pw / 2 : Math.max(0, Math.min(W - pw, W * Number(l.x ?? 0.5) - pw / 2)));
@@ -737,7 +826,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       const sh = Math.max(2, Number(lsb.h) || ph);
       args.push("-loop", "1", "-framerate", String(FPS), "-t", dur.toFixed(3), "-i", path.join(lsb.dir, "00000.png"));
       const km = n++;
-      filters.push(`[${k}:v]${lpre}scale=${pw}:${sh},${lflip ? lflip + "," : ""}setsar=1,format=rgba[ls${j}]`);
+      filters.push(`[${k}]${lpre}scale=${pw}:${sh},${lflip ? lflip + "," : ""}setsar=1,format=rgba[ls${j}]`);
       filters.push(`[${km}:v]scale=${pw}:${sh},format=gray[lm${j}]`);
       const rr = Math.abs(rot) > 0.0001 ? `,rotate=${rot.toFixed(5)}:c=none:ow=rotw(${rot.toFixed(5)}):oh=roth(${rot.toFixed(5)})` : "";
       filters.push(`[ls${j}][lm${j}]alphamerge,colorchannelmixer=aa=${op.toFixed(3)}${rr}[ov${j}]`);
@@ -756,10 +845,10 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     }
     if (Math.abs(rot) > 0.0001) {
       const cx = x0 + pw / 2, cy = y0 + ph / 2;
-      filters.push(`[${k}:v]${lpre}scale=${pw}:-2,${lflip ? lflip + "," : ""}format=rgba,colorchannelmixer=aa=${op.toFixed(3)},rotate=${rot.toFixed(5)}:c=none:ow=rotw(${rot.toFixed(5)}):oh=roth(${rot.toFixed(5)})[ov${j}]`);
+      filters.push(`[${k}]${lpre}scale=${pw}:${phs},${lflip ? lflip + "," : ""}format=rgba,colorchannelmixer=aa=${op.toFixed(3)},rotate=${rot.toFixed(5)}:c=none:ow=rotw(${rot.toFixed(5)}):oh=roth(${rot.toFixed(5)})[ov${j}]`);
       filters.push(`[${vOut}][ov${j}]overlay=x=${cx.toFixed(1)}-w/2:y=${cy.toFixed(1)}-h/2:eof_action=pass${en(l)}[vo${j}]`);
     } else {
-      filters.push(`[${k}:v]${lpre}scale=${pw}:-2,${lflip ? lflip + "," : ""}format=rgba,colorchannelmixer=aa=${op.toFixed(3)}[ov${j}]`);
+      filters.push(`[${k}]${lpre}scale=${pw}:${phs},${lflip ? lflip + "," : ""}format=rgba,colorchannelmixer=aa=${op.toFixed(3)}[ov${j}]`);
       filters.push(`[${vOut}][ov${j}]overlay=x=${x0}:y=${y0}:eof_action=pass${en(l)}[vo${j}]`);
     }
     vOut = `vo${j}`;
@@ -779,15 +868,15 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     let showExpr = "";
     const fStart = filters.length;
     let src = (Number(l.vs) || 0) + (s0 - sp.a), loop = false; // 소리(아래)도 쓴다
-    const syncPs = l.sync && clip.src && clip.src.asset === l.sync.a ? tl.syncPieces(clip, s0, s1) : null;
+    const syncPs = l.sync && clip.src && (clip.src.asset === l.sync.a || ((p.assets[clip.src.asset] || {}).proc || {}).from === l.sync.a) ? tl.syncPieces(clip, s0, s1) : null;
     if (syncPs && syncPs.length) {
       // 녹화 레이어 — 메인 클립과 같은 원본 시각, 지운 말은 같이 건너뛴다 (미리보기 Player vidTime 과 같게, 2026-12-24)
       const sp0 = tl.srcSpeed(clip), o = Number(l.sync.o) || 0;
       src = Math.max(0, syncPs[0].src + o); // 소리를 켠 녹화 레이어 — 첫 조각 시각부터
       const labs = syncPs.map((q, qi) => {
-        args.push("-ss", Math.max(0, q.src + o).toFixed(3), "-t", ((q.t1 - q.t0) * sp0).toFixed(3), "-i", file);
+        args.push("-ss", Math.max(0, q.src + o).toFixed(3), "-t", (q.len || (q.t1 - q.t0) * sp0).toFixed(3), "-i", file);
         const kq = n++;
-        filters.push(`[${kq}:v]setpts=(PTS-STARTPTS)/${sp0.toFixed(4)}[sy${j}_${qi}]`);
+        filters.push(tl.hasCurve(clip) ? `[${kq}:v]setpts=PTS-STARTPTS,setpts='((${tl.ptsExpr(clip, q.acc)})-${q.t0.toFixed(5)})/TB'[sy${j}_${qi}]` : `[${kq}:v]setpts=(PTS-STARTPTS)/${sp0.toFixed(4)}[sy${j}_${qi}]`);
         return `[sy${j}_${qi}]`;
       });
       filters.push(`${labs.join("")}concat=n=${labs.length}:v=1:a=0,setpts=PTS+${syncPs[0].t0.toFixed(3)}/TB[syc${j}]`);
@@ -796,10 +885,10 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       if (Array.isArray(l.sync.show) && l.sync.show.length) {
         const wins = [];
         for (const q of syncPs) {
-          const a0 = q.src + o, a1 = a0 + (q.t1 - q.t0) * sp0;
+          const a0 = q.src + o, a1 = a0 + (q.len || (q.t1 - q.t0) * sp0), lt = (x) => (tl.hasCurve(clip) ? tl.accToLoc(clip, q.acc + x - a0) : q.t0 + (x - a0) / sp0);
           for (const [x0, x1] of l.sync.show) {
             const u0 = Math.max(a0, Number(x0)), u1 = Math.min(a1, Number(x1));
-            if (u1 - u0 > 0.005) wins.push([q.t0 + (u0 - a0) / sp0, q.t0 + (u1 - a0) / sp0]);
+            if (u1 - u0 > 0.005) wins.push([lt(u0), lt(u1)]);
           }
         }
         if (!wins.length) return;
@@ -815,6 +904,9 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       args.push("-itsoffset", s0.toFixed(3), "-ss", src.toFixed(3), "-t", len.toFixed(3), "-i", file);
       inLabel = `[${n++}:v]`;
     }
+    if (a.stack) { FX.unstack(filters, `${inLabel}fps=${FPS},`, a, `stk${j}`, `l${j}`); inLabel = `[stk${j}]`; }
+    if (lutOf(l)) inLabel = `${inLabel}fps=${FPS},${lutOf(l)},`;
+    if (FX.hasFx(l.fx)) inLabel = `[${FX.apply(`${inLabel}fps=${FPS},`, { filters, input: addIn, fx: l.fx, srcAlpha: /\.alpha\.webm$/i.test(file), width: a.width, dur, fps: FPS, tag: `l${j}` })}]`;
     const lflip = flipChain(l);
     const op0 = Math.max(0, Math.min(1, Number(l.opacity ?? 1)));
     const vcr = l.fit === "cover" || l.fit === "contain" ? null : tl.cropOf(l.crop);
@@ -829,7 +921,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       const ks = l.kf.map((x) => ({ ...x, t: x.t + sp.a }));
       const base = { x: Number(l.x ?? 0.5), y: Number(l.y ?? 0.5), s: 1, r: Number(l.rot) || 0, o: 1 };
       const pw0 = W * Math.max(0.03, Math.min(4, Number(l.w ?? 0.35)));
-      const ph0 = a.width && a.height ? (pw0 * a.height) / a.width : pw0;
+      const ph0 = (a.width && a.height ? (pw0 * a.height) / a.width : pw0) * tl.syOf(l.fx);
       const smax = Math.max(1, ...ks.filter((x) => tl.kfHas(x, "s")).map((x) => Number(x.s) || 1));
       const D = Math.ceil((Math.hypot(pw0, ph0) * smax) / 2) * 2 + 4;
       const S = kfExpr(ks, (x) => x.s, "s", base), X = kfExpr(ks, (x) => x.x * W, "x", base), Y = kfExpr(ks, (x) => x.y * H, "y", base), R = kfExpr(ks, (x) => (x.r * Math.PI) / 180, "r", base);
@@ -880,13 +972,25 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     }
     // 소리 — 올린 영상 소리 (A 트랙). 0 이면 무음
     const vol = Math.max(0, Math.min(2, Number(l.volume ?? 1)));
-    if (a.hasAudio && vol > 0 && !l.muted) {
+    // 화면을 미리 그려 둔 레이어 — 소리는 원본에서 (l.fxa)
+    const aa = l.fxa ? p.assets[l.fxa.asset] : a;
+    let aFile = file;
+    if (l.fxa && ok(aa)) {
+      const ps = l.fxa.sync && clip.src && (clip.src.asset === l.fxa.sync.a || ((p.assets[clip.src.asset] || {}).proc || {}).from === l.fxa.sync.a) ? tl.syncPieces(clip, s0, s1) : null, D0 = Number(aa.duration) || 0;
+      src = ps && ps.length ? Math.max(0, ps[0].src + (Number(l.fxa.sync.o) || 0)) : (Number(l.fxa.vs) || 0) + (s0 - sp.a);
+      loop = !(ps && ps.length) && D0 > 0.1 && src + len > D0 - 0.05;
+      if (D0 > 0.1) src = src % D0;
+      aFile = assetFile(aa);
+    }
+    if (aa && aa.hasAudio && vol > 0 && !l.muted) {
       if (loop) args.push("-stream_loop", "-1");
-      args.push("-ss", src.toFixed(3), "-t", len.toFixed(3), "-i", file);
+      args.push("-ss", src.toFixed(3), "-t", len.toFixed(3), "-i", aFile);
       const ka = n++;
       const ms = Math.round(s0 * 1000);
-      const env = volEnv(l.volKf);
-      ovAud.push(`[${ka}:a]asetpts=PTS-STARTPTS,volume=${(env ? 1 : vol).toFixed(3)}${env},aresample=48000,aformat=channel_layouts=stereo${ms > 0 ? `,adelay=${ms}|${ms}` : ""},apad,atrim=duration=${dur.toFixed(3)}[ova${j}]`);
+      const lr = ctx ? tl.layerRange(p, l, ctx.items, ctx.order) : null, lLen = lr ? lr.e - lr.s : 1e9, off = s0 - sp.a; // 레이어가 나온 때부터 지난 초
+      const env = volEnv((l.volKf || []).map((q) => ({ ...q, t: q.t - off }))) + fadeEnv(l, lLen, off);
+      const hasKf = Boolean((l.volKf || []).length);
+      ovAud.push(`[${ka}:a]asetpts=PTS-STARTPTS,volume=${(hasKf ? 1 : vol).toFixed(3)}${env},aresample=48000,aformat=channel_layouts=stereo${ms > 0 ? `,adelay=${ms}|${ms}` : ""},apad,atrim=duration=${dur.toFixed(3)}[ova${j}]`);
     }
     // 보이는 때만 — 이 레이어가 넣은 overlay 들의 enable 을 바꾼다
     if (showExpr) {
@@ -920,7 +1024,9 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
   let tg = 0;
   for (let zi = 0; zi < zs.length; ) {
     if (isImg(zs[zi])) {
+      const mark = filters.length, base = vOut, bl = zs[zi].fx && zs[zi].fx.blend;
       overlayImage(zs[zi], zi);
+      if (bl) FX.blendAt(filters, mark, base, bl, { W, H, dur, fps: FPS, tag: `l${zi}` });
       zi++;
       continue;
     }
@@ -972,7 +1078,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
   // 메인자막 — 늘 맨 위
   const allLines = subtitleLines(clip, dur, st, W, H);
   // 타임라인에서 고른 줄만 바꾼 서식(lineStyle)이 있으면 줄마다 따로 굽는다 (2026-12-24 캡컷식, timeline.ts subStyleLine)
-  const subGroups = clip.lineStyle && Object.keys(clip.lineStyle).length && allLines.length > 1 ? allLines.map((l, i) => ({ lines: [l], i0: i })) : [{ lines: allLines, i0: 0 }];
+  const subGroups = ((clip.lineStyle && Object.keys(clip.lineStyle).length) || allLines.some((l) => l.cut)) && allLines.length > 1 ? allLines.map((l, i) => ({ lines: l.cut ? [] : [l], i0: i })) : [{ lines: allLines, i0: 0 }];
   for (let gi = 0; gi < subGroups.length; gi++) {
   const lines = subGroups[gi].lines;
   const liOff = subGroups[gi].i0;
@@ -1010,9 +1116,9 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       });
     };
     // 메인자막 애니메이션 — 자막 한 조각(줄 묶음)마다 나타나고 사라진다 (미리보기 Player.tsx 와 같은 계산)
-    const sa = tl.subAnimOf(p, clip);
+    const sa = tl.subAnimOf(p, clip, subGroups.length > 1 ? liOff : -1);
     // 단어별 효과 (쇼츠식) — 줄마다 단어 시각
-    const wfx = tl.subWordOf(p, clip);
+    const wfx = tl.subWordOf(p, clip, subGroups.length > 1 ? liOff : -1);
     const lws = wfx ? tl.lineWords(clip, allLines, st, wfx) : null; // 단어 시각은 클립 전체 줄 기준 (줄마다 굽어도 li + liOff)
     const lineMode = Boolean(wfx && wfx.show === "line" && sa && sa.in); // 한 줄씩 + [인] = 줄마다 들어오기
     const subAnim = (l, li) => {
@@ -1081,29 +1187,32 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
 
   // 소리
   const vol = (x) => Math.max(0, Math.min(3, Number(x ?? 1)));
-  const clipEnv = volEnv(clip.volKf); // 볼륨 키프레임 (2026-10-25) — 있으면 클립 크기 대신 그 선
+  const clipKf = volEnv(clip.volKf), clipFd = fadeEnv(clip, dur); // 볼륨 키프레임 (2026-10-25) — 있으면 클립 크기 대신 그 선
   // 첨부한 화면 영상의 소리 (올렸을 때만) — 원본 메인 소리와 섞는다
   // 넣은 영상 소리 — [원본 소리] 칩·썸네일 메뉴의 값만 (목소리 칩 볼륨과는 따로, 미리보기 Player.tsx 와 같게)
-  const vv = visIn >= 0 && visual && visual.hasAudio ? Math.max(0, Math.min(2, Number(clip.visualVolume) || 0)) : 0;
-  if (vv > 0) filters.push(`[${visIn}:a]volume=${vv.toFixed(3)},aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration=${dur.toFixed(3)}[avis]`);
+  const fxa = clip.fxa ? p.assets[clip.fxa.asset] : null; // 화면을 미리 그려 둔 클립 — 화면 영상 소리는 원본에서
+  if (fxa && fxa.hasAudio && ok(fxa) && Number(clip.visualVolume) > 0) { args.push("-stream_loop", "-1", "-ss", (Number(clip.fxa.s) || 0).toFixed(3), "-t", dur.toFixed(3), "-i", assetFile(fxa)); visIn = n++; }
+  const vv = visIn >= 0 && ((visual && visual.hasAudio) || (fxa && fxa.hasAudio)) ? Math.max(0, Math.min(2, Number(clip.visualVolume) || 0)) : 0;
+  if (vv > 0) filters.push(`[${visIn}:a]volume=${vv.toFixed(3)}${clipFd},aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration=${dur.toFixed(3)}[avis]`);
   if (clip.type === "voice" && !clip.muted && !offs.voice && clip.voice && clip.voice.file && fs.existsSync(clip.voice.file)) {
     args.push("-i", clip.voice.file);
     const k = n++;
     const sp = tl.speedOf(clip, st);
     const tempo = [];
     let s = sp;
+    if (clip.pitch && Math.abs(s - 1) > 0.001) { tempo.push(`aresample=${SR}`, `asetrate=${Math.round(SR * s)}`, `aresample=${SR}`); s = 1; }
     while (s > 2) { tempo.push("atempo=2"); s /= 2; }
     while (s < 0.5) { tempo.push("atempo=0.5"); s /= 0.5; }
     if (Math.abs(s - 1) > 0.001) tempo.push(`atempo=${s.toFixed(3)}`);
     // 나눈 클립 — 같은 목소리 파일의 o 초부터 duration 초만 (다시 만들지 않는다)
     const vo = Number(clip.voice.o) || 0;
     const vcut = vo > 0 || clip.voice.ng ? `atrim=start=${vo.toFixed(3)}:duration=${Number(clip.voice.duration).toFixed(3)},asetpts=PTS-STARTPTS,` : "";
-    filters.push(`[${k}:a]${vcut}${tempo.length ? tempo.join(",") + "," : ""}volume=${(vol(st.voice && st.voice.volume) * (clipEnv ? 1 : vol(clip.volume))).toFixed(3)}${clipEnv},aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration=${dur.toFixed(3)}[${vv > 0 ? "avo" : "aout"}]`);
+    filters.push(`[${k}:a]${vcut}${tempo.length ? tempo.join(",") + "," : ""}volume=${(vol(st.voice && st.voice.volume) * (clipKf ? 1 : vol(clip.volume))).toFixed(3)}${clipKf}${clipFd},aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration=${dur.toFixed(3)}[${vv > 0 ? "avo" : "aout"}]`);
     if (vv > 0) filters.push(`[avo][avis]amix=inputs=2:duration=first:normalize=0[aout]`);
   } else if (vv > 0) {
     filters.push(`[avis]anull[aout]`);
   } else if (aIn && !clip.muted && !offs.source) {
-    filters.push(`[${aIn}]volume=${vol(st.sourceVolume) * (clipEnv ? 1 : vol(clip.volume))}${clipEnv},aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration=${(dur + 0.01).toFixed(3)}[${vv > 0 ? "aso" : "aout"}]`);
+    filters.push(`[${aIn}]volume=${vol(st.sourceVolume) * (clipKf ? 1 : vol(clip.volume))}${clipKf}${clipFd},aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration=${(dur + 0.01).toFixed(3)}[${vv > 0 ? "aso" : "aout"}]`);
     if (vv > 0) filters.push(`[aso][avis]amix=inputs=2:duration=first:normalize=0[aout]`);
   } else {
     args.push("-f", "lavfi", "-t", dur.toFixed(3), "-i", "anullsrc=r=48000:cl=stereo");
@@ -1124,7 +1233,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     xout > 0.02 ? `afade=t=out:st=${(dur - xout).toFixed(4)}:d=${xout.toFixed(3)}:curve=qsin` : edge.out && dur > EDGE * 3 ? `afade=t=out:st=${(dur - EDGE).toFixed(4)}:d=${EDGE}` : "",
   ].filter(Boolean);
   // 소리 길이는 샘플 수로 딱 맞춘다 — 원본에서 이어진 클립끼리는 샘플 하나 틈 없이 붙는다
-  const nSmp = ranges && tl.srcSpeed(clip) === 1 && clip.type !== "voice" ? ranges.reduce((a, r) => a + smp(r.e) - smp(r.s), 0) : smp(dur);
+  const nSmp = ranges && tl.srcSpeed(clip) === 1 && !curv && clip.type !== "voice" ? ranges.reduce((a, r) => a + smp(r.e) - smp(r.s), 0) : smp(dur);
   filters.push(`[${aMain}]${ef.length ? ef.join(",") + "," : ""}apad,atrim=end_sample=${nSmp}[afin]`);
 
   const base = path.join(tmp, `seg${String(idx).padStart(4, "0")}`);
@@ -1145,6 +1254,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
 function continuous(a, b) {
   if (!a || !b || a.type === "voice" || b.type === "voice" || !a.src || !b.src || a.src.asset !== b.src.asset) return false;
   if (a.visual || b.visual || a.muted !== b.muted || Number(a.volume ?? 1) !== Number(b.volume ?? 1)) return false;
+  if (tl.hasCurve(a) || tl.hasCurve(b) || a.fadeOut || b.fadeIn) return false;
   if (tl.srcSpeed(a) !== 1 || tl.srcSpeed(b) !== 1) return false;
   const ra = tl.keepRanges(a);
   const rb = tl.keepRanges(b);

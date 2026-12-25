@@ -24,6 +24,8 @@ export const APP_ONLY = {
   exportText: { title: "자막·글 내보내기", why: "SRT·TXT 파일은 PC 앱에서 만들어요." },
   motion: { title: "모션그래픽", why: "움직이는 그래픽을 굽는 일은 PC 앱에서 해요." },
   aiMedia: { title: "AI 이미지·영상·음악 만들기", why: "AI 그림·영상·음악은 내 AI 계정을 앱이 직접 불러 만들어요." },
+  fxproc: { title: "영상 다듬기", why: "손떨림 보정·노이즈 감소처럼 영상 파일을 새로 만드는 일은 PC 앱에서 해요." },
+  scope: { title: "색상 오실로스코프", why: "플레이어 화면의 색을 재는 일은 PC 앱에서 해요." },
   photoTemplate: { title: "내 템플릿", why: "내 템플릿은 내 PC 폴더에 저장하고 열어요." },
   pcFonts: { title: "내 PC 글꼴", why: "내 PC에 깔린 글꼴은 PC 앱에서 쓸 수 있어요." },
   print: { title: "프린터 인쇄", why: "PC에 연결된 프린터로 바로 인쇄해요." },

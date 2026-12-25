@@ -175,7 +175,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   const bins = binsRef.current;
   const saveBins = (nb: ProjBins) => { binsRef.current = nb; onBins?.(nb); };
   const normP = (x?: string) => (x || "").replace(/\\/g, "/").toLowerCase();
-  const usedPaths = useMemo(() => new Set([...Object.values(project.assets || {}).map((a) => normP(a.path)), ...(project.materials || []).map((m) => normP(m.path)), ...(pro ? (project.layers || []).filter((l) => l.type === "music").map((l) => normP(l.file)) : [])].filter(Boolean)), [project.assets, project.materials, project.layers]); // eslint-disable-line react-hooks/exhaustive-deps
+  const usedPaths = useMemo(() => new Set([...Object.values(project.assets || {}).map((a) => normP((a.proc && project.assets[a.proc.from]?.path) || a.path)), ...(project.materials || []).map((m) => normP(m.path)), ...(pro ? (project.layers || []).filter((l) => l.type === "music").map((l) => normP(l.file)) : [])].filter(Boolean)), [project.assets, project.materials, project.layers]); // eslint-disable-line react-hooks/exhaustive-deps
   const usedIn = (it: LibItem) => usedPaths.has(normP(it.path));
   const inProj = (it: LibItem) => it.id in bins.of || usedIn(it);
   /** 이 프로젝트에 넣기 — folder 를 주면 그 폴더로 (안 주면 폴더는 그대로, 처음이면 지금 들어가 있는 폴더) */
@@ -302,7 +302,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
         const newsIds = new Set((project.layers || []).filter((l) => (l.news || l.pic || l.sticker) && l.asset).map((l) => l.asset!));
         const have = new Set(got.map((x) => normP(x.path)));
         const extra: LibItem[] = Object.values(project.assets || {})
-          .filter((a) => !a.missing && !newsIds.has(a.id) && !/^(뉴스자막|스티커)_/.test(a.name || "") && !have.has(normP(a.path)) && (kind === "all" || a.kind === kind))
+          .filter((a) => !a.missing && !a.proc && !newsIds.has(a.id) && !/^(뉴스자막|스티커)_/.test(a.name || "") && !have.has(normP(a.path)) && (kind === "all" || a.kind === kind))
           .map((a) => ({ id: a.id, path: a.path, name: a.name, kind: a.kind, source: "project", fav: false, duration: a.duration, width: a.width, height: a.height, url: a.url, thumb: a.thumb || (a.kind === "image" ? a.url : ""), ready: true }));
         got = [...got, ...extra];
       }
@@ -318,10 +318,21 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
       setItems([]);
     }
   };
+  // 다른 곳(스틸 프레임)에서 자료를 넣었을 때 목록도 다시
+  const [libTick, setLibTick] = useState(0);
+  useEffect(() => { const f = () => setLibTick((n) => n + 1); window.addEventListener("gsv:lib-changed", f); return () => window.removeEventListener("gsv:lib-changed", f); }, []);
+  // 영상에 새 자료가 들어왔는데 목록에 없으면 다시 — [클립 교체]로 고른 파일도 바로 보이게 (2026-12-25 사장님)
+  const assetKey = Object.keys(project.assets || {}).join();
+  useEffect(() => {
+    if (!pro || !items) return;
+    const have = new Set(items.map((x) => normP(x.path)));
+    if (Object.values(project.assets || {}).some((a) => !a.missing && !a.proc && !/^(뉴스자막|스티커)_/.test(a.name || "") && !have.has(normP(a.path)))) setLibTick((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assetKey]);
   useEffect(() => {
     if (((tab === "mine" || tab === "fav") && !vacOn) || tab === "ai") load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, kind, fav, rec, cap, vacOn, aiOnly, tag]);
+  }, [tab, kind, fav, rec, cap, vacOn, aiOnly, tag, libTick]);
   useEffect(() => {
     if (!vacOn || vacs) return;
     listMyStudioVacancies().then((r) => {

@@ -3,7 +3,8 @@
 //  ffmpeg 만으로는 칸마다 크기를 바꿀 수 없어서, 움직이는 동안의 그림을 여기서 그리고 앱(render.js)은 그 그림을 그대로 얹는다.
 //  화면 글자·메인텍스트 애니메이션은 앱이 자막 엔진으로 칸마다 그린다 (render.js animTextEvents).
 import type { Layer, Project, VideoBridge } from "./types";
-import { animAt, animOf, clipOrder, cropOf, flatten, imgRect, layerAtTime, layerSpan, layersAt, type FlatItem } from "./timeline";
+import { fxCanvas, hasFx, maskCanvas, maskOn, type ClipFx } from "./clipFx";
+import { syOf, animAt, animOf, clipOrder, cropOf, flatten, imgRect, layerAtTime, layerSpan, layersAt, type FlatItem } from "./timeline";
 import { drawTemplate, isMotionStyle, tplFonts } from "./Templates";
 import { isStickerMotion, stickerFonts, stickerFrame, type Sticker } from "./Stickers";
 import { gifAt, gifNow, isGif, loadGif } from "./gif";
@@ -85,6 +86,8 @@ export async function bakeAnim(p: Project, o: { scope?: string; sceneId?: string
         img = await loadImg(a.url);
         imgs.set(a.id, img);
       }
+      // 크로마 키·마스크·피부 보정 — 입힌 그림으로 (2026-12-25)
+      const art: CanvasImageSource & { width: number; height: number } = hasFx(l.fx) ? fxCanvas(img, img.naturalWidth, img.naturalHeight, l.fx) : img;
       const an = animOf(p, l) || { dur: 0.5 };
       const n = Math.max(1, Math.ceil((j.s1 - j.s0) * FPS));
       // 자리 — render.js overlayImage·미리보기 Player 와 같은 계산 (채우기면 화면 전체)
@@ -93,7 +96,7 @@ export async function bakeAnim(p: Project, o: { scope?: string; sceneId?: string
       if (!full) {
         const r0 = imgRect(l, a, W, H);
         pw = Math.max(8, Math.round(r0.width / 2) * 2);
-        ph = a.width && a.height ? Math.round((pw * a.height) / a.width / 2) * 2 : pw;
+        ph = Math.max(2, Math.round(((a.width && a.height ? (pw * a.height) / a.width : pw) * syOf(l.fx)) / 2) * 2);
         x0 = Math.round(r0.left + (r0.width - pw) / 2);
         y0 = Math.round(r0.top + (r0.height - ph) / 2);
       }
@@ -153,9 +156,9 @@ export async function bakeAnim(p: Project, o: { scope?: string; sceneId?: string
             g.beginPath();
             g.rect(-W / 2, -H / 2, W, H);
             g.clip();
-            g.drawImage(gif ? gifAt(gif, j.s0 + k / FPS - j.a) : img, (-img.width * kk) / 2, (-img.height * kk) / 2, img.width * kk, img.height * kk);
+            g.drawImage(gif ? gifAt(gif, j.s0 + k / FPS - j.a) : art, (-img.width * kk) / 2, (-img.height * kk) / 2, img.width * kk, img.height * kk);
           } else {
-            const src: CanvasImageSource & { width: number; height: number } = gif ? gifAt(gif, j.s0 + k / FPS - j.a) : mo ? (isStickerMotion(l.stk) ? stickerFrame(l.stk as Sticker, Math.max(0, j.s0 + k / FPS - j.a)) : drawTemplate(l.stk!.style, l.stk!.text, l.stk!.color, Math.max(0, j.s0 + k / FPS - j.a))) : img;
+            const src: CanvasImageSource & { width: number; height: number } = gif ? gifAt(gif, j.s0 + k / FPS - j.a) : mo ? (isStickerMotion(l.stk) ? stickerFrame(l.stk as Sticker, Math.max(0, j.s0 + k / FPS - j.a)) : drawTemplate(l.stk!.style, l.stk!.text, l.stk!.color, Math.max(0, j.s0 + k / FPS - j.a))) : art;
             const cr = cropOf(l.crop); // 자르기 — 원본 가장자리 (미리보기 clip-path·굽기 crop 과 같은 값)
             const shaped = !l.stk && hasShape(l); // 모양 (2026-12-23) — 미리보기 clip-path 와 같은 경로
             if (shaped) { g.save(); g.translate(-pw / 2, -ph / 2); g.clip(new Path2D(shapePath(l.shape, pw, ph))); g.translate(pw / 2, ph / 2); }
@@ -191,6 +194,20 @@ export async function bakeShapes(p: Project, b: VideoBridge): Promise<Project> {
   const [W, H] = RATIOS[p.ratio] || RATIOS["16:9"];
   const out: Project = structuredClone(p);
   const want = (o: { shape?: string; shapeLine?: number; shapeShadow?: boolean }) => hasShape(o as never) || hasShapeDeco(o as never);
+  // 마스크 (2026-12-25) — 원본 화면 비율 그대로의 가림 그림
+  const bakeMask = async (id: string, o: { fx?: ClipFx }, aid?: string) => {
+    const m = maskOn(o.fx), a = aid ? p.assets[aid] : null;
+    if (o.fx?.bake) o.fx = { ...o.fx, bake: undefined };
+    if (!m || !a) return;
+    const aw = a.width || W, ah = a.height || H, k = Math.min(1, 1920 / Math.max(aw, ah)), w = Math.max(2, Math.round((aw * k) / 2) * 2), h = Math.max(2, Math.round((ah * k) / 2) * 2);
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const g = cv.getContext("2d")!; g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.drawImage(maskCanvas(m, w, h), 0, 0);
+    const dir = await b.animFrames!(p.dir, `mask_${id}`.replace(/[^A-Za-z0-9_-]/g, ""), 0, [cv.toDataURL("image/png")]);
+    if (dir) o.fx = { ...o.fx, bake: { dir, w, h } };
+  };
+  await document.fonts?.load("900 100px Pretendard").catch(() => []);
+  for (const sc of out.scenes) for (const c of sc.clips) await bakeMask(c.id, c, c.visual?.asset || (c.type !== "voice" ? c.src?.asset : ""));
+  for (const l of out.layers || []) if (l.type === "image") await bakeMask(l.id, l, l.asset);
   for (const sc of out.scenes) for (const c of sc.clips) {
     delete c.shapeBake;
     if (!c.box || !want(c)) continue;
@@ -214,7 +231,7 @@ export async function bakeShapes(p: Project, b: VideoBridge): Promise<Project> {
     // render.js 와 같은 크기 — 사진은 overlayImage, 영상(카메라 등)은 overlayVideo 계산
     const rv = a.kind === "video" ? imgRect(l, a, W, H) : null;
     const pw = rv ? Math.max(2, Math.round(rv.width / 2) * 2) : Math.max(8, Math.round((W * Math.max(0.03, Math.min(1, Number(l.w ?? 0.35)))) / 2) * 2);
-    const ph = rv ? Math.max(2, Math.round(rv.height / 2) * 2) : a.width && a.height ? Math.round((pw * a.height) / a.width) : pw;
+    const ph = rv ? Math.max(2, Math.round(rv.height / 2) * 2) : Math.round((a.width && a.height ? (pw * a.height) / a.width : pw) * syOf(l.fx));
     try {
       const g = shapePngs(l, pw, ph, W, H);
       const dir = await b.animFrames(p.dir, `shape_${l.id}`.replace(/[^A-Za-z0-9_-]/g, ""), 0, [g.mask, g.deco]);

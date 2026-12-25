@@ -10,7 +10,7 @@ export type MotionPower = "low" | "mid" | "high";
 // 사진 올리기·화면 글자 애니메이션 (브루처럼) — 등장·퇴장 / 강조 / 확대. auto = 레이어 차례대로 돌려 쓰기
 export type AnimIn = "auto" | "fade" | "fly" | "zoom" | "pop" | "spin" | "flip" | "roll" | "drop" | "slideL" | "slideR" | "big" | "stretch" | "swing" | "jelly";
 export type LayerAnim = {
-  in?: AnimIn; out?: AnimIn; emph?: "pulse" | "shake" | "blink" | "float" | "sway" | "bounce" | "beat" | "wiggle"; grow?: "grow" | "shrink"; dur?: number /* 등장·퇴장 걸리는 초 (기본 0.5) */;
+  in?: AnimIn; out?: AnimIn; emph?: "pulse" | "shake" | "blink" | "float" | "sway" | "bounce" | "beat" | "wiggle"; grow?: "grow" | "shrink"; dur?: number /* 등장·퇴장 걸리는 초 (기본 0.5) */; durOut?: number /* 아웃만 따로 (있으면 dur 은 인만) */;
   // 효과음 — 나타날 때 (auto = 효과에 맞게, none = 없음, 그 밖 = 소리 이름 public/studio-sfx). 없으면 사진·글자는 자동, 자막은 없음
   sfx?: string; sfxVol?: number /* 0~1, 기본 0.6 */; sfxOut?: boolean /* 사라질 때도 */;
   // 단어별 (쇼츠식, 메인텍스트) — 말하는 때에 맞춰 한 단어씩 나타나기 · 지금 단어 강조 (2026-10-19 회의)
@@ -52,6 +52,10 @@ export type Asset = {
   source?: string;
   credit?: string;
   missing?: boolean;
+  /** 처리한 사본 (손떨림 보정·노이즈 감소 …, 2026-12-25) — from = 원본 자료 id · set = 켠 것 */
+  proc?: { from: string; set: import("./clipFx").ProcSet };
+  /** 굽기 때만 — 색·투명을 나란히 담은 화면 (v 위아래 · h 양옆) */
+  stack?: "v" | "h";
 };
 
 export type Clip = {
@@ -61,6 +65,12 @@ export type Clip = {
   shapeColor?: string;
   shapeShadow?: boolean;
   shapeBake?: { dir: string; pad: number; w: number; h: number };
+  /** 화면 효과 — 크로마 키·마스크·피부 보정·혼합·세로 배율 (clipFx.ts, 2026-12-25) */
+  fx?: import("./clipFx").ClipFx;
+  /** 굽기 때만 — 화면을 미리 그려 둔 클립의 원본 (소리용) */
+  fxa?: { asset: string; s: number };
+  /** 굽기 때만 — 이 토막(클립 안 a~b 초)은 미리 그려 둔 화면으로 */
+  fxw?: { asset: string; a: number; b: number }[];
   /** 연결 해제 (2026-10-25, 프리미어처럼) — 타임라인에서 화면(V1)·소리(A1·A2)를 따로 고른다 */
   unlink?: boolean;
   /** 빈 공간 — 자석을 끄고 타임라인에서 지운 클립 자리 (검은 화면, 소리 없음, 길이 = hold). 2026-10-25 */
@@ -78,9 +88,15 @@ export type Clip = {
   cuts?: { s: number; e: number }[]; // 무음 줄이기로 건너뛰는 구간 (원본 시각) — 원래대로 하면 지운다
   // o: 소리 파일 안 시작 초 (클립을 나눠도 목소리를 다시 만들지 않고 같은 파일의 이 구간만 튼다, 2026-10-20) · duration = 이 구간 길이
   // ng: 뒤에 쉼(문장 사이 쉼)을 두지 않는다 — 나눈 앞 조각 (말이 뒤 조각으로 바로 이어진다)
-  voice?: { file: string; url?: string; duration: number; id: string; text: string; o?: number; ng?: boolean } | null;
+  voice?: { file: string; url?: string; duration: number; id: string; text: string; o?: number; ng?: boolean; /** 소리 처리·음성 변조를 한 사본이면 원본 소리와 켠 것 */ proc?: { file: string; url?: string; set: import("./clipFx").ProcSet } } | null;
   voiceId?: string; // 클립만 다른 목소리
   speed?: number; // 클립만 다른 빠르기 (AI 목소리 클립: 목소리 빠르기 / 촬영 클립: 영상·소리 빠르기 0.5~2)
+  /** 속도 곡선 — p = [원본 자리 0~1, 빠르기] · r = 나눈 클립이 쓰는 부분 (timeline.ts curveTab, 2026-12-25) */
+  curve?: { id: string; p: [number, number][]; r?: [number, number] };
+  pitch?: boolean; // 빠르기를 바꾸면 소리 높낮이도 같이 (캡컷 [오디오 음조 변경])
+  slow?: "blend" | "flow"; // 부드러운 슬로우 모션 — 프레임 혼합 · 광학 흐름 (완성 영상)
+  fadeIn?: number; // 소리가 점점 커지며 시작 (초)
+  fadeOut?: number; // 소리가 점점 작아지며 끝 (초)
   pad?: number; // AI 목소리 클립 끝에 더 머무는 시간 (초) — 클립 길이를 늘릴 때
   visual?: { asset: string; s: number; e?: number /* 끝 (앞뒤 자르기) — 넘으면 끝 장면에서 멈춤 */ } | null; // 화면 자료 (글 클립 배경 · 촬영 클립 화면 바꾸기)
   blank?: boolean; // 빈칸으로 두기 — AI 채우기·자동 편집이 화면을 넣지 않는다. 촬영 클립이면 화면만 검게(opacity 0, 소리는 그대로) · 2026-10-21 사장님
@@ -105,7 +121,9 @@ export type Clip = {
   kf?: Keyframe[]; // 화면 키프레임 — 있으면 자리·크기·회전·진하기가 시간에 따라 (사진 자동 움직임은 쉰다)
   card?: "end" | "intro" | "outro" | "pause"; // AI 편집이 넣은 칸 — 끝 화면(중개사무소 정보) · 인트로 · 아웃트로 · 중간 쉼 (2026-10-21). 다시 AI 편집하면 고쳐 쓴다
   adj?: Adjust; // 색 보정·필터
+  lut?: string; // 굽기 때만 — 색 조정(fx.grade)을 옮긴 색표 파일(.cube)
   crop?: Crop; // 자르기 (프리미어 효과 컨트롤) — 원본 화면의 가장자리를 잘라 낸다 (잘린 곳은 아래가 보인다)
+  subTrk?: boolean; // 메인텍스트 모션 추적 — subKf 의 자리가 따라가기로 만든 것
   subKf?: Keyframe[]; // 메인텍스트 키프레임 (클립 처음부터 초) — 자리·크기·회전·진하기
   motion?: Motion; // 사진 움직임 — 없으면 전체 설정(settings.motion, 기본 자동)
   motionPower?: MotionPower; // 움직임 크기 (기본 보통)
@@ -117,6 +135,7 @@ export type Clip = {
   newsRec?: { band?: string; nameBand?: string; looks?: Record<string, unknown>; rg?: Record<string, unknown> };
   subStyle?: Partial<SubtitleSettings>; // 이 클립만 따로 바꾼 메인텍스트 서식 (바꾼 항목만, 나머지는 전체 서식)
   lineStyle?: Record<string, Partial<SubtitleSettings>>; // 타임라인에서 고른 자막 한 줄(막대)만 따로 바꾼 서식 — 줄 번호(0부터)마다 (2026-12-24 캡컷식, 줄 나누기는 클립 서식대로)
+  subCut?: { a: number; t: string }[]; // 타임라인에서 떼어 내거나 지운 자막 칸 — 그 칸 글(띄어쓰기 뺀 것)과 클립 글 안 자리. 나머지 칸은 제자리에 남는다 (2026-12-25)
   subText?: string; // 자막만 따로 쓴 글 (말소리·목소리는 그대로). 무음 클립에도 자막을 넣을 수 있다
   del?: boolean;
   hint?: { desc?: string; keywords?: string; kind?: string };
@@ -149,6 +168,8 @@ export type Layer = {
   shapeColor?: string;
   shapeShadow?: boolean;
   shapeBake?: { dir: string; pad: number; w: number; h: number };
+  /** 화면 효과 — 크로마 키·마스크·피부 보정·혼합·세로 배율 (clipFx.ts, 2026-12-25) */
+  fx?: import("./clipFx").ClipFx;
   id: string;
   type: LayerType;
   /** 영상 이어 깔기 묶음 id (Project.rolls) — 이 레이어는 묶음에서 저절로 만들어진다 (손으로 고치면 다음에 다시 만들어져 사라짐) */
@@ -160,6 +181,8 @@ export type Layer = {
   /** 레이어별 녹화에서 온 것 — cam 얼굴 · head 제목 자막 · logo 로고 · txt 글 (녹화 창 층 순서대로 깔 때 쓴다) */
   recKey?: string;
   /** 녹화 레이어 — 메인 클립(원본 a)과 같은 시각을 재생 (원본 초 + o). 말을 지우면 같이 잘리고, 끌어 옮기면 보던 화면을 들고 간다 (프리미어처럼, 2026-12-24) */
+  /** 굽기 때만 — 화면을 미리 그려 둔 레이어의 원본 (소리용) */
+  fxa?: { asset: string; vs: number; sync?: { a: string; o: number } };
   sync?: { a: string; o: number; /** 보이는 때 — 이 레이어 영상의 초 (원본 초 + o) 구간들. 없으면 늘 */ show?: [number, number][] };
   /** 템플릿을 고를 때 넣은 제목 칸 — 템플릿을 바꾸거나 없애면 같이 빠진다 */
   camTitle?: boolean;
@@ -181,6 +204,9 @@ export type Layer = {
   //  클립에 붙어 있어서 앞 클립 글을 지우면 같이 움직인다 (회의 10-19 5장 3)
   ts?: number;
   te?: number;
+  cutOf?: { clip: string; a: number; t: string }; // 메인텍스트에서 떼어 낸 글 — 돌아갈 자리 (Clip.subCut 과 같은 값)
+  lut?: string; // 굽기 때만 — 색표 파일(.cube)
+  trk?: boolean; // 모션 추적 — kf 의 자리(x·y)가 따라가기로 만든 것
   kf?: Keyframe[]; // 키프레임 — 있으면 자리·크기·회전·진하기가 시간에 따라 (t = 나타난 때부터 초)
   // 타임라인 트랙 (2026-10-20, 프리미어처럼) — 사진·스티커·글자·올린 영상 = V 트랙 번호(2부터, V1 = 메인), 음악·효과음 = A 트랙 번호(3부터, A1 = 메인 영상 소리, A2 = AI 목소리)
   //  겹치는 순서는 layers 배열 순서 그대로 (트랙을 옮기면 배열 순서도 맞춘다 — 텍스트 편집·굽기는 바뀐 것 없이 같은 결과)
@@ -197,6 +223,8 @@ export type Layer = {
   file?: string;
   url?: string;
   volume?: number; // 0~1
+  /** 소리 처리·음성 변조를 한 사본이면 원본과 켠 것 */
+  proc?: { file: string; url?: string; set: import("./clipFx").ProcSet };
   fadeIn?: number; // 초
   fadeOut?: number; // 초
   offset?: number; // 음악·효과음 시작 지점 (초) — 소리 파일에서 이만큼 뒤부터
@@ -368,6 +396,8 @@ export type Project = {
   bins?: ProjBins;
   scenes: Scene[];
   layers?: Layer[];
+  /** 불러온 LUT(.cube) — 조정 › LUT (grade.ts) */
+  luts?: Record<string, { name: string; n: number; d: string }>;
   /** 템플릿 (camLayout.ts CAM_TPLS id) — 메인 클립 = 카메라, 자료를 얹으면 얼굴이 작은 화면으로 (2026-12-23) */
   camTpl?: string;
   /** 내 템플릿 (2026-12-24 사장님 "내가 템플릿을 고정할 수 있게") — 회원이 직접 정한 배치. camTpl 이 이 id 면 이것으로 깐다 */
@@ -612,6 +642,11 @@ export type VideoBridge = {
   /** 이 앱이 완성 영상에 그릴 수 있는 것 — "kf"(키프레임·화면 회전·진하기·초 단위 구간), "adj"(색 보정·필터). 2026-10-20 키프레임 들어간 앱부터 */
   features?: string[];
   /** 애니메이션 칸 그림 저장 (투명 PNG data URL 들) → 폴더 경로. 앱 0.1.10부터 */
+  /** 화면 효과를 그려 둔 파일 저장 · 영상 처리 (앱, 2026-12-25) */
+  fxSave?: (dir: string, name: string, buf: ArrayBuffer) => Promise<string>;
+  proc?: (dir: string, o: { asset: { path: string; edit?: string }; set: import("./clipFx").ProcSet; mask?: ArrayBuffer }) => Promise<{ path: string; url: string; duration: number; width: number; height: number; hasAudio: boolean }>;
+  procCancel?: () => Promise<void>;
+  onProc?: (cb: (f: number) => void) => () => void;
   animFrames?: (dir: string, key: string, start: number, urls: string[]) => Promise<string>;
   renderCancel: (id: string) => Promise<void>;
   /** [내보내기] 저장할 곳 고르기 — 취소하면 null (0.1.11부터) */
@@ -623,6 +658,12 @@ export type VideoBridge = {
   /** 예전 앱(0.1.9 이하)은 파일 경로(string)만, 범위(opts)도 무시 */
   exportAudio: (p: Project, kind: "mp3" | "wav", o?: { scope?: string; sceneId?: string; clipIds?: string[]; outFile?: string }) => Promise<string | { file: string; seconds: number; took: number }>;
   snapshot: (p: Project, file: string, at: number) => Promise<string>;
+  /** 플레이어 화면 색 (오실로스코프) — 창 안 자리(px)를 찍어 작은 BGRA 로 (2026-12-25) */
+  previewShot?: (r: { x: number; y: number; width: number; height: number }) => Promise<{ data: Uint8Array; w: number; h: number } | null>;
+  /** 스틸 프레임 — 그 자리를 scale 배로 또렷하게 (PNG data URL) · 저장 폴더 · 저장 */
+  stillShot?: (r: { x: number; y: number; width: number; height: number }, scale: number) => Promise<string>;
+  stillDir?: () => Promise<string>;
+  stillSave?: (o: { dir: string; name: string; dataUrl: string; add: boolean }) => Promise<{ file: string; item: LibItem | null }>;
   record: {
     sources: () => Promise<{ id: string; name: string; thumb: string }[]>;
     choose: (id: string) => Promise<boolean>;

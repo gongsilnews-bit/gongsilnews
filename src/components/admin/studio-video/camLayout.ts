@@ -6,7 +6,7 @@
  *  영상 이어 깔기(layRolls)처럼 고칠 때마다 다시 깐다. 회원이 얼굴 화면을 옮기거나 키운 것은 다시 깔아도 그대로 둔다.
  */
 import type { CamTplDef, Clip, Layer, Project, Ratio } from "./types";
-import { flatten, layerRange, clipOrder, keepRanges, srcSpeed, type FlatItem } from "./timeline";
+import { flatten, layerRange, clipOrder, keepRanges, accToLoc, locToAcc, type FlatItem } from "./timeline";
 
 /** 화면 칸 — 왼쪽 위(x·y)·폭·높이, 화면 비율 0~1 */
 type Box = { x: number; y: number; w: number; h: number };
@@ -62,17 +62,16 @@ function mainOf(p: Project, c: Clip): { asset: string; at: (local: number) => nu
     return { asset: c.visual.asset, at: (t) => s0 + t, pieces: (a, b) => [{ a, b, vs: s0 + a }] };
   }
   if (c.type === "source" && c.src && p.assets[c.src.asset]?.kind === "video") {
-    const sp = srcSpeed(c);
     return {
       asset: c.src.asset, at: (t) => t,
       // 무음 줄이기로 건너뛴 곳마다 조각을 나눈다 (메인 영상과 말소리가 어긋나지 않게)
       pieces: (a, b) => {
-        let local = 0;
+        let local = 0, acc = 0;
         const out: { a: number; b: number; vs: number }[] = [];
         for (const r of keepRanges(c)) {
-          const len = (r.e - r.s) / sp;
+          const a0 = acc, len = accToLoc(c, (acc += r.e - r.s)) - local;
           const x = Math.max(local, a), y = Math.min(local + len, b);
-          if (y - x > 0.05) out.push({ a: x, b: y, vs: r.s + (x - local) * sp });
+          if (y - x > 0.05) out.push({ a: x, b: y, vs: r.s + locToAcc(c, x) - a0 });
           local += len;
         }
         return out;

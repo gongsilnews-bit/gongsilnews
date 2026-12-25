@@ -9,7 +9,7 @@ import { drawTpl } from "./newsTplDraw";
 import type { Asset, Clip, Layer, LibItem, Project, Settings } from "./types";
 import { GFX_DEF, PART_BASE, drawNewsGfx, gPos, lightBand, okGfx, partFg, type NewsGfx } from "./newsGfx";
 import type { TextLook } from "./SubPresets";
-import { flatten, subtitleLines, type FlatItem } from "./timeline";
+import { flatten, subAnimOf, subtitleLines, type FlatItem } from "./timeline";
 
 export type NewsSet = {
   on: boolean;
@@ -46,18 +46,23 @@ export type NewsSet = {
   rg?: Record<string, unknown>;
 };
 /** 클립마다 따로 둘 수 있는 것 — 띠 · 이름표 띠 · 글자 모양 */
-export type NewsClipSet = Partial<Pick<NewsSet, "band" | "nameBand" | "looks">> & {
+export type NewsClipSet = Partial<Pick<NewsSet, "band" | "nameBand" | "looks" | "lines" | "name" | "nameText" | "nameOff">> & {
   /** 이 클립만 뉴스 띠 없이 보통 메인텍스트 (고른 클립에 상자·글자 템플릿을 넣으면, 2026-12-24 사장님 "선택 클립인데 전체로 되었네") */
   plain?: boolean;
 };
 /** 이 클립은 뉴스 띠 없이 보통 메인텍스트로 그린다 */
 export const newsPlain = (p: { settings: Settings }, clipId?: string) => Boolean(clipId && p.settings.news?.clipSet?.[clipId]?.plain);
-export const NEWS_CLIP_KEYS = ["band", "nameBand", "looks"] as const;
-/** 이 클립에 실제로 쓰는 모양 — 전체 모양 위에 그 클립만 바꾼 것 */
-export function newsFor(n: NewsSet, clipId?: string): NewsSet {
-  const o = clipId ? n.clipSet?.[clipId] : undefined;
-  if (!o) return n;
-  return { ...n, ...(o.band !== undefined ? { band: o.band } : {}), ...(o.nameBand !== undefined ? { nameBand: o.nameBand } : {}), ...(o.looks ? { looks: { ...(n.looks || {}), ...o.looks } } : {}) };
+export const NEWS_CLIP_KEYS = ["band", "nameBand", "looks", "lines", "name", "nameText", "nameOff"] as const;
+/** 이 클립(막대 하나면 그 막대)에 실제로 쓰는 모양 — 전체 모양 위에 그 클립만 바꾼 것, 그 위에 그 막대만 바꾼 것 (clipSet 의 "클립id#막대번호") */
+export const newsLineKey = (clipId: string, i: number) => `${clipId}#${i}`;
+export function newsFor(n: NewsSet, clipId?: string, i?: number): NewsSet {
+  let out = n;
+  for (const o of clipId ? [n.clipSet?.[clipId], i === undefined ? undefined : n.clipSet?.[newsLineKey(clipId, i)]] : []) {
+    if (!o) continue;
+    out = { ...out };
+    for (const k of NEWS_CLIP_KEYS) if (o[k] !== undefined) (out as Record<string, unknown>)[k] = k === "looks" ? { ...(out.looks || {}), ...o.looks } : o[k];
+  }
+  return out;
 }
 /** [기본] 칸에서 고치는 곳 — 메인텍스트 · 이름표 */
 export type NewsPart = "sub" | "name";
@@ -164,6 +169,22 @@ const VERT_K = 1.6;
 /** 세로 — 띠 아래 끝 자리 (화면 높이 비율, 쇼츠·릴스 아래 글·단추를 피해) */
 const VERT_BOTTOM = 0.8;
 
+/** 한 화면 글 나누기 — 띠 안 넓이에 맞는 길이로 (1줄 ≈ 글자 102px, 2줄 ≈ 69px) */
+const newsLineSet = (p: Project, clipId: string): Settings => {
+  const n = newsFor(p.settings.news!, clipId); // 줄 수는 클립마다 따로 고를 수 있다
+  return { ...p.settings, subtitle: { ...p.settings.subtitle, size: (n.lines === 2 ? 104 : 152) * (p.ratio === "9:16" ? VERT_K : 1), maxLines: n.lines, length: "long", wrap: 1 } };
+};
+/** 뉴스 띠의 줄 나누기는 뉴스 것만 — 보통 자막일 때 이 클립에 따로 둔 크기·줄 수는 뺀다 */
+const newsClip = (c: Clip): Clip => {
+  if (!c.subStyle) return c;
+  const o = { ...c.subStyle };
+  delete o.size; delete o.maxLines; delete o.length; delete o.wrap;
+  return { ...c, subStyle: o };
+};
+/** 화면에 실제로 나오는 자막 조각들 — 뉴스 자막이면 띠에 맞춰 나눈 대로. 타임라인 막대도 이것을 쓴다 (2026-12-25 사장님 "바뀐 갯수만큼 클립이 있어야지") */
+export const capLines = (p: Project, clip: Clip, dur: number, W: number, H: number) =>
+  newsOn(p) && !newsPlain(p, clip.id) ? subtitleLines(newsClip(clip), dur, newsLineSet(p, clip.id), 1920, 1080) : subtitleLines(clip, dur, p.settings, W, H);
+
 /** 지금 있어야 할 뉴스 자막 그림들 */
 function wanted(p: Project): Want[] {
   const n = p.settings.news;
@@ -173,11 +194,9 @@ function wanted(p: Project): Want[] {
   const dz = new Map<string, NewsGfx>();
   // 녹화 때 디자인(클립 newsRec) 위에 클립마다 고친 것(clipSet)
   const recFor = (r?: Clip["newsRec"]): NewsSet => r ? { ...n, ...(r.band !== undefined ? { band: r.band } : {}), ...(r.nameBand !== undefined ? { nameBand: r.nameBand } : {}), ...(r.looks ? { looks: { ...(n.looks || {}), ...(r.looks as NewsSet["looks"]) } } : {}), ...(r.rg ? { rg: r.rg } : {}) } : n;
-  const baseOf = (c: Clip) => { const o = n.clipSet?.[c.id]; const k = JSON.stringify([o || null, c.newsRec || null]); let g = dz.get(k); if (!g) { g = design(newsFor(recFor(c.newsRec), c.id)); dz.set(k, g); } return g; };
+  const baseOf = (c: Clip, i: number) => { const o = [n.clipSet?.[c.id], n.clipSet?.[newsLineKey(c.id, i)]]; const k = JSON.stringify([o || null, c.newsRec || null]); let g = dz.get(k); if (!g) { g = design(newsFor(recFor(c.newsRec), c.id, i)); dz.set(k, g); } return g; };
   const { items } = flatten(p);
   const out: Want[] = [];
-  // 한 화면 글 나누기 — 띠 안 넓이에 맞는 길이로 (1줄 ≈ 글자 102px, 2줄 ≈ 69px)
-  const st: Settings = { ...p.settings, subtitle: { ...p.settings.subtitle, size: (n.lines === 2 ? 104 : 152) * (vert ? VERT_K : 1), maxLines: n.lines, length: "long", wrap: 1 } };
   // 세로 — 띠·이름표 글자를 크게, 띠는 그림 안에 다 들어오게 위로 (놓는 자리는 buildNews 에서 화면 아래쪽)
   const vertOf = (g0: NewsGfx): NewsGfx => {
     if (!vert) return g0;
@@ -187,11 +206,13 @@ function wanted(p: Project): Want[] {
     return { ...g0, looks: lk, pos: { ...(g0.pos || {}), sub: { ...sp, x: 96, y: 420 } } };
   };
   items.forEach((it: FlatItem) => {
-    const lines = subtitleLines(it.clip, it.dur, st, 1920, 1080);
+    const lines = subtitleLines(newsClip(it.clip), it.dur, newsLineSet(p, it.clip.id), 1920, 1080), per = newsFor(n, it.clip.id).lines;
     lines.forEach((ln, k) => {
+      if (ln.cut) return; // 떼어 낸 칸
       const parts = ln.text.split("\n").map((x) => x.trim()).filter(Boolean);
-      const two = n.lines === 2 && parts.length > 1;
-      const g: NewsGfx = { ...vertOf(baseOf(it.clip)), off: { logo: true, head: true, name: !n.name, txt: true }, name: n.name ? n.nameText || "" : "", subMode: "text", sub: two ? parts[0] : parts.join(" "), sub2: two ? parts.slice(1).join(" ") : "", subLines: n.lines === 2 ? 2 : 1 }; // 2줄이면 한 줄 글도 윗줄에
+      const nw = newsFor(n, it.clip.id, k); // 이름표도 고른 것만 따로 (2026-12-25)
+      const two = per === 2 && parts.length > 1;
+      const g: NewsGfx = { ...vertOf(baseOf(it.clip, k)), off: { logo: true, head: true, name: !nw.name, txt: true }, name: nw.name ? nw.nameText || "" : "", subMode: "text", sub: two ? parts[0] : parts.join(" "), sub2: two ? parts.slice(1).join(" ") : "", subLines: per === 2 ? 2 : 1 }; // 2줄이면 한 줄 글도 윗줄에
       const key = hash(JSON.stringify(g));
       if (n.hidden?.includes(`news-${it.clip.id}-${k}`)) return; // 지운 것
       if (n.clipSet?.[it.clip.id]?.plain) return; // 이 클립은 보통 메인텍스트
@@ -203,12 +224,30 @@ function wanted(p: Project): Want[] {
   return out;
 }
 
+/** 뉴스 자막 그림의 움직임 — 메인텍스트 애니메이션 그대로 (칸마다). 효과음은 메인텍스트 쪽에서 낸다 (2026-12-25) */
+const newsAnim = (p: Project, clip: Clip | undefined, i: number): Layer["anim"] => {
+  const a = clip ? subAnimOf(p, clip, i) : null;
+  return a ? ({ ...Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)), sfx: "none" } as Layer["anim"]) : undefined;
+};
+const newsAt = (id: string) => { const m = /^news-(.+)-(\d+)$/.exec(id); return m ? { clip: m[1], i: Number(m[2]) } : null; };
+/** 이미 그린 뉴스 자막 그림에 바로 — 그림은 그대로라 다시 그리지 않는다 */
+export function syncNewsAnim(p: Project) {
+  const cs = new Map(p.scenes.flatMap((s) => s.clips).map((c) => [c.id, c]));
+  for (const l of p.layers || []) {
+    const at = l.news ? newsAt(l.id) : null;
+    if (!at) continue;
+    const a = newsAnim(p, cs.get(at.clip), at.i);
+    if (a) l.anim = a; else delete l.anim;
+  }
+}
+
 /** 뉴스 자막 그림이 지금 글·디자인과 같은가 (다시 그릴 것이 없으면 true) */
 export function newsUpToDate(p: Project) {
   const have = new Map((p.layers || []).filter((l) => l.news).map((l) => [l.id, l]));
   const want = wanted(p).filter((w) => !NONE.has(w.key));
   if (want.length !== have.size) return false;
-  return want.every((w) => { const l = have.get(w.id); return l && l.news === w.key && l.from === w.from && l.to === w.to && (l.ts ?? 0) === (w.ts ?? 0) && l.te === w.te; });
+  const cs = new Map(p.scenes.flatMap((s) => s.clips).map((c) => [c.id, c]));
+  return want.every((w) => { const l = have.get(w.id); return l && JSON.stringify(l.anim || null) === JSON.stringify(newsAnim(p, cs.get(w.from), newsAt(w.id)!.i) || null) && l.news === w.key && l.from === w.from && l.to === w.to && (l.ts ?? 0) === (w.ts ?? 0) && l.te === w.te; });
 }
 
 /** 모자란 그림을 그려 PC(웹은 이 브라우저)에 두고, 놓을 레이어 목록을 돌려준다 */
@@ -253,6 +292,10 @@ export async function buildNews(p: Project, b: { lib: { saveImage?: (dir: string
 
 /** 프로젝트에 놓기 — 뉴스 자막 그림은 맨 위 */
 export function putNews(p: Project, r: { assets: Asset[]; layers: Layer[]; shift?: { x: number; y: number } }) {
+  putNewsLayers(p, r);
+  syncNewsAnim(p);
+}
+function putNewsLayers(p: Project, r: { assets: Asset[]; layers: Layer[]; shift?: { x: number; y: number } }) {
   for (const a of r.assets) p.assets[a.id] = a;
   // 그리는 동안 끌어 옮겼거나 잠금·눈을 바꿨으면 — 지금 모습을 지킨다 (그리기 시작한 때 자리로 튀어 돌아가던 것, 2026-12-24)
   const cur = new Map((p.layers || []).filter((l) => l.news).map((l) => [l.id, l]));

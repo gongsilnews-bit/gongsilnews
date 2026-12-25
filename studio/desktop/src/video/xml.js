@@ -100,7 +100,7 @@ async function exportXml(p, outFile, onProgress = () => {}) {
     const ranges = clip.type === "voice" ? null : tl.keepRanges(clip);
     if (ranges && visual === srcA && ok(visual) && visual.kind === "video") {
       // 촬영 클립 — 남길 구간마다 한 조각 (지운 단어 자리는 잘림)
-      const sp = tl.srcSpeed(clip);
+      const sp = tl.hasCurve(clip) ? ranges.reduce((a, r) => a + r.e - r.s, 0) / dur : tl.srcSpeed(clip); if (tl.hasCurve(clip)) skipped.add("속도 곡선 (평균 빠르기로)");
       const f = await fileOf(srcFile(visual), "video", visual);
       const v0 = fitScale(visual, fill);
       const lv = vol(st.sourceVolume) * vol(clip.volume);
@@ -128,7 +128,7 @@ async function exportXml(p, outFile, onProgress = () => {}) {
     }
     // 화면을 바꾼 촬영·녹음 클립 (사진 + 따로 녹음한 소리, 오디오로 편집하기) — 원본 소리는 A1 에 남길 구간만
     if (ranges && srcA && visual !== srcA && ok(srcA) && (srcA.kind === "audio" || srcA.hasAudio) && !clip.muted && !offs.source) {
-      const sp = tl.srcSpeed(clip);
+      const sp = tl.hasCurve(clip) ? ranges.reduce((a, r) => a + r.e - r.s, 0) / dur : tl.srcSpeed(clip); if (tl.hasCurve(clip)) skipped.add("속도 곡선 (평균 빠르기로)");
       const f = await fileOf(srcFile(srcA), "audio", srcA);
       let t = start;
       for (const r of ranges) {

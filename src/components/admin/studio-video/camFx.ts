@@ -314,7 +314,7 @@ export function useCamFx(): [CamFx, (n: CamFx) => void, CamFxStatus] {
 /* ── MediaPipe 불러오기는 하나씩 차례로 — 불러올 때 공용 자리(ModuleFactory)를 잠깐 쓰고 비우므로,
    배경(나누기)과 얼굴(점 찾기)을 동시에 불러오면 한쪽이 "ModuleFactory not set" 으로 실패한다 (2026-12-18 배경 안 먹힘) ── */
 let mpQueue: Promise<unknown> = Promise.resolve();
-function mpLoad<T>(make: () => Promise<T>): Promise<T> {
+export function mpLoad<T>(make: () => Promise<T>): Promise<T> {
   const p = mpQueue.then(make, make);
   mpQueue = p.catch(() => {});
   return p;

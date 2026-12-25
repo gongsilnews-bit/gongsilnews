@@ -8,10 +8,19 @@ import { ShapeDeco, shapeClip } from "./ShapeDeco";
 import { hasShapeDeco, shapeInset } from "./shapes";
 import { RATIO_SIZE, rgba, volAt } from "./types";
 /** 클립 소리 배수 — 볼륨 키프레임이 있으면 그 선을 따라 (2026-10-25) */
-const cgOf = (c: Clip, loc: number) => (c.volKf?.length ? volAt(c.volKf, loc) : c.volume ?? 1);
+const fdOf = (o: { fadeIn?: number; fadeOut?: number }, loc: number, dur: number) => {
+  const fi = Math.min(dur / 2, Number(o.fadeIn) || 0), fo = Math.min(dur / 2, Number(o.fadeOut) || 0);
+  return Math.max(0, Math.min(1, fi > 0 ? loc / fi : 1, fo > 0 ? (dur - loc) / fo : 1));
+};
+const cgOf = (c: Clip, loc: number, dur: number) => (c.volKf?.length ? volAt(c.volKf, loc) : c.volume ?? 1) * fdOf(c, loc, dur);
+/** 빠르기에 따라 높낮이도 바꿀지 (캡컷 [오디오 음조 변경]) */
+const pitchOf = (el: HTMLMediaElement, c: Clip) => { const keep = !c.pitch; if (el.preservesPitch !== keep) el.preservesPitch = keep; };
 import { fontCss, fontWeight } from "@/lib/studio-video/fonts";
 import { useFonts } from "./Pickers";
-import { subStyleLine, effLeading, effSpacing, zLayers, sfxEvents, animAt, animCss, animOf, subAnimOf, layerSpan, clipOrder, clipText, flatten, motionCss, motionOf, layersAt, layerWindow, layerRange, musicLayers, sourceTimeAt, speedOf, srcSpeed, subStyleOf, subtitleLines, subWordOf, lineWords, wordState, layerAtTime, imgRect, kfAt, clipKeys, clipKeyBase, clipBaseRect, cropOf, adjMatrix, adjSvgValues } from "./timeline";
+import { fxSvg, hasFx, keyOn, maskOn, maskUrl, pxOn, skinOn, type ClipFx } from "./clipFx";
+import { FxEdit, FxView } from "./FxView";
+import { clipFxAt, layFxAt } from "./aiFx";
+import { syOf, subStyleLine, effLeading, effSpacing, zLayers, sfxEvents, animAt, animCss, animOf, subAnimOf, layerSpan, clipOrder, clipText, flatten, motionCss, motionOf, layersAt, layerWindow, layerRange, musicLayers, sourceTimeAt, speedOf, rateAt, subStyleOf, subtitleLines, subWordOf, lineWords, wordState, layerAtTime, imgRect, kfAt, clipKeys, clipKeyBase, clipBaseRect, cropOf, adjMatrix, adjSvgValues } from "./timeline";
 import { C, Icon } from "./ui";
 import { transAt, transStyle } from "./transitions";
 import { TransFx } from "./TransFx";
@@ -36,7 +45,9 @@ type Props = {
   /** 함께 고른 것들 (레이어 id · "__sub") — 테두리만 보여 준다 */
   selMore?: string[];
   /** 메인텍스트 칸을 보는 중 — 뉴스 자막 그림(= 메인텍스트)에 고른 테두리 (2026-12-24) */
-  selNews?: boolean;
+  selNews?: boolean | "line"; // "line" = 띠 자막만 (제목·로고는 빼고 — 타임라인에서 메인텍스트를 골랐을 때)
+  /** 타임라인 — 지금 보이는 자막이 골라져 있나. 켜지면 자막에 손잡이, 꺼지면 뺀다 (안 주면 예전대로) */
+  subOn?: boolean;
   onLayerPick?: (id: string, multi?: boolean) => void;
   /** tau = 그 레이어가 나타난 때부터 지금까지 초 (키프레임이 있으면 그 시각 점을 고친다) */
   onLayerMove?: (id: string, patch: Partial<Layer>, first: boolean, tau: number) => void;
@@ -113,7 +124,7 @@ function InlineEdit({ text, style, onDone }: { text: string; style: React.CSSPro
 }
 
 /** 올린 영상 (타임라인 V2 위) — 미리보기 시각에 맞춰 재생·찾아가기. 짧으면 처음부터 다시 */
-function LayerVideo({ url, time, playing, rate, volume, style }: { url: string; time: number; playing: boolean; rate: number; volume: number; style: React.CSSProperties }) {
+function LayerVideo({ url, time, playing, rate, volume, style, cors }: { cors?: boolean; url: string; time: number; playing: boolean; rate: number; volume: number; style: React.CSSProperties }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = ref.current;
@@ -132,10 +143,10 @@ function LayerVideo({ url, time, playing, rate, volume, style }: { url: string; 
     if (!playing && !v.paused) v.pause();
   }, [time, playing, rate, volume]);
   useEffect(() => () => ref.current?.pause(), []);
-  return <video ref={ref} src={url} playsInline preload="auto" style={style} />;
+  return <video key={cors ? "c" : "n"} ref={ref} src={url} crossOrigin={cors ? "anonymous" : undefined} playsInline preload="auto" style={style} />;
 }
 
-const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width, onTime, onPlaying, previewRate = 1, selLayer = "", selMore, selNews = false, onLayerPick, onLayerMove, onLayerText, onSubText, onVisualMove, onVisualXf, onSubMove, onBoxPick, subPick, visualOpen = "", onVisualOpen, onVisualLock, onPreviewMenu, busyNote }, ref) {
+const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width, onTime, onPlaying, previewRate = 1, selLayer = "", selMore, selNews = false, subOn, onLayerPick, onLayerMove, onLayerText, onSubText, onVisualMove, onVisualXf, onSubMove, onBoxPick, subPick, visualOpen = "", onVisualOpen, onVisualLock, onPreviewMenu, busyNote }, ref) {
   const [editing, setEditing] = useState(""); // 고치는 중: 애셋 id 또는 "sub:클립id"
   const boxRef = useRef<HTMLDivElement>(null);
   const [W, H] = RATIO_SIZE[project.ratio] || RATIO_SIZE["16:9"];
@@ -182,6 +193,8 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   // 클립 경계 검은 화면 막기 (2026-10-18) — 화면 파일이 바뀌는 순간 앞 장면을 그림으로 떠서 덮어 두고, 새 화면이 뜨면 걷는다
   const imgRef = useRef<HTMLImageElement>(null);
   const holdRef = useRef<HTMLCanvasElement>(null);
+  const fxSrc = useRef<Record<string, HTMLElement | null>>({}), fxOther = useRef<HTMLImageElement>(null);
+  const mainCors = useMemo(() => project.scenes.some((sc) => sc.clips.some((c) => pxOn(c.fx))), [project]); // 화면을 읽어 그리려면 영상 창을 이렇게 연다
   const [hold, setHold] = useState<React.CSSProperties | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const releaseHold = () => {
@@ -275,8 +288,9 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
       // 넣은 영상 소리 — [원본 소리] 칩·썸네일 메뉴의 값만 (목소리 칩 볼륨과는 따로)
       const vv = Math.max(0, Math.min(2, c.visualVolume || 0));
       v.muted = sameSource ? Boolean(c.muted) || Boolean(project.settings.off?.source) : vv <= 0;
-      v.volume = (sameSource ? Math.max(0, Math.min(1, (st.sourceVolume ?? 1) * cgOf(c, loc))) : Math.min(1, vv)) * xg;
-      v.playbackRate = rateOk(previewRate * (sameSource ? srcSpeed(c) : 1));
+      v.volume = (sameSource ? Math.max(0, Math.min(1, (st.sourceVolume ?? 1) * cgOf(c, loc, it.dur))) : Math.min(1, vv * fdOf(c, loc, it.dur))) * xg;
+      v.playbackRate = rateOk(previewRate * (sameSource ? rateAt(c, loc) : 1));
+      pitchOf(v, c);
       if (bgRef.current && fill === "blur") {
         try {
           if (force || Math.abs(bgRef.current.currentTime - target) > 0.5) bgRef.current.currentTime = target;
@@ -299,7 +313,8 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         const sp = speedOf(c, project.settings);
         const target = loc * sp;
         a.playbackRate = rateOk(sp * previewRate);
-        a.volume = Math.max(0, Math.min(1, (project.settings.voice?.volume ?? 1) * cgOf(c, loc))) * xg;
+        pitchOf(a, c);
+        a.volume = Math.max(0, Math.min(1, (project.settings.voice?.volume ?? 1) * cgOf(c, loc, it.dur))) * xg;
         if (force || Math.abs(a.currentTime - (Number(c.voice.o) || 0) - target) > 0.3) {
           try {
             a.currentTime = (Number(c.voice.o) || 0) + Math.min(target, Math.max(0, (c.voice.duration || 0) - 0.01)); // o = 나눈 클립의 파일 안 시작
@@ -318,8 +333,9 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     const a = voiceRef.current;
     if (a) {
       if (c.type !== "voice" && c.src && !sameSource && project.assets[c.src.asset]?.hasAudio && !c.muted && !project.settings.off?.source) {
-        a.volume = Math.max(0, Math.min(1, (project.settings.sourceVolume ?? 1) * cgOf(c, loc))) * xg;
-        a.playbackRate = rateOk(previewRate * srcSpeed(c));
+        a.volume = Math.max(0, Math.min(1, (project.settings.sourceVolume ?? 1) * cgOf(c, loc, it.dur))) * xg;
+        a.playbackRate = rateOk(previewRate * rateAt(c, loc));
+        pitchOf(a, c);
         const target = sourceTimeAt(c, loc);
         if (Math.abs(a.currentTime - target) > (force ? 0.12 : 0.3)) {
           try {
@@ -526,7 +542,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   // 자막 — 메인텍스트 키프레임이 있으면 그 시각 자리·크기·회전 (굽기 render.js 와 같은 값, 2026-10-20)
   const lines = clip && item && (!newsOn(project) || newsPlain(project, clip.id)) ? subtitleLines(clip, item.dur, project.settings, W, H) : []; // 뉴스 자막이면 그림(news 레이어)으로
   const lineI = lines.findIndex((l) => local >= l.s && local < l.e + 0.001);
-  const line = lineI >= 0 ? lines[lineI] : null;
+  const line = lineI >= 0 && !lines[lineI].cut ? lines[lineI] : null;
   const st0 = subStyleLine(project.settings, clip, lineI); // 고른 줄만 바꾼 서식이 있으면 그 줄은 그것 (2026-12-24)
   const subK = clip?.subKf?.length ? kfAt(clip.subKf, local, typeof st0.x === "number" && typeof st0.y === "number" ? { x: st0.x, y: st0.y, s: 1, r: Number(st0.rot) || 0, o: 1 } : { s: 1, r: Number(st0.rot) || 0, o: 1 }) : null;
   const st = subK ? { ...st0, x: subK.x, y: subK.y, size: (st0.size || 100) * subK.s, rot: subK.r } : st0;
@@ -562,20 +578,49 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     const sp = layerSpan(project, l, flat.items, clip.id, project.settings, order);
     return sp ? local - sp.a : 0;
   };
+  const lenOf = (l: Layer) => { const r = layerRange(project, l, flat.items); return r ? r.e - r.s : 1e9; };
+  const lFade = (l: Layer) => (l.fadeIn || l.fadeOut ? fdOf(l, tauOf(l), lenOf(l)) : 1);
   const resolved = (l: Layer) => (l.kf?.length || (l.type === "text" && (l.opacity ?? 1) < 0.999) ? layerAtTime(l, tauOf(l)) : l);
   // 사진·스티커 + 올린 영상 (타임라인 V2 위, 화면 속 화면 — 2026-10-20)
   const overImages = over.filter((l) => l.type === "image" && l.asset && (project.assets[l.asset]?.kind === "image" || project.assets[l.asset]?.kind === "video"));
   const isVidLayer = (l: Layer) => Boolean(l.asset && project.assets[l.asset]?.kind === "video");
   /** 올린 영상 그 시각 (영상 안 초) */
   const vidTime = (l: Layer) => {
-    if (l.sync && clip?.src && clip.src.asset === l.sync.a) return Math.max(0, sourceTimeAt(clip, local) + (Number(l.sync.o) || 0)); // 녹화 레이어 — 메인과 같은 시각
+    if (l.sync && clip?.src && (clip.src.asset === l.sync.a || project.assets[clip.src.asset]?.proc?.from === l.sync.a)) return Math.max(0, sourceTimeAt(clip, local) + (Number(l.sync.o) || 0)); // 녹화 레이어 — 메인과 같은 시각
     const rg = layerRange(project, l, flat.items, order);
     return (Number(l.vs) || 0) + Math.max(0, t - (rg?.s ?? 0));
   };
-  const media = (l: Layer, a: { url: string }, style: React.CSSProperties) =>
-    isVidLayer(l) ? <LayerVideo url={a.url} time={vidTime(l)} playing={playing} rate={previewRate} volume={l.muted ? 0 : Math.max(0, Math.min(1, l.volKf?.length ? volAt(l.volKf, vidTime(l) - (Number(l.vs) || 0)) : l.volume ?? 1))} style={style} />
+  // 크로마 키·마스크·피부 보정 (2026-12-25) — 굽기 fx.js 와 같은 계산. 필터 정의는 아래 <svg> 에
+  const fxDefs: { id: string; html: string }[] = [];
+  const fxCss = (id: string, fx: ClipFx | undefined, adj: Clip["adj"], mw: number, ar: number, at?: { left: number; top: number; width: number; height: number }): React.CSSProperties => {
+    const o: React.CSSProperties = {}, m = maskOn(fx);
+    if (keyOn(fx) || skinOn(fx)) { fxDefs.push({ id: `gsfx-${id}`, html: fxSvg(fx, adj, mw) }); o.filter = `url(#gsfx-${id})`; }
+    if (m) { const u = maskUrl(m, ar), sz = at ? `${at.width}px ${at.height}px` : "100% 100%", ps = at ? `${at.left}px ${at.top}px` : "0 0"; Object.assign(o, { maskImage: u, maskSize: sz, maskPosition: ps, maskRepeat: "no-repeat" }); }
+    return o;
+  };
+  const media = (l: Layer, a: { url: string; width?: number; height?: number }, style0: React.CSSProperties) => {
+    let style = style0;
+    const px = pxOn(l.fx) && !isGif(a); // 칸마다 그리는 효과 — 원래 것은 숨기고 캔버스를 같은 자리에 (2026-12-25)
+    if (px) {
+      const hide: React.CSSProperties = { ...style0, position: "absolute", inset: 0, opacity: 0 };
+      return (
+        <div style={{ position: "relative", width: "100%", height: "100%", pointerEvents: "none" }}>
+          {isVidLayer(l) ? <LayerVideo cors url={a.url} time={vidTime(l)} playing={playing} rate={previewRate} volume={l.muted ? 0 : Math.max(0, Math.min(1, (l.volKf?.length ? volAt(l.volKf, tauOf(l)) : l.volume ?? 1) * lFade(l)))} style={hide} />
+            : <img key="c" src={a.url} crossOrigin="anonymous" alt="" draggable={false} style={hide} />}
+          <FxView get={() => fxSrc.current[l.id]?.querySelector<HTMLVideoElement | HTMLImageElement>("video,img")} fx={layFxAt(l.fx, lenOf(l))!} tau={tauOf(l)} w={l.fit === "cover" || l.fit === "contain" ? boxW : Math.max(0.03, l.w ?? 0.35) * boxW} srcAlpha={!isVidLayer(l) || /\.alpha\.webm/i.test(a.url)} style={{ ...style0, position: "absolute", inset: 0 }} />
+          <span ref={(el) => { fxSrc.current[l.id] = el?.parentElement || null; }} style={{ display: "none" }} />
+        </div>
+      );
+    }
+    if (hasFx(l.fx)) {
+      const ar = a.width && a.height ? a.width / a.height : 1;
+      const k = l.fit === "cover" ? Math.max(boxW / ar, boxH) : l.fit === "contain" ? Math.min(boxW / ar, boxH) : 0; // 채우기 — 그림이 놓인 자리 (높이)
+      style = { ...style0, ...fxCss(l.id, l.fx, undefined, k ? k * ar : Math.max(0.03, l.w ?? 0.35) * boxW, ar, k ? { left: (boxW - k * ar) / 2, top: (boxH - k) / 2, width: k * ar, height: k } : undefined) };
+    }
+    return isVidLayer(l) ? <LayerVideo url={a.url} time={vidTime(l)} playing={playing} rate={previewRate} volume={l.muted ? 0 : Math.max(0, Math.min(1, (l.volKf?.length ? volAt(l.volKf, tauOf(l)) : l.volume ?? 1) * lFade(l)))} style={style} />
       : isGif(a) && clip ? <GifMotion url={a.url} t={Math.max(0, local - (layerSpan(project, l, flat.items, clip.id, project.settings, order)?.a ?? 0))} style={style} />
       : <img src={a.url} alt="" draggable={false} style={style} />;
+  };
   const overTexts = over.filter((l) => l.type === "text" && String(l.text || "").trim());
   // 겹치는 순서 (뒤 → 앞) — 스티커·사진·화면 글자 함께. 굽기와 같다 (timeline.zLayers)
   const overZ = zLayers(project, over).filter((l) => overImages.includes(l) || overTexts.includes(l));
@@ -649,6 +694,11 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   useEffect(() => { if (selLayer) setPick(""); }, [selLayer]);
   // 클립 목록 자막 아이콘으로 고르기 — 그 클립에 왔을 때 (클립이 바뀌어 풀리는 것보다 뒤에)
   useEffect(() => { if (subPick && clip?.id === subPick.clipId) setPick("sub"); }, [subPick, clip?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 타임라인에서 고른 메인텍스트 — 미리보기에도 손잡이 (2026-12-25 사장님 "선택되었을 때 변형 프레임이 보여야지")
+  useEffect(() => { if (subOn !== undefined) setPick((q) => (subOn ? "sub" : q === "sub" ? "" : q)); }, [subOn, clip?.id]); // eslint-disable-line react-hooks/set-state-in-effect
+  // 타임라인에서 고르기를 풀면 메인 화면 테두리도 (2026-12-25 사장님 "다른 곳 클릭하면 해제가 되어야")
+  useEffect(() => { if (subOn !== undefined && visualOpen !== clip?.id) setPick((q) => (q === "visual" ? "" : q)); }, [visualOpen, clip?.id]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  const newsSel = (l: Layer) => Boolean(selNews && l.news && (selNews !== "line" || /^news-.+-\d+$/.test(l.id)));
   const startBox = (kind: "visual" | "sub", mode: "move" | Corner | "e" | "w" | "n" | "s", e: React.PointerEvent) => {
     const slop = kind === "visual" ? 8 : 3; // 메인 화면은 살짝 밀려도 안 움직이게 (사진 움직임이 풀리던 문제)
     const can = kind === "visual" ? onVisualMove && clip : onSubMove;
@@ -810,7 +860,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   /** 고른 애셋 테두리 + 네 모서리 크기 손잡이 */
   // cl — 화면 밖으로 나간 만큼 손잡이를 안쪽으로 (레이어가 화면보다 클 때도 잡을 수 있게, 2026-12-24)
   const frame = (l: Layer, cl: { t: number; r: number; b: number; l: number } = { t: 0, r: 0, b: 0, l: 0 }) =>
-    (l.id === selLayer || (selNews && l.news)) && onLayerMove ? (
+    (l.id === selLayer || newsSel(l)) && onLayerMove ? (
       <span style={{ position: "absolute", pointerEvents: "none", ...cropInset(l) }}>
         {/* 브루처럼 — 청록 테두리 + 좌우 가운데 둥근 손잡이 + 아래 가운데 돌리기 동그라미 (2026-12-24 사장님 "선택하면 이렇게") */}
         <span style={{ position: "absolute", inset: -4, border: `2px solid ${PICK_LINE}`, borderRadius: 3, pointerEvents: "none" }} />
@@ -844,7 +894,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     return cr ? { top: `${cr.t * 100}%`, right: `${cr.r * 100}%`, bottom: `${cr.b * 100}%`, left: `${cr.l * 100}%` } : { inset: 0 };
   }
   // 잠근 것도 클립 목록에서 고르면 끌어 옮길 수 있다 (2026-12-24 사장님 "뉴스자막으로 선택되면 움직일 수 없어")
-  const canGrab = (l: Layer) => Boolean(onLayerMove) && (l.news ? !project.settings.subLock || selNews : !l.lock || l.id === selLayer); // 뉴스 자막(= 메인텍스트)은 메인텍스트 자물쇠를 따른다
+  const canGrab = (l: Layer) => Boolean(onLayerMove) && (l.news ? !project.settings.subLock || newsSel(l) : !l.lock || l.id === selLayer); // 뉴스 자막(= 메인텍스트)은 메인텍스트 자물쇠를 따른다
   // 잠긴 것도 미리보기에서 누르면 골라진다 (2026-12-24 사장님: "선택해도 되도록 마우스 클릭") — 그 누름으로는 안 움직이고, 골라진 뒤 끌면 옮겨진다
   const dragStyle = (l: Layer): React.CSSProperties => (canGrab(l) ? { pointerEvents: "auto", cursor: "move", touchAction: "none", userSelect: "none" } : onLayerMove ? { pointerEvents: "auto", cursor: "pointer", touchAction: "none", userSelect: "none" } : { pointerEvents: "none" });
 
@@ -878,7 +928,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     if (!keys) return null;
     const kk = kfAt(keys, loc, clipKeyBase(project, c, W, H))!;
     const br = clipBaseRect(project, c, W, H);
-    return { k: kk, br, css: `translate(${((kk.x - br.x) * boxW).toFixed(2)}px, ${((kk.y - br.y) * boxH).toFixed(2)}px) rotate(${kk.r.toFixed(2)}deg) scale(${kk.s.toFixed(4)})`, op: Math.max(0, Math.min(1, kk.o)) };
+    return { k: kk, br, css: `translate(${((kk.x - br.x) * boxW).toFixed(2)}px, ${((kk.y - br.y) * boxH).toFixed(2)}px) rotate(${kk.r.toFixed(2)}deg) scale(${kk.s.toFixed(4)}, ${(kk.s * syOf(c.fx)).toFixed(4)})`, op: Math.max(0, Math.min(1, kk.o)) };
   };
   const xf = xfOf(clip, local);
   // 색 보정·필터 — SVG 색 행렬 (굽기 colorchannelmixer 와 같은 값)
@@ -889,6 +939,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     const cr = c ? cropOf(c.crop) : null;
     if (!c || !cr) return undefined;
     const b = clipBaseRect(project, c, W, H);
+    b.h /= syOf(c.fx); // 요소 안 좌표 — 세로 배율은 나중에 곱한다
     const rw = b.w * boxW, rh = b.h * boxH;
     if (c.box) return `inset(${(cr.t * rh).toFixed(2)}px ${(cr.r * rw).toFixed(2)}px ${(cr.b * rh).toFixed(2)}px ${(cr.l * rw).toFixed(2)}px)`;
     const L = (b.x - b.w / 2) * boxW, T = (b.y - b.h / 2) * boxH;
@@ -903,7 +954,15 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   const mediaStyle0: React.CSSProperties = vbox
     ? { position: "absolute", ...vRect, objectFit: "fill", transform: joinT(xf?.css, flipOf(clip || undefined)), opacity: xf?.op, filter: adjF(clip) || undefined, clipPath: shapeClip(clip, vRect.width, vRect.height) || cropClip(clip) }
     : { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fill === "cover" ? "cover" : "contain", transform: joinT(xf?.css, flipOf(clip || undefined)), opacity: xf?.op, filter: adjF(clip) || undefined, clipPath: cropClip(clip) };
-  const mediaStyle: React.CSSProperties = { ...mediaStyle0, ...blankHide };
+  /** 클립 화면 효과 — 채우기로 놓인 그림 자리에 맞춘다 */
+  const clipFxCss = (c: Clip | null | undefined, v: { width?: number; height?: number } | null | undefined): React.CSSProperties => {
+    if (!c || !v || !hasFx(c.fx) || pxOn(c.fx)) return {};
+    const b = clipBaseRect(project, c, W, H), w = b.w * boxW, h = (b.h / syOf(c.fx)) * boxH;
+    return fxCss(c.id, c.fx, c.adj, w, v.width && v.height ? v.width / v.height : w / h, c.box ? undefined : { left: b.x * boxW - w / 2, top: b.y * boxH - h / 2, width: w, height: h });
+  };
+  const mediaStyle: React.CSSProperties = { ...mediaStyle0, ...clipFxCss(clip, visual), ...blankHide };
+  const mainPx = Boolean(clip && visual && !clip.blank && pxOn(clip.fx));
+  const mainFx = clip && mainPx ? <FxView key={clip.id} get={() => (visual!.kind === "video" ? elOf(visual!.url) : imgRef.current)} fx={clipFxAt(clip, item!.dur)!} adj={clip.adj} tau={local} w={vRect.width * Math.max(0.2, xf?.k.s ?? 1)} srcAlpha={visual!.kind === "image"} style={{ ...mediaStyle0, filter: undefined }} /> : null;
   const blurT = `scale(${clip?.flipX ? -1.15 : 1.15}, ${clip?.flipY ? -1.15 : 1.15})`;
   const blurF = `${adjF(clip)} blur(18px) brightness(0.8)`.trim();
   const vUrl = visual?.url || "";
@@ -950,7 +1009,21 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   const mainZ = trLook ? ((tr!.live === "to") === trLook.toOnTop ? 2 : 1) : undefined; // 고급 줌 아웃은 앞 화면이 위
   const otherFit = other ? other.clip.fill || project.settings.fill : "contain";
   const otherXf = other ? xfOf(other.clip, tr!.live === "from" ? 0 : Math.max(0, other.dur - 0.04)) : null;
-  const otherMedia: React.CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: otherFit === "cover" ? "cover" : "contain", transform: joinT(otherXf?.css, flipOf(other?.clip)), opacity: otherXf?.op, filter: adjF(other?.clip) || undefined, clipPath: other?.clip.box ? undefined : cropClip(other?.clip) };
+  const otherMedia: React.CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: otherFit === "cover" ? "cover" : "contain", transform: joinT(otherXf?.css, flipOf(other?.clip)), opacity: otherXf?.op, filter: adjF(other?.clip) || undefined, clipPath: other?.clip.box ? undefined : cropClip(other?.clip), ...(other && other.clip.id !== clip?.id && !other.clip.box ? clipFxCss(other.clip, otherVis) : {}) };
+  const otherPx = Boolean(other && otherVis && pxOn(other.clip.fx)), otherTau = other ? (tr!.live === "from" ? 0 : Math.max(0, other.dur - 0.04)) : 0;
+  /** 마스크 손잡이·붓이 놓일 자리 (FxEdit) */
+  const fxPlace = (id: string) => {
+    if (clip && id === clip.id && visual) {
+      const s = xf?.k.s ?? 1;
+      return { id, cx: xf ? xf.k.x * boxW : vRect.left + vRect.width / 2, cy: xf ? xf.k.y * boxH : vRect.top + vRect.height / 2, w: vRect.width * s, h: vRect.height * s * syOf(clip.fx), r: xf?.k.r || 0, fx: clip.flipX, fy: clip.flipY };
+    }
+    const l0 = overImages.find((x) => x.id === id);
+    if (!l0) return null;
+    const l = resolved(l0), a = project.assets[l.asset!], ar = a?.width && a?.height ? a.width / a.height : 1;
+    if (l.fit === "cover" || l.fit === "contain") { const h = l.fit === "cover" ? Math.max(boxW / ar, boxH) : Math.min(boxW / ar, boxH); return { id, cx: boxW / 2, cy: boxH / 2, w: h * ar, h, r: 0, fx: l.flipX, fy: l.flipY }; }
+    const r = imgRect(l, a, boxW, boxH);
+    return { id, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height, r: Number(l.rot) || 0, fx: l.flipX, fy: l.flipY };
+  };
   /** 키프레임·돌린 화면 고르기 — 옮기기·모서리(크기)·돌리기 손잡이 → onVisualXf (x·y·s·r) */
   const startXf = (mode: "move" | Corner, e: React.PointerEvent) => {
     if (!onVisualXf || !clip || !xf) return;
@@ -1047,12 +1120,12 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         if (onVis && !vlocked && clip && onVisualOpen && (e.ctrlKey || e.metaKey || e.shiftKey)) { setPick("visual"); onVisualOpen(clip.id, true); return; } // Ctrl = 함께 고르기 // 잠근 메인 화면은 미리보기에서 안 잡힌다 (클립 목록에서 고르면 된다)
         if (onVis && !vlocked) setPick("visual"); // 누르자마자 테두리·손잡이가 보이게
         if (onVis && !vlocked && onVisualOpen && clip && visualOpen !== clip.id) onVisualOpen(clip.id);
-        else if (!onVis && visualOpen) onVisualLock?.();
+        else if (!onVis) onVisualLock?.(); // 화면 밖 검은 곳
       }}
       onDoubleClick={(e) => { if (clip && visual && !(e.target as HTMLElement).closest?.("[data-layer]")) onVisualOpen?.(clip.id); }}
       onContextMenu={(e) => { if (!onPreviewMenu || !clip) return; e.preventDefault(); const t = (e.target as HTMLElement).closest?.<HTMLElement>("[data-layer]")?.dataset.layer || ""; onPreviewMenu({ x: e.clientX, y: e.clientY, target: t, clipId: clip.id }); }}>
       {/* 화면보다 크게 키운 사진·영상이 웹 기본 규칙(max-width:100%)에 가로만 눌려 찌그러지던 것 (2026-12-17 사장님: "비율조정을 하면 찌그러지게") */}
-      <style>{"[data-preview] img,[data-preview] video{max-width:none!important;max-height:none!important}"}</style>
+      <style>{"[data-preview] img,[data-preview] video{max-width:none!important;max-height:none!important}.gsfx-off [data-preview] img,.gsfx-off [data-preview] video{filter:none!important}.gsfx-off [data-preview] .gsfx-cv{display:none!important}.gsfx-off [data-preview] video[crossorigin],.gsfx-off [data-preview] img[crossorigin]{opacity:1!important}"}</style>
       {busyNote && (
         // 가운데 크게 — 하얀 점 세 개 + 글 (2026-12-24 사장님 "너무 작아 · 하얀색 점점점 크게 · 가운데에")
         <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", zIndex: 50, pointerEvents: "none", padding: "22px 34px", borderRadius: 18, background: "rgba(10,10,12,0.72)", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, whiteSpace: "nowrap" }}>
@@ -1063,12 +1136,13 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
       )}
       {/* 지금 클립 화면 — 화면전환 중이면 효과대로 움직인다 */}
       {/* 누름은 받지 않는다 — 메인 화면 뒤 사진도 눌러 고르게. 메인 화면 고르기는 바깥 판이 자리로 계산 (2026-12-24) */}
-      <div style={{ position: "absolute", inset: 0, overflow: "hidden", zIndex: mainZ, pointerEvents: "none", ...(trLook ? (tr!.live === "from" ? trLook.from : trLook.to) : {}) }}>
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden", zIndex: mainZ, pointerEvents: "none", mixBlendMode: clip?.fx?.blend && overZ.some((l) => l.under && l.type === "image" && !l.news) ? clip.fx.blend : undefined, ...(trLook ? (tr!.live === "from" ? trLook.from : trLook.to) : {}) }}>
         {visual?.kind === "image" ? (
           // 사진 움직임 — 채운 화면 통째로 (굽기 render.js zoompan 과 같은 계산)
           <div style={{ position: "absolute", inset: 0, transform: motionCss(clip ? motionOf(project, clip) : null, item ? (t - item.start) / Math.max(0.01, item.dur) : 0), transformOrigin: "50% 50%" }}>
             {fill === "blur" && !vbox && <img src={vUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: blurF, transform: blurT, ...blankHide }} />}
-            <img ref={imgRef} src={vUrl} alt="" style={mediaStyle} onLoad={releaseHold} />
+            <img key={mainCors ? "c" : "n"} ref={imgRef} src={vUrl} crossOrigin={mainCors ? "anonymous" : undefined} alt="" style={mainPx ? { ...mediaStyle, opacity: 0 } : mediaStyle} onLoad={releaseHold} />
+            {mainFx}
           </div>
         ) : visual && fill === "blur" && !vbox && (
           <video ref={bgRef} src={vUrl} muted playsInline preload="auto" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: blurF, transform: blurT, ...blankHide }} />
@@ -1076,12 +1150,13 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         {[0, 1].map((k) => {
           const on = front.current === k && visual?.kind === "video";
           return (
-            <video key={k} ref={k ? vB : vA} src={slots.current[k] || undefined} playsInline preload="auto" muted={!on || undefined}
-              style={{ ...mediaStyle, display: slots.current[k] ? "block" : "none", opacity: on ? (mediaStyle.opacity ?? 1) : 0, pointerEvents: on ? undefined : "none" }}
+            <video key={`${k}${mainCors ? "c" : ""}`} ref={k ? vB : vA} src={slots.current[k] || undefined} crossOrigin={mainCors ? "anonymous" : undefined} playsInline preload="auto" muted={!on || undefined}
+              style={{ ...mediaStyle, display: slots.current[k] ? "block" : "none", opacity: on && !mainPx ? (mediaStyle.opacity ?? 1) : 0, pointerEvents: on ? undefined : "none" }}
               onLoadedData={(e) => { if (on) sync(tRef.current, true); else { const s0 = nextStart.current; try { e.currentTarget.currentTime = s0; } catch {} } }}
               onSeeked={() => on && hold && releaseHold()} onPlaying={() => on && hold && releaseHold()} />
           );
         })}
+        {visual?.kind === "video" && mainFx}
         {/* 모양 테두리·그림자 (2026-12-23) */}
         {vbox && clip && visual && !blankHide.visibility && hasShapeDeco(clip) && (
           <div style={{ position: "absolute", left: vRect.left, top: vRect.top, width: vRect.width, height: vRect.height, pointerEvents: "none" }}>
@@ -1091,6 +1166,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         {/* 앞 장면 붙잡기 — 새 화면 파일이 뜰 때까지 (검은 화면 대신) */}
         <canvas ref={holdRef} style={{ ...(hold || {}), display: hold ? "block" : "none", pointerEvents: "none" }} />
       </div>
+      {!playing && <FxEdit place={fxPlace} />}
       {/* 다음 클립 화면·목소리 미리 열기 — 경계에서 바로 뜨게 (보이지 않음) */}
       {(() => {
         const i = item ? flat.items.indexOf(item) : -1;
@@ -1107,10 +1183,11 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
       <div style={{ position: "absolute", inset: 0, overflow: "hidden", zIndex: trLook ? (mainZ === 2 ? 1 : 2) : undefined, pointerEvents: "none", display: trLook && otherVis ? "block" : "none", background: "#000", ...(trLook ? (tr!.live === "from" ? trLook.to : trLook.from) : {}) }}>
         {otherVis?.kind === "image" && (
           <div style={{ position: "absolute", inset: 0, transform: motionCss(other ? motionOf(project, other.clip) : null, tr?.live === "from" ? 0 : 1), transformOrigin: "50% 50%" }}>
-            <img src={otherVis.url} alt="" style={otherMedia} />
+            <><img ref={fxOther} src={otherVis.url} crossOrigin={otherPx ? "anonymous" : undefined} alt="" style={otherPx ? { ...otherMedia, opacity: 0 } : otherMedia} />{otherPx && <FxView key={other!.clip.id} get={() => fxOther.current} fx={clipFxAt(other!.clip, other!.dur)!} adj={other!.clip.adj} tau={otherTau} w={boxW} srcAlpha style={{ ...otherMedia, filter: undefined }} />}</>
           </div>
         )}
-        <video ref={otherRef} src={otherVis?.kind === "video" ? otherVis.url : undefined} muted playsInline preload="auto" style={{ ...otherMedia, display: otherVis?.kind === "video" ? "block" : "none" }} />
+        <video key={otherPx ? "c" : "n"} ref={otherRef} src={otherVis?.kind === "video" ? otherVis.url : undefined} crossOrigin={otherPx ? "anonymous" : undefined} muted playsInline preload="auto" style={{ ...otherMedia, display: otherVis?.kind === "video" ? "block" : "none", ...(otherPx ? { opacity: 0 } : {}) }} />
+        {otherPx && otherVis?.kind === "video" && <FxView key={other!.clip.id} get={() => otherRef.current} fx={clipFxAt(other!.clip, other!.dur)!} adj={other!.clip.adj} tau={otherTau} w={boxW} style={{ ...otherMedia, filter: undefined }} />}
       </div>
       {(trLook?.veils || (trLook?.veil ? [trLook.veil] : [])).map((v, i) => <div key={i} style={{ position: "absolute", inset: 0, zIndex: 3, pointerEvents: "none", ...v }} />)}
       <TransFx fid={trFid} fx={trLook?.fx} />
@@ -1131,29 +1208,33 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
       {/* 클립 화면 고르기 — 누르면 테두리, 끌면 옮기기, 모서리로 크기 */}
       {visual && !visual.missing && onVisualMove && clip && !xf && (!onVisualOpen || visualOpen === clip.id) && (
         <div data-layer="__visual" data-rot="" onPointerDown={(e) => startBox("visual", "move", e)} title="끌어서 화면 옮기기 · 모서리로 크기"
-          style={{ position: "absolute", ...vRect, cursor: "move", touchAction: "none", userSelect: "none", ...(pick === "visual" ? { zIndex: 29 } : {}) }}>
+          style={{ position: "absolute", ...vRect, cursor: "move", touchAction: "none", userSelect: "none" }} />
+      )}
+      {/* 테두리·손잡이만 맨 위에 — 누르는 판은 글자·스티커 아래에 두어, 화면을 고른 채로도 위의 것이 바로 골라진다 (2026-12-25 사장님) */}
+      {visual && !visual.missing && onVisualMove && clip && !xf && (!onVisualOpen || visualOpen === clip.id) && pick === "visual" && (
+        <div data-layer="__visual" data-rot="" style={{ position: "absolute", ...vRect, zIndex: 29, pointerEvents: "none" }}>
           {boxFrame("visual")}
-          {pick === "visual" && onVisualXf && rotHandle((e) => startRotate(e, 0, (pt, first) => onVisualXf(clip.id, { r: pt.rot }, first, local), false))}
+          {onVisualXf && rotHandle((e) => startRotate(e, 0, (pt, first) => onVisualXf(clip.id, { r: pt.rot }, first, local), false))}
         </div>
       )}
       {/* 키프레임·돌린 화면 — 그 시각 자리에 (옮기기·크기·돌리기를 고치면 그 시각 점이 바뀌어요) */}
       {visual && !visual.missing && onVisualXf && clip && xf && (!onVisualOpen || visualOpen === clip.id) && (() => {
         const w = xf.br.w * boxW * xf.k.s, h = xf.br.h * boxH * xf.k.s;
-        return (
+        const at: React.CSSProperties = { position: "absolute", left: xf.k.x * boxW - w / 2, top: xf.k.y * boxH - h / 2, width: w, height: h, transform: `rotate(${xf.k.r}deg)` };
+        return (<>
           <div data-layer="__visual" data-rot="" onPointerDown={(e) => startXf("move", e)} title="끌어서 화면 옮기기 · 모서리로 크기 · 파란 손잡이로 돌리기"
-            style={{ position: "absolute", left: xf.k.x * boxW - w / 2, top: xf.k.y * boxH - h / 2, width: w, height: h, transform: `rotate(${xf.k.r}deg)`, cursor: "move", touchAction: "none", userSelect: "none" }}>
+            style={{ ...at, cursor: "move", touchAction: "none", userSelect: "none" }} />
             {pick === "visual" && (
-              <>
+              <div data-layer="__visual" data-rot="" style={{ ...at, zIndex: 29, pointerEvents: "none" }}>
                 <span style={{ position: "absolute", inset: -3, border: `1px solid ${SEL_LINE}`, pointerEvents: "none" }} />
                 {rotHandle((e) => startRotate(e, xf.k.r, (pt, first) => onVisualXf(clip.id, { r: pt.rot }, first, local), false))}
                 {(["nw", "ne", "sw", "se"] as Corner[]).map((c) => (
                   <span key={c} onPointerDown={(e) => startXf(c, e)} title="끌어서 크기 바꾸기"
                     style={{ position: "absolute", [c[0] === "n" ? "top" : "bottom"]: -7, [c[1] === "w" ? "left" : "right"]: -7, width: 8, height: 8, background: "#fff", border: `1px solid ${SEL_LINE}`, cursor: c === "nw" || c === "se" ? "nwse-resize" : "nesw-resize", touchAction: "none", pointerEvents: "auto" }} />
                 ))}
-              </>
+              </div>
             )}
-          </div>
-        );
+        </>);
       })()}
       {(() => {
         // 메인 영상 뒤로 보낸 사진 (2026-12-24 사장님: 클립 목록에서 화면 줄 위로 끌기) — 검은 바탕 위·메인 화면 아래 (z -1, 굽기와 같은 순서)
@@ -1181,10 +1262,10 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
             const pre: Partial<Layer> = { fit: undefined, x: +((fr.left + fr.width / 2) / boxW).toFixed(4), y: +((fr.top + fr.height / 2) / boxH).toFixed(4), w: +Math.min(1, fr.width / boxW).toFixed(3) };
             startDrag({ ...l, ...pre }, mode, e, { rect, pre });
           };
-          const sel = (l.id === selLayer || (selNews && l.news)) && onLayerMove;
+          const sel = (l.id === selLayer || newsSel(l)) && onLayerMove;
           return (
             <div key={l.id} data-layer={l.id} onPointerDown={(e) => grab("move", e)} title="끌어서 옮기기 · 모서리로 크기 (끌면 [직접 크기]로 바뀌어요)"
-              style={{ position: "absolute", zIndex: 4, inset: 0, ...dragStyle(l) }}>
+              style={{ position: "absolute", zIndex: 4, inset: 0, mixBlendMode: l.fx?.blend, ...dragStyle(l) }}>
               <div style={{ width: "100%", height: "100%", ...lookOf(l) }}>
                 {media(l, a, { width: "100%", height: "100%", display: "block", objectFit: l.fit, opacity: op, transform: flipOf(l), pointerEvents: "none" })}
               </div>
@@ -1205,7 +1286,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         const topFr = frame(l);
         const body = (
           <div key={l.id} data-layer={l.id} data-rot="" onPointerDown={(e) => startDrag(l, "move", e)} title="끌어서 옮기기"
-            style={{ position: "absolute", zIndex: 4, left, top, width: pw, height: ph, ...dragStyle(l), ...(cropBox(l) ? { pointerEvents: "none" } : {}), transform: l.rot ? `rotate(${l.rot}deg)` : undefined }}>
+            style={{ position: "absolute", zIndex: 4, left, top, width: pw, height: ph, mixBlendMode: l.fx?.blend, ...dragStyle(l), ...(cropBox(l) ? { pointerEvents: "none" } : {}), transform: l.rot ? `rotate(${l.rot}deg)` : undefined }}>
             {/* 잘라 쓴 레이어 — 보이는 칸만 누를 수 있게 (잘려 나간 빈 곳은 아래 레이어가 눌린다) */}
             {cropBox(l) && <span style={{ position: "absolute", zIndex: 1, ...cropInset(l), ...dragStyle(l) }} />}
             <div style={{ width: "100%", height: "100%", ...lookOf(l) }}>
@@ -1246,6 +1327,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         </>);
       })()}
       {topFrames}
+      {fxDefs.length > 0 && <svg width="0" height="0" aria-hidden style={{ position: "absolute" }}><defs>{fxDefs.map((d) => <filter key={d.id} id={d.id} x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB" dangerouslySetInnerHTML={{ __html: d.html }} />)}</defs></svg>}
       {(line || (clip && editing === `sub:${clip.id}`)) && (() => {
         const look: React.CSSProperties = {
           // 직접 쓴 자막에 엔터를 넣었으면 그 줄 그대로 (글자 수로 다시 나누지 않음 — 굽기와 같게)
@@ -1291,8 +1373,8 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
               <InlineEdit text={full} style={look} onDone={(t) => { setEditing(""); const tidy = (x: string) => x.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n"); if (t !== null && tidy(t) !== tidy(full)) onSubText(clip.id, t); }} />
             ) : ((() => { const subMove = (() => {
                 // 메인텍스트 애니메이션 — 지금 보이는 자막 조각(line.s~line.e)마다 나타나고 사라진다
-                const sa0 = clip && line ? subAnimOf(project, clip) : null;
-                const wf0 = clip && line ? subWordOf(project, clip) : null;
+                const sa0 = clip && line ? subAnimOf(project, clip, lineI) : null;
+                const wf0 = clip && line ? subWordOf(project, clip, lineI) : null;
                 // 한 줄씩 + [인] — 인 효과는 줄마다 (아래), 덩어리에는 아웃·반복만
                 const sa = sa0 && wf0?.show === "line" && sa0.in ? { ...sa0, in: undefined } : sa0;
                 const lk = sa && line ? animCss(animAt(playing ? sa : { ...sa, in: undefined, out: undefined }, local, line.s, line.e), boxW, boxH) : undefined;
@@ -1303,10 +1385,10 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
               <span onDoubleClick={under ? undefined : () => clip && onSubText && setEditing(`sub:${clip.id}`)} title={onSubText && !under ? "두 번 누르면 자막 고치기 — 엔터: 줄바꿈, Ctrl+엔터·바깥 누르기: 저장 (목소리는 그대로)" : undefined}
                 style={{ ...look, ...(under || mainCss), pointerEvents: onSubText && !under ? "auto" : "none", cursor: onSubText ? "text" : undefined }}>{(() => {
                   // 단어별 효과 (쇼츠식) — 말하는 때에 맞춰 한 단어씩 · 지금 단어 강조 (굽기 render.js 와 같은 계산)
-                  const wfx = clip && line ? subWordOf(project, clip) : null;
+                  const wfx = clip && line ? subWordOf(project, clip, lineI) : null;
                   if (!wfx || !clip || !line) return line?.text;
                   const ws = lineWords(clip, lines, project.settings, wfx)[lines.indexOf(line)] || [];
-                  const sa0 = subAnimOf(project, clip);
+                  const sa0 = subAnimOf(project, clip, lineI);
                   const lineIn = wfx.show === "line" && sa0?.in ? { in: sa0.in, dur: sa0.dur } : null;
                   let wi = 0;
                   // 줄마다 (한 줄씩 + [인] 이면 그 줄이 나오는 때에 따로 들어온다)

@@ -223,14 +223,14 @@ export async function bakeBubbles(p0: Project, b: VideoBridge): Promise<Project>
     const lines = subtitleLines(c, it.dur, p0.settings, W, H);
     for (let i = 0; i < lines.length; i++) {
       const st = subStyleLine(p0.settings, c, i);
-      if (!st.bubble) continue;
+      if (!st.bubble || lines[i].cut) continue;
       const e = S * 0.062 * ((st.size || 100) / 100), parts = lines[i].text.split("\n"), w = measure(parts, e, st), h = e * effLeading(st) * parts.length;
       const m = await make(`${c.id}_${i}`, st.bubble, w, h, e);
       if (!m) continue;
       const free = typeof st.x === "number" && typeof st.y === "number", half = (W * 0.88 * Math.max(0.3, Math.min(1, st.wrap ?? 1))) / 2, x0 = free ? (st.x as number) * W : W / 2;
       const cx = st.align === "left" ? x0 - half + w / 2 : st.align === "right" ? x0 + half - w / 2 : x0, q = st.position;
       const cy = free ? (st.y as number) * H : q === "top" ? H * 0.08 + h / 2 : q === "middle-high" ? H * 0.24 + h / 2 : q === "middle" ? H / 2 : H - H * (q === "middle-low" ? 0.24 : 0.07) - h / 2;
-      const an = subAnimOf(p0, c), byLine = subWordOf(p0, c)?.show === "line";
+      const an = subAnimOf(p0, c, i), byLine = subWordOf(p0, c, i)?.show === "line";
       // news = 메인 자막 자리 (늘 맨 위 · 화면 밖까지) — 메인 자막 글자는 그 위에 그려진다
       out.push({ id: `${c.id}_${i}_bub`, type: "image", from: c.id, to: c.id, ts: lines[i].s, te: lines[i].e, asset: m.asset, name: "말풍선", x: cx / W, y: cy / H, w: m.w, rot: st.rot, opacity: 1, news: "bubble", bub: true, anim: an ? (byLine ? { ...an, in: undefined } : an) : undefined, kf: c.subKf?.map((k) => ({ ...k, t: k.t - lines[i].s })) } as Layer);
     }

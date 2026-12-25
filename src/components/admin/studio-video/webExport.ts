@@ -12,9 +12,12 @@ import { gifAt, gifNow, isGif, loadGif } from "./gif";
 import { newsOn, newsPlain } from "./newsSub";
 import { Muxer, ArrayBufferTarget } from "mp4-muxer";
 import type { Clip, Layer, Project } from "./types";
+import { volAt } from "./types";
 import { RATIO_SIZE } from "./types";
+import { fxCanvas, hasFx, pxOn, timeOn } from "./clipFx";
+import { clipFxAt, layFxAt, fxDraw, fxReady, seekTo, type FxState } from "./aiFx";
 import { drawShapeDeco, hasShape, hasShapeDeco, shapePath, shapeShadowPx } from "./shapes";
-import { animAt, animOf, clipOrder, effLeading, effSpacing, flatten, imgRect, layerItems, layerSpan, layerWindow, layersAt, lineWords, motionAt, motionOf, sourceTimeAt, subStyleOf, subStyleLine, subWordOf, subtitleLines, wordState, zLayers, type FlatItem } from "./timeline";
+import { adjMatrix, clipBaseRect, clipKeyBase, clipKeys, cropOf, kfAt, animAt, animOf, clipOrder, effLeading, effSpacing, flatten, imgRect, layerItems, layerRange, layerSpan, layerWindow, layersAt, lineWords, motionAt, motionOf, sourceTimeAt, subStyleOf, subStyleLine, subWordOf, subtitleLines, wordState, zLayers, type FlatItem } from "./timeline";
 import { transAt, transOf } from "./transitions";
 import { advLook, isAdv } from "./transAdv";
 import { fontCss, fontWeight } from "@/lib/studio-video/fonts";
@@ -315,9 +318,11 @@ async function mixAudio(p: Project, items: ReturnType<typeof flatten>["items"], 
     if (!buf) continue;
     const src = ctx.createBufferSource();
     const speed = Number(it.clip.speed || p.settings.voice?.speed || 1) || 1;
-    src.buffer = stretch(ctx, buf, speed); // 음 높이 그대로, 속도만
+    if (it.clip.pitch) { src.buffer = buf; src.playbackRate.value = speed; } else src.buffer = stretch(ctx, buf, speed); // 음 높이 그대로, 속도만
     const g = ctx.createGain();
-    g.gain.value = vol * (it.clip.volume ?? 1);
+    const c = it.clip, T = it.dur, fi = Math.min(T / 2, Number(c.fadeIn) || 0), fo = Math.min(T / 2, Number(c.fadeOut) || 0);
+    const gv = (t: number) => vol * (c.volKf?.length ? volAt(c.volKf, t) : c.volume ?? 1) * Math.max(0, Math.min(1, fi > 0 ? t / fi : 1, fo > 0 ? (T - t) / fo : 1));
+    if (fi || fo || c.volKf?.length) { const n = Math.max(2, Math.ceil(T * 30)); g.gain.setValueCurveAtTime(Float32Array.from({ length: n }, (_, i) => gv((i / (n - 1)) * T)), it.start, Math.max(0.05, T - 0.01)); } else g.gain.value = vol * (c.volume ?? 1);
     src.connect(g).connect(ctx.destination);
     src.start(it.start + Math.max(0, Number(v.o) || 0));
   }
@@ -396,7 +401,15 @@ function mixTrans(ctx: CanvasRenderingContext2D, A: HTMLCanvasElement, B: HTMLCa
 
 /** 프로젝트 → mp4 (Blob) */
 export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: () => boolean): Promise<{ blob: Blob; seconds: number }> {
-  if (typeof (window as any).VideoEncoder === "undefined") throw new Error("이 브라우저는 영상 만들기를 지원하지 않아요. 크롬·엣지·웨일 최신판에서 해 주세요.");
+  return (await renderCore(p, onProgress, cancelled)) as { blob: Blob; seconds: number };
+}
+/** 그 시각 화면 한 장 — 스틸 프레임 내보내기 (웹, 2026-12-25). 내보낸 영상과 같은 그리기 */
+export async function renderWebFrame(p: Project, t: number): Promise<HTMLCanvasElement> {
+  return (await renderCore(p, () => {}, () => false, t)) as HTMLCanvasElement;
+}
+async function renderCore(p: Project, onProgress: Progress, cancelled: () => boolean, only?: number): Promise<{ blob: Blob; seconds: number } | HTMLCanvasElement> {
+  const one = only !== undefined;
+  if (!one && typeof (window as any).VideoEncoder === "undefined") throw new Error("이 브라우저는 영상 만들기를 지원하지 않아요. 크롬·엣지·웨일 최신판에서 해 주세요.");
   const [W, H] = RATIO_SIZE[p.ratio] || [1080, 1920];
   const { items, total } = flatten(p);
   if (!items.length || total <= 0) throw new Error("영상에 클립이 없어요.");
@@ -409,7 +422,7 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
   const imgs = new Map<string, HTMLImageElement>();
   const vids = new Map<string, HTMLVideoElement>();
   const assetIds = new Set<string>();
-  for (const it of items) { const id = it.clip.visual?.asset || (it.clip.type !== "voice" ? it.clip.src?.asset : undefined); if (id) assetIds.add(id); }
+  for (const it of items) { if (one && (it.start > only + 3 || it.start + it.dur < only - 3)) continue; const id = it.clip.visual?.asset || (it.clip.type !== "voice" ? it.clip.src?.asset : undefined); if (id) assetIds.add(id); }
   for (const l of p.layers || []) if (l.type === "image" && l.asset) assetIds.add(l.asset);
   for (const id of assetIds) {
     const a = p.assets[id];
@@ -422,7 +435,7 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const ctx = cv.getContext("2d", { willReadFrequently: false })!;
-  const audio = await mixAudio(p, items, total).catch(() => null);
+  const audio = one ? null : await mixAudio(p, items, total).catch(() => null);
   const audioOk = Boolean(audio) && typeof (window as any).AudioEncoder !== "undefined" &&
     (await (window as any).AudioEncoder.isConfigSupported({ codec: "mp4a.40.2", sampleRate: SR, numberOfChannels: 2, bitrate: 128000 }).then((r: any) => r.supported).catch(() => false));
   const muxer = new Muxer({
@@ -433,17 +446,47 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
   });
   let encErr: unknown = null;
   const VE = (window as any).VideoEncoder;
-  const venc = new VE({ output: (chunk: any, meta: any) => muxer.addVideoChunk(chunk, meta), error: (e: unknown) => { encErr = e; } });
+  const venc = one ? null : new VE({ output: (chunk: any, meta: any) => muxer.addVideoChunk(chunk, meta), error: (e: unknown) => { encErr = e; } });
   const candidates = ["avc1.640028", "avc1.4D0028", "avc1.42E028", "avc1.640033"];
   let codec = "";
-  for (const c of candidates) {
+  if (!one) for (const c of candidates) {
     const ok = await VE.isConfigSupported({ codec: c, width: W, height: H, bitrate: 8_000_000, framerate: FPS }).then((r: any) => r.supported).catch(() => false);
     if (ok) { codec = c; break; }
   }
-  if (!codec) throw new Error("이 PC에서는 H.264 영상 압축을 쓸 수 없어요. 크롬 최신판에서 다시 해 주세요.");
-  venc.configure({ codec, width: W, height: H, bitrate: 8_000_000, framerate: FPS, avc: { format: "avc" } });
+  if (!one && !codec) throw new Error("이 PC에서는 H.264 영상 압축을 쓸 수 없어요. 크롬 최신판에서 다시 해 주세요.");
+  venc?.configure({ codec, width: W, height: H, bitrate: 8_000_000, framerate: FPS, avc: { format: "avc" } });
 
   // 클립 화면 한 장 (사진·영상, 채우기·사진 움직임)
+  /** 키프레임·돌리기·진하기·색 보정·자르기·화면 효과 (2026-12-25) — 미리보기와 같은 계산. 해당 없으면 예전 길 */
+  const fxCv = document.createElement("canvas"), layFx = new Map<string, HTMLCanvasElement>(), pxS = new Map<string, FxState>();
+  const pxSt = (id: string) => { let q = pxS.get(id); if (!q) pxS.set(id, (q = {})); return q; };
+  for (const o of [...items.map((x) => x.clip), ...(p.layers || [])]) if (pxOn(o.fx) && !(await fxReady(o.fx))) throw new Error("사람 나누기를 불러오지 못했어요. 인터넷을 확인하고 다시 해 주세요.");
+  const layLen = (l: Layer) => { const r = layerRange(p, l, items); return r ? r.e - r.s : 1e9; };
+  const drawKeyed = (g: CanvasRenderingContext2D, el: CanvasImageSource, iw: number, ih: number, c: Clip, lt: number, dur: number, fill: string, mo: ReturnType<typeof motionOf>) => {
+    const keys = clipKeys(p, c, W, H), cr = cropOf(c.crop), fxd = hasFx(c.fx) || Boolean(adjMatrix(c.adj));
+    const flip = !c.box && Boolean(c.flipX || c.flipY);
+    if (!keys && !cr && !fxd && !flip) return false;
+    const b = clipBaseRect(p, c, W, H), sc = Math.min(1, (Math.max(b.w * W, 2) * 1.5) / iw);
+    const px = pxOn(c.fx) && fxDraw(pxSt(c.id), el as HTMLVideoElement, Math.min(1920, iw * sc), Math.min(1920, iw * sc) * (ih / iw), clipFxAt(c, dur), c.adj, lt, { srcAlpha: el instanceof HTMLImageElement });
+    const src = px ? px : fxd ? fxCanvas(el, iw * sc, ih * sc, c.fx, c.adj, fxCv) : el;
+    if (!keys && !cr && !flip) { if (c.box) drawBoxed(g, src, iw, ih, W, H, c); else drawVisual(g, src, iw, ih, W, H, fill, mo ? motionAt(mo, lt / Math.max(0.01, dur)) : null); return true; }
+    const k = keys ? kfAt(keys, lt, clipKeyBase(p, c, W, H))! : { x: b.x, y: b.y, s: 1, r: 0, o: 1 };
+    g.save();
+    if (mo && !c.box) { const m = motionAt(mo, lt / Math.max(0.01, dur)); g.translate(W / 2 + m.x * W, H / 2 + m.y * H); g.scale(m.z, m.z); g.translate(-W / 2, -H / 2); }
+    if (fill === "blur" && !c.box) { const q = Math.max(W / iw, H / ih); g.save(); g.filter = "blur(40px) brightness(0.7)"; g.drawImage(el, (W - iw * q) / 2, (H - ih * q) / 2, iw * q, ih * q); g.restore(); }
+    g.globalAlpha = Math.max(0, Math.min(1, k.o));
+    if (c.fx?.blend && under0) g.globalCompositeOperation = c.fx.blend;
+    g.translate(k.x * W, k.y * H);
+    g.rotate((k.r * Math.PI) / 180);
+    g.scale(k.s * (c.flipX ? -1 : 1), k.s * (c.flipY ? -1 : 1));
+    const w = b.w * W, h = b.h * H;
+    if (c.box && hasShape(c)) { g.translate(-w / 2, -h / 2); g.clip(new Path2D(shapePath(c.shape, w, h))); g.translate(w / 2, h / 2); }
+    if (cr) { g.beginPath(); g.rect(-w / 2 + cr.l * w, -h / 2 + cr.t * h, w * (1 - cr.l - cr.r), h * (1 - cr.t - cr.b)); g.clip(); }
+    g.drawImage(src, -w / 2, -h / 2, w, h);
+    g.restore();
+    return true;
+  };
+  let under0 = false;
   const drawClipAt = async (g: CanvasRenderingContext2D, item: FlatItem, lt: number, pre?: (g: CanvasRenderingContext2D) => void) => {
     const cc: Clip = item.clip;
     g.fillStyle = "#000";
@@ -456,12 +499,14 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
     if (a.kind === "image" && imgs.get(vid)) {
       const im = imgs.get(vid)!;
       const mo = motionOf(p, cc);
+      if (drawKeyed(g, im, im.naturalWidth, im.naturalHeight, cc, lt, item.dur, fill, mo)) return;
       if (cc.box) { drawBoxed(g, im, im.naturalWidth, im.naturalHeight, W, H, cc); return; }
       drawVisual(g, im, im.naturalWidth, im.naturalHeight, W, H, fill, mo ? motionAt(mo, lt / Math.max(0.01, item.dur)) : null);
     } else if (a.kind === "video" && vids.get(vid)) {
       const v = vids.get(vid)!;
       const st = cc.visual ? (cc.visual.s || 0) + lt : sourceTimeAt(cc, lt);
-      await seek(v, st);
+      await (pxOn(cc.fx) ? seekTo : seek)(v, st);
+      if (drawKeyed(g, v, v.videoWidth || W, v.videoHeight || H, cc, lt, item.dur, fill, null)) return;
       if (cc.box) { drawBoxed(g, v, v.videoWidth || W, v.videoHeight || H, W, H, cc); return; }
       drawVisual(g, v, v.videoWidth || W, v.videoHeight || H, W, H, fill, null);
     }
@@ -472,7 +517,7 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
 
   const frames = Math.ceil(total * FPS);
   let ii = 0;
-  for (let f = 0; f < frames; f++) {
+  for (let f = one ? Math.max(0, Math.min(frames - 1, Math.floor(only * FPS + 1e-6))) : 0; f < frames; f++) {
     if (cancelled()) { try { venc.close(); } catch { /* */ } throw new Error("멈췄어요."); }
     if (encErr) throw encErr;
     const t = f / FPS;
@@ -506,10 +551,21 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
       };
       if (l.type === "image" && l.asset && imgs.get(l.asset)) {
         const gif = isGif(p.assets[l.asset]) ? gifNow(p.assets[l.asset].url) : null;
-        const im = gif ? gifAt(gif, local - (span?.a ?? 0)) : imgs.get(l.asset)!;
+        const im = gif ? gifAt(gif, local - (span?.a ?? 0)) : hasFx(l.fx) ? (() => {
+          const o = imgs.get(l.asset!)!, kk = l.id + JSON.stringify(l.fx);
+          if (pxOn(l.fx)) {
+            if (layFx.has(kk) && !timeOn(l.fx)) return layFx.get(kk)!;
+            const r = fxDraw(pxSt(l.id), o, Math.min(1920, o.naturalWidth), Math.min(1920, o.naturalWidth) * (o.naturalHeight / o.naturalWidth), layFxAt(l.fx, layLen(l)), null, local - (span?.a ?? 0), { srcAlpha: true });
+            const cc = layFx.get(kk) || document.createElement("canvas");
+            if (r) { cc.width = r.width; cc.height = r.height; cc.getContext("2d")!.drawImage(r, 0, 0); layFx.set(kk, cc); return cc; }
+          }
+          if (!layFx.has(kk)) layFx.set(kk, fxCanvas(o, o.naturalWidth, o.naturalHeight, l.fx));
+          return layFx.get(kk)!;
+        })() : imgs.get(l.asset)!;
         const r = imgRect(l, p.assets[l.asset], W, H);
         ctx.save();
         ctx.globalAlpha = l.opacity ?? 1;
+        if (l.fx?.blend) ctx.globalCompositeOperation = l.fx.blend;
         moved(r.left + r.width / 2, r.top + r.height / 2, () => {
           // 모양 (2026-12-23) — 미리보기 clip-path 와 같은 경로
           if (!l.stk && hasShape(l)) { ctx.save(); ctx.translate(r.left, r.top); ctx.clip(new Path2D(shapePath(l.shape, r.width, r.height))); ctx.drawImage(im, 0, 0, r.width, r.height); ctx.restore(); }
@@ -535,6 +591,7 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, W, H);
     // 화면 — 화면전환 안이면 앞·뒤 클립을 섞는다 (상대 클립은 첫/마지막 장면에서 멈춘 채로, 미리보기 transAt 과 같은 시각)
+    under0 = under.length > 0;
     const pre = under.length ? (g: CanvasRenderingContext2D) => { for (const l of under) paint(g, l); } : undefined;
     const tr = transAt(items, t);
     if (tr) {
@@ -548,8 +605,8 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
     // 메인텍스트
     const lines = newsOn(p) && !newsPlain(p, c.id) ? [] : subtitleLines(c, it.dur, p.settings, W, H); // 뉴스 자막이면 그림(news 레이어)으로
     const li = lines.findIndex((x) => local >= x.s && local < x.e + 0.001);
-    const line = li >= 0 ? lines[li] : null;
-    const wfx = line ? subWordOf(p, c) : null;
+    const line = li >= 0 && !lines[li].cut ? lines[li] : null;
+    const wfx = line ? subWordOf(p, c, li) : null;
     const wordsNow = wfx && line ? [lineWords(c, lines, p.settings, wfx)[li].map((w) => wordState(wfx, w, local))] : undefined;
     if (line) {
       const st = subStyleLine(p.settings, c, li); // 고른 줄만 바꾼 서식 (2026-12-24)
@@ -566,6 +623,7 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
         ...(wordsNow && !line.text.includes("\n") ? { words: wordsNow, hl: wfx!.hl, hlColor: wfx!.color } : {}),
       });
     }
+    if (one) return cv;
     // 압축에 넘기기 (밀리면 잠깐 기다린다)
     const VF = (window as any).VideoFrame;
     const frame = new VF(cv, { timestamp: Math.round((f * 1e6) / FPS), duration: Math.round(1e6 / FPS) });

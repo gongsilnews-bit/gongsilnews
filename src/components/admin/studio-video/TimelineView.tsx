@@ -7,9 +7,11 @@
 //  전문가용이라 작고 촘촘하게 (텍스트 편집과 달리 12px 글자, 마우스를 올리면 이름표)
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Clip, Layer, Project, VolKf } from "./types";
+import type { Clip, Ease, Keyframe, Layer, Project, VolKf } from "./types";
 import { DRAG_MEDIA, DRAG_STICKER, RATIO_SIZE, fmtTime, mediaDrag, volAt } from "./types";
-import { clipText, layerRange, sourceTimeAt, speedOf, subtitleLines, zLayers, type FlatItem } from "./timeline";
+import { animDur, animHas, mixOf } from "./clipAnim";
+import { EASES, animLens, animOf, subAnimOf, clipText, easeVal, layerRange, sourceTimeAt, speedOf, zLayers, type FlatItem } from "./timeline";
+import { capLines } from "./newsSub";
 import { isSticker, layerTitle } from "./Layers";
 import { DRAG_TRANS, transDrag, type TransDrop } from "./TransPanel";
 import { transLabel, transOf } from "./transitions";
@@ -17,7 +19,7 @@ import { loadPeaks } from "./WordDetail";
 import { C, FONT, Icon } from "./ui";
 
 /** 타임라인에서 고른 것 — 클립(V1 화면)·레이어·메인텍스트·AI 목소리(A2)·원본 소리(A1)·화면전환 (sub·voice·src·trans 의 id = 클립 id) */
-export type Pick = { kind: "clip" | "layer" | "sub" | "voice" | "src" | "trans"; id: string };
+export type Pick = { kind: "clip" | "layer" | "sub" | "voice" | "src" | "trans"; id: string; /** 자막(sub) — 고른 칸 번호들. 없으면 그 클립 칸 모두 (2026-12-25 사장님 "하나 적용하면 다 적용되는거야?") */ lines?: number[] };
 export const samePick = (a: Pick, b: Pick) => a.kind === b.kind && a.id === b.id;
 
 export type TimelineTools = {
@@ -55,6 +57,11 @@ type Props = {
   /** 도구 줄 맨 앞 (선택·자르기·손·문자 도구 — 캡컷처럼 타임라인 위 한 줄에, 2026-12-24) */
   lead?: React.ReactNode;
   onSeek: (t: number) => void;
+  /** 막대 위 키프레임 끌기 — 나타난 때부터 초 */
+  onKfMove?: (pk: Pick, from: number, to: number) => void;
+  /** 키프레임 오른쪽 클릭 — 가변 속도 / 삭제 */
+  onKfEase?: (pk: Pick, t: number, e: Ease) => void;
+  onKfDel?: (pk: Pick, t: number) => void;
   onPicks: (list: Pick[], add: boolean) => void;
   onTrimClip: (id: string, side: "l" | "r", dt: number, first: boolean) => void;
   onMoveClip: (id: string, targetId: string, before: boolean) => void;
@@ -64,9 +71,11 @@ type Props = {
   /** 트랙 사이에 놓기 — 그 자리에 새 트랙을 끼워 넣고 옮긴다 (n = 새 트랙 번호, 그 위 트랙은 한 칸씩 위로) */
   onInsertTrack?: (ids: string[], kind: "v" | "a", n: number) => void;
   /** 자막 줄 막대를 V 트랙에 놓기 — 그 클립 메인텍스트를 그 트랙의 일반 텍스트로 */
-  onSubDetach?: (clipId: string, track: number) => void;
+  /** 텍스트를 자막 줄로 끌어 올리기 — subBackAt = 돌아갈 자리(없으면 null), onSubBack = 놓기 */
+  subBackAt?: (ids: string[], at: number) => { s: number; e: number }[] | null;
+  onSubBack?: (ids: string[], at: number) => void;
+  onSubDetach?: (clipId: string, track: number, line: number) => void;
   /** 메인텍스트 막대(클립 안 한 줄)를 고름 — 그 줄만 서식을 바꾸게 (n = 그 클립 줄 수) */
-  onSubLine?: (v: { clip: string; i: number; n: number }) => void;
   /** "cut" = 재생 막대 바로 뒤에 (클립 중간이면 나누고) */
   onDropMedia: (clipId: string, where: "before" | "after" | "replace" | "cut", raw: string) => void;
   /** 오른쪽 위 트랙(V2…)에 사진·영상 놓기 — 놓은 시각부터 */
@@ -206,6 +215,59 @@ const DB_MIN = -40, DB_MAX = 6;
 const posOfG = (g: number) => (g <= 0.0101 ? 0 : Math.max(0, Math.min(1, (20 * Math.log10(g) - DB_MIN) / (DB_MAX - DB_MIN))));
 const gOfPos = (p: number) => (p <= 0.005 ? 0 : Math.pow(10, (p * (DB_MAX - DB_MIN) + DB_MIN) / 20));
 const dbText = (g: number) => (g <= 0.0101 ? "−∞ dB" : `${(20 * Math.log10(g)).toFixed(1)} dB`);
+const KF_TIP = "studioVideo.kfTip.v1";
+/** 노란 안내 — 고른 것에 키프레임이 둘 이상이면 그 위에. [확인]을 누르거나 한 번 써 보면 다시 안 뜬다 (캡컷, 2026-12-25 사장님) */
+function KfTip({ pk, onDone }: { pk: string; onDone: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let id = 0;
+    const step = () => {
+      id = requestAnimationFrame(step);
+      const el = box.current; if (!el) return;
+      const ms = [...document.querySelectorAll<HTMLElement>(`[data-pk="${pk}"] [data-kfown=""]`)], area = document.querySelector<HTMLElement>("[data-tlscroll]"), hz = area?.getBoundingClientRect(), vt = area?.parentElement?.getBoundingClientRect();
+      const m = ms.find((z) => z.dataset.kfat) || ms[ms.length - 1], r = m?.getBoundingClientRect();
+      const ok = Boolean(r && ms.length > 1 && (!hz || (r.left + 10 > hz.left && r.left + 10 < hz.right)) && (!vt || (r.top > vt.top && r.bottom < vt.bottom)));
+      el.style.visibility = ok ? "visible" : "hidden";
+      if (!ok || !r) return;
+      const cx = r.left + r.width / 2, w = el.offsetWidth, left = Math.max(8, Math.min(window.innerWidth - w - 8, cx - w / 2));
+      el.style.left = `${left}px`; el.style.top = `${r.top - el.offsetHeight - 10}px`; el.style.setProperty("--a", `${cx - left - 7}px`);
+    };
+    step();
+    return () => cancelAnimationFrame(id);
+  }, [pk]);
+  return createPortal(
+    <div ref={box} data-kftip="" onPointerDown={(e) => e.stopPropagation()} style={{ position: "fixed", left: 0, top: 0, visibility: "hidden", zIndex: 70, width: 206, boxSizing: "border-box", padding: "11px 12px 8px", borderRadius: 8, background: "#f5c81f", color: "#1a1a1a", fontSize: 13, lineHeight: 1.45, fontWeight: 500, fontFamily: FONT, wordBreak: "keep-all", boxShadow: "0 6px 18px rgba(0,0,0,.45)" }}>
+      키프레임을 마우스 오른쪽 버튼으로 클릭해 가변 속도 애니메이션을 만드세요
+      <div style={{ textAlign: "right", marginTop: 4 }}><button type="button" onClick={onDone} style={{ padding: "3px 4px", border: 0, background: "transparent", color: "#1a1a1a", fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>확인</button></div>
+      <span style={{ position: "absolute", left: "var(--a)", bottom: -7, width: 0, height: 0, borderLeft: "7px solid transparent", borderRight: "7px solid transparent", borderTop: "8px solid #f5c81f" }} />
+    </div>, document.body);
+}
+/** 속도 모양 그림 */
+const easePath = (e: Ease) => Array.from({ length: 13 }, (_, i) => `${i ? "L" : "M"}${(2 + (i / 12) * 18).toFixed(1)} ${(14 - easeVal(e, i / 12) * 12).toFixed(1)}`).join("");
+
+function KfMarks({ kf, more, start, dur, now, x, per, top, onGo, onMove, onMenu, vol }: { /** 볼륨 키프레임 (소리 부분에 조금 작게) */ vol?: boolean; onMenu?: (t: number, x: number, y: number) => void; kf?: { t: number }[]; more?: Record<string, [number, number][]>; start: number; dur: number; now: number; x: (t: number) => number; per: number; top: number | string; onGo: (t: number) => void; onMove?: (from: number, to: number) => void }) {
+  const [drag, setDrag] = useState<{ t: number; to: number } | null>(null);
+  const own = new Set((kf || []).map((k) => k.t)), all = [...own];
+  for (const l of Object.values(more || {})) for (const [t] of l) if (!all.some((z) => Math.abs(z - t) < 0.5 / 30)) all.push(t);
+  all.sort((a, b) => a - b);
+  // 모션 추적처럼 빽빽한 점은 겹치지 않을 만큼만
+  let last = -1e9;
+  const show = all.filter((t) => { if (t > dur + 0.02) return false; const at = Math.abs(t - now) < 0.5 / 30; if ((t - last) * per < 13 && !at) return false; last = t; return true; });
+  return <>{show.map((t) => {
+    const tt = drag?.t === t ? drag.to : t, at = Math.abs(tt - now) < 0.5 / 30;
+    return (
+      <span key={t} data-kfmark={t} data-kfown={onMenu && own.has(t) ? (vol ? "vol" : "") : undefined} data-kfat={at ? "1" : undefined} title={`${vol ? "볼륨 " : ""}키프레임 ${tt.toFixed(2)}초`}
+        onContextMenu={onMenu && own.has(t) ? (e) => { e.preventDefault(); e.stopPropagation(); onMenu(t, e.clientX, e.clientY); } : undefined} onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault(); e.stopPropagation();
+        const x0 = e.clientX; let to = t, moved = false;
+        const mv = (ev: PointerEvent) => { if (!onMove || !own.has(t) || (!moved && Math.abs(ev.clientX - x0) < 4)) return; moved = true; to = Math.max(0, Math.min(dur, t + (ev.clientX - x0) / per)); setDrag({ t, to }); };
+        const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); setDrag(null); if (moved) onMove!(t, to); onGo(start + to + 0.0005); };
+        window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+      }} style={{ position: "absolute", left: Math.max(4, Math.min(x(start + dur) - 24, x(start + tt) - 10)), top, width: 20, height: 20, marginTop: -10, color: at ? "#00c8d4" : "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", zIndex: 3, filter: "drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)" }}><Icon name="diamondFill" size={vol ? 15 : 18} /></span>
+    );
+  })}</>;
+}
 function VolLine({ width, height, dur, gain, kf, onChange }: { width: number; height: number; dur: number; gain: number; kf?: VolKf[]; onChange: (patch: { volume?: number; volKf?: VolKf[] | null }, first: boolean) => void }) {
   const [tip, setTip] = useState<{ x: number; y: number; t: string } | null>(null);
   const yOf = (g: number) => 3 + (1 - posOfG(g)) * (height - 6);
@@ -524,6 +586,17 @@ export default function TimelineView(p: Props) {
     return (lastXY.current.y = e.clientY - el.getBoundingClientRect().top + el.scrollTop);
   };
   const snapPts = useMemo(() => [0, total, ...items.map((x) => x.start), ...items.map((x) => x.start + x.dur), ...[...ranges.values()].flatMap((r) => [r.s, r.e])], [items, ranges, total]);
+  /** 키프레임 자리 (영상 전체 초) — 재생 막대가 붙는다 */
+  const kfPts = useMemo(() => {
+    const out: number[] = [];
+    const add = (o: { kf?: Keyframe[]; fx?: Layer["fx"]; trk?: boolean; volKf?: VolKf[] }, s: number, e: number) => {
+      const ts = [...(o.volKf || []).map((q) => q.t), ...(o.trk || o.fx?.track ? [] : (o.kf || []).map((q) => q.t)), ...Object.values(o.fx?.grade?.kf || {}).flatMap((l) => l.map((q) => q[0]))]; // 모션 추적 점은 너무 촘촘해 뺀다
+      for (const t of ts) if (s + t <= e + 0.02) out.push(s + t);
+    };
+    for (const x of items) { add(x.clip, x.start, x.start + x.dur); add({ kf: x.clip.subKf, trk: x.clip.subTrk }, x.start, x.start + x.dur); }
+    for (const l of project.layers || []) { const r = ranges.get(l.id); if (r) add(l, r.s, r.e); }
+    return out;
+  }, [items, ranges, project.layers]);
   // 자석 — 클립·애셋 끝, 재생 막대 가까이(16px) 가면 딱 붙는다 (2026-10-25 사장님: 웬만하면 붙게). 붙은 곳은 노란 줄
   const snap = (t: number, skip: number[] = []) => {
     if (!tools.snap) return t;
@@ -537,17 +610,19 @@ export default function TimelineView(p: Props) {
   };
   const [scrub, setScrub] = useState(false);
   const [headHov, setHeadHov] = useState(false); // 재생 막대에 마우스가 올라감 — 머리를 채운다
-  const [snapHit, setSnapHit] = useState<number | null>(null); // Shift 로 붙은 자리 (잠깐 표시)
+  const [snapHit, setSnapHit] = useState<number | null>(null); // 재생 막대가 붙은 자리 (잠깐 표시)
   const startScrub = (e: React.PointerEvent) => {
     e.preventDefault();
     setScrub(true);
-    // Shift 를 누른 채 끌면 클립·애셋 시작·끝에 자석처럼 붙는다 (프리미어처럼, 2026-10-25 사장님)
+    // 끌면 클립·애셋 양 끝과 키프레임에 자석처럼 딱 붙는다 (캡컷처럼, 2026-12-25 사장님) — [자동 맞춤]을 끄면 Shift 를 누를 때만. Shift = 더 멀리서도
+    const cx0 = e.clientX; let moved = false;
     const go = (ev: { clientX: number; shiftKey: boolean }) => {
       let t = Math.max(0, Math.min(total, xOf(ev) / k));
       let hit: number | null = null;
-      if (ev.shiftKey) {
-        let bd = 14 / k;
-        for (const s of snapPts) { const d = Math.abs(s - t); if (d < bd) { bd = d; hit = s; } }
+      moved ||= Math.abs(ev.clientX - cx0) > 2; // 그냥 누른 자리는 그대로
+      if (ev.shiftKey || (tools.snap && moved)) {
+        let bd = (ev.shiftKey ? 14 : 9) / k;
+        for (const s of [...kfPts, ...snapPts]) { const d = Math.abs(s - t); if (d < bd) { bd = d; hit = s; } }
         if (hit !== null) t = hit;
       }
       setSnapHit(hit);
@@ -596,6 +671,26 @@ export default function TimelineView(p: Props) {
     const grp = e.altKey ? [pk] : linkedOf(pk); // Alt+누르기 = 연결된 것 빼고 그것만 (프리미어처럼)
     if (add) p.onPicks(picked(pk.kind, pk.id) ? picks.filter((x) => !grp.some((g) => samePick(x, g))) : [...picks, ...grp.filter((g) => !picks.some((x) => samePick(x, g)))], false);
     else if (!picked(pk.kind, pk.id)) p.onPicks(grp, false);
+    else if (picks.some((x) => !grp.some((g) => samePick(x, g)))) soloUp(() => p.onPicks(grp, false));
+  };
+  /** 여러 개 고른 채로 그중 하나를 끌지 않고 눌렀다 떼면 — 그것만 (캡컷처럼) */
+  const soloUp = (fn: () => void) => {
+    const e0 = window.event as PointerEvent | undefined;
+    if (!e0 || e0.button) return;
+    window.addEventListener("pointerup", (ev) => { if (Math.abs(ev.clientX - e0.clientX) + Math.abs(ev.clientY - e0.clientY) < 4) fn(); }, { once: true });
+  };
+  /** 자막 칸 누르기 — 칸마다 따로 고른다. Ctrl/Shift = 더하기·빼기 */
+  const barOn = (x: Pick | undefined, i: number, n: number) => Boolean(x && (!x.lines || x.lines.some((q) => Math.min(q, n - 1) === i)));
+  const pickBar = (id: string, i: number, n: number, e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => {
+    const me = picks.find((x) => x.kind === "sub" && x.id === id), on = barOn(me, i, n), one: Pick = { kind: "sub", id, lines: [i] };
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      const cur = me ? Array.from({ length: n }, (_, q) => q).filter((q) => barOn(me, q, n)) : [], nx = on ? cur.filter((q) => q !== i) : [...cur, i].sort((a, b) => a - b);
+      if (!nx.length) return p.onPicks(picks.filter((x) => x !== me), false);
+      const np: Pick = { kind: "sub", id, lines: nx };
+      return p.onPicks(me ? picks.map((x) => (x === me ? np : x)) : [...picks, np], false);
+    }
+    if (!on) p.onPicks([one], false);
+    else if (picks.length > 1 || (n > 1 && (!me!.lines || me!.lines.length > 1))) soloUp(() => p.onPicks([one], false));
   };
   /* 오른쪽 클릭 — [연결 해제] · [연결] */
   const [ctx, setCtx] = useState<{ pk: Pick; link: boolean; x: number; y: number } | null>(null);
@@ -726,27 +821,73 @@ export default function TimelineView(p: Props) {
     for (let i = 0; i < as.length - 1; i++) { const r = as[i]; if (Math.abs(yy - (r.y + r.h)) <= Z) return { n: r.kind === "a2" ? 3 : r.n + 1, y: r.y + r.h }; }
     return undefined;
   };
-  /** 자막 줄 막대를 아래 트랙으로 끌어 내리기 = 그 클립 글을 일반 텍스트로 (프리미어 캡션 → 그래픽처럼, 2026-12-24 사장님) */
-  const subDrag = (clipId: string, e: React.PointerEvent) => {
-    const y0 = e.clientY;
-    let to: number | undefined;
-    const mv = (ev: PointerEvent) => {
-      if (Math.abs(ev.clientY - y0) < 8) { to = undefined; setGhost(null); return; }
-      to = trackAt(yOf(ev), "v");
-      setGhost(to !== undefined ? { track: to, kind: "v" } : null);
+  /** 끄는 동안 — 잡은 막대만 화면에서 바로 따라오고(다시 그리지 않음), 놓일 자리는 회색 칸·새 트랙이면 청록 줄. 반영은 놓을 때 한 번 (2026-12-25 사장님 "클립만 스무스하게", 캡컷처럼) */
+  const floatBars = (els: HTMLElement[]) => {
+    const host = els[0]?.parentElement;
+    const old = els.map((el) => [el, el.style.cssText] as const);
+    const mark = document.createElement("div");
+    mark.dataset.dropmark = "";
+    mark.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;z-index:6";
+    host?.appendChild(mark);
+    for (const el of els) Object.assign(el.style, { zIndex: "20", pointerEvents: "none", cursor: "grabbing", willChange: "transform" });
+    const box = (css: string) => { const d = document.createElement("div"); d.style.cssText = "position:absolute;box-sizing:border-box;" + css; return d; };
+    return {
+      move: (el: HTMLElement, dx: number, dy: number) => { el.style.transform = `translate(${dx}px, ${dy}px)`; },
+      /** 놓일 자리들 — 없는 트랙이면 그 끝에 줄, insY = 트랙 사이 */
+      drop: (kind: "v" | "a" | "sub", list: { s: number; e: number; track: number }[], insY?: number) => {
+        const line = (y: number) => box(`left:0;top:${y - 2}px;width:${width}px;height:3px;background:${C.accent};box-shadow:0 0 6px ${C.accent}`);
+        const out: HTMLElement[] = [];
+        if (insY !== undefined) out.push(line(insY));
+        else for (const q of list) {
+          const row = rows.find((x) => x.id === (kind === "sub" ? "SUB" : `${kind === "v" ? "V" : "A"}${q.track}`));
+          if (row) out.push(box(`left:${X(q.s)}px;top:${row.y + 3}px;width:${Math.max(5, X(q.e) - X(q.s))}px;height:${row.h - 6}px;border-radius:5px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22)`));
+          else if (!out.length) out.push(line(kind === "v" ? VTOP - 1 : fullH - 28));
+        }
+        mark.replaceChildren(...out);
+      },
+      end: () => { mark.remove(); for (const [el, css] of old) el.style.cssText = css; },
     };
+  };
+  /** 놓으면 실제로 들어갈 트랙 — 그 시간에 다른 것이 있으면 위 빈 트랙 (Editor settleTracks 와 같은 규칙) */
+  const landAt = (kind: "v" | "a", t0: number, a: number, b: number, skip: string[]) => {
+    const place: { l: Layer; track: number }[] = kind === "v" ? vPlace : aPlace;
+    let t = Math.max(kind === "v" ? 2 : 3, t0);
+    while (place.some((q) => { const x = ranges.get(q.l.id); return q.track === t && !skip.includes(q.l.id) && x && x.s < b - 0.001 && a < x.e - 0.001; })) t++;
+    return t;
+  };
+  /** 마우스 움직임을 한 프레임에 한 번으로 */
+  const dragRun = (fn: (ev: PointerEvent) => void, done: () => void) => {
+    let raf = 0, last: PointerEvent | null = null;
+    const mv = (ev: PointerEvent) => { last = ev; if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (last) fn(last); }); };
     const up = () => {
       window.removeEventListener("pointermove", mv);
-      setGhost(null);
-      if (to !== undefined) p.onSubDetach?.(clipId, to);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      if (raf) { cancelAnimationFrame(raf); if (last) fn(last); }
+      done();
     };
     window.addEventListener("pointermove", mv);
-    window.addEventListener("pointerup", up, { once: true });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
-  /** 자막 줄 — 한 클립 자막이 여러 화면이면 누른 그 조각만 밝게 (2026-12-24 사장님 "클립 하나 선택했는데 2개가 선택됨") */
-  const [subLine, setSubLine] = useState<{ clip: string; i: number } | null>(null);
+  /** 자막 줄 막대를 아래 트랙으로 끌어 내리기 = 그 칸만 일반 텍스트로 (프리미어 캡션 → 그래픽처럼, 2026-12-24 사장님) */
+  const subDrag = (clipId: string, line: number, a: number, b: number, e: React.PointerEvent) => {
+    const y0 = yOf(e), el = e.currentTarget as HTMLElement;
+    let to: number | undefined;
+    let fl: ReturnType<typeof floatBars> | null = null;
+    dragRun((ev) => {
+      const dy = yOf(ev) - y0;
+      if (!fl && Math.abs(dy) < 8) return;
+      fl = fl || floatBars([el]);
+      fl.move(el, 0, dy);
+      to = Math.abs(dy) < 8 ? undefined : trackAt(yOf(ev), "v");
+      fl.drop("v", to !== undefined ? [{ s: a, e: b, track: landAt("v", to, a, b, []) }] : []);
+    }, () => {
+      fl?.end();
+      if (to !== undefined) p.onSubDetach?.(clipId, to, line);
+    });
+  };
   // 레이어 막대 — 몸통 = 옮기기 (좌우 시간·위아래 트랙, 고른 것 모두), 끝 = 길이
-  const [ghost, setGhost] = useState<{ track: number; kind: "v" | "a"; insY?: number } | null>(null);
   const startLayer = (l: Layer, mode: "move" | "l" | "r", cur: number, e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -760,15 +901,22 @@ export default function TimelineView(p: Props) {
     const r0s = group.map((id) => ({ id, r: ranges.get(id)!, track: (vPlace.find((q) => q.l.id === id) || aPlace.find((q) => q.l.id === id))?.track })).filter((x) => x.r);
     const r0 = ranges.get(l.id);
     if (!r0) return;
-    const x0 = xOf(e), cy0 = e.clientY;
+    const x0 = xOf(e), y0 = yOf(e);
+    const bars = [...(bodyRef.current?.querySelectorAll<HTMLElement>("[data-pk]") || [])];
+    const elsOf = (id: string) => bars.filter((x) => x.dataset.pk === `layer:${id}`); // 올린 영상은 연결된 소리 막대도
+    const me = e.currentTarget as HTMLElement;
+    const self = me.closest<HTMLElement>("[data-pk]") || me;
     let insTo = 0;
-    let first = true;
-    let drag = false;
-    const mv = (ev: PointerEvent) => {
-      const dx = xOf(ev) - x0;
+    let fl: ReturnType<typeof floatBars> | null = null;
+    let next: Parameters<typeof p.onLayersMove>[0] | null = null; // 놓을 때 한 번에
+    const texts = mode === "move" && Boolean(p.onSubBack) && r0s.every((x) => (project.layers || []).find((q) => q.id === x.id)?.type === "text");
+    let back: number | null = null; // 자막 줄 위 — 놓으면 메인텍스트로
+    dragRun((ev) => {
+      const dx = xOf(ev) - x0, dy = yOf(ev) - y0;
       // 거의 안 움직였으면 고르기만 — 위아래로만 끌어도 트랙을 옮기게 (2026-12-24 사장님 "트랙 드레그 가능하게": 옆으로 4px 움직여야만 끌렸다)
-      if (!drag && mode === "move" && first && Math.abs(dx) < 4 && Math.abs(ev.clientY - cy0) < 4) return;
-      drag = true;
+      if (!fl && mode === "move" && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+      const all = mode === "move" ? r0s.flatMap((x) => elsOf(x.id)) : elsOf(l.id);
+      fl = fl || floatBars(all.length ? all : [self]);
       const dt = dx / k;
       if (mode === "move") {
         const len = r0.e - r0.s;
@@ -779,28 +927,41 @@ export default function TimelineView(p: Props) {
         s = useStart ? ss : se - len;
         setSnapHit(stuck);
         const d = Math.max(-Math.min(...r0s.map((x) => x.r.s)), s - r0.s);
+        const sr = rowOf("SUB"), yy = yOf(ev);
+        back = texts && yy >= sr.y && yy < sr.y + sr.h ? xOf(ev) / k : null;
+        if (back !== null) {
+          next = null; insTo = 0;
+          for (const x of r0s) for (const el of elsOf(x.id)) fl.move(el, dx, dy);
+          setSnapHit(null);
+          fl.drop("sub", (p.subBackAt?.(group, back) || []).map((q) => ({ ...q, track: 0 })));
+          return;
+        }
         const can = l.type === "sfx" || l.type === "music" || l.type === "text" || l.type === "image";
         const ins = can && p.onInsertTrack && !l.news ? insAt(yOf(ev), kind) : undefined;
         insTo = ins ? ins.n : 0;
         const tr = can && !ins ? trackAt(yOf(ev), kind) : undefined;
         const dTr = tr !== undefined ? tr - cur : 0;
-        setGhost(ins ? { track: ins.n, kind, insY: ins.y } : tr !== undefined && tr !== cur ? { track: tr, kind } : null);
-        p.onLayersMove(r0s.map((x) => ({ id: x.id, s: x.r.s + d, e: x.r.e + d, track: ins ? undefined : typeof x.track === "number" ? Math.max(kind === "v" ? 2 : 3, x.track + dTr) : undefined })), first);
-      } else if (mode === "l") p.onLayersMove([{ id: l.id, s: Math.max(0, Math.min(r0.e - 0.1, snap(r0.s + dt, [r0.s]))), e: r0.e }], first);
-      else p.onLayersMove([{ id: l.id, s: r0.s, e: Math.max(r0.s + 0.1, snap(r0.e + dt, [r0.e])) }], first);
-      first = false;
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", mv);
-      setGhost(null);
+        next = r0s.map((x) => ({ id: x.id, s: x.r.s + d, e: x.r.e + d, track: ins ? undefined : typeof x.track === "number" ? Math.max(kind === "v" ? 2 : 3, x.track + dTr) : undefined }));
+        for (const x of r0s) elsOf(x.id).forEach((el, i) => fl!.move(el, X(x.r.s + d) - X(x.r.s), can && !i ? dy : 0));
+        fl.drop(kind, next.flatMap((q) => (typeof q.track === "number" ? [{ s: q.s, e: q.e, track: landAt(kind, q.track, q.s, q.e, group) }] : [])), ins?.y);
+      } else {
+        const s = mode === "l" ? Math.max(0, Math.min(r0.e - 0.1, snap(r0.s + dt, [r0.s]))) : r0.s, en = mode === "r" ? Math.max(r0.s + 0.1, snap(r0.e + dt, [r0.e])) : r0.e;
+        next = [{ id: l.id, s, e: en }];
+        for (const el of all) { el.style.left = `${X(s)}px`; el.style.width = `${Math.max(5, X(en) - X(s))}px`; }
+      }
+    }, () => {
+      fl?.end();
       setSnapHit(null);
-      if (insTo && drag) p.onInsertTrack?.(r0s.map((x) => x.id), kind, insTo);
-    };
-    window.addEventListener("pointermove", mv);
-    window.addEventListener("pointerup", up, { once: true });
+      if (back !== null) return p.onSubBack?.(group, back);
+      if (!next) return;
+      p.onLayersMove(next, true);
+      if (insTo) p.onInsertTrack?.(r0s.map((x) => x.id), kind, insTo);
+    });
   };
   // 빈 곳 끌기 = 네모로 여러 개 고르기 (빈 곳 누르기 = 고르기 풀기)
   const [band, setBand] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  /** 트랙이 없는 빈 바닥을 눌러도 고른 것 풀기 (스크롤 막대는 빼고, 2026-12-25) */
+  const blankOff = (e: React.PointerEvent) => { const el = e.currentTarget, r = el.getBoundingClientRect(); if (e.target === el && !e.button && e.clientX < r.left + el.clientWidth && e.clientY < r.top + el.clientHeight && picks.length) p.onPicks([], false); };
   const startBand = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -827,14 +988,17 @@ export default function TimelineView(p: Props) {
       for (const q of aPlace) { if (q.linked) continue; const r = ranges.get(q.l.id)!; if (hit(rowOf(`A${q.track}`), r.s, r.e)) out.push({ kind: "layer", id: q.l.id }); }
       for (const it of items) {
         if (hit(rowOf("V1"), it.start, it.start + it.dur)) out.push({ kind: "clip", id: it.clip.id });
-        if (hit(rowOf("SUB"), it.start, it.start + it.dur) && subtitleLines(it.clip, it.dur, project.settings, Wd, Hd).length) out.push({ kind: "sub", id: it.clip.id });
+        if (hit(rowOf("SUB"), it.start, it.start + it.dur)) {
+          const ls = capLines(project, it.clip, it.dur, Wd, Hd).map((ln, i) => (!ln.cut && hit(rowOf("SUB"), it.start + ln.s, it.start + ln.e) ? i : -1)).filter((i) => i >= 0);
+          if (ls.length) out.push({ kind: "sub", id: it.clip.id, lines: ls });
+        }
         if (hit(rowOf("A1"), it.start, it.start + it.dur) && it.clip.type !== "voice" && it.clip.src) out.push({ kind: "src", id: it.clip.id });
         if (hit(rowOf("A2"), it.start, it.start + it.dur) && it.clip.voice) out.push({ kind: "voice", id: it.clip.id });
       }
       // 연결된 것까지 (V1 클립을 덮으면 그 소리도)
       const all: Pick[] = [];
       for (const x of out.flatMap(linkedOf)) if (!all.some((y2) => samePick(x, y2))) all.push(x);
-      p.onPicks(add ? [...picks, ...all.filter((x) => !picks.some((y2) => samePick(x, y2)))] : all, false);
+      p.onPicks(add ? [...picks.map((x) => { const y2 = x.kind === "sub" && x.lines ? all.find((q) => samePick(x, q)) : undefined; return y2?.lines ? { ...x, lines: [...new Set([...x.lines!, ...y2.lines])].sort((a, b) => a - b) } : x; }), ...all.filter((x) => !picks.some((y2) => samePick(x, y2)))] : all, false);
     };
     window.addEventListener("pointermove", mv);
     window.addEventListener("pointerup", up, { once: true });
@@ -1030,11 +1194,48 @@ export default function TimelineView(p: Props) {
     );
   };
 
+  /* ── 키프레임 안내·메뉴 ── */
+  const [kfTip, setKfTip] = useState(() => { try { return !localStorage.getItem(KF_TIP); } catch { return false; } });
+  const tipDone = () => { setKfTip(false); try { localStorage.setItem(KF_TIP, "1"); } catch { /* 저장 못 하면 다음에 또 보인다 */ } };
+  const [kfMenu, setKfMenu] = useState<{ pk: Pick; t: number; x: number; y: number; seg: number | null; e: Ease; del?: () => void } | null>(null);
+  useEffect(() => {
+    if (!kfMenu) return;
+    const off = (e: Event) => { if (!(e.target as HTMLElement | null)?.closest?.("[data-kfmenu]")) setKfMenu(null); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setKfMenu(null); };
+    window.addEventListener("pointerdown", off, true); window.addEventListener("wheel", off, true); window.addEventListener("keydown", key);
+    return () => { window.removeEventListener("pointerdown", off, true); window.removeEventListener("wheel", off, true); window.removeEventListener("keydown", key); };
+  }, [kfMenu]);
+
   /* ── 그리기 ── */
   const curIt = items.find((x) => time >= x.start && time < x.start + x.dur);
-  const kfDots = (kf: { t: number }[] | undefined, x0: number) => (kf || []).map((q, i) => (
-    <span key={i} title={`키프레임 ${q.t.toFixed(2)}초`} style={{ position: "absolute", left: X(q.t) - x0 - 4, bottom: 1, color: "#fde047", display: "flex", pointerEvents: "none", filter: "drop-shadow(0 1px 1px #000)" }}><Icon name="diamondFill" size={9} /></span>
-  ));
+  /** 막대 위 키프레임 — 캡컷처럼 늘 보이고, 누르면 그 자리로 · 끌면 옮긴다 (2026-12-25 사장님 "클립에도 키프레임이 나타나야지") */
+  const kfDots = (pk: Pick, o: { kf?: Keyframe[]; fx?: Layer["fx"]; trk?: boolean }, start: number, dur: number, x0: number, top: number | string = "50%") => (
+    <KfMarks kf={o.kf} more={o.fx?.grade?.kf} start={start} dur={dur} now={time - start} x={(t) => X(t) - x0} per={X(1)} top={top}
+      onGo={(t) => { p.onPicks([pk], false); p.onSeek(t); }} onMove={p.onKfMove && !o.fx?.track ? (a, b) => p.onKfMove!(pk, a, b) : undefined}
+      onMenu={p.onKfEase && !o.fx?.track && !o.trk ? (t, x, y) => {
+        const ks = [...(o.kf || [])].sort((a, b) => a.t - b.t), i = ks.findIndex((q) => q.t === t), s = i === ks.length - 1 ? i - 1 : i; // 마지막 점은 그 앞 구간
+        if (!picked(pk.kind, pk.id)) p.onPicks([pk], false);
+        tipDone(); setKfMenu({ pk, t, x, y, seg: s >= 0 ? ks[s].t : null, e: s >= 0 ? ks[s].e || "linear" : "linear" });
+      } : undefined} />
+  );
+  /** 소리 부분 위 볼륨 키프레임 (2026-12-25 사장님 "오디오 부분에 보이도록") — 트랙을 넓히면 볼륨 선(VolLine)의 점이 대신한다 */
+  const volDots = (pk: Pick, tg: { kind: "clip" | "layer"; id: string }, kf: VolKf[] | undefined, start: number, dur: number, x0: number, top: number | string = "50%") => kf?.length ? (
+    <KfMarks vol kf={kf} start={start} dur={dur} now={time - start} x={(t) => X(t) - x0} per={X(1)} top={top} onGo={(t) => { p.onPicks([pk], false); p.onSeek(t); }}
+      onMove={p.onVol ? (a, b) => p.onVol!(tg, { volKf: [...kf.filter((q) => q.t !== a && Math.abs(q.t - b) >= 0.5 / 30), { ...kf.find((q) => q.t === a)!, t: +b.toFixed(3) }].sort((m, n) => m.t - n.t) }, true) : undefined}
+      onMenu={p.onVol ? (t, x, y) => { if (!picked(pk.kind, pk.id)) p.onPicks([pk], false); setKfMenu({ pk, t, x, y, seg: null, e: "linear", del: () => { const n = kf.filter((q) => q.t !== t); p.onVol!(tg, { volKf: n.length ? n : null }, true); } }); } : undefined} />
+  ) : null;
+  /** 애니메이션 자리 — 캡컷처럼 막대 아래에 인은 앞에서, 아웃은 뒤에서 걸리는 만큼 흰 선. 반복·조합은 막대 끝까지 (2026-12-25 사장님) */
+  const animMarks = (m: { i: number; o: number; all?: boolean } | null, bottom = 3) => {
+    if (!m || (!m.i && !m.o && !m.all)) return null;
+    const line = (key: string, st: React.CSSProperties, tick?: "left" | "right") => (
+      <span key={key} data-animmark={key} style={{ position: "absolute", bottom, height: 2, background: "#fff", boxShadow: "0 0 2px rgba(0,0,0,.9)", pointerEvents: "none", zIndex: 2, ...st }}>
+        {tick && <i style={{ position: "absolute", [tick]: 0, bottom: 0, width: 2, height: 6, background: "#fff", boxShadow: "0 0 2px rgba(0,0,0,.9)" }} />}
+      </span>
+    );
+    return <>{m.all && line("all", { left: 0, right: 0, opacity: m.i || m.o ? 0.45 : 1 })}{m.i > 0 && line("in", { left: 0, width: Math.max(3, X(m.i)) }, "right")}{m.o > 0 && line("out", { right: 0, width: Math.max(3, X(m.o)) }, "left")}</>;
+  };
+  const fxMarks = (fx: Layer["fx"], T: number) => (animHas(fx?.anim) ? (mixOf(fx!.anim!.mix?.id) ? { i: 0, o: 0, all: true } : animDur(fx!.anim!, T)) : null);
+  const lookMarks = (an: ReturnType<typeof animOf>, T: number) => (an ? { ...animLens(an, T), all: Boolean(an.emph || an.grow) } : null);
   const handles = (onL: (e: React.PointerEvent) => void, onR: (e: React.PointerEvent) => void) => (
     <>
       <span onPointerDown={onL} title="끌어서 앞 다듬기" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 6, background: "#fff", cursor: "ew-resize" }} />
@@ -1071,7 +1272,9 @@ export default function TimelineView(p: Props) {
             <span style={{ position: "absolute", left: 4, top: 0, fontSize: 8.5, fontWeight: 700, lineHeight: "12px", whiteSpace: "nowrap", textShadow: "0 1px 2px #000" }}>{sVol > 0 ? `영상 소리 ${Math.round(sVol * 100)}%` : "영상 소리 꺼짐"}</span>
           </div>
         )}
-        {on && kfDots(l.kf?.map((q) => ({ t: q.t + rg.s })), X(rg.s))}
+        {animMarks(fxMarks(l.fx, rg.e - rg.s), sound ? 15 : 3)}
+        {kfDots({ kind: "layer", id: l.id }, l, rg.s, rg.e - rg.s, X(rg.s), sound ? "44%" : "56%")}
+        {sound && volDots({ kind: "layer", id: l.id }, { kind: "layer", id: l.id }, l.volKf, rg.s, rg.e - rg.s, X(rg.s), "calc(100% - 7px)")}
         {on && !locked(r.id) && handles((e) => startLayer(l, "l", track, e), (e) => startLayer(l, "r", track, e))}
       </div>
     );
@@ -1081,8 +1284,10 @@ export default function TimelineView(p: Props) {
         style={{ position: "absolute", left: X(rg.s), top: r.y + 3, width: w, height: r.h - 6, borderRadius: 6, background: `${col}${linked ? "88" : "e6"}`, /* 레이어 막대엔 그림을 깔지 않는다 — 색과 이름만 (2026-12-24 사장님 "레이어 위에 굳이 지저분하게 영상 보여주지마") */ border: `1px solid ${on ? "#fff" : col}`, boxShadow: on ? "0 0 0 1px #fff" : undefined, boxSizing: "border-box", overflow: "hidden", cursor: linked ? "pointer" : "grab", opacity: l.off ? 0.4 : 1, display: "flex", alignItems: "center", gap: 3, padding: "0 4px", color: "#fff" }}>
         <span style={{ display: "flex", flexShrink: 0, filter: "drop-shadow(0 1px 1px #000)" }}><Icon name={icon} size={11} /></span>
         <span style={{ fontSize: 10.5, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none", textShadow: "0 1px 2px #000" }}>{l.type === "sfx" ? l.name || l.sfx : vid ? (linked ? "소리 · " : "") + (a?.name || "영상") : layerTitle(l)}</span>
-        {on && !linked && kfDots(l.kf?.map((q) => ({ t: q.t + rg.s })), X(rg.s))}
+        {!linked && (l.type === "image" || l.type === "text") && animMarks(vid ? fxMarks(l.fx, rg.e - rg.s) : lookMarks(animOf(project, l), rg.e - rg.s))}
+        {!linked && kfDots({ kind: "layer", id: l.id }, l, rg.s, rg.e - rg.s, X(rg.s))}
         {on && !linked && !locked(r.id) && handles((e) => startLayer(l, "l", track, e), (e) => startLayer(l, "r", track, e))}
+        {(linked || l.type === "music" || l.type === "sfx") && r.h < WIDE_A && volDots({ kind: "layer", id: l.id }, { kind: "layer", id: l.id }, l.volKf, rg.s, rg.e - rg.s, X(rg.s))}
         {(linked || l.type === "music" || l.type === "sfx") && r.h >= WIDE_A && p.onVol && (
           <VolLine width={w} height={r.h - 4} dur={Math.max(0.01, rg.e - rg.s)} gain={l.muted ? 0 : l.volume ?? 1} kf={l.volKf} onChange={(pt, f) => p.onVol!({ kind: "layer", id: l.id }, pt, f)} />
         )}
@@ -1152,7 +1357,7 @@ export default function TimelineView(p: Props) {
         <span style={{ flex: 1, minWidth: 8 }} />
         {/* 캡컷처럼 — 메인 트랙 자석 · 자동 맞춤 · 미리보기 축 (2026-12-24 사장님 "여기도 기능 넣어달라니까") */}
         <IconBtn icon="magnet" title={tools.magnet ? "메인 트랙 자석 끄기 — 지운 클립 자리를 빈 공간으로 남겨요" : "메인 트랙 자석 켜기 — 지우면 뒤 클립이 당겨져 붙어요"} on={tools.magnet} onClick={tools.onMagnet} />
-        <IconBtn icon="snapEdge" title={tools.snap ? "자동 맞춤 끄기 — 끌 때 끝에 붙지 않게" : "자동 맞춤 켜기 — 끌 때 클립 끝·재생 막대에 붙어요"} on={tools.snap} onClick={tools.onSnap} />
+        <IconBtn icon="snapEdge" title={tools.snap ? "자동 맞춤 끄기 — 끌 때 끝에 붙지 않게" : "자동 맞춤 켜기 — 끌 때 클립 끝·키프레임·재생 막대에 붙어요"} on={tools.snap} onClick={tools.onSnap} />
         <IconBtn icon="axis" title={tools.axis ? "미리보기 축 끄기" : "미리보기 축 켜기 — 마우스를 올린 자리 화면이 플레이어에 보여요"} on={tools.axis} onClick={tools.onAxis} />
         <span style={{ width: 1, height: 18, background: C.line, margin: "0 6px" }} />
         <IconBtn icon="minus" title="작게 보기 (Ctrl+휠)" onClick={() => zoomTo(k / 1.4)} />
@@ -1161,7 +1366,7 @@ export default function TimelineView(p: Props) {
         <IconBtn icon="fit" title="영상 전체가 한눈에 보이게" onClick={fitAll} />
       </div>
 
-      <div ref={bodyRef} onScroll={(e) => setVTop(e.currentTarget.scrollTop)} style={{ flex: 1, minHeight: 0, display: "flex", overflowY: "auto", overflowX: "hidden" }}>
+      <div ref={bodyRef} onScroll={(e) => setVTop(e.currentTarget.scrollTop)} onPointerDown={blankOff} style={{ flex: 1, minHeight: 0, display: "flex", overflowY: "auto", overflowX: "hidden" }}>
         {/* 트랙 머리 */}
         <div style={{ position: "relative", width: HEAD, flexShrink: 0, height: fullH, background: C.panel, borderRight: `1px solid ${C.line}` }}>
           <div style={{ position: "absolute", left: 0, top: vTop, width: HEAD, height: RULER, display: "flex", alignItems: "center", gap: 3, padding: "0 5px", boxSizing: "border-box", borderBottom: `1px solid ${C.line}`, background: C.panel, zIndex: 8 }}>
@@ -1171,7 +1376,7 @@ export default function TimelineView(p: Props) {
           <div style={{ position: "absolute", left: 0, top: VTOP - SUB_GAP, width: HEAD, height: SUB_GAP, background: C.line2, pointerEvents: "none" }} />
         </div>
         {/* 시간 막대 */}
-        <div ref={scrollRef} onWheel={onWheel} onMouseMove={hovMove} onMouseLeave={hovLeave} style={{ position: "relative", flex: 1, minWidth: 0, height: fullH, overflowX: "auto", overflowY: "hidden" }}
+        <div ref={scrollRef} data-tlscroll="" onPointerDown={blankOff} onWheel={onWheel} onMouseMove={hovMove} onMouseLeave={hovLeave} style={{ position: "relative", flex: 1, minWidth: 0, height: fullH, overflowX: "auto", overflowY: "hidden" }}
           onDragOver={onDragOver} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) { setDropRow(""); setSnapHit(null); setTransCut(null); hideNo(); setMGhost(null); } }} onDrop={onDrop}>
           <div data-tool={tool} style={{ position: "relative", width, height: fullH, cursor: TOOL_CURSOR[tool] }} onPointerDownCapture={onToolDown} onPointerDown={(e) => { if (e.target === e.currentTarget) startBand(e); }}>
             {/* 면도칼일 때는 클립·막대 위에서도 면도칼 커서 (클립의 "잡기" 커서보다 먼저) */}
@@ -1192,12 +1397,6 @@ export default function TimelineView(p: Props) {
             {/* 자막 줄 아래 칸막이 (프리미어처럼) */}
             <div style={{ position: "absolute", left: 0, top: VTOP - SUB_GAP, width, height: SUB_GAP, background: C.line2, pointerEvents: "none" }} />
             {dropRow === `V${NV + 1}` && <div style={{ position: "absolute", left: 0, top: VTOP - 3, width, height: 3, background: C.accent, pointerEvents: "none" }} />}
-            {ghost && (() => {
-              if (ghost.insY !== undefined) return <div style={{ position: "absolute", left: 0, top: ghost.insY - 2, width, height: 3, background: C.accent, boxShadow: `0 0 6px ${C.accent}`, pointerEvents: "none", zIndex: 7 }} />;
-              const r = rows.find((q) => q.id === `${ghost.kind === "v" ? "V" : "A"}${ghost.track}`);
-              return r ? <div style={{ position: "absolute", left: 0, top: r.y, width, height: r.h, background: "rgba(59,130,246,0.15)", pointerEvents: "none" }} />
-                : <div style={{ position: "absolute", left: 0, top: ghost.kind === "v" ? VTOP - 3 : fullH - 30, width, height: 3, background: C.accent, pointerEvents: "none" }} />;
-            })()}
 
             {/* V2… */}
             {vPlace.map((q) => layerBar(q.l, q.track, rowOf(`V${q.track}`)))}
@@ -1206,14 +1405,15 @@ export default function TimelineView(p: Props) {
             {/* 자막 */}
             {items.map((it) => {
               const r = rowOf("SUB");
-              const lines = subtitleLines(it.clip, it.dur, project.settings, Wd, Hd);
+              const lines = capLines(project, it.clip, it.dur, Wd, Hd);
               if (!lines.length) return null;
               const on0 = picked("sub", it.clip.id);
-              return lines.map((ln, i) => { const on = on0 && (subLine?.clip !== it.clip.id || subLine.i === i); return (
-                <div key={`${it.clip.id}_${i}`} data-pk={`sub:${it.clip.id}`} onPointerDown={(e) => { e.stopPropagation(); setSubLine({ clip: it.clip.id, i }); pickOne({ kind: "sub", id: it.clip.id }, e); p.onSubLine?.({ clip: it.clip.id, i, n: lines.length }); if (e.button === 0 && p.onSubDetach) subDrag(it.clip.id, e); }} title={`메인텍스트 — 눌러서 고르기 · 아래 트랙으로 끌어 내리면 일반 텍스트 (말소리에 붙어 있어 좌우로는 안 움직여요)\n${ln.text}`}
+              return lines.map((ln, i) => { if (ln.cut) return null; const on = on0 && barOn(picks.find((x) => x.kind === "sub" && x.id === it.clip.id), i, lines.length); return (
+                <div key={`${it.clip.id}_${i}`} data-pk={`sub:${it.clip.id}`} onPointerDown={(e) => { e.stopPropagation(); pickBar(it.clip.id, i, lines.length, e); if (e.button === 0 && p.onSubDetach) subDrag(it.clip.id, i, it.start + ln.s, it.start + ln.e, e); }} title={`메인텍스트 — 눌러서 고르기 · 아래 트랙으로 끌어 내리면 일반 텍스트 (말소리에 붙어 있어 좌우로는 안 움직여요)\n${ln.text}`}
                   style={{ position: "absolute", left: X(it.start + ln.s) + 1, top: r.y + 2, width: Math.max(3, X(ln.e - ln.s) - 2), height: r.h - 4, borderRadius: 3, background: `${COL.sub}bb`, border: `1px solid ${on ? "#fff" : COL.sub}`, boxShadow: on ? "0 0 0 1px #fff" : undefined, boxSizing: "border-box", overflow: "hidden", cursor: "pointer", opacity: project.settings.subtitle.on ? 1 : 0.35 }}>
                   <span style={{ fontSize: 10.5, fontWeight: 700, color: "#fff", padding: "0 4px", whiteSpace: "nowrap", lineHeight: `${r.h - 5}px`, pointerEvents: "none" }}>{ln.text.replace(/\n/g, " ")}</span>
-                  {on && i === 0 && kfDots(it.clip.subKf?.map((q) => ({ t: q.t + it.start - (it.start + ln.s) + (it.start + ln.s) })), X(it.start + ln.s))}
+                  {animMarks(lookMarks(subAnimOf(project, it.clip, i), ln.e - ln.s))}
+                  {kfDots({ kind: "sub", id: it.clip.id }, { kf: it.clip.subKf?.filter((q) => q.t >= ln.s - 0.02 && (q.t < ln.e || i === lines.length - 1)) }, it.start, it.dur, X(it.start + ln.s))}
                 </div>
               ); });
             })}
@@ -1244,8 +1444,10 @@ export default function TimelineView(p: Props) {
                     </div>
                     {/* 영상의 소리 — 캡컷처럼 클립 아래쪽에 같이 (연결 해제하면 아래 소리 줄로 따로) */}
                     {srcPiece(c) && !c.unlink && <ClipWave project={project} it={it} />}
+                    {srcPiece(c) && !c.unlink && c.type !== "voice" && volDots({ kind: "clip", id: c.id }, { kind: "clip", id: c.id }, c.volKf, it.start, it.dur, X(it.start), "calc(100% - 9px)")}
                     {(c.adj || c.rot || (c.opacity ?? 1) < 1) && w > 36 && <span title="필터·돌리기·진하기" style={{ position: "absolute", left: 4, bottom: 2, color: "#fff", display: "flex", pointerEvents: "none", filter: "drop-shadow(0 1px 1px #000)" }}><Icon name="adjust" size={10} /></span>}
-                    {on && kfDots(c.kf?.map((q) => ({ t: q.t + it.start })), X(it.start))}
+                    {animMarks(fxMarks(c.fx, it.dur), srcPiece(c) && !c.unlink ? 20 : 3)}
+                    {kfDots({ kind: "clip", id: c.id }, c, it.start, it.dur, X(it.start), srcPiece(c) && !c.unlink ? "46%" : "58%")}
                     {on && !locked("V1") && handles((e) => startTrim(it, "l", e), (e) => startTrim(it, "r", e))}
                   </div>
                   {i > 0 && !transOf(items[i - 1], it) && (
@@ -1356,6 +1558,7 @@ export default function TimelineView(p: Props) {
                 out.push(<div key={c.id + "_a1"} onContextMenu={onCtx({ kind: "src", id: c.id })} style={{ position: "absolute", left: 0, top: r1.y, height: r1.h }}>
                   <AudioPiece project={project} it={it} kind="src" left={X(it.start)} width={X(it.dur)} height={r1.h} picked={on} onDown={(e) => { e.stopPropagation(); pickOne({ kind: "src", id: c.id }, e); }}>
                     {on && !locked("A1") && handles((e) => startTrim(it, "l", e), (e) => startTrim(it, "r", e))}
+                    {r1.h < WIDE_A && volDots({ kind: "src", id: c.id }, { kind: "clip", id: c.id }, c.volKf, it.start, it.dur, X(it.start))}
                     {r1.h >= WIDE_A && p.onVol && <VolLine width={Math.max(2, X(it.dur) - 1)} height={r1.h - 4} dur={it.dur} gain={c.muted ? 0 : c.volume ?? 1} kf={c.volKf} onChange={(pt, f) => p.onVol!({ kind: "clip", id: c.id }, pt, f)} />}
                   </AudioPiece>
                 </div>);
@@ -1372,6 +1575,7 @@ export default function TimelineView(p: Props) {
                 out.push(<div key={c.id + "_a2"} onContextMenu={onCtx({ kind: "voice", id: c.id })} style={{ position: "absolute", left: 0, top: r2.y, height: r2.h }}>
                   <AudioPiece project={project} it={it} kind="voice" left={X(it.start)} width={X(it.dur)} height={r2.h} picked={on} onDown={(e) => { e.stopPropagation(); pickOne({ kind: "voice", id: c.id }, e); }}>
                     {on && !locked("A2") && handles((e) => startTrim(it, "l", e), (e) => startTrim(it, "r", e))}
+                    {r2.h < WIDE_A && volDots({ kind: "voice", id: c.id }, { kind: "clip", id: c.id }, c.volKf, it.start, it.dur, X(it.start))}
                     {r2.h >= WIDE_A && p.onVol && <VolLine width={Math.max(2, X(it.dur) - 1)} height={r2.h - 4} dur={it.dur} gain={c.muted ? 0 : c.volume ?? 1} kf={c.volKf} onChange={(pt, f) => p.onVol!({ kind: "clip", id: c.id }, pt, f)} />}
                   </AudioPiece>
                 </div>);
@@ -1406,7 +1610,18 @@ export default function TimelineView(p: Props) {
             {/* 재생 막대 */}
             {/* 재생 막대 — 줄도 잡아서 끌 수 있게 (양옆 4px 잡는 칸), 머리는 눈금자와 같이 늘 위에 (2026-12-24 사장님 "타임바가 선택이 되지 않아") */}
             <div style={{ position: "absolute", left: X(time) - 0.5, top: vTop + 14, width: 1, height: Math.max(0, fullH - vTop - 14), background: "#fff", pointerEvents: "none", zIndex: 9, boxShadow: scrub ? "0 0 4px #fff" : "0 0 2px rgba(0,0,0,.8)" }} />
-            <div onPointerEnter={() => setHeadHov(true)} onPointerLeave={() => setHeadHov(false)} onPointerDown={(e) => { e.stopPropagation(); startScrub(e); }} title="끌어서 재생 위치 옮기기"
+            <div onPointerEnter={() => setHeadHov(true)} onPointerLeave={() => setHeadHov(false)} onPointerDown={(e) => {
+              e.preventDefault(); e.stopPropagation();
+              // 막대 밑에 키프레임이 있으면 키프레임을 잡는다
+              const m = document.elementsFromPoint(e.clientX, e.clientY).find((z) => (z as HTMLElement).dataset?.kfmark !== undefined);
+              if (m) { m.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: e.button, clientX: e.clientX, clientY: e.clientY })); return; }
+              startScrub(e);
+            }} onContextMenu={(e) => {
+              const m = document.elementsFromPoint(e.clientX, e.clientY).find((z) => (z as HTMLElement).dataset?.kfown !== undefined);
+              if (!m) return;
+              e.preventDefault(); e.stopPropagation();
+              m.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: e.clientX, clientY: e.clientY }));
+            }} title="끌어서 재생 위치 옮기기"
               style={{ position: "absolute", left: X(time) - 4, top: vTop + RULER, width: 9, height: Math.max(0, fullH - vTop - RULER), cursor: "ew-resize", zIndex: 9 }} />
             {/* 머리 — 캡컷처럼 평소엔 가운데가 비고, 마우스를 올리거나 잡으면 채워진다 (2026-12-25 사장님) */}
             <div data-playhead={scrub || headHov ? "on" : "off"} onPointerEnter={() => setHeadHov(true)} onPointerLeave={() => setHeadHov(false)} onPointerDown={startScrub} title="끌어서 재생 위치 옮기기"
@@ -1419,6 +1634,19 @@ export default function TimelineView(p: Props) {
         </div>
       </div>
 
+      {(() => { const v = picks.filter((x) => x.kind === "clip" || x.kind === "layer" || x.kind === "sub"); return kfTip && v.length === 1 && !kfMenu && <KfTip pk={`${v[0].kind}:${v[0].id}`} onDone={tipDone} />; })()}
+      {kfMenu && createPortal(
+        <div data-kfmenu="" onContextMenu={(e) => e.preventDefault()} style={{ position: "fixed", left: Math.min(kfMenu.x, window.innerWidth - 176), top: Math.min(kfMenu.y, window.innerHeight - 200), zIndex: 80, width: 168, boxSizing: "border-box", padding: 4, borderRadius: 7, background: C.card, border: `1px solid ${C.line2}`, boxShadow: "0 8px 24px rgba(0,0,0,.5)", fontFamily: FONT }}>
+          {([...(kfMenu.seg === null ? [] : EASES.map((q) => q.id)), "del"] as (Ease | "del")[]).map((id) => {
+            const on = id === kfMenu.e, del = id === "del";
+            return <button key={id} type="button" data-ease={id} onClick={() => { const m = kfMenu; setKfMenu(null); if (id === "del") { if (m.del) m.del(); else p.onKfDel?.(m.pk, m.t); } else p.onKfEase?.(m.pk, m.seg!, id); }}
+              style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", height: 32, padding: "0 10px", border: 0, borderTop: del && kfMenu.seg !== null ? `1px solid ${C.line2}` : 0, borderRadius: del ? 0 : 4, background: "transparent", color: on && !del ? "#00c8d4" : C.text, fontSize: 12.5, fontWeight: on && !del ? 700 : 500, fontFamily: FONT, cursor: "pointer", textAlign: "left" }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = C.cardHover)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+              {id === "del" ? <span style={{ width: 22, display: "flex", justifyContent: "center" }}><Icon name="trash" size={14} /></span> : <svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d={easePath(id)} /></svg>}
+              {id === "del" ? "키프레임 삭제" : EASES.find((q) => q.id === id)!.label}
+            </button>;
+          })}
+        </div>, document.body)}
       {ctx && (
         <div onPointerDown={(e) => e.stopPropagation()} style={{ position: "fixed", left: ctx.x, top: ctx.y, zIndex: 80, minWidth: 150, padding: 4, borderRadius: 6, background: C.card, border: `1px solid ${C.line2}`, boxShadow: "0 8px 24px rgba(0,0,0,.5)", fontFamily: FONT }}>
           <button type="button" onClick={() => { const c = ctx; setCtx(null); p.onLink?.(c.pk, c.link); }}

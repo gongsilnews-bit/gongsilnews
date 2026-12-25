@@ -40,6 +40,81 @@ export const speedOf = (clip: Clip, settings?: Settings) => Number(clip.speed ||
 /** 촬영 클립 빠르기 (영상·소리 같이, 0.1~20배). 목소리 클립은 1 */
 export const srcSpeed = (clip: Clip) => (clip.type === "voice" ? 1 : Math.max(0.1, Math.min(20, Number(clip.speed) || 1)));
 
+/* ── 속도 곡선 (2026-12-25 사장님 "속도 부분", 캡컷 [속도 › 곡선]) ──
+   clip.curve.p = [원본 자리 0~1, 빠르기] 점들. 점 사이는 부드럽게(로그) 잇는다. r = 클립을 나눴을 때 그 곡선의 어느 부분인지.
+   원본에서 흐른 초(acc) ↔ 클립 안에서 보이는 초(loc). 소리·화면·자막·녹화 레이어가 모두 이 계산을 쓴다 (timeline.js 와 같다) */
+export const CURVE_MIN = 0.2, CURVE_MAX = 5;
+export const hasCurve = (c: Clip) => c.type !== "voice" && (c.curve?.p?.length || 0) >= 2;
+const cv1 = (v: number) => Math.log(Math.max(CURVE_MIN, Math.min(CURVE_MAX, Number(v) || 1)));
+/** 곡선 위 한 점의 빠르기 (x = 곡선 전체에서 0~1) */
+export function curveAt(p: [number, number][], x: number) {
+  const s = [...p].sort((a, b) => a[0] - b[0]);
+  if (x <= s[0][0]) return Math.exp(cv1(s[0][1]));
+  for (let i = 1; i < s.length; i++) if (x <= s[i][0]) { const a = s[i - 1], b = s[i], u = Math.max(0, Math.min(1, (x - a[0]) / Math.max(1e-6, b[0] - a[0]))), q = u * u * (3 - 2 * u); return Math.exp(cv1(a[1]) + (cv1(b[1]) - cv1(a[1])) * q); }
+  return Math.exp(cv1(s[s.length - 1][1]));
+}
+type CurveNode = { a: number; v: number; t: number };
+const curveMemo = new Map<string, CurveNode[]>();
+const srcLen = (c: Clip) => keepRanges(c).reduce((a, r) => a + (r.e - r.s), 0);
+export function curveTab(c: Clip): CurveNode[] {
+  const L = srcLen(c), k = L.toFixed(4) + JSON.stringify([c.curve!.p, c.curve!.r]);
+  const old = curveMemo.get(k);
+  if (old) return old;
+  const [r0, r1] = c.curve!.r || [0, 1], N = 48;
+  const xs = [...new Set([...Array.from({ length: N + 1 }, (_, i) => i / N), ...c.curve!.p.map((q) => (q[0] - r0) / Math.max(1e-6, r1 - r0)).filter((x) => x > 0.001 && x < 0.999)].map((x) => +x.toFixed(5)))].sort((a, b) => a - b);
+  const out: CurveNode[] = [];
+  for (const x of xs) {
+    const v = curveAt(c.curve!.p, r0 + (r1 - r0) * x), a = x * L, q = out[out.length - 1];
+    out.push({ a, v, t: q ? q.t + (Math.abs(v - q.v) < 1e-4 ? (a - q.a) / v : ((a - q.a) * Math.log(v / q.v)) / (v - q.v)) : 0 });
+  }
+  // 같은 빠르기가 이어지는 가운데 점은 뺀다 (완성 영상 식을 짧게)
+  const tab = out.filter((n, i) => !(i > 0 && i < out.length - 1 && Math.abs(out[i - 1].v - n.v) < 1e-4 && Math.abs(out[i + 1].v - n.v) < 1e-4));
+  if (curveMemo.size > 200) curveMemo.clear();
+  curveMemo.set(k, tab);
+  return tab;
+}
+/** 원본에서 흐른 초 → 클립 안에서 보이는 초 */
+export function accToLoc(c: Clip, acc: number) {
+  const sp = srcSpeed(c);
+  if (!hasCurve(c)) return acc / sp;
+  const T = curveTab(c);
+  let i = 0;
+  while (i < T.length - 2 && acc > T[i + 1].a) i++;
+  const p = T[i], q = T[i + 1], x = Math.max(p.a, Math.min(q.a, acc)), k = (q.v - p.v) / Math.max(1e-9, q.a - p.a);
+  return (p.t + (Math.abs(k) < 1e-6 ? (x - p.a) / p.v : Math.log(1 + (k * (x - p.a)) / p.v) / k)) / sp;
+}
+/** 클립 안에서 보이는 초 → 원본에서 흐른 초 */
+export function locToAcc(c: Clip, loc: number) {
+  const sp = srcSpeed(c);
+  if (!hasCurve(c)) return loc * sp;
+  const T = curveTab(c), t = loc * sp;
+  let i = 0;
+  while (i < T.length - 2 && t > T[i + 1].t) i++;
+  const p = T[i], q = T[i + 1], x = Math.max(p.t, Math.min(q.t, t)), k = (q.v - p.v) / Math.max(1e-9, q.a - p.a);
+  return p.a + (Math.abs(k) < 1e-6 ? (x - p.t) * p.v : (p.v / k) * (Math.exp(k * (x - p.t)) - 1));
+}
+/** 그 순간의 빠르기 (미리보기 재생 속도) */
+export function rateAt(c: Clip, loc: number) {
+  if (!hasCurve(c)) return srcSpeed(c);
+  const T = curveTab(c), a = locToAcc(c, loc);
+  let i = 0;
+  while (i < T.length - 2 && a > T[i + 1].a) i++;
+  return srcSpeed(c) * (T[i].v + (T[i + 1].v - T[i].v) * Math.max(0, Math.min(1, (a - T[i].a) / Math.max(1e-9, T[i + 1].a - T[i].a))));
+}
+/** 곡선까지 친 평균 빠르기 — 가장자리를 끌 때 */
+export const avgSpeed = (c: Clip) => (hasCurve(c) ? srcLen(c) / Math.max(0.01, accToLoc(c, srcLen(c))) : srcSpeed(c));
+/** 클립을 나눈 뒤 — 속도 곡선은 제 부분만, 페이드는 바깥쪽만, 볼륨 점은 제 자리로 (parts = 나눈 순서대로) */
+export function splitExtras(from: Clip, parts: Clip[]) {
+  const Ls = parts.map(srcLen), all = Ls.reduce((a, b) => a + b, 0) || 1;
+  let a = 0;
+  parts.forEach((c, i) => {
+    if (from.curve && from.type !== "voice") { const [r0, r1] = from.curve.r || [0, 1]; c.curve = { ...structuredClone(from.curve), r: [r0 + ((r1 - r0) * a) / all, r0 + ((r1 - r0) * (a + Ls[i])) / all] }; }
+    a += Ls[i];
+    if (i > 0) delete c.fadeIn; else if (from.fadeIn) c.fadeIn = from.fadeIn;
+    if (i < parts.length - 1) delete c.fadeOut; else if (from.fadeOut) c.fadeOut = from.fadeOut;
+  });
+}
+
 export function estimateSeconds(text: string, speed = 1) {
   const n = String(text || "").replace(/\s/g, "").length;
   return Math.max(1.2, n / 5 / speed);
@@ -51,7 +126,7 @@ export function clipDuration(clip: Clip, settings?: Settings) {
     if (clip.voice && clip.voice.duration) return clip.voice.duration / speedOf(clip, settings) + voiceGap(clip, settings) + Math.max(0, Number(clip.pad) || 0);
     return Math.max(0.5, Number(clip.hold) || estimateSeconds(clip.text, speedOf(clip, settings)));
   }
-  return keepRanges(clip).reduce((a, r) => a + (r.e - r.s), 0) / srcSpeed(clip);
+  return accToLoc(clip, keepRanges(clip).reduce((a, r) => a + (r.e - r.s), 0));
 }
 
 function spread(tokens: string[], dur: number) {
@@ -83,27 +158,24 @@ export function wordTimes(clip: Clip, settings?: Settings): { w: string; s: numb
     }
     return acc;
   };
-  const ss = srcSpeed(clip);
-  return all.map((w, i) => ({ w: w.w, s: map(w.s) / ss, e: map(w.e) / ss, i })).filter((_, i) => !all[i].del);
+  return all.map((w, i) => ({ w: w.w, s: accToLoc(clip, map(w.s)), e: accToLoc(clip, map(w.e)), i })).filter((_, i) => !all[i].del);
 }
 
 /** 클립 안 시각 → 원본 영상 시각 (촬영 클립) */
 /** 녹화 레이어 — 클립 안 a~b 초가 원본 몇 초인지 남은 조각마다 (지운 말은 건너뛴다). 프리미어 "모든 트랙 같이 자르기"처럼 메인과 같이 잘린다 (2026-12-24) */
 export function syncPieces(clip: Clip, a: number, b: number): { t0: number; t1: number; src: number }[] {
-  const sp = srcSpeed(clip);
   const out: { t0: number; t1: number; src: number }[] = [];
-  let t = 0;
+  let acc = 0;
   for (const r of keepRanges(clip)) {
-    const t0 = t, t1 = t + (r.e - r.s) / sp;
-    t = t1;
+    const a0 = acc, t0 = accToLoc(clip, a0), t1 = accToLoc(clip, (acc += r.e - r.s));
     const x0 = Math.max(a, t0), x1 = Math.min(b, t1);
-    if (x1 - x0 > 0.005) out.push({ t0: x0, t1: x1, src: r.s + (x0 - t0) * sp });
+    if (x1 - x0 > 0.005) out.push({ t0: x0, t1: x1, src: r.s + locToAcc(clip, x0) - a0 });
   }
   return out;
 }
 export function sourceTimeAt(clip: Clip, local: number) {
   const ranges = keepRanges(clip);
-  let rem = local * srcSpeed(clip);
+  let rem = locToAcc(clip, local);
   for (const r of ranges) {
     const d = r.e - r.s;
     if (rem <= d) return r.s + rem;
@@ -371,7 +443,37 @@ function sentenceChunks(text: string, fits: (l: string) => boolean, per: number)
   return chunks;
 }
 
-export function subtitleLines(clip: Clip, dur: number, settings: Settings, W: number, H = Math.round((W * 9) / 16)) {
+/** 자막 한 칸 — cut = 떼어 내거나 지운 칸 (번호를 지키려고 남겨 두고 그리지 않는다) */
+export type SubLine = { s: number; e: number; text: string; cut?: boolean };
+export const noSp = (t: string) => t.replace(/\s+/g, "");
+/** 떼어 낸 칸 표시 — 글로 찾아서, 클립을 나누거나 앞 글을 고쳐도 따라간다 (render.js·timeline.js 와 같음) */
+export function markCut<T extends SubLine>(clip: Clip, lines: T[]): T[] {
+  if (!clip.subCut?.length) return lines;
+  const all = lines.map((l) => noSp(l.text)).join("");
+  const rs: [number, number][] = [];
+  for (const q of clip.subCut) {
+    let best = -1;
+    for (let i = all.indexOf(q.t); q.t && i >= 0; i = all.indexOf(q.t, i + 1)) if (best < 0 || Math.abs(i - q.a) < Math.abs(best - q.a)) best = i;
+    if (best >= 0) rs.push([best, best + q.t.length]);
+  }
+  let at = 0;
+  return lines.map((l) => {
+    const a = at, b = (at += noSp(l.text).length);
+    const hit = rs.reduce((x, [s, e]) => x + Math.max(0, Math.min(b, e) - Math.max(a, s)), 0);
+    return hit > (b - a) / 2 ? { ...l, cut: true } : l;
+  });
+}
+/** 자막 칸들을 떼어 낸 것으로 — 남는 칸이 없으면 false (클립 자막을 통째로 비울 때) */
+export function cutLines(clip: Clip, lines: SubLine[], idx: number[]): boolean {
+  let at = 0;
+  const add: { a: number; t: string }[] = [];
+  lines.forEach((l, i) => { const t = noSp(l.text); if (idx.includes(i) && !l.cut) add.push({ a: at, t }); at += t.length; });
+  if (lines.every((l, i) => l.cut || idx.includes(i))) return false;
+  clip.subCut = [...(clip.subCut || []), ...add];
+  return true;
+}
+export const subtitleLines = (clip: Clip, dur: number, settings: Settings, W: number, H?: number): SubLine[] => markCut(clip, subtitleLinesAll(clip, dur, settings, W, H));
+function subtitleLinesAll(clip: Clip, dur: number, settings: Settings, W: number, H = Math.round((W * 9) / 16)): SubLine[] {
   const st = subStyleOf(settings, clip);
   const custom = typeof clip.subText === "string";
   const text = (custom ? clip.subText! : clipText(clip)).trim();
@@ -653,8 +755,16 @@ export function splitScript(script: string): string[][] {
 
 /* ── 사진 올리기·화면 글자 애니메이션 — studio-app/src/video/timeline.js 와 같은 계산 (미리보기 = 굽기) ── */
 export const AUTO_ANIMS = ["pop", "fly", "zoom", "fade", "roll"] as const;
+/** 걸리는 초 — 아웃을 따로 정했으면(durOut) 인·아웃 저마다 */
+const animDurs = (a: { dur?: number; durOut?: number }) => ({ dur: Math.max(0.1, Math.min(600, Number(a.dur) || 0.5)), ...(typeof a.durOut === "number" ? { durOut: Math.max(0.1, Math.min(600, a.durOut)) } : {}) });
+/** 실제로 걸리는 초 (T = 나와 있는 길이). 옛 것(durOut 없음)은 길이의 1/3 까지, 따로 정한 것은 둘을 더해 길이까지 (2026-12-25 캡컷처럼) */
+export function animLens(an: { in?: string; out?: string; dur: number; durOut?: number }, T: number) {
+  if (typeof an.durOut !== "number") { const d = Math.max(0.05, Math.min(an.dur, T / 3)); return { i: an.in ? d : 0, o: an.out ? d : 0 }; }
+  const i = an.in ? an.dur : 0, o = an.out ? an.durOut : 0, k = i + o > T ? T / (i + o) : 1;
+  return { i: i * k, o: o * k };
+}
 /** 자동 → 실제 효과 (같은 종류 레이어 중 몇 번째인지로 돌려 쓴다) */
-export function animOf(p: Project, layer: Layer): { in?: string; out?: string; emph?: string; grow?: string; dur: number } | null {
+export function animOf(p: Project, layer: Layer): { in?: string; out?: string; emph?: string; grow?: string; dur: number; durOut?: number } | null {
   const a = layer.anim;
   if (!a || (!a.in && !a.out && !a.emph && !a.grow)) return null;
   const pickAuto = () => {
@@ -664,23 +774,23 @@ export function animOf(p: Project, layer: Layer): { in?: string; out?: string; e
   };
   const inn = a.in === "auto" ? pickAuto() : a.in;
   const out = a.out === "auto" ? (inn && a.in !== undefined ? inn : pickAuto()) : a.out;
-  return { in: inn, out, emph: a.emph, grow: a.grow, dur: Math.max(0.1, Math.min(2, Number(a.dur) || 0.5)) };
+  return { in: inn, out, emph: a.emph, grow: a.grow, ...animDurs(a) };
 }
 /** 메인텍스트 애니메이션 — 이 클립 서식(전체 서식 + 클립만 바꾼 것)의 anim. 자동은 클립 차례대로 돌려 쓴다 */
-export function subAnimOf(p: Project, clip: Clip): ReturnType<typeof animOf> {
-  const a = subStyleOf(p.settings, clip).anim;
+export function subAnimOf(p: Project, clip: Clip, li = -1 /* 자막 칸 번호 — 그 칸만 바꾼 것 */): ReturnType<typeof animOf> {
+  const a = subStyleLine(p.settings, clip, li).anim;
   if (!a || (!a.in && !a.out && !a.emph && !a.grow)) return null;
   const i = Math.max(0, clipOrder(p).get(clip.id) ?? 0);
   const auto = AUTO_ANIMS[i % AUTO_ANIMS.length];
   const inn = a.in === "auto" ? auto : a.in;
   const out = a.out === "auto" ? inn || auto : a.out;
-  return { in: inn, out, emph: a.emph, grow: a.grow, dur: Math.max(0.1, Math.min(2, Number(a.dur) || 0.5)) };
+  return { in: inn, out, emph: a.emph, grow: a.grow, ...animDurs(a) };
 }
 /* ── 단어별 효과 (메인텍스트, 쇼츠식) — studio-app/src/video/timeline.js 와 같은 계산 (미리보기 = 굽기) ── */
 export type WordFx = { show?: "word" | "line"; hl?: "color" | "big" | "both"; color: string; gap: number };
 export const WORD_FADE = 0.12; // 단어가 나타나는 데 걸리는 초
-export function subWordOf(p: Project, clip: Clip): WordFx | null {
-  const a = subStyleOf(p.settings, clip).anim;
+export function subWordOf(p: Project, clip: Clip, li = -1): WordFx | null {
+  const a = subStyleLine(p.settings, clip, li).anim;
   if (!a || (!a.wshow && !a.whl)) return null;
   return { show: a.wshow, hl: a.whl, color: a.wcolor || "#FFE000", gap: Math.max(0.1, Math.min(3, Number(a.wgap) || 0.6)) };
 }
@@ -887,9 +997,13 @@ export function layerAtTime<T extends Layer>(l: T, tau: number): T & { kfo?: num
   return { ...l, x: k.x, y: k.y, rot: k.r, size: (l.size ?? 100) * k.s, kfo: Math.max(0, Math.min(1, k.o * (l.opacity ?? 1))) };
 }
 /** 사진 올리기·스티커 자리 (화면 px) — 키프레임이 있으면 화면 밖으로도 (날아 들어오기), 없으면 예전처럼 화면 안으로. 굽기와 같은 계산 */
+/** 세로 배율 — [균일한 크기 조정]을 껐을 때 (2026-12-25) */
+export const syOf = (fx?: { sy?: number } | null) => Math.max(0.02, Math.min(20, Number(fx?.sy) || 1));
+/** 효과 때문에 자리 계산이 필요한 화면 (굽기 fx.js needKeys 와 같다) */
+export const fxKeys = (fx?: Clip["fx"] | null) => Boolean(fx && ((fx.key && !fx.key.off) || (fx.mask && !fx.mask.off) || (fx.cut && !fx.cut.off) || (fx.fix && !fx.fix.off) || fx.al || fx.blend || Math.abs(syOf(fx) - 1) > 1e-3));
 export function imgRect(l: Layer, a: { width?: number; height?: number } | undefined, W: number, H: number) {
   const pw = Math.max(0.03, Math.min(4, l.w ?? 0.35)) * W;
-  const ph = a?.width && a?.height ? (pw * a.height) / a.width : pw;
+  const ph = (a?.width && a?.height ? (pw * a.height) / a.width : pw) * syOf(l.fx);
   const cx = (l.x ?? 0.5) * W, cy = (l.y ?? 0.5) * H;
   if (l.kf?.length || l.cam || l.camFit || l.recCam !== undefined || l.news || l.bub) return { left: cx - pw / 2, top: cy - ph / 2, width: pw, height: ph }; // 템플릿 배치 칸은 화면 밖까지 (잘라서 칸을 채운다, 2026-12-23)
   return { left: Math.max(0, Math.min(W - pw, cx - pw / 2)), top: Math.max(0, Math.min(H - ph, cy - ph / 2)), width: pw, height: ph };
@@ -902,18 +1016,18 @@ export function clipBaseRect(p: Project, c: Clip, W: number, H: number) {
   const ar = a && a.width && a.height ? a.width / a.height : W / H;
   if (c.box) {
     const w = c.box.w;
-    return { x: c.box.x, y: c.box.y, w, h: (w * W) / ar / H };
+    return { x: c.box.x, y: c.box.y, w, h: ((w * W) / ar / H) * syOf(c.fx) };
   }
   const fill = c.fill || p.settings.fill;
-  if (ar > W / H !== (fill === "cover")) return { x: 0.5, y: 0.5, w: 1, h: W / ar / H };
-  return { x: 0.5, y: 0.5, w: (H * ar) / W, h: 1 };
+  if (ar > W / H !== (fill === "cover")) return { x: 0.5, y: 0.5, w: 1, h: (W / ar / H) * syOf(c.fx) };
+  return { x: 0.5, y: 0.5, w: (H * ar) / W, h: syOf(c.fx) };
 }
 /** 클립 화면 움직임 — 키프레임, 또는 돌리기·진하기만 바꾼 것(한 점). 없으면 null (예전처럼 채우기) */
 export function clipKeys(p: Project, c: Clip, W: number, H: number): Keyframe[] | null {
   if (c.kf?.length) return kfSort(c.kf);
   const r = Number(c.rot) || 0;
   const o = c.opacity ?? 1;
-  if (!r && o >= 0.999) return null;
+  if (!r && o >= 0.999 && !fxKeys(c.fx)) return null;
   const b = clipBaseRect(p, c, W, H);
   return [{ t: 0, x: b.x, y: b.y, s: 1, r, o }];
 }
@@ -976,7 +1090,7 @@ export type AnimLook = { op: number; sc: number; sx: number; rot: number; dx: nu
 export function animAt(an: ReturnType<typeof animOf>, local: number, a: number, b: number): AnimLook {
   const r: AnimLook = { op: 1, sc: 1, sx: 1, rot: 0, dx: 0, dy: 0 };
   if (!an) return r;
-  const D = Math.max(0.05, Math.min(an.dur, (b - a) / 3));
+  const L = animLens(an, b - a);
   const put = (kind: string, x: number) => {
     const e = easeOut(x);
     if (kind === "fade") r.op *= e;
@@ -995,8 +1109,8 @@ export function animAt(an: ReturnType<typeof animOf>, local: number, a: number, 
     else if (kind === "swing") { r.rot += (1 - backOut(x)) * -40; r.op *= e; }
     else if (kind === "jelly") { r.sc *= Math.max(0, e * (1 + 0.3 * Math.sin(Math.max(0, Math.min(1, x)) * Math.PI * 3) * (1 - Math.max(0, Math.min(1, x))))); r.op *= Math.min(1, x * 3); }
   };
-  const tin = (local - a) / D;
-  const tout = (b - local) / D;
+  const tin = (local - a) / Math.max(0.05, L.i);
+  const tout = (b - local) / Math.max(0.05, L.o);
   if (an.in && tin < 1) put(an.in, tin);
   if (an.out && tout < 1) put(an.out, tout);
   const tt = Math.max(0, local - a);
@@ -1056,7 +1170,7 @@ export function sfxEvents(p: Project, items: FlatItem[], order = clipOrder(p)): 
     const n1 = sfxName(an.in, l.anim.sfx, "auto", l.type === "text");
     if (n1) ev.push({ t: a, name: n1, vol });
     const n2 = l.anim.sfxOut ? sfxName(an.out, l.anim.sfx, "auto", l.type === "text") : null;
-    if (n2) ev.push({ t: Math.max(a, b - Math.min(an.dur, (b - a) / 3)), name: n2, vol });
+    if (n2) ev.push({ t: Math.max(a, b - animLens(an, b - a).o), name: n2, vol });
   }
   // 누르는 소리 (구독·좋아요 그래픽 — 그래픽이 나온 때부터 l.clicks 초마다 큰 딸깍, 2026-10-20 사장님)
   for (const l of p.layers || []) {
@@ -1087,8 +1201,8 @@ export function sfxEvents(p: Project, items: FlatItem[], order = clipOrder(p)): 
     ev.push({ t: Math.max(0, items[i].start - a), name: tr.sfx, vol: 0.6, keep: true });
   }
   for (const it of items) {
-    const sa = subAnimOf(p, it.clip);
-    const st = subStyleOf(p.settings, it.clip).anim;
+    const sa = subAnimOf(p, it.clip, 0);
+    const st = subStyleLine(p.settings, it.clip, 0).anim;
     if (!sa || !st || p.settings.subtitle.on === false || it.clip.sub === false) continue;
     const n = sfxName(sa.in, st.sfx, "none", true);
     if (n) ev.push({ t: it.start, name: n, vol: Math.max(0, Math.min(1, st.sfxVol ?? 0.6)) });

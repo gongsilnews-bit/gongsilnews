@@ -4,7 +4,8 @@
 // 카드에 마우스를 올리면 그 효과가 실제로 움직여 보인다 (미리보기·굽기와 같은 계산 timeline.animAt)
 import React, { useEffect, useRef, useState } from "react";
 import type { AnimIn, LayerAnim } from "./types";
-import { SFX_LIST, animAt, animCss, wordState, type WordFx } from "./timeline";
+import { AnimLenRow } from "./TimelineProps";
+import { SFX_LIST, animLens, animAt, animCss, wordState, type WordFx } from "./timeline";
 import { ColorPick } from "./Pickers";
 import { Side } from "./Panels";
 import { C, FONT, Toggle } from "./ui";
@@ -147,7 +148,9 @@ export type AnimBodyProps = {
   count?: number;
   scopeNote?: string;
   /** 애니메이션 바꾸기 — all 이면 같은 종류 모두 */
-  onChange: (fn: (a: LayerAnim) => LayerAnim, all: boolean) => void;
+  onChange: (fn: (a: LayerAnim) => LayerAnim, all: boolean, first?: boolean) => void;
+  /** 나와 있는 길이(초) — 타임라인 [길이] 막대 */
+  len?: number;
   /** 효과를 고르면 미리보기에서 그 부분을 바로 틀어 보여 준다 (등장: 처음, 퇴장: 끝, 강조·확대: 처음부터 조금) */
   onPreview?: (part: "in" | "out" | "all") => void;
   sfxDefault?: "auto" | "none"; // 효과음을 안 골랐을 때 (사진·글자 자동, 자막 없음)
@@ -173,11 +176,11 @@ export function AnimPanel({ onClose, onBack, ...body }: AnimBodyProps & { onClos
  * 애니메이션 고르기 — 캡컷처럼 [인 / 아웃 / 반복] (회의 3-28, 2026-10-19)
  *  반복 = 나와 있는 동안 계속 (두근두근·흔들기·깜빡이기 + 천천히 커지기·작아지기)
  */
-export function AnimBody({ value, what, thumb, text, look, onChange, onPreview, sfxDefault = "auto", tl }: AnimBodyProps) {
-  return <AnimInner value={value} what={what} thumb={thumb} text={text} look={look} onChange={onChange} onPreview={onPreview} sfxDefault={sfxDefault} tl={tl} />;
+export function AnimBody({ value, what, thumb, text, look, onChange, onPreview, sfxDefault = "auto", tl, len }: AnimBodyProps) {
+  return <AnimInner value={value} what={what} thumb={thumb} text={text} look={look} onChange={onChange} onPreview={onPreview} sfxDefault={sfxDefault} tl={tl} len={len} />;
 }
 
-function AnimInner({ value, what, thumb, text, look: look0, onChange, onPreview, sfxDefault = "auto", tl }: {
+function AnimInner({ value, what, thumb, text, look: look0, onChange, onPreview, sfxDefault = "auto", tl, len }: {
   value?: LayerAnim;
   what: string; // 사진 · 글자 · 자막
   thumb?: string; // 카드 시연 그림
@@ -188,7 +191,9 @@ function AnimInner({ value, what, thumb, text, look: look0, onChange, onPreview,
   count?: number;
   scopeNote?: string;
   /** 애니메이션 바꾸기 — all 이면 같은 종류 모두 */
-  onChange: (fn: (a: LayerAnim) => LayerAnim, all: boolean) => void;
+  onChange: (fn: (a: LayerAnim) => LayerAnim, all: boolean, first?: boolean) => void;
+  /** 나와 있는 길이(초) — 타임라인 [길이] 막대 */
+  len?: number;
   /** 효과를 고르면 미리보기에서 그 부분을 바로 틀어 보여 준다 (등장: 처음, 퇴장: 끝, 강조·확대: 처음부터 조금) */
   onPreview?: (part: "in" | "out" | "all") => void;
   sfxDefault?: "auto" | "none"; // 효과음을 안 골랐을 때 (사진·글자 자동, 자막 없음)
@@ -202,13 +207,13 @@ function AnimInner({ value, what, thumb, text, look: look0, onChange, onPreview,
   const side: "in" | "out" = tab === "out" ? "out" : "in";
   const all = false; // 적용 범위 단추 없앰 (2026-10-21) — 늘 고른 것 하나에만
   const a = value || {};
-  const set = (fn: (a: LayerAnim) => LayerAnim, part: "in" | "out" | "all" = "all") => {
+  const set = (fn: (a: LayerAnim) => LayerAnim, part: "in" | "out" | "all" | "" = "all") => {
     onChange(fn, all);
-    setTimeout(() => onPreview?.(part), 30); // 바뀐 값이 들어간 뒤에
+    if (part) setTimeout(() => onPreview?.(part), 60); // 바뀐 값이 들어간 뒤에
   };
   // 등장을 고르면 — 퇴장이 비었거나 등장과 같았으면 퇴장도 같은 효과 (거꾸로)
-  const pickIn = (id?: AnimIn) => set((x) => ({ ...x, in: id, out: !x.out || x.out === x.in ? id : x.out }), "in");
-  const pickOut = (id?: AnimIn) => set((x) => ({ ...x, out: id }), "out");
+  const pickIn = (id?: AnimIn) => set((x) => (tl ? { ...x, in: id } : { ...x, in: id, out: !x.out || x.out === x.in ? id : x.out }), tl && !id ? "" : "in") /* 타임라인은 캡컷처럼 인·아웃을 저마다 */;
+  const pickOut = (id?: AnimIn) => set((x) => ({ ...x, out: id }), tl && !id ? "" : "out");
   const tabBtn = (on: boolean): React.CSSProperties => ({ height: 32, padding: "0 12px", borderRadius: 5, border: `1px solid ${on ? C.accent : C.line2}`, background: on ? C.accentDim : "transparent", color: on ? C.text : C.sub, fontSize: 13.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" });
   const chosen = [
     a.in && `인 · ${nameOf(a.in)}`,
@@ -246,9 +251,9 @@ function AnimInner({ value, what, thumb, text, look: look0, onChange, onPreview,
             </button>
           ))}
         </div>
-        <div style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>
+        {(!tl || tab === "sfx" || tab === "word") && <div style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>
           {tab === "in" ? "나타날 때" : tab === "out" ? "사라질 때" : tab === "sfx" ? "나타날 때 · 사라질 때 나는 소리 (누르면 바로 들려줘요)" : tab === "word" ? "말하는 때에 맞춰 단어마다 · 줄마다 (쇼츠식)" : "나와 있는 동안 계속"}
-        </div>
+        </div>}
         {tl && (tab === "in" || tab === "out" || tab === "loop") && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="애니메이션 검색" style={{ width: "100%", boxSizing: "border-box", height: 34, marginTop: 8, padding: "0 12px", borderRadius: 6, border: `1px solid ${C.line2}`, outline: "none", background: "#1c1c20", color: C.text, fontSize: 14, fontFamily: FONT }} />}
       </div>
       {tab === "word" && (
@@ -314,11 +319,11 @@ function AnimInner({ value, what, thumb, text, look: look0, onChange, onPreview,
         </>
       )}
       <div style={{ padding: "4px 16px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
-        {(tab === "in" || tab === "out") && (
+        {!tl && (tab === "in" || tab === "out") && (
           <div>
             <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 6 }}>인·아웃 빠르기</div>
             <div style={{ display: "flex", gap: 6 }}>
-              {SPEEDS.map((sp) => <button key={sp.v} type="button" onClick={() => set((x) => ({ ...x, dur: sp.v === 0.5 ? undefined : sp.v }))} style={{ ...tabBtn((a.dur ?? 0.5) === sp.v), flex: 1 }}>{sp.label}</button>)}
+              {SPEEDS.map((sp) => <button key={sp.v} type="button" onClick={() => set((x) => ({ ...x, dur: sp.v === 0.5 ? undefined : sp.v, durOut: undefined }))} style={{ ...tabBtn((a.dur ?? 0.5) === sp.v), flex: 1 }}>{sp.label}</button>)}
             </div>
           </div>
         )}
@@ -361,12 +366,20 @@ function AnimInner({ value, what, thumb, text, look: look0, onChange, onPreview,
           )}
         </div>}
         {/* 적용 범위 [이 ○만][모든 ○] 없앰 — 효과는 고른 것 하나에만 (2026-10-21 사장님: 아래 나오는 구간 단추와 헛갈림) */}
-        <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.6 }}>
+        {!tl && <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.6 }}>
           {what === "자막"
             ? "효과 그림에 마우스를 올리면 움직임을 미리 볼 수 있어요. 자막 한 줄이 나올 때마다 나타나고 사라져요. [자동]은 클립마다 팝·날아오기·다가오기·페이드·굴러오기를 차례로 써요."
             : `효과 그림에 마우스를 올리면 움직임을 미리 볼 수 있어요. [자동]은 ${what}마다 팝·날아오기·다가오기·페이드·굴러오기를 차례로 써요. 여러 클립에 걸친 ${what}는 첫 클립에서 나타나고 마지막 클립에서 사라져요.`}
-        </div>
+        </div>}
       </div>
+      {tl && len && (tab === "in" || tab === "out") && (a.in || a.out) && (() => {
+        const L = animLens({ in: a.in, out: a.out, dur: a.dur ?? 0.5, durOut: a.durOut }, len);
+        return (
+          <div style={{ position: "sticky", bottom: 0, background: C.panel, borderTop: `1px solid ${C.line}` }}>
+            <AnimLenRow onEnd={(k) => setTimeout(() => onPreview?.(k), 60)} T={len} i={a.in ? L.i : undefined} o={a.out ? L.o : undefined} onChange={(i, o, f) => onChange((x) => ({ ...x, dur: i ?? x.dur ?? 0.5, durOut: o ?? x.durOut ?? 0.5 }), all, f)} />
+          </div>
+        );
+      })()}
     </>
   );
 }

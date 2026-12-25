@@ -377,11 +377,20 @@ if (allowed) {
       exportPick: (p, kind) => ipcRenderer.invoke("video:export-pick", p, kind), // 저장할 곳 고르기 (0.1.11부터)
       saveText: (name, text) => ipcRenderer.invoke("video:save-text", name, text), // 대본 텍스트로 내려받기 (2026-10-20)
       voiceSave: (texts, voiceId, opts) => ipcRenderer.invoke("video:voice-save", texts, voiceId, opts), // 목소리만 mp3·wav 로 (2026-10-20)
+      // 화면 효과 그린 파일 저장 · 영상 처리(손떨림 보정 등) (2026-12-25)
+      fxSave: (dir, name, buf) => ipcRenderer.invoke("video:fx-save", dir, name, buf),
+      proc: (dir, o) => ipcRenderer.invoke("video:proc", dir, o),
+      procCancel: () => ipcRenderer.invoke("video:proc-cancel"),
+      onProc: (cb) => { const h = (_e, f) => cb(f); ipcRenderer.on("video:proc-progress", h); return () => ipcRenderer.removeListener("video:proc-progress", h); },
       animFrames: (dir, key, start, urls) => ipcRenderer.invoke("video:anim-frames", dir, key, start, urls), // 애니메이션 칸 그림 (0.1.10부터)
-      features: ["kf", "adj", "trx"], // trx = 고급 화면전환 (2026-10-20) · 완성 영상에 그릴 수 있는 것 — 키프레임·화면 돌리기·진하기·초 단위 구간 / 색 보정·필터 (2026-10-20 키프레임 앱부터)
+      features: ["kf", "adj", "trx", "fx", "ai"], // trx = 고급 화면전환 (2026-10-20) · 완성 영상에 그릴 수 있는 것 — 키프레임·화면 돌리기·진하기·초 단위 구간 / 색 보정·필터 (2026-10-20 키프레임 앱부터)
       renderCancel: (id) => ipcRenderer.invoke("video:render-cancel", id),
       exportAudio: (p, kind, opts) => ipcRenderer.invoke("video:export-audio", p, kind, opts),
       snapshot: (p, file, at) => ipcRenderer.invoke("video:snapshot", p, file, at),
+      previewShot: (r) => ipcRenderer.invoke("video:preview-shot", r), // 색상 오실로스코프 (2026-12-25)
+      stillShot: (r, scale) => ipcRenderer.invoke("video:still-shot", r, scale), // 스틸 프레임 내보내기
+      stillDir: () => ipcRenderer.invoke("video:still-dir"),
+      stillSave: (o) => ipcRenderer.invoke("video:still-save", o),
       record: {
         sources: () => ipcRenderer.invoke("video:record-sources"),
         choose: (id) => ipcRenderer.invoke("video:record-choose", id),
