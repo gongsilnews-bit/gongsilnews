@@ -4,6 +4,7 @@
 //  - 모든 일은 이 PC 안에서 (서버 없음) — 열기·그리기·저장이 바로바로
 //  - 화면: 처음 화면(새 파일·열기·최근 파일) → 문서 탭 · 그림판 · 오른쪽 속성 칸 · 레이어 목록
 import { askApp } from "../appOnly";
+import { STUDIO } from "@/studio/edition";
 import { useInnerHistory } from "@/utils/useInnerHistory";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Btn, C, FONT, Icon, Modal, input, useStudioTheme } from "@/components/admin/studio-video/ui";
@@ -209,7 +210,7 @@ function PhotoHome({ onNew, onOpen, onRecent, busy, onPreset, top, onSample, onA
     {/* 왼쪽 — 만들 것 고르기 (부동산에 필요한 것) */}
     {/* 왼쪽 둘째 칸 — 밝은 화면이면 흰색, 어두운 화면이면 어둡게 (2026-10-23 사장님) */}
     <aside style={{ width: 210, flexShrink: 0, display: "flex", flexDirection: "column", gap: 2, padding: "22px 12px", background: C.panel, borderRight: `1px solid ${C.line}`, fontFamily: FONT }}>
-      <h2 style={{ margin: "0 6px 12px", fontSize: 19, fontWeight: 800, color: C.text }}>포토studio</h2>
+      <h2 style={{ margin: "0 6px 12px", fontSize: 19, fontWeight: 800, color: C.text }}>{STUDIO ? "포토편집" : "포토studio"}</h2>
       <AiSettingsBox light={theme === "light"} />
       {catBtn("", "최근 파일", "folder")}
       <div style={{ fontSize: 12.5, fontWeight: 700, color: C.dim, margin: "14px 12px 4px" }}>만들기</div>
@@ -245,7 +246,7 @@ function PhotoHome({ onNew, onOpen, onRecent, busy, onPreset, top, onSample, onA
     ) : (
     <div style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "26px 28px", color: C.text, fontFamily: FONT }}>
       {top}
-      <div style={{ fontSize: 22, fontWeight: 800 }}>포토studio</div>
+      <div style={{ fontSize: 22, fontWeight: 800 }}>{STUDIO ? "포토편집" : "포토studio"}</div>
       <div style={{ fontSize: 14.5, color: C.sub, marginTop: 6 }}>포토샵 파일(PSD)을 그대로 열고, 고치고, PSD 로 저장해요. 디자이너와 파일을 주고받을 수 있어요.</div>
       <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
         <Btn primary onClick={onNew}><Icon name="plus" size={17} />새 파일</Btn>

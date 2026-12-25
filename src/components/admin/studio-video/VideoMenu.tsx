@@ -51,7 +51,7 @@ export function AiSettingsBox({ light = false }: { light?: boolean } = {}) {
   );
 }
 
-export default function VideoMenu({ view, onView, onMethod, web, onAuto }: { view: VideoView; onView: (v: VideoView) => void; onMethod: (m: Method) => void; /** 웹 체험판 — 공실로 자동 만들기 · 사진·영상으로만, 나머지는 앱에서 (2026-11-05) */ web?: boolean; onAuto?: () => void }) {
+export default function VideoMenu({ title, view, onView, onMethod, web, onAuto }: { title?: string; view: VideoView; onView: (v: VideoView) => void; onMethod: (m: Method) => void; /** 웹 체험판 — 공실로 자동 만들기 · 사진·영상으로만, 나머지는 앱에서 (2026-11-05) */ web?: boolean; onAuto?: () => void }) {
   const [theme] = useStudioTheme(false);
   // 일반 메뉴 — 색 상자·왼쪽 막대 없이, 고른 것은 글자만 밝고 굵게 (2026-10-18 사장님)
   const item = (on: boolean): React.CSSProperties => ({
@@ -68,7 +68,7 @@ export default function VideoMenu({ view, onView, onMethod, web, onAuto }: { vie
         <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("ns:go-home"))}
           style={{ alignSelf: "flex-start", margin: "0 4px 8px", padding: "5px 10px", border: `1px solid ${C.line}`, borderRadius: 6, background: "transparent", color: C.sub, fontSize: 12.5, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>← 처음 화면으로</button>
       )}
-      <h2 style={{ margin: "0 6px 10px", fontSize: 19, fontWeight: 800 }}>동영상studio</h2>
+      <h2 style={{ margin: "0 6px 10px", fontSize: 19, fontWeight: 800 }}>{title || "동영상studio"}</h2>
       {/* 웹·앱 같은 메뉴 (2026-12-17 사장님: "하나로 통일 · 안 되는 건 막자") — 웹에서 안 되는 것은 🔒 누르면 앱 안내 (appOnly.tsx) */}
       <AiSettingsBox light={theme === "light"} />
       <button type="button" onClick={() => onView("home")} style={item(view === "home")}><Icon name="folder" size={17} />내 프로젝트</button>
@@ -85,7 +85,7 @@ export default function VideoMenu({ view, onView, onMethod, web, onAuto }: { vie
           }}><Icon name={m.icon} size={17} />{m.title.replace(/하기$/, "")}{m.id === "audio" && <LockMark k="videoAudio" />}</button>
       ))}
       <div style={head}>스튜디오</div>
-      <button type="button" onClick={() => { if (!askApp("record")) onMethod("record"); }} title="화면이나 카메라를 녹화하면 바로 편집 화면으로 가요" style={item(false)}><Icon name="record" size={17} />강의/영상녹화<LockMark k="record" /></button>
+      <button type="button" onClick={() => { if (!askApp("record")) onMethod("record"); }} title="화면이나 카메라를 녹화하면 바로 편집 화면으로 가요" style={item(false)}><Icon name="record" size={17} />{title ? "강의/뉴스 녹화" : "강의/영상녹화"}<LockMark k="record" /></button>
       <button type="button" onClick={() => { if (!askApp("voiceFile")) onView("aivoice"); }} title="글을 쓰면 AI 성우가 읽어서 MP3·WAV 로 저장해요" style={item(view === "aivoice")}><Icon name="music" size={17} />AI 보이스 녹음<LockMark k="voiceFile" /></button>
       <button type="button" onClick={() => { if (!askApp("myVoice")) onView("myvoice"); }} style={item(view === "myvoice")}><Icon name="mic" size={17} />AI 내 목소리 만들기<LockMark k="myVoice" /></button>
     </aside>

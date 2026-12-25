@@ -4,6 +4,7 @@
 import { newsOn, newsPlain } from "./newsSub";
 import React, { useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef } from "react";
 import type { Clip, Layer, Project } from "./types";
+import { isMate } from "./cams";
 import { ShapeDeco, shapeClip } from "./ShapeDeco";
 import { hasShapeDeco, shapeInset } from "./shapes";
 import { RATIO_SIZE, rgba, volAt } from "./types";
@@ -559,6 +560,17 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
     const w = layerWindow(l, clip, project.settings);
     return !w || (local >= w.s && local < w.e + 0.001);
   }) : [];
+  // 동기화한 화면(B·C) — 다음에 보일 장면을 미리 열어 그 자리에 세워 둔다. 바뀌는 순간 앞 화면이 비치지 않게 (2026-12-25)
+  const warmAt = new Map<string, number>();
+  if (clip) {
+    const got = new Set(over.filter((l) => isMate(project, l)).map((l) => l.asset!)), next = new Map<string, { l: Layer; s: number }>();
+    for (const l of project.layers || []) {
+      if (l.off || !isMate(project, l) || got.has(l.asset!)) continue;
+      const s = layerRange(project, l, flat.items, order)?.s ?? -1;
+      if (s > t && s < (next.get(l.asset!)?.s ?? 1e9)) next.set(l.asset!, { l, s });
+    }
+    for (const [, x] of next) { const w = { ...x.l, id: `warm:${x.l.id}`, kf: undefined, muted: true }; warmAt.set(w.id, Number(x.l.vs) || 0); over.push(w); }
+  }
   // 애니메이션 (등장·퇴장·강조·확대) — 굽기와 같은 계산 (timeline.animAt)
   const lookOf = (l: Layer & { kfo?: number }): React.CSSProperties | undefined => {
     const a0 = l.asset && project.assets[l.asset]?.kind === "video" ? null : animOf(project, l); // 올린 영상은 애니메이션 없음 (굽기와 같게)
@@ -586,6 +598,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   const isVidLayer = (l: Layer) => Boolean(l.asset && project.assets[l.asset]?.kind === "video");
   /** 올린 영상 그 시각 (영상 안 초) */
   const vidTime = (l: Layer) => {
+    if (warmAt.has(l.id)) return warmAt.get(l.id)!;
     if (l.sync && clip?.src && (clip.src.asset === l.sync.a || project.assets[clip.src.asset]?.proc?.from === l.sync.a)) return Math.max(0, sourceTimeAt(clip, local) + (Number(l.sync.o) || 0)); // 녹화 레이어 — 메인과 같은 시각
     const rg = layerRange(project, l, flat.items, order);
     return (Number(l.vs) || 0) + Math.max(0, t - (rg?.s ?? 0));
@@ -617,7 +630,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
       const k = l.fit === "cover" ? Math.max(boxW / ar, boxH) : l.fit === "contain" ? Math.min(boxW / ar, boxH) : 0; // 채우기 — 그림이 놓인 자리 (높이)
       style = { ...style0, ...fxCss(l.id, l.fx, undefined, k ? k * ar : Math.max(0.03, l.w ?? 0.35) * boxW, ar, k ? { left: (boxW - k * ar) / 2, top: (boxH - k) / 2, width: k * ar, height: k } : undefined) };
     }
-    return isVidLayer(l) ? <LayerVideo url={a.url} time={vidTime(l)} playing={playing} rate={previewRate} volume={l.muted ? 0 : Math.max(0, Math.min(1, (l.volKf?.length ? volAt(l.volKf, tauOf(l)) : l.volume ?? 1) * lFade(l)))} style={style} />
+    return isVidLayer(l) ? <LayerVideo url={a.url} time={vidTime(l)} playing={playing && !warmAt.has(l.id)} rate={previewRate} volume={l.muted ? 0 : Math.max(0, Math.min(1, (l.volKf?.length ? volAt(l.volKf, tauOf(l)) : l.volume ?? 1) * lFade(l)))} style={style} />
       : isGif(a) && clip ? <GifMotion url={a.url} t={Math.max(0, local - (layerSpan(project, l, flat.items, clip.id, project.settings, order)?.a ?? 0))} style={style} />
       : <img src={a.url} alt="" draggable={false} style={style} />;
   };
@@ -1309,8 +1322,16 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         return body;
         };
         // 녹화 레이어 — 녹화에서 안 보였던 때는 숨긴다 (영상은 그대로 두어 다시 보일 때 검게 깜빡이지 않게)
+        const used = new Set<string>();
         const layerEl = (l0: (typeof overZ)[number]) => {
-          const el = layerEl0(l0);
+          let el = layerEl0(l0);
+          // 같은 영상 조각끼리는 한 요소로 이어서 튼다 — 조각마다 새로 열면 깜빡인다
+          if (isMate(project, l0) && !used.has(l0.asset!) && React.isValidElement<{ style?: React.CSSProperties }>(el)) {
+            used.add(l0.asset!);
+            const warm = warmAt.has(l0.id);
+            el = React.cloneElement(el, { key: `mate:${l0.asset}`, ...(warm ? { style: { ...(el.props.style || {}), opacity: 0, pointerEvents: "none" } } : {}) });
+            if (warm) return el;
+          }
           const sh = l0.sync?.show;
           if (!sh?.length || !clip?.src || clip.src.asset !== l0.sync!.a || !React.isValidElement(el)) return el;
           const kids = el.type === React.Fragment ? React.Children.toArray((el as React.ReactElement<{ children?: React.ReactNode }>).props.children) : null;

@@ -12,6 +12,7 @@ import { DRAG_MEDIA, DRAG_STICKER, RATIO_SIZE, fmtTime, mediaDrag, volAt } from 
 import { animDur, animHas, mixOf } from "./clipAnim";
 import { EASES, animLens, animOf, subAnimOf, clipText, easeVal, layerRange, sourceTimeAt, speedOf, zLayers, type FlatItem } from "./timeline";
 import { capLines } from "./newsSub";
+import { isMate, type Cam } from "./cams";
 import { isSticker, layerTitle } from "./Layers";
 import { DRAG_TRANS, transDrag, type TransDrop } from "./TransPanel";
 import { transLabel, transOf } from "./transitions";
@@ -23,6 +24,10 @@ export type Pick = { kind: "clip" | "layer" | "sub" | "voice" | "src" | "trans";
 export const samePick = (a: Pick, b: Pick) => a.kind === b.kind && a.id === b.id;
 
 export type TimelineTools = {
+  /** 동기화한 영상 A·B·C — 어느 화면을 보일지 (2026-12-25 사장님) */
+  cams: Cam[];
+  camNow: number;
+  onCam: (k: number) => void;
   undo: () => void;
   redo: () => void;
   split: () => void;
@@ -1152,6 +1157,13 @@ export default function TimelineView(p: Props) {
     const ls = r.kind === "v" ? vPlace.filter((q) => q.track === r.n) : aPlace.filter((q) => q.track === r.n && !q.linked);
     return ls.length > 0 && ls.every((q) => q.l.off);
   };
+  /** 트랙 머리 글자 — 동기화한 영상 트랙이면 A·B·C */
+  const camLetter = (r: Row) => {
+    if (tools.cams.length < 2) return "";
+    if (r.kind === "v1") return "A";
+    const l = r.kind === "v" ? vPlace.find((q) => q.track === r.n && isMate(project, q.l))?.l : undefined;
+    return (l && tools.cams.find((c) => c.asset === l.asset)?.letter) || "";
+  };
   const head = (r: Row) => {
     if (!r.h) return null; // 숨긴 줄 (A1·A2 가 비었을 때)
     const audio = r.kind === "a" || r.kind === "a1" || r.kind === "a2";
@@ -1168,7 +1180,7 @@ export default function TimelineView(p: Props) {
           // 캡컷처럼 이름 대신 종류 아이콘만 (2026-12-24 사장님 "왼쪽도 깔끔하게") — 이름은 마우스를 올리면, 두 번 누르면 바꾸기
           <span onDoubleClick={() => r.kind !== "sub" && setRenaming(r.id)} title={`${r.kind === "sub" ? "메인텍스트" : r.name}${r.kind === "sub" ? "" : " · 두 번 누르면 이름 바꾸기 · 오른쪽 클릭 = 트랙 메뉴"}`}
             style={{ width: 22, flexShrink: 0, marginRight: 6, display: "flex", alignItems: "center", color: hidden ? C.dim : C.sub, cursor: "default" }}>
-            <Icon name={r.kind === "sub" ? "sub" : r.kind === "v1" ? "video" : r.kind === "v" ? "layers" : r.kind === "a1" ? "mic" : r.kind === "a2" ? "voice" : "music"} size={16} />
+            {camLetter(r) ? <b style={{ fontSize: 13, width: 16, textAlign: "center" }}>{camLetter(r)}</b> : <Icon name={r.kind === "sub" ? "sub" : r.kind === "v1" ? "video" : r.kind === "v" ? "layers" : r.kind === "a1" ? "mic" : r.kind === "a2" ? "voice" : "music"} size={16} />}
           </span>
         )}
         {r.kind !== "sub" ? (
@@ -1354,6 +1366,13 @@ export default function TimelineView(p: Props) {
         <IconBtn icon="flipH" title="좌우 반전" onClick={tools.flip} disabled={!picks.length} />
         <IconBtn icon="rotate" title="90도 돌리기" onClick={tools.rotate} disabled={!picks.length} />
         <IconBtn icon={tools.keyState.on ? "diamondFill" : "diamond"} title={tools.keyState.on ? "이 시각 키프레임 빼기" : "키프레임 — 모든 항목을 이 시각에 찍기 (항목마다는 오른쪽 속성 칸 ◇)"} on={tools.keyState.on} onClick={tools.key} disabled={!tools.keyState.can} />
+        {tools.cams.length > 1 && <>
+          <span style={{ width: 1, height: 16, background: C.line, margin: "0 4px" }} />
+          {tools.cams.map((c, i) => (
+            <button key={c.asset} type="button" data-camtool={c.letter} onClick={() => tools.onCam(i)} title={`${c.letter} 화면 보이기 — ${c.name} (${i + 1})`}
+              style={{ width: 26, height: 24, padding: 0, flexShrink: 0, border: `1px solid ${tools.camNow === i ? C.sel : C.line2}`, borderRadius: 5, background: "transparent", color: tools.camNow === i ? C.sel : C.text, fontSize: 12, fontWeight: 800, fontFamily: FONT, cursor: "pointer" }}>{c.letter}</button>
+          ))}
+        </>}
         <span style={{ flex: 1, minWidth: 8 }} />
         {/* 캡컷처럼 — 메인 트랙 자석 · 자동 맞춤 · 미리보기 축 (2026-12-24 사장님 "여기도 기능 넣어달라니까") */}
         <IconBtn icon="magnet" title={tools.magnet ? "메인 트랙 자석 끄기 — 지운 클립 자리를 빈 공간으로 남겨요" : "메인 트랙 자석 켜기 — 지우면 뒤 클립이 당겨져 붙어요"} on={tools.magnet} onClick={tools.onMagnet} />
@@ -1430,8 +1449,8 @@ export default function TimelineView(p: Props) {
               const name = clipText(c).trim() || a?.name || (c.gap ? "빈 공간" : c.type === "silence" ? "말 없는 구간" : "화면 없음");
               return (
                 <React.Fragment key={c.id}>
-                  <div data-tlclip={c.id} data-pk={`clip:${c.id}`} onContextMenu={onCtx({ kind: "clip", id: c.id })} onPointerDown={(e) => startClip(it, e)} onDoubleClick={() => p.onOpenText(c.id)}
-                    title={`클립 ${i + 1} · ${fmtTime(it.dur)}\n${name}\n끌어서 순서 바꾸기 · 두 번 누르면 텍스트 편집에서 단어 고치기`}
+                  <div data-tlclip={c.id} data-pk={`clip:${c.id}`} onContextMenu={onCtx({ kind: "clip", id: c.id })} onPointerDown={(e) => startClip(it, e)} onDoubleClick={() => { if (project.editMode !== "timeline") p.onOpenText(c.id); }}
+                    title={`클립 ${i + 1} · ${fmtTime(it.dur)}\n${name}${project.editMode === "timeline" ? "" : "\n끌어서 순서 바꾸기 · 두 번 누르면 텍스트 편집에서 단어 고치기"}`}
                     style={{ position: "absolute", left: moving?.id === c.id ? moving.x : X(mvAt.current?.get(c.id) ?? it.start), top: r.y + 2 + (moving?.id === c.id ? -6 : 0), width: w, height: r.h - 4, boxSizing: "border-box", borderRadius: 7, overflow: "hidden", cursor: moving?.id === c.id ? "grabbing" : "grab",
                       zIndex: moving?.id === c.id ? 20 : undefined, transition: moving && moving.id !== c.id ? "left 120ms ease-out" : undefined, pointerEvents: moving?.id === c.id ? "none" : undefined,
                       border: `${on ? 2 : 1}px solid ${on ? "#fff" : COL.main}`, boxShadow: moving?.id === c.id ? "0 8px 22px rgba(0,0,0,.6), 0 0 0 1px #fff" : on ? "0 0 0 1px #fff" : undefined, background: "#0d4d52", opacity: moving?.id === c.id ? 0.92 : 1 }}>
@@ -1461,6 +1480,8 @@ export default function TimelineView(p: Props) {
                 </React.Fragment>
               );
             })}
+            {/* 위 화면(B·C)이 보이는 동안 1번 트랙 그림은 어둡게 */}
+            {tools.cams.length > 1 && !moving && vPlace.filter((q) => !q.l.off && isMate(project, q.l)).map((q) => { const r = rowOf("V1"), g = ranges.get(q.l.id)!; return <div key={`dim${q.l.id}`} data-camdim="" style={{ position: "absolute", left: X(g.s), top: r.y + 4, width: X(g.e - g.s), height: Math.max(0, r.h - 24), background: "rgba(0,0,0,.6)", pointerEvents: "none" }} />; })}
             {/* 화면전환 막대 — 경계를 가운데 두고 전환 길이만큼 (프리미어처럼). 마우스를 올리면 시작·끝·길이 */}
             {items.map((it, i) => {
               const tr = i > 0 ? transOf(items[i - 1], it) : null;

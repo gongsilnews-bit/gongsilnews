@@ -1024,7 +1024,7 @@ export function StepSns({ p, set, recipe, go, open }: P) {
   );
   return (
     <div style={{ maxWidth: 760 }}>
-      <H sub="올릴 곳마다 제목·설명·태그를 만들어요. 썸네일은 포토studio에서.">SNS마케팅</H>
+      <H sub="올릴 곳마다 제목·설명·태그를 만들어요. 썸네일은 포토편집에서.">SNS마케팅</H>
       <div style={{ marginBottom: 14 }}>
         <AiHelper label="AI로 SNS 글 쓰기" prompt={() => snsPrompt(recipe, p)}
           onAnswer={(t) => {
@@ -1040,7 +1040,7 @@ export function StepSns({ p, set, recipe, go, open }: P) {
       {row("short", "쇼츠·릴스 글", 3)}
       <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
         <button type="button" style={btn()} onClick={() => go(4)}>← 편집</button>
-        <button type="button" style={btn()} onClick={() => open("photo")}>썸네일 만들기 (포토studio)</button>
+        <button type="button" style={btn()} onClick={() => open("photo")}>썸네일 만들기 (포토편집)</button>
         <div style={{ flex: 1 }} />
         <button type="button" style={btn(true)} onClick={() => set((o) => ({ ...o, done: Array.from(new Set([...o.done, 5])) }))}>{p.done.includes(5) ? "✓ 다 했어요" : "다 했어요"}</button>
       </div>

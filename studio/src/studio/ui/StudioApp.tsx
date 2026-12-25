@@ -1,6 +1,7 @@
 "use client";
 /**
  * 새 studio 틀 — 클로드식 (계획서 2-5): 왼쪽 메뉴 + 가운데. 주소 ?v=화면&p=프로젝트&s=단계
+ *  네 도구(2026-12-25): 강의/뉴스 녹화 · 컷편집(v=video&m=timeline) · 텍스트편집(v=video&m=text) · 포토편집(v=photo)
  *  v: home · tpl(공실 영상 틀 고르기) · project · projects · samples(템플릿보기) · recipes · [녹화하기]=지금 화면 위에 녹화 창만 · settings · photo · video
  */
 import { useRouter, useSearchParams } from "next/navigation";
@@ -48,6 +49,15 @@ export default function StudioApp() {
   const [rec, setRec] = useState(false); // [녹화하기] 녹화 창
   const [recEd, setRecEd] = useState(false); // 녹화 뒤 편집 화면이 열렸는지
   const wide = v === "photo" || v === "video";
+  /** 컷편집(타임라인) · 텍스트편집 — 같은 편집기를 방식만 달리 연다. 메뉴로 들어오면 하던 편집을 이어 열지 않고 첫 화면 (2026-12-21 사장님) */
+  const edit = sp.get("m") === "text" ? "text" as const : "timeline" as const;
+  const [edN, setEdN] = useState(0);
+  const openEdit = (m: "text" | "timeline") => {
+    if (v === "video" && edit === m) return;
+    const run = () => { try { sessionStorage.removeItem("gs-video-current"); sessionStorage.removeItem("gs-video-flow"); window.history.replaceState({ ...(window.history.state || {}), gsInner: undefined }, ""); /* "편집 중" 칸 표시를 지운다 — 남아 있으면 새 화면이 방금 그 프로젝트를 다시 연다 (useInnerHistory) */ } catch {} setEdN((n) => n + 1); go({ v: "video", m }); };
+    const guard = v === "video" ? (window as unknown as { __gsvGuard?: (next: () => void) => void }).__gsvGuard : undefined; // 저장 안 한 것이 있으면 먼저 묻는다
+    if (guard) guard(run); else run();
+  };
   const [setOpen, setSetOpen] = useState(false); // 설정 창 — 지금 화면 위에 띄움 (클로드처럼)
   const [setFirst, setSetFirst] = useState<SetTab>("account");
   // 다른 화면(포토studio [AI 설정] 등)에서 설정의 한 칸을 바로 열기 (2026-12-22)
@@ -79,12 +89,12 @@ export default function StudioApp() {
           <Nav wide={wide} icon="folder" label="프로젝트" on={v === "projects"} onClick={() => go({ v: "projects" })} />
           <Nav wide={wide} icon="assets" label="템플릿보기" on={v === "samples"} onClick={() => go({ v: "samples" })} />
           <Nav wide={wide} icon="doc" label="MD지침서" on={v === "recipes"} onClick={() => go({ v: "recipes" })} />
-          {/* 녹화하기 — 프로젝트 없이 바로 녹화 창 (2026-12-22 사장님 "녹화하기 따로 빼줘") */}
-          <Nav wide={wide} icon="rec" label="녹화하기" on={rec} onClick={() => { if (rec) return; try { sessionStorage.removeItem("gs-video-current"); sessionStorage.removeItem("gs-video-recorded"); sessionStorage.setItem("gs-video-flow", "record"); } catch {} (globalThis as { __gsvLive?: unknown }).__gsvLive = undefined; setRec(true); }} />
           <div style={{ height: 8 }} />
-          <Nav wide={wide} icon="photo" label="포토studio" on={v === "photo"} onClick={() => go({ v: "photo" })} />
-          {/* 동영상studio = 그냥 동영상 편집기 — 메뉴로 들어오면 프로젝트(AI 자동편집·녹화)에서 하던 편집을 이어 열지 않고 첫 화면 (2026-12-21 사장님) */}
-          <Nav wide={wide} icon="video" label="동영상studio" on={v === "video"} onClick={() => { try { sessionStorage.removeItem("gs-video-current"); sessionStorage.removeItem("gs-video-flow"); } catch {} go({ v: "video" }); }} />
+          {/* 만드는 도구 네 개 (2026-12-25 사장님) — 강의/뉴스 녹화 · 컷편집(타임라인, 캡컷식) · 텍스트편집(브루식) · 포토편집(옛 포토studio) */}
+          <Nav wide={wide} icon="rec" label="강의/뉴스 녹화" on={rec} onClick={() => { if (rec) return; try { sessionStorage.removeItem("gs-video-current"); sessionStorage.removeItem("gs-video-recorded"); sessionStorage.setItem("gs-video-flow", "record"); } catch {} (globalThis as { __gsvLive?: unknown }).__gsvLive = undefined; setRec(true); }} />
+          <Nav wide={wide} icon="cut" label="컷편집" on={v === "video" && edit === "timeline"} onClick={() => openEdit("timeline")} />
+          <Nav wide={wide} icon="text" label="텍스트편집" on={v === "video" && edit === "text"} onClick={() => openEdit("text")} />
+          <Nav wide={wide} icon="photo" label="포토편집" on={v === "photo"} onClick={() => go({ v: "photo" })} />
         </nav>
         {!wide && searching && <div style={{ padding: "6px 12px" }}><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="프로젝트 찾기" style={{ ...field, padding: "7px 10px", fontSize: 13.5 }} /></div>}
         {!wide && (
@@ -131,7 +141,7 @@ export default function StudioApp() {
         {v === "samples" && <Samples />}
         {v === "recipes" && <Recipes />}
         {v === "photo" && <PhotoEditor />}
-        {v === "video" && <VideoEditor />}
+        {v === "video" && <VideoEditor key={edN} edit={edit} onProject={(open, _dir, _vac, em) => { if (open && em && em !== edit) router.replace(`?v=video&m=${em}`, { scroll: false }); }} />}
       </main>
       {(setOpen || v === "settings") && <Settings first={setOpen ? setFirst : "account"} onClose={() => { setSetOpen(false); setSetFirst("account"); if (v === "settings") go({}); }} />}
       {/* 녹화하기 — 뒷배경(지금 화면)은 그대로 두고 녹화 창만 (사장님 "그냥 이 창만 보여줘", "뒷배경은 그대로"), 편집도 이 자리에서 */}
@@ -158,6 +168,8 @@ const NAV_ICON: Record<string, React.ReactNode> = {
   folder: <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />,
   assets: <><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>,
   doc: <><path d="M6.5 3.5h7l4 4v12a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z" /><path d="M13.5 3.5v4h4M8.5 12.5h7M8.5 16h5" /></>,
+  cut: <><circle cx="6.5" cy="7" r="2.6" /><circle cx="6.5" cy="17" r="2.6" /><path d="M8.7 8.5 20 16.5M8.7 15.5 20 7.5" /></>,
+  text: <path d="M5.5 7.5V5h13v2.5M12 5v14M9 19h6" />,
   photo: <><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17.5 5-4.5 3.5 3 3-2.5 4.5 4" /></>,
   video: <><rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="m10.5 9.2 4.3 2.8-4.3 2.8z" fill="currentColor" /></>,
   user: <><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></>,
@@ -530,7 +542,7 @@ function ProjectView({ id, step, go }: { id: string; step: number; go: (q: Recor
             // 공실 영상 ④ 편집 — 만든 MP4 를 편집기로 이어 여는 것은 다음 판 (2026-12-19)
             <div style={{ textAlign: "center", padding: "60px 0" }}>
               <div style={{ fontFamily: T.serif, fontSize: 24, marginBottom: 10 }}>편집 연결은 준비 중이에요</div>
-              <div style={{ fontSize: 14.5, color: T.sub, lineHeight: 1.7, marginBottom: 18 }}>③ 만들기에서 만든 MP4는 동영상studio [촬영한 영상으로 편집]에서 열어 음악·자막을 더할 수 있어요.<br />다음 판에서 이 단계에서 바로 열리게 할게요.</div>
+              <div style={{ fontSize: 14.5, color: T.sub, lineHeight: 1.7, marginBottom: 18 }}>③ 만들기에서 만든 MP4는 컷편집 [촬영한 영상으로 편집]에서 열어 음악·자막을 더할 수 있어요.<br />다음 판에서 이 단계에서 바로 열리게 할게요.</div>
               <button type="button" style={btn(true)} onClick={() => toStep(3)}>③ 만들기로</button>
             </div>
           )}
@@ -833,7 +845,7 @@ function Settings({ onClose, first = "account" }: { onClose: () => void; first?:
   if (tab === "ai") body = (
     <>
       <H>AI 연결</H>
-      <div style={{ fontSize: 13, color: T.sub, marginBottom: 14, lineHeight: 1.7 }}>대본·큐시트를 만들 AI 를 고르세요. 포토studio 의 AI 문구 쓰기·고치기는 이 PC 의 Claude Code(없으면 Codex)로 해요. 새 AI 는 <code style={{ background: T.hover, padding: "1px 5px", borderRadius: 4 }}>studio/ai</code> 폴더에 파일 하나를 넣으면 여기에 나와요. AI 없이 직접 써도 다 돼요.</div>
+      <div style={{ fontSize: 13, color: T.sub, marginBottom: 14, lineHeight: 1.7 }}>대본·큐시트를 만들 AI 를 고르세요. 포토편집의 AI 문구 쓰기·고치기는 이 PC 의 Claude Code(없으면 Codex)로 해요. 새 AI 는 <code style={{ background: T.hover, padding: "1px 5px", borderRadius: 4 }}>studio/ai</code> 폴더에 파일 하나를 넣으면 여기에 나와요. AI 없이 직접 써도 다 돼요.</div>
       {(["cli", "mcp", "newtab", "key"] as const).map((k) => {
         const g = list.filter((a) => a.kind === k);
         if (!g.length) return null;
@@ -894,8 +906,8 @@ function Settings({ onClose, first = "account" }: { onClose: () => void; first?:
   if (tab === "screen") body = (
     <>
       <H>화면 모드</H>
-      <Row name="동영상studio 편집 화면" desc="편집은 어두운 화면이 기본이에요. 녹화 창은 늘 어두워요.">{seg(vTheme, setVTheme)}</Row>
-      <Row name="포토studio 편집 화면" last>{seg(pTheme, setPTheme)}</Row>
+      <Row name="컷편집·텍스트편집 화면" desc="편집은 어두운 화면이 기본이에요. 녹화 창은 늘 어두워요.">{seg(vTheme, setVTheme)}</Row>
+      <Row name="포토편집 화면" last>{seg(pTheme, setPTheme)}</Row>
     </>
   );
   if (tab === "about") body = (

@@ -29,7 +29,8 @@ const AUTO_TEXT = STUDIO;
 let lastProject: Project | null = null;
 
 /** bare — 새 스튜디오 녹화 단계에서: 첫 화면·메뉴 없이 녹화 창만 그 화면 위에 띄운다 (편집으로 넘어가면 편집 화면). onExit = 녹화 창을 닫았을 때, onProject = 편집 화면이 열렸는지 (2026-12-18) */
-export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolean; onExit?: () => void; onProject?: (open: boolean, dir?: string, vacancyId?: string) => void } = {}) {
+/** edit — 새 studio 왼쪽 메뉴 [컷편집](timeline) · [텍스트편집](text)으로 들어온 것. 없으면(웹·녹화 창) 예전대로 (2026-12-25 사장님) */
+export default function VideoStudio({ bare, onExit, onProject, edit }: { bare?: boolean; onExit?: () => void; onProject?: (open: boolean, dir?: string, vacancyId?: string, edit?: "text" | "timeline") => void; edit?: "text" | "timeline" } = {}) {
   useStudioTheme(); // 밝은/어두운 화면 (2026-10-23)
   // 웹 체험판 (2026-11-05 사장님: 브루 웹처럼) — 앱이 아니면 이 화면이 열려 있는 동안 웹 통로(webBridge)를 쓴다
   const web = typeof window !== "undefined" && !appVideoBridge();
@@ -83,7 +84,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
       sessionStorage.removeItem("gs-video-flow");
     } catch {}
   }, []);
-  useEffect(() => { onProject?.(Boolean(project), project?.file || project?.dir, project?.vacancyId); }, [project, onProject]); // .gss 파일 주소 (없으면 작업 폴더)
+  useEffect(() => { onProject?.(Boolean(project), project?.file || project?.dir, project?.vacancyId, project?.editMode); }, [project, onProject]); // .gss 파일 주소 (없으면 작업 폴더)
   const started = React.useRef(false); // bare — 녹화 창이 한 번 열린 뒤 닫히면(취소) 녹화 단계로
   const finishing = React.useRef(false); // [편집 시작]을 눌러 편집 화면을 여는 중 (flow 는 비었지만 project 는 아직)
   useEffect(() => {
@@ -226,7 +227,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, background: C.bg }}>
       {project ? (
-        <Editor key={project.dir} initial={project} onHome={() => setProject(null)} onNew={goNew} onOpen={openPick} onSwitch={showProject} />
+        <Editor key={project.dir} initial={project} startEdit={edit} onHome={() => setProject(null)} onNew={goNew} onOpen={openPick} onSwitch={showProject} />
       ) : (
         <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
           {pageFlow && !menuPeek ? (
@@ -234,7 +235,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
               style={{ width: 18, flexShrink: 0, border: 0, borderRight: `1px solid ${C.line}`, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800, padding: 0 }}>›</button>
           ) : (
             <div style={{ display: "flex", flexShrink: 0, position: "relative" }}>
-              <VideoMenu web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === "text") { if (leaveFlow()) { toScript(); setMenuPeek(false); } return; } if (m === flow) return; if (leaveFlow()) { setFlow(m); setMenuPeek(false); } }} />
+              <VideoMenu title={edit === "timeline" ? "컷편집" : edit === "text" ? "텍스트편집" : undefined} web={web} onAuto={() => { if (leaveFlow()) { setFlow("auto"); setMenuPeek(false); } }} view={view} onView={(v) => { if (leaveFlow()) { setView(v); setMenuPeek(false); } }} onMethod={(m) => { if (m === "text") { if (leaveFlow()) { toScript(); setMenuPeek(false); } return; } if (m === flow) return; if (leaveFlow()) { setFlow(m); setMenuPeek(false); } }} />
               {pageFlow && <button type="button" onClick={() => setMenuPeek(false)} title="메뉴 숨기기" style={{ position: "absolute", right: 6, top: 18, width: 26, height: 26, border: `1px solid ${C.line2}`, borderRadius: 6, background: C.panel, color: C.sub, cursor: "pointer", fontSize: 14, fontWeight: 800 }}>‹</button>}
             </div>
           )}
@@ -255,7 +256,7 @@ export default function VideoStudio({ bare, onExit, onProject }: { bare?: boolea
               <div style={{ flex: 1, minHeight: 0, display: "flex", maxWidth: 760 }}><MyVoicePane selected={false} onPick={() => {}} /></div>
             </div>
           ) : (
-            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", minHeight: 0 }}><Home onNew={goNew} onOpenPick={openPick} onOpen={open} onImported={(p) => take(p)} onLink={(u) => { setResume(null); setSeed(null); setLink(u); setFlow("text"); }} /></div>
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", minHeight: 0 }}><Home edit={edit} onNew={goNew} onOpenPick={openPick} onOpen={open} onImported={(p) => take(p)} onLink={(u) => { setResume(null); setSeed(null); setLink(u); setFlow("text"); }} /></div>
           )}
         </div>
       )}

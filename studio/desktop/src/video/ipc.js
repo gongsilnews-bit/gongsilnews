@@ -852,6 +852,21 @@ function register(base) {
     if (!a || !a.path) throw new Error("원본 영상을 찾지 못했어요.");
     return ff.peaks(a.path, path.join(require("electron").app.getPath("userData"), "peaks"));
   });
+  // "음·어" 같은 군말 자리 — 영상마다 [{s,e}]
+  ipcMain.handle("video:fillers", async (_e, p, assetIds) => {
+    const out = {};
+    for (const id of assetIds || []) { const a = p && p.assets && p.assets[id]; out[id] = a && a.path && a.hasAudio !== false ? await require("./short-sounds").shortSounds(a.path) : []; }
+    return out;
+  });
+  // [동기화] — 두 영상·소리의 어긋난 시간 (b 의 0초 = a 의 offset 초). a·b = 자료 id 또는 소리 레이어 id
+  ipcMain.handle("video:sound-sync", (_e, p, a, b) => {
+    const fileOf = (id) => {
+      const as = p && p.assets && p.assets[id], l = !as && ((p && p.layers) || []).find((x) => x.id === id), f = (as && as.path) || (l && l.file);
+      if (!f || !require("fs").existsSync(f)) throw new Error("원본 파일을 찾지 못했어요.");
+      return f;
+    };
+    return require("./sound-sync").soundSync(ff.ff(), fileOf(a), fileOf(b));
+  });
   ipcMain.handle("video:realign", (e, p, items) => project.realign(p, items, (t, f) => send(e, "video:progress", t, f)));
   ipcMain.handle("video:transcribe-clips", (e, p, targets) => project.transcribeClips(p, targets, (t, f) => send(e, "video:progress", t, f)));
   ipcMain.handle("video:split", (e, p, assetId) => project.splitBySpeech(p, assetId, (t, f) => send(e, "video:progress", t, f)));

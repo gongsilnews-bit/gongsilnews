@@ -457,7 +457,7 @@ async function recent(): Promise<Recent[]> {
   const all = (await allProjects()).filter((p) => !p.trashedAt);
   return all
     .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
-    .map((p) => ({ dir: p.dir, name: p.name, ratio: p.ratio, method: p.method, updatedAt: p.updatedAt, thumb: p.thumb || "", duration: p.duration || 0, draft: (p as { draft?: { step?: number } }).draft ? Number((p as { draft?: { step?: number } }).draft!.step) || 1 : 0 }) as Recent); // 작성 중 대본 — 앱 project.js 와 같게 (2026-12-17)
+    .map((p) => ({ dir: p.dir, name: p.name, ratio: p.ratio, method: p.method, updatedAt: p.updatedAt, thumb: p.thumb || "", duration: p.duration || 0, edit: p.editMode || "", draft: (p as { draft?: { step?: number } }).draft ? Number((p as { draft?: { step?: number } }).draft!.step) || 1 : 0 }) as Recent); // 작성 중 대본 — 앱 project.js 와 같게 (2026-12-17)
 }
 
 async function addAsset(libId: string): Promise<Asset> {

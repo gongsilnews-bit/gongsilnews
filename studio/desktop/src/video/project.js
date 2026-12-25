@@ -43,7 +43,7 @@ function readRecent() {
 function remember(p) {
   const key = p.file || p.dir; // .gss 프로젝트는 파일 위치, 예전 폴더 방식은 폴더
   const list = readRecent().filter((r) => r.dir.toLowerCase() !== key.toLowerCase() && r.dir.toLowerCase() !== String(p.dir || "").toLowerCase());
-  list.unshift({ dir: key, name: p.name, ratio: p.ratio, method: p.method, updatedAt: p.updatedAt, thumb: p.thumb || "", duration: p.duration || 0, draft: p.draft ? Number(p.draft.step) || 1 : 0 }); // draft = 대본 쓰고 편집 작성 중 단계 (2026-10-23)
+  list.unshift({ dir: key, name: p.name, ratio: p.ratio, method: p.method, updatedAt: p.updatedAt, thumb: p.thumb || "", duration: p.duration || 0, draft: p.draft ? Number(p.draft.step) || 1 : 0, edit: p.editMode || "" }); // draft = 대본 쓰고 편집 작성 중 단계 (2026-10-23)
   fs.mkdirSync(path.dirname(recentFile()), { recursive: true });
   fs.writeFileSync(recentFile(), JSON.stringify(list.slice(0, 100), null, 1));
 }
@@ -509,10 +509,20 @@ function withUrls(p) {
   return p;
 }
 
+/** 편집 방식을 안 적어 둔 옛 목록 — 작업 폴더의 project.json 에서 (없으면 모름 "") */
+const editSeen = new Map();
+function editOf(dir) {
+  if (editSeen.has(dir)) return editSeen.get(dir);
+  let v = "";
+  try { v = JSON.parse(fs.readFileSync(path.join(gss.isGss(dir) ? gss.workFor(dir) : dir, "project.json"), "utf8")).editMode || ""; } catch {}
+  if (v) editSeen.set(dir, v);
+  return v;
+}
+
 function recent() {
   return readRecent()
     .filter((r) => (gss.isGss(r.dir) ? fs.existsSync(r.dir) : fs.existsSync(path.join(r.dir, "project.json"))))
-    .map((r) => ({ ...r, thumb: r.thumb || "" }));
+    .map((r) => ({ ...r, thumb: r.thumb || "", edit: r.edit || editOf(r.dir) }));
 }
 
 /** 라이브러리 자료를 프로젝트에 넣는다 — 편집용 사본을 만들어 둔다 (미리보기·굽기를 빠르게) */
@@ -629,11 +639,11 @@ function spreadWords(text, dur) {
  * 소리 토막 받아쓰기 → { success, segments:[{start,end,text}] } (토막 기준 초)
  *  PC 의 Whisper 로 (무료, 시각 정확, 글만 서버에서 교정). Whisper 가 없는 옛 설치면 예전처럼 서버(Gemini)로 소리를 보낸다
  */
-async function listen(file, start, len, tmp) {
+async function listen(file, start, len, tmp, hint = "") {
   const wh = require("./whisper");
   // 공실뉴스 서버 Gemini 받아쓰기는 쓰지 않는다 (2026-10-19 사장님) — PC 받아쓰기(Whisper)만
   if (!wh.ready()) return { success: false, error: "PC 받아쓰기 프로그램이 없어요. 스튜디오를 새 버전으로 다시 설치해 주세요." };
-  return { success: true, segments: await wh.segments(file, { start, len }) };
+  return { success: true, segments: await wh.segments(file, { start, len, hint }) };
 }
 
 async function transcribe(p, assetId, onProgress = () => {}) {
@@ -774,7 +784,7 @@ async function transcribeWhisper(p, targets, onProgress = () => {}) {
   for (let i = 0; i < pieces.length; i++) {
     const pc = pieces[i];
     onProgress(`말소리를 글로 바꾸는 중… (${i + 1}/${pieces.length})`, i / pieces.length);
-    const r = await listen(p.assets[pc.asset].path, pc.s, pc.e - pc.s + 0.3, path.join(p.dir, "audio", `${pc.asset}_c${Math.round(pc.s * 1000)}.mp3`));
+    const r = await listen(p.assets[pc.asset].path, pc.s, pc.e - pc.s + 0.3, path.join(p.dir, "audio", `${pc.asset}_c${Math.round(pc.s * 1000)}.mp3`), String((p.settings && p.settings.sttHint) || "").replace(/[\r\n"]+/g, " ").trim().slice(0, 300));
     if (!r || !r.success) throw new Error(`받아쓰기에 실패했습니다: ${(r && r.error) || ""}`);
     const arr = (words[pc.asset] = words[pc.asset] || []);
     const sp = speechOf[pc.asset] || [];

@@ -77,7 +77,7 @@ async function addWords(pairs) {
  *  lang: "ko"(기본) · "auto"(무슨 말인지 알아냄 — 영어·일본어 영상, 2026-12-22 사장님 "영어랑 다른 말을 번역") · "en" 등
  *  info: 넘기면 info.lang 에 알아낸 언어(예: "en")를 넣어 준다
  */
-async function segments(file, { start = 0, len = 0, fix = true, lang = "ko", info = null } = {}) {
+async function segments(file, { start = 0, len = 0, fix = true, lang = "ko", info = null, hint = "" } = {}) {
   if (!ready()) throw new Error("받아쓰기 프로그램(Whisper)이 없습니다. 공실마케팅를 다시 설치해 주세요.");
   const tmp = path.join(os.tmpdir(), `gsw-${crypto.randomBytes(4).toString("hex")}`);
   fs.mkdirSync(tmp, { recursive: true });
@@ -93,7 +93,7 @@ async function segments(file, { start = 0, len = 0, fix = true, lang = "ko", inf
     const threads = Math.max(2, Math.min(8, os.cpus().length - 1));
     const t0 = Date.now();
     // (2026-10-20 시험: -nfa -dtw large.v3.turbo 단어 시각은 문장에 따라 0.7~2초씩 늦게 찍혀 쓰지 않는다)
-    await ff.run(exe(), ["-m", path.join(dir(), MODEL), "-f", wav, "-l", lang || "ko", "-t", String(threads), "-ojf", "-of", path.join(tmp, "out"), "-np"], { cwd: dir() });
+    await ff.run(exe(), ["-m", path.join(dir(), MODEL), "-f", wav, "-l", lang || "ko", "-t", String(threads), "-ojf", "-of", path.join(tmp, "out"), "-np", ...(hint ? ["--prompt", hint, "--carry-initial-prompt"] : [])], { cwd: dir() });
     const j = JSON.parse(fs.readFileSync(path.join(tmp, "out.json"), "utf8"));
     const got = String((j.result && j.result.language) || (lang !== "auto" ? lang : "") || "ko");
     if (info) info.lang = got;
@@ -110,6 +110,8 @@ async function segments(file, { start = 0, len = 0, fix = true, lang = "ko", inf
       }
       return out.filter((x) => x.w.replace(/[.,?!~'"·…。？！]/g, ""));
     };
+    // 알려 준 낱말(hint) 때문에 같은 글자를 끝없이 되풀이할 때가 있다 ("1010101010…") — 그러면 낱말 없이 다시
+    if (hint && (j.transcription || []).some((s) => /(\S{1,6}?)\s?(?:\1\s?){4,}/.test(String(s.text || "")))) return await segments(file, { start, len, fix, lang, info });
     let segs = (j.transcription || [])
       .map((s) => ({ start: s.offsets.from / 1000, end: Math.min(dur, s.offsets.to / 1000), text: String(s.text || "").trim(), words: wordsOf(s) }))
       .filter((s) => s.text && s.end > s.start);

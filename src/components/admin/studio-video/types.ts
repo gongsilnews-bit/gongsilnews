@@ -184,6 +184,8 @@ export type Layer = {
   /** 굽기 때만 — 화면을 미리 그려 둔 레이어의 원본 (소리용) */
   fxa?: { asset: string; vs: number; sync?: { a: string; o: number } };
   sync?: { a: string; o: number; /** 보이는 때 — 이 레이어 영상의 초 (원본 초 + o) 구간들. 없으면 늘 */ show?: [number, number][] };
+  /** [동기화]로 1번 트랙에 묶은 것 — 기준 클립을 자르면 같이 잘린다 (mates.ts, 2026-12-25) */
+  mate?: boolean;
   /** 템플릿을 고를 때 넣은 제목 칸 — 템플릿을 바꾸거나 없애면 같이 빠진다 */
   camTitle?: boolean;
   /** 뉴스 자막 그림 (newsSub.ts 가 저절로 만든다 — 글·디자인 열쇠) */
@@ -332,6 +334,8 @@ export type SubtitleSettings = {
 };
 
 export type Settings = {
+  /** 음성 분석에 미리 알려 주는 말 — 사람·전문 용어 (쉼표로) */
+  sttHint?: string;
   fill: Fill;
   subtitle: SubtitleSettings;
   /** 뉴스 자막 — 녹화와 같은 그림 자막 (newsSub.ts, 2026-12-23). 켜면 메인텍스트는 그림(news 레이어)으로 */
@@ -453,7 +457,7 @@ export type Recover = { recover: true; file: string; name: string };
 export const isRecover = (x: unknown): x is Recover => Boolean(x && (x as Recover).recover);
 export type Folders = { projectDir: string; recordDir: string; exportDir: string; aiAudioDir?: string; defaults: { projectDir: string; recordDir: string; exportDir: string; aiAudioDir?: string } };
 export type TrashItem = { id: string; name: string; from: string; at: string; deletedAt: string; thumb: string; ratio: Ratio; duration: number };
-export type Recent = { dir: string; name: string; ratio: Ratio; method: Method; updatedAt: string; thumb: string; duration: number; /** 대본 쓰고 편집 작성 중 — 단계 (1 대본 작성 · 2 초안 꾸미기), 0 = 평소 프로젝트 */ draft?: number };
+export type Recent = { dir: string; name: string; ratio: Ratio; method: Method; updatedAt: string; thumb: string; duration: number; /** 대본 쓰고 편집 작성 중 — 단계 (1 대본 작성 · 2 초안 꾸미기), 0 = 평소 프로젝트 */ draft?: number; /** 편집 방식 — 모르면(옛 것) 없음 */ edit?: "text" | "timeline" | "" };
 export type StockItem = { id: string; kind: "image" | "video"; thumb: string; url: string; width: number; height: number; duration?: number; credit: string; source: string };
 
 /** 위치 자동 — 세로(9:16·4:5)는 쇼츠·릴스 아래쪽 글·단추에 안 가리게 중하단, 나머지는 하단 */
@@ -592,6 +596,10 @@ export type VideoBridge = {
   speech?: (p: Project, assetIds: string[]) => Promise<Record<string, { s: number; e: number }[]>>;
   // 상세 편집 — 원본 영상 소리 파형 (1초 rate 칸, data = 0~255 base64, 앱 0.1.8부터)
   peaks?: (p: Project, assetId: string) => Promise<{ rate: number; data: string }>;
+  // "음·어" 같은 군말 자리 — 영상별 (PC에서)
+  fillers?: (p: Project, assetIds: string[]) => Promise<Record<string, { s: number; e: number }[]>>;
+  // [동기화] — b 의 0초가 a 의 몇 초인지 (자료 id 또는 소리 레이어 id). 같은 소리가 아니면 null
+  soundSync?: (p: Project, a: string, b: string) => Promise<{ offset: number } | null>;
   // 자막 시각 맞추기 — 글은 그대로, 단어 시각만 실제 말소리에 (무료, 옛 앱에는 없음)
   realign?: (p: Project, items: { id: string; asset: string; s: number; e: number; text: string }[]) => Promise<{ id: string; words: Word[] }[]>;
   // 자동 자막 — 지금 클립은 그대로, 글만 채우기 (옛 앱에는 없음)

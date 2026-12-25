@@ -98,7 +98,7 @@ function FoldersDialog({ onClose }: { onClose: () => void }) {
 
 /* ── 처음 화면 ── */
 const iconBtn: React.CSSProperties = { flexShrink: 0, width: 26, height: 26, display: "flex", alignItems: "center", justifyContent: "center", border: 0, borderRadius: 4, background: "transparent", color: "#8b95a3", cursor: "pointer" };
-export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew: () => void; onOpenPick: () => void; onOpen: (dir: string) => void; onImported?: (p: Project) => void; /** [링크로 만들기] — 주소를 주면 읽고 요약해 대본까지 (앱, 2026-11-11 사장님) */ onLink?: (url: string) => void }) {
+export function Home({ edit, onNew, onOpenPick, onOpen, onImported, onLink }: { /** 컷편집·텍스트편집 메뉴 — 그 방식으로 만든 것만 (방식을 모르는 옛 것은 둘 다에) */ edit?: "text" | "timeline"; onNew: () => void; onOpenPick: () => void; onOpen: (dir: string) => void; onImported?: (p: Project) => void; /** [링크로 만들기] — 주소를 주면 읽고 요약해 대본까지 (앱, 2026-11-11 사장님) */ onLink?: (url: string) => void }) {
   const b = videoBridge()!;
   const web = Boolean((b as { web?: boolean }).web);
   const [importOpen, setImportOpen] = useState(false);
@@ -139,7 +139,7 @@ export function Home({ onNew, onOpenPick, onOpen, onImported, onLink }: { onNew:
       localStorage.setItem("gsv:homeView", v);
     } catch {}
   };
-  const shown = (recent || []).filter((r) => !q.trim() || r.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = (recent || []).filter((r) => !edit || !r.edit || r.edit === edit).filter((r) => !q.trim() || r.name.toLowerCase().includes(q.trim().toLowerCase()));
   const [trashView, setTrashView] = useState(false);
   const [trash, setTrash] = useState<TrashItem[] | null>(null);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
