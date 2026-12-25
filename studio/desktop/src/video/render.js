@@ -345,7 +345,7 @@ function subtitleLines(clip, dur, settings, W, H = Math.round((W * 9) / 16)) {
   const custom = typeof clip.subText === "string";
   const text = tl.subtitleText(clip).trim();
   if (!st.on || !text || (clip.type === "silence" && !custom) || clip.sub === false) return [];
-  if (settings.news && settings.news.on && Math.abs(W / H - 16 / 9) < 0.01 && !(settings.news.clipSet && settings.news.clipSet[clip.id] && settings.news.clipSet[clip.id].plain)) return []; // 뉴스 자막 — 그림 레이어로 굽는다 (2026-12-23) · 띠 없이 보통 메인텍스트로 바꾼 클립은 그대로 (2026-12-24)
+  if (settings.news && settings.news.on && (Math.abs(W / H - 16 / 9) < 0.01 || Math.abs(W / H - 9 / 16) < 0.01) && !(settings.news.clipSet && settings.news.clipSet[clip.id] && settings.news.clipSet[clip.id].plain)) return []; // 뉴스 자막 — 그림 레이어로 굽는다 (2026-12-23) · 띠 없이 보통 메인텍스트로 바꾼 클립은 그대로 (2026-12-24)
   // 한 줄 — 실제 글자 폭(글꼴마다)으로 줄 너비에 들어가는 만큼 (timeline.ts 와 같은 계산)
   const cap = tl.capEm(st, W, H);
   const fit = (k = 1) => (s) => tl.textEm(s, st) <= cap * k;
@@ -721,11 +721,11 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       vOut = `vo${j}`;
       return;
     }
-    const pw = Math.max(8, Math.round((W * Math.max(0.03, Math.min(1, Number(l.w ?? 0.35)))) / 2) * 2);
+    const pw = Math.max(8, Math.round((W * Math.max(0.03, Math.min(l.bub ? 4 : 1, Number(l.w ?? 0.35)))) / 2) * 2);
     const op = Math.max(0.05, Math.min(1, Number(l.opacity ?? 1)));
     const ph = a.width && a.height ? Math.round((pw * a.height) / a.width) : pw;
     // 화면 밖으로 나가지 않게 (미리보기 Player.tsx 와 같은 계산)
-    const free = Boolean(l.cam || l.camFit || l.recCam !== undefined || l.news); // 메인텍스트(뉴스 자막)도 화면 밖까지 옮길 수 있게 (2026-12-24) // 템플릿 배치 칸은 화면 밖까지 (잘라서 칸을 채운다, 2026-12-23)
+    const free = Boolean(l.cam || l.camFit || l.recCam !== undefined || l.news || l.bub); // bub = 글자 뒤 말풍선 (2026-12-25) // 메인텍스트(뉴스 자막)도 화면 밖까지 옮길 수 있게 (2026-12-24) // 템플릿 배치 칸은 화면 밖까지 (잘라서 칸을 채운다, 2026-12-23)
     const x0 = Math.round(free ? W * Number(l.x ?? 0.5) - pw / 2 : Math.max(0, Math.min(W - pw, W * Number(l.x ?? 0.5) - pw / 2)));
     const y0 = Math.round(free ? H * Number(l.y ?? 0.5) - ph / 2 : Math.max(0, Math.min(H - ph, H * Number(l.y ?? 0.5) - ph / 2)));
     const rot = (Number(l.rot) || 0) * Math.PI / 180;
@@ -970,9 +970,14 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
   }
 
   // 메인자막 — 늘 맨 위
-  const lines = subtitleLines(clip, dur, st, W, H);
+  const allLines = subtitleLines(clip, dur, st, W, H);
+  // 타임라인에서 고른 줄만 바꾼 서식(lineStyle)이 있으면 줄마다 따로 굽는다 (2026-12-24 캡컷식, timeline.ts subStyleLine)
+  const subGroups = clip.lineStyle && Object.keys(clip.lineStyle).length && allLines.length > 1 ? allLines.map((l, i) => ({ lines: [l], i0: i })) : [{ lines: allLines, i0: 0 }];
+  for (let gi = 0; gi < subGroups.length; gi++) {
+  const lines = subGroups[gi].lines;
+  const liOff = subGroups[gi].i0;
   // 미리보기에서 끌어 옮긴 자막은 그 자리(가운데 기준)에
-  const sst = tl.subStyleOf(st, clip);
+  const sst = subGroups.length > 1 ? tl.subStyleLine(st, clip, liOff) : tl.subStyleOf(st, clip);
   const subHalf = (W * 0.88 * Math.max(0.3, Math.min(1, Number(sst.wrap ?? 1)))) / 2;
   const ax = (cx) => (sst.align === "left" ? cx - subHalf : sst.align === "right" ? cx + subHalf : cx); // 정렬 — 줄 너비 칸 가장자리
   const anRow = (row) => alignNo(row, sst.align);
@@ -1008,7 +1013,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
     const sa = tl.subAnimOf(p, clip);
     // 단어별 효과 (쇼츠식) — 줄마다 단어 시각
     const wfx = tl.subWordOf(p, clip);
-    const lws = wfx ? tl.lineWords(clip, lines, st, wfx) : null;
+    const lws = wfx ? tl.lineWords(clip, allLines, st, wfx) : null; // 단어 시각은 클립 전체 줄 기준 (줄마다 굽어도 li + liOff)
     const lineMode = Boolean(wfx && wfx.show === "line" && sa && sa.in); // 한 줄씩 + [인] = 줄마다 들어오기
     const subAnim = (l, li) => {
       const parts = String(l.text).split(/\r?\n/);
@@ -1026,7 +1031,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
         let k = 0;
         for (const ptxt of parts) {
           const c = String(ptxt).split(/\s+/).filter(Boolean).length;
-          const w0 = (lws[li] || [])[k];
+          const w0 = (lws[li + liOff] || [])[k];
           lineAt.push(w0 ? (w0.ls ?? w0.s) : l.s);
           k += c;
         }
@@ -1038,7 +1043,7 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       } : null;
       return animTextEvents({ kf: kfFn, layer: 0, style: "S", rot0: Number(sst.rot) || 0, lines: parts, bc, lh, an: lineMode ? { ...sa, in: undefined } : sa || { dur: 0.5 }, a: l.s, b: l.e,
         lineIn: lineMode ? { in: sa.in, dur: sa.dur } : null, lineAt,
-        words: wfx ? { fx: wfx, list: lws[li] || [], color: sst.color || "#FFFFFF" } : null, s0: l.s, s1: l.e, end: l.e, W, H, align: sst.align, halfW: sub.halfW,
+        words: wfx ? { fx: wfx, list: lws[li + liOff] || [], color: sst.color || "#FFFFFF" } : null, s0: l.s, s1: l.e, end: l.e, W, H, align: sst.align, halfW: sub.halfW,
         base: { a1: Math.round(Math.max(0, Math.min(1, Number(sst.textAlpha) || 0)) * 255), a3: sst.bg ? Math.round((1 - Math.max(0, Math.min(1, sst.bgOpacity ?? 0.62))) * 255) : Math.round(Math.max(0, Math.min(1, Number(sst.outlineAlpha) || 0)) * 255), a4: shadowOn ? Math.round(Math.max(0, Math.min(1, Number(sst.shadowAlpha) || 0)) * 255) : 255 },
         extra: sub.tag ? sub.tag.replace(/^\{|\}$/g, "") : "" });
     };
@@ -1066,9 +1071,10 @@ async function renderClip(p, clip, dur, idx, tmp, enc, layers = [], frames = 0, 
       }
     }
     const ass = assHead(W, H) + styles.join("\n") + "\n" + assEvents + events.join("\n") + "\n";
-    fs.writeFileSync(path.join(tmp, `s${idx}.ass`), ass, "utf8");
-    filters.push(`[${vOut}]subtitles=s${idx}.ass:fontsdir=fonts[vsub]`);
-    vOut = "vsub";
+    fs.writeFileSync(path.join(tmp, `s${idx}_${gi}.ass`), ass, "utf8");
+    filters.push(`[${vOut}]subtitles=s${idx}_${gi}.ass:fontsdir=fonts[vsub${gi}]`);
+    vOut = `vsub${gi}`;
+  }
   }
   // 화면은 칸 수(frames)로 끊는다 — 모자라면 마지막 장면을 늘려 채운다
   filters.push(frames ? `[${vOut}]format=yuv420p,tpad=stop_mode=clone:stop_duration=0.2[vout]` : `[${vOut}]format=yuv420p,trim=duration=${dur.toFixed(3)}[vout]`);
@@ -1410,9 +1416,10 @@ async function render(p, opts = {}, onProgress = () => {}, isCancelled = () => f
           } else mix.push("[mt]");
         }
         sfxs.forEach((e, i) => {
+          if (e.off > 0) a.push("-ss", String(e.off)); // 잘라 낸 뒤 조각 — 소리 중간부터
           a.push("-i", sfxFile(e));
           const ms = Math.max(0, Math.round(e.t * 1000));
-          fl.push(`[${musics.length + 2 + i}:a]volume=${e.vol.toFixed(2)},aresample=48000,aformat=channel_layouts=stereo${ms > 0 ? `,adelay=${ms}|${ms}` : ""}[x${i}]`);
+          fl.push(`[${musics.length + 2 + i}:a]${e.max ? `atrim=0:${e.max.toFixed(3)},` : ""}volume=${e.vol.toFixed(2)},aresample=48000,aformat=channel_layouts=stereo${ms > 0 ? `,adelay=${ms}|${ms}` : ""}[x${i}]`);
           mix.push(`[x${i}]`);
         });
         fl.push(`${voice}${mix.join("")}amix=inputs=${mix.length + 1}:duration=first:normalize=0[a]`);

@@ -63,53 +63,26 @@ export function TextInsertPanel({ onAdd, onClose, kindTabs }: { onAdd: (look: Te
   );
 }
 
-/** 타임라인 편집(캡컷식) 텍스트 칸 — 왼쪽 분류 단추, 오른쪽 타일. [텍스트 추가]의 [기본 텍스트] 타일을 누르면 바로 넣기 */
-export function TextInsertCapcut({ onAdd }: { onAdd: (look: TextLook, anim?: LayerAnim) => void }) {
-  const [my] = useState(() => loadMyPresets());
-  const mySet = my.filter((x) => !x.anim);
-  const myTpl = my.filter((x) => x.anim);
-  const [cat, setCat] = useState<"add" | "set" | "deco" | "variety" | "tpl">("add");
-  const CATS: [typeof cat, string][] = [["add", "텍스트 추가"], ["deco", "꾸민 글자"], ["variety", "예능 자막"], ["tpl", "내 템플릿"], ["set", "내 설정"]];
-  const tiles = (list: typeof my) => list.length ? (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))", gap: 8 }}>
-      {list.map((pr) => (
-        <div key={pr.id}>
-          <LookTile look={pr.look} big title={`${pr.name} — 누르면 이 모양으로 넣기`} onClick={() => onAdd(pr.look, pr.anim)} />
-          <div style={{ fontSize: 11.5, color: C.sub, marginTop: 4, textAlign: "center", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{pr.name}</div>
-        </div>
-      ))}
-    </div>
-  ) : <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.7 }}>{cat === "tpl" ? "아직 저장한 템플릿이 없어요. 글자에 애니메이션을 입힌 뒤 내 템플릿으로 저장하세요." : "아직 저장한 설정이 없어요."}</div>;
-  return (
-    <div style={{ flex: 1, minHeight: 0, display: "flex", background: C.panel, color: C.text, fontFamily: FONT }}>
-      <div style={{ width: 118, flexShrink: 0, padding: "10px 8px", borderRight: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 6, overflowY: "auto" }}>
-        {CATS.map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setCat(k)}
-            style={{ height: 28, padding: "0 10px", border: 0, borderRadius: 5, background: cat === k ? "#2f2f34" : "#26262a", color: cat === k ? C.sel : C.text, fontSize: 12, fontWeight: cat === k ? 700 : 500, fontFamily: FONT, cursor: "pointer", textAlign: "left", whiteSpace: "nowrap" }}>{l}</button>
-        ))}
-      </div>
-      <div style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: 12 }}>
-        {cat === "add" && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))", gap: 8 }}>
-            <button type="button" onClick={() => onAdd({})} title="누르면 지금 자리에 기본 텍스트 넣기"
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = C.sel; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = "transparent"; }}
-              style={{ aspectRatio: "1 / 1", border: "2px solid transparent", borderRadius: 8, background: "#2a2a2e", color: C.text, fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: "pointer" }}>기본 텍스트</button>
-          </div>
-        )}
-        {cat === "deco" && <SubPresetGrid roomy value={{}} noNote onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} />}
-        {cat === "variety" && <VarietyGrid roomy value={{}} flat onPick={(look, m) => onAdd(look, tplAnim(m.group, m.index))} />}
-        {cat === "tpl" && tiles(myTpl)}
-        {cat === "set" && tiles(mySet)}
-      </div>
-    </div>
-  );
-}
-
+/** 원래 있는 효과음 분류 — 타임라인 왼쪽 [효과음] 폴더 (2026-12-25 사장님, 캡컷처럼) */
+export const SFX_CATS: { key: string; ids?: string[] }[] = [
+  { key: "전체" },
+  { key: "화면 전환", ids: ["whoosh", "whoosh-short", "swish", "whistle-up", "whistle-down"] },
+  { key: "강조", ids: ["impact-bass-1", "boom", "drum", "rise", "heartbeat", "glass"] },
+  { key: "재미", ids: ["pop", "boing", "bubble", "pluck", "sparkle", "magic"] },
+  { key: "알림", ids: ["chime", "ping", "notification", "bell", "success", "buzz", "coin", "cash"] },
+  { key: "글자·클릭", ids: ["key-press", "typing", "click", "tick", "blip", "shutter"] },
+];
 /** 효과음 넣기 — [공실뉴스 효과음] · [내 효과음] (배경 음악 칸과 같은 모양, 2026-10-21 사장님) */
-export function SfxInsertPanel({ dir, onAdd, onClose }: { dir: string; onAdd: (id: string, label: string, volume: number, mine?: { file: string; url: string }) => void; onClose: () => void }) {
+export function SfxInsertPanel({ tabCtl, dir, onAdd, onClose }: { /** 바깥(타임라인 왼쪽 분류)에서 정하는 탭 — 있으면 위쪽 탭 줄을 숨긴다 (2026-12-25). "mine" 가져오기 · "fav" 내 효과음(별표) · 그 밖은 분류 이름 */ tabCtl?: string; dir: string; onAdd: (id: string, label: string, volume: number, mine?: { file: string; url: string }) => void; onClose: () => void }) {
   const b = videoBridge();
   const [vol, setVol] = useState(0.8);
-  const [tab, setTabS] = useState<"lib" | "mine">(() => { try { return localStorage.getItem("gsv:sfxTab") === "mine" ? "mine" : "lib"; } catch { return "lib"; } });
+  const [tabS, setTabS] = useState<"lib" | "mine">(() => { try { return localStorage.getItem("gsv:sfxTab") === "mine" ? "mine" : "lib"; } catch { return "lib"; } });
+  const tab = tabCtl ? (tabCtl === "mine" ? "mine" : "lib") : tabS;
+  const favOnly = tabCtl === "fav";
+  // 별표 — 원래 있는 효과음은 이 PC 에 기억, 가져온 것은 자료의 별표 (음악과 같게)
+  const [favs, setFavs] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("gongsil-sfx-favs") || "[]"); } catch { return []; } });
+  const toggleFav = (id: string) => { const n = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id]; setFavs(n); try { localStorage.setItem("gongsil-sfx-favs", JSON.stringify(n)); } catch {} };
+  const favMine = async (it: LibItem) => { try { await b?.lib.fav(it.id, !it.fav); await loadMine(tab !== "mine"); } catch (e) { setMsg(errText(e)); } };
   const setTab = (t: "lib" | "mine") => { setTabS(t); try { localStorage.setItem("gsv:sfxTab", t); } catch {} };
   const [mine, setMine] = useState<LibItem[] | null>(null);
   const [msg, setMsg] = useState("");
@@ -126,11 +99,11 @@ export function SfxInsertPanel({ dir, onAdd, onClose }: { dir: string; onAdd: (i
       void au.play().catch(() => {});
     } catch {}
   };
-  const loadMine = async () => {
+  const loadMine = async (all?: unknown) => {
     if (!b) return;
-    try { setMine(await b.lib.list({ kind: "audio", source: "sfx", q })); } catch (e) { setMsg(errText(e)); setMine([]); }
+    try { setMine(await b.lib.list({ kind: "audio", source: "sfx", q: all === true ? "" : q })); } catch (e) { setMsg(errText(e)); setMine([]); }
   };
-  useEffect(() => { if (tab === "mine") void loadMine(); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  useEffect(() => { if (tab === "mine") void loadMine(); else if (favOnly) void loadMine(true); }, [tab, favOnly]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   const fromPc = async () => {
     if (!b) return;
     const added = await b.lib.pick({ kinds: "audio", source: "sfx" });
@@ -177,7 +150,7 @@ export function SfxInsertPanel({ dir, onAdd, onClose }: { dir: string; onAdd: (i
   };
   // 브루처럼 깔끔하게 — 흰 밑줄 탭, 테두리 없는 줄, 동그란 듣기, 청록 [+] (2026-12-24 사장님)
   const tabBtn = (on: boolean): React.CSSProperties => ({ flex: 1, height: 46, border: 0, borderBottom: `2px solid ${on ? C.text : "transparent"}`, background: "transparent", color: on ? C.text : C.sub, fontSize: 15, fontWeight: on ? 800 : 600, fontFamily: FONT, cursor: "pointer" });
-  const row = (key: string, url: string, name: string, onPut: () => void, putBusy = false) => (
+  const row = (key: string, url: string, name: string, onPut: () => void, putBusy = false, fav?: { on: boolean; run: () => void }) => (
     <div key={key} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 10px", borderRadius: 10 }}
       onMouseEnter={(e) => (e.currentTarget.style.background = "#232327")} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
       <button type="button" onClick={() => playUrl(url)} title="들어 보기"
@@ -185,6 +158,11 @@ export function SfxInsertPanel({ dir, onAdd, onClose }: { dir: string; onAdd: (i
         <Icon name="play" size={15} />
       </button>
       <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, fontFamily: FONT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={name}>{name}</span>
+      {fav && tabCtl && (
+        <button type="button" title={fav.on ? "즐겨찾기 빼기" : "즐겨찾기 — [내 효과음]에 모여요"} onClick={fav.run} style={{ width: 28, height: 28, flexShrink: 0, border: 0, padding: 0, background: "transparent", color: fav.on ? "#facc15" : C.dim, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Icon name="star" size={17} stroke={fav.on ? 2.4 : 1.7} />
+        </button>
+      )}
       <button type="button" onClick={onPut} disabled={putBusy} title="넣기"
         style={{ width: 30, height: 30, flexShrink: 0, borderRadius: 7, border: `1.5px solid ${C.accent}`, background: "transparent", color: C.accent, cursor: putBusy ? "default" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, opacity: putBusy ? 0.5 : 1 }}>
         <Icon name="plus" size={17} stroke={2.2} />
@@ -193,20 +171,24 @@ export function SfxInsertPanel({ dir, onAdd, onClose }: { dir: string; onAdd: (i
   );
   return (
     <Side title="효과음" onClose={onClose}>
-      <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
+      {!tabCtl && <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
         <button type="button" onClick={() => setTab("lib")} style={tabBtn(tab === "lib")}>공실뉴스 효과음</button>
         <button type="button" onClick={() => setTab("mine")} style={tabBtn(tab === "mine")}>내 효과음</button>
-      </div>
+      </div>}
       <div style={{ padding: "12px 16px 20px" }}>
-        <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.5, marginBottom: 10 }}>▶ 로 들어 보고 [넣기]를 누르면 고른 클립(없으면 지금 클립)이 시작할 때 한 번 나와요. 단어를 고르고 넣으면 그 말 할 때.</div>
+        <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.5, marginBottom: 10 }}>{tabCtl ? "▶ 로 들어 보고 ＋를 누르면 재생 막대 자리에 들어가요." : "▶ 로 들어 보고 [넣기]를 누르면 고른 클립(없으면 지금 클립)이 시작할 때 한 번 나와요. 단어를 고르고 넣으면 그 말 할 때."}</div>
         {msg && <div style={{ marginBottom: 10, color: msg.includes("넣었어요") ? C.sub : C.danger, fontSize: 13.5 }}>{msg}</div>}
         {tab === "lib" ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 2, margin: "0 -6px" }}>
-            {SFX_LIST.map((x) => row(x.id, `/studio-sfx/${x.id}.mp3`, x.label, () => onAdd(x.id, x.label, vol)))}
+            {/* 타임라인 편집 [내 효과음] = 별표한 것 (가져온 것 + 원래 있는 것), 나머지는 분류대로 (2026-12-25 사장님) */}
+            {favOnly && (mine || []).filter((it) => it.fav).map((it) => row(it.id, it.url, it.name.replace(/\.[^.]+$/, ""), () => putMine(it), busy === it.id, { on: true, run: () => void favMine(it) }))}
+            {SFX_LIST.filter((x) => { if (favOnly) return favs.includes(x.id); const c = SFX_CATS.find((y) => y.key === tabCtl); return !c?.ids || c.ids.includes(x.id); })
+              .map((x) => row(x.id, `/studio-sfx/${x.id}.mp3`, x.label, () => onAdd(x.id, x.label, vol), false, { on: favs.includes(x.id), run: () => toggleFav(x.id) }))}
+            {favOnly && !favs.length && !(mine || []).some((it) => it.fav) && <div style={{ color: C.sub, fontSize: 14, padding: "6px 10px", lineHeight: 1.6 }}>아직 별표한 효과음이 없어요. 효과음 옆 별을 누르면 여기에 모여요.</div>}
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <Btn primary onClick={fromPc} style={{ width: "100%" }}><Icon name="plus" size={18} />PC에서 효과음 불러오기</Btn>
+            {!tabCtl && <Btn primary onClick={fromPc} style={{ width: "100%" }}><Icon name="plus" size={18} />PC에서 효과음 불러오기</Btn>}
             {/* 무료 효과음 사이트 — 직접 받아서 넣기 (배경 음악과 같은 방식) */}
             <div style={{ padding: "10px 12px", borderRadius: 8, border: `1px solid ${C.line2}`, background: C.card }}>
               <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 8 }}>무료 효과음 찾으러 가기</div>
@@ -228,7 +210,7 @@ export function SfxInsertPanel({ dir, onAdd, onClose }: { dir: string; onAdd: (i
                     );
                   })}
                 </div>
-              ) : <div style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>받은 파일은 위 [PC에서 효과음 불러오기]로 다운로드 폴더에서 넣어 주세요.</div>)}
+              ) : <div style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>받은 파일은 {tabCtl ? "[미디어 › 가져오기]" : "위 [PC에서 효과음 불러오기]"}로 다운로드 폴더에서 넣어 주세요.</div>)}
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && loadMine()} placeholder="효과음 이름으로 찾기" style={{ ...input, height: 36, fontSize: 14 }} />
@@ -237,10 +219,10 @@ export function SfxInsertPanel({ dir, onAdd, onClose }: { dir: string; onAdd: (i
             {mine === null ? (
               <div style={{ color: C.sub, fontSize: 14, padding: 6 }}>불러오는 중…</div>
             ) : !mine.length ? (
-              <div style={{ color: C.sub, fontSize: 14, padding: 6, lineHeight: 1.6 }}>{q ? "찾는 효과음이 없어요." : "아직 내 효과음이 없어요. 위 [PC에서 효과음 불러오기]를 누르거나 무료 사이트에서 받아 주세요."}</div>
+              <div style={{ color: C.sub, fontSize: 14, padding: 6, lineHeight: 1.6 }}>{q ? "찾는 효과음이 없어요." : tabCtl ? "아직 가져온 효과음이 없어요. 무료 사이트에서 받아 넣어 주세요. 내 PC에 있는 소리는 [미디어 › 가져오기]에서 가져와요." : "아직 내 효과음이 없어요. 위 [PC에서 효과음 불러오기]를 누르거나 무료 사이트에서 받아 주세요."}</div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {mine.map((it) => row(it.id, it.url, it.name.replace(/\.[^.]+$/, ""), () => putMine(it), busy === it.id))}
+                {mine.map((it) => row(it.id, it.url, it.name.replace(/\.[^.]+$/, ""), () => putMine(it), busy === it.id, { on: it.fav, run: () => void favMine(it) }))}
               </div>
             )}
           </div>

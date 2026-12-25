@@ -52,7 +52,9 @@ export const resetTextTabs = () => { remember("tab", "text"); remember("sub", "b
 const FOCUS_EVT = "studio-text-basic";
 export const focusTextBasic = () => { resetTextTabs(); window.dispatchEvent(new Event(FOCUS_EVT)); };
 
-export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, anim, bubble, onClose, footerTop, pxPer100 = 67, titleExtra, posEl, basicBottom, sample, kindTabs, newsEl, newsCount }: {
+export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, anim, bubble, onClose, footerTop, pxPer100 = 67, titleExtra, posEl, basicBottom, sample, kindTabs, newsEl, newsCount, only }: {
+  /** 바깥에 큰 탭이 있을 때 — 안쪽 큰 탭 줄을 빼고 [기본·디자인·템플릿]만 (타임라인 캡컷식, 2026-12-25) */
+  only?: "text";
   /** 메인텍스트 [뉴스 자막] 묶음 — 녹화와 같은 뉴스 자막 고르기 (2026-12-23). 있으면 그 묶음에서 이것을 보인다 */
   newsEl?: React.ReactNode;
   newsCount?: number;
@@ -85,7 +87,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
   bubble?: React.ReactNode;
   onClose: () => void;
 }) {
-  const [tab, setTabS] = useState<Tab>(anim && last.tab === "anim" ? "anim" : last.tab === "tpl" ? "tpl" : "text");
+  const [tab, setTabS] = useState<Tab>(only ? "text" : anim && last.tab === "anim" ? "anim" : last.tab === "tpl" ? "tpl" : "text");
   const [sub, setSubS] = useState<Sub>(last.sub === "design" ? "design" : "basic");
   const setTab = (t: Tab) => { remember("tab", t); setTabS(t); };
   const setSub = (t: Sub) => { remember("sub", t); setSubS(t); };
@@ -487,18 +489,26 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
     <Side title={title} onClose={onClose} titleExtra={titleExtra} tabs={kindTabs}
       footer={footerTop}>
       {/* 큰 탭 */}
-      <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
+      {only && (
+        <div style={{ display: "flex", margin: "10px 16px 0", borderRadius: 7, background: C.card, padding: 3 }}>
+          {([["basic", "기본"], ["design", "디자인"], ["tpl", "템플릿"]] as const).map(([k, l]) => {
+            const on = k === "tpl" ? tab === "tpl" : tab === "text" && sub === k;
+            return <button key={k} type="button" onClick={() => { if (k === "tpl") setTabS("tpl"); else { setTabS("text"); setSub(k); } }} style={{ flex: 1, height: 32, border: 0, borderRadius: 5, background: on ? C.panel2 : "transparent", color: on ? C.text : C.sub, fontSize: 14, fontWeight: 800, fontFamily: FONT, cursor: "pointer" }}>{l}</button>;
+          })}
+        </div>
+      )}
+      {!only && <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
         {([["text", kindTabs ? "속성" : "텍스트"], ["anim", "애니메이션"], ["tpl", "템플릿"]] as const).filter(([k]) => k !== "anim" || anim).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setTab(k)}
             style={{ flex: 1, height: 42, border: 0, borderBottom: `2px solid ${tab === k ? C.accent : "transparent"}`, background: "transparent", color: tab === k ? C.text : C.sub, fontSize: 14.5, fontWeight: 800, fontFamily: FONT, cursor: "pointer" }}>
             {l}{k === "anim" && anim?.value && Object.keys(anim.value).length ? " •" : ""}
           </button>
         ))}
-      </div>
+      </div>}
 
       {tab === "text" && (
         <>
-          <div style={{ padding: "12px 16px 0" }}>
+          {!only && <div style={{ padding: "12px 16px 0" }}>
             <div style={{ display: "flex", borderRadius: 7, background: C.card, padding: 3 }}>
               {([["basic", "기본"], ["design", "디자인"]] as const).map(([k, l]) => ( // 2026-12-23 사장님: 속성 = 기본·디자인(모양만), 템플릿은 위 큰 탭
                 <button key={k} type="button" onClick={() => setSub(k)}
@@ -507,7 +517,7 @@ export function TextTabs({ title, kind, look, onLook, onPresetLook, basicTop, an
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
 
           {sub === "basic" && <>{basicEl}{saveBoxOf(false)}</>}
 

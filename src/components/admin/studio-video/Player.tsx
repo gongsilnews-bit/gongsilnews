@@ -11,12 +11,14 @@ import { RATIO_SIZE, rgba, volAt } from "./types";
 const cgOf = (c: Clip, loc: number) => (c.volKf?.length ? volAt(c.volKf, loc) : c.volume ?? 1);
 import { fontCss, fontWeight } from "@/lib/studio-video/fonts";
 import { useFonts } from "./Pickers";
-import { effLeading, effSpacing, zLayers, sfxEvents, animAt, animCss, animOf, subAnimOf, layerSpan, clipOrder, clipText, flatten, motionCss, motionOf, layersAt, layerWindow, layerRange, musicLayers, sourceTimeAt, speedOf, srcSpeed, subStyleOf, subtitleLines, subWordOf, lineWords, wordState, layerAtTime, imgRect, kfAt, clipKeys, clipKeyBase, clipBaseRect, cropOf, adjMatrix, adjSvgValues } from "./timeline";
+import { subStyleLine, effLeading, effSpacing, zLayers, sfxEvents, animAt, animCss, animOf, subAnimOf, layerSpan, clipOrder, clipText, flatten, motionCss, motionOf, layersAt, layerWindow, layerRange, musicLayers, sourceTimeAt, speedOf, srcSpeed, subStyleOf, subtitleLines, subWordOf, lineWords, wordState, layerAtTime, imgRect, kfAt, clipKeys, clipKeyBase, clipBaseRect, cropOf, adjMatrix, adjSvgValues } from "./timeline";
 import { C, Icon } from "./ui";
 import { transAt, transStyle } from "./transitions";
 import { TransFx } from "./TransFx";
 import { gradCss, patternCss, subLookCss, withAlpha } from "./SubPresets";
 import { TplMotion, isMotionStyle } from "./Templates";
+import { BubbleBack } from "./bubbles";
+import { GifMotion, isGif } from "./gif";
 import { StkMotion, isStickerMotion, type Sticker } from "./Stickers";
 
 export type PlayerHandle = { play: () => void; pause: () => void; toggle: () => void; seek: (t: number) => void; time: () => number; playing: () => boolean; /** 지금 보이는 클립 화면 자리 (가운데·폭, 0~1) — 오른쪽 [크기·위치] 막대의 처음 값 */ visualBox?: (clipId: string) => { x: number; y: number; w: number } | null };
@@ -31,6 +33,8 @@ type Props = {
   previewRate?: number;
   /** 미리보기 위 화면 글자·사진을 끌어 옮기기 / 모서리로 크기 (first = 한 번 끄는 동안 처음 바뀔 때) */
   selLayer?: string;
+  /** 함께 고른 것들 (레이어 id · "__sub") — 테두리만 보여 준다 */
+  selMore?: string[];
   /** 메인텍스트 칸을 보는 중 — 뉴스 자막 그림(= 메인텍스트)에 고른 테두리 (2026-12-24) */
   selNews?: boolean;
   onLayerPick?: (id: string, multi?: boolean) => void;
@@ -131,7 +135,7 @@ function LayerVideo({ url, time, playing, rate, volume, style }: { url: string; 
   return <video ref={ref} src={url} playsInline preload="auto" style={style} />;
 }
 
-const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width, onTime, onPlaying, previewRate = 1, selLayer = "", selNews = false, onLayerPick, onLayerMove, onLayerText, onSubText, onVisualMove, onVisualXf, onSubMove, onBoxPick, subPick, visualOpen = "", onVisualOpen, onVisualLock, onPreviewMenu, busyNote }, ref) {
+const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width, onTime, onPlaying, previewRate = 1, selLayer = "", selMore, selNews = false, onLayerPick, onLayerMove, onLayerText, onSubText, onVisualMove, onVisualXf, onSubMove, onBoxPick, subPick, visualOpen = "", onVisualOpen, onVisualLock, onPreviewMenu, busyNote }, ref) {
   const [editing, setEditing] = useState(""); // 고치는 중: 애셋 id 또는 "sub:클립id"
   const boxRef = useRef<HTMLDivElement>(null);
   const [W, H] = RATIO_SIZE[project.ratio] || RATIO_SIZE["16:9"];
@@ -427,7 +431,9 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
         try {
           const au = new Audio(e.url || `/studio-sfx/${e.name}.mp3`); // 내 효과음은 그 파일
           au.volume = Math.min(1, e.vol);
+          if (e.off) au.currentTime = e.off;
           void au.play().catch(() => {});
+          if (e.max) setTimeout(() => au.pause(), (e.max * 1000) / (previewRate || 1)); // 끝을 줄인 효과음은 거기까지만
         } catch {}
       }
     sfxPrev.current = time;
@@ -518,11 +524,12 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   useEffect(() => () => stop(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 자막 — 메인텍스트 키프레임이 있으면 그 시각 자리·크기·회전 (굽기 render.js 와 같은 값, 2026-10-20)
-  const st0 = subStyleOf(project.settings, clip);
+  const lines = clip && item && (!newsOn(project) || newsPlain(project, clip.id)) ? subtitleLines(clip, item.dur, project.settings, W, H) : []; // 뉴스 자막이면 그림(news 레이어)으로
+  const lineI = lines.findIndex((l) => local >= l.s && local < l.e + 0.001);
+  const line = lineI >= 0 ? lines[lineI] : null;
+  const st0 = subStyleLine(project.settings, clip, lineI); // 고른 줄만 바꾼 서식이 있으면 그 줄은 그것 (2026-12-24)
   const subK = clip?.subKf?.length ? kfAt(clip.subKf, local, typeof st0.x === "number" && typeof st0.y === "number" ? { x: st0.x, y: st0.y, s: 1, r: Number(st0.rot) || 0, o: 1 } : { s: 1, r: Number(st0.rot) || 0, o: 1 }) : null;
   const st = subK ? { ...st0, x: subK.x, y: subK.y, size: (st0.size || 100) * subK.s, rot: subK.r } : st0;
-  const lines = clip && item && (!newsOn(project) || newsPlain(project, clip.id)) ? subtitleLines(clip, item.dur, project.settings, W, H) : []; // 뉴스 자막이면 그림(news 레이어)으로
-  const line = lines.find((l) => local >= l.s && local < l.e + 0.001) || null;
   const fontPx = Math.min(W, H) * 0.062 * ((st.size || 100) / 100) * k;
   const posStyle: React.CSSProperties =
     st.position === "top" ? { top: H * 0.08 * k } : st.position === "middle-high" ? { top: H * 0.24 * k } : st.position === "middle" ? { top: "50%", transform: "translateY(-50%)" } : st.position === "middle-low" ? { bottom: H * 0.24 * k } : { bottom: H * 0.07 * k };
@@ -567,6 +574,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
   };
   const media = (l: Layer, a: { url: string }, style: React.CSSProperties) =>
     isVidLayer(l) ? <LayerVideo url={a.url} time={vidTime(l)} playing={playing} rate={previewRate} volume={l.muted ? 0 : Math.max(0, Math.min(1, l.volKf?.length ? volAt(l.volKf, vidTime(l) - (Number(l.vs) || 0)) : l.volume ?? 1))} style={style} />
+      : isGif(a) && clip ? <GifMotion url={a.url} t={Math.max(0, local - (layerSpan(project, l, flat.items, clip.id, project.settings, order)?.a ?? 0))} style={style} />
       : <img src={a.url} alt="" draggable={false} style={style} />;
   const overTexts = over.filter((l) => l.type === "text" && String(l.text || "").trim());
   // 겹치는 순서 (뒤 → 앞) — 스티커·사진·화면 글자 함께. 굽기와 같다 (timeline.zLayers)
@@ -823,7 +831,7 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
           </span>
         )}
       </span>
-    ) : null;
+    ) : selMore?.includes(l.id) ? <span data-more={l.id} style={{ position: "absolute", pointerEvents: "none", ...cropInset(l) }}><span style={{ position: "absolute", inset: -4, border: `2px solid ${PICK_LINE}`, borderRadius: 3 }} /></span> : null;
   /** 보이는 칸 (자르기) — 모양(동그라미 등)이 있으면 자르기는 안 보이므로 없음. 미리보기 clipPath 와 같은 규칙 */
   function cropBox(l: Layer) {
     if (l.type !== "image") return null;
@@ -991,7 +999,12 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
             background: l.box ? rgba(l.boxColor || "#000000", l.boxOpacity ?? 0.62) : undefined, padding: l.box ? `${px * 0.12 * (l.bgPad ?? 1)}px ${px * 0.3 * (l.bgPad ?? 1)}px` : undefined, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone",
           };
           if (editing === l.id && onLayerText)
-            return <InlineEdit text={String(l.text).trim()} style={look} onDone={(t) => { setEditing(""); if (t !== null && t.trim() && t.trim() !== String(l.text).trim()) onLayerText(l.id, t.trim()); }} />;
+            return (
+              <span style={l.bubble ? { position: "relative", display: "inline-block", isolation: "isolate" } : undefined}>
+                {l.bubble && <BubbleBack id={l.bubble} em={px} />}
+                <InlineEdit text={String(l.text).trim()} style={look} onDone={(t) => { setEditing(""); if (t !== null && t.trim() && t.trim() !== String(l.text).trim()) onLayerText(l.id, t.trim()); }} />
+              </span>
+            );
           // 예능 자막 모양 — 이중 테두리·그라데이션 (메인텍스트와 같은 방식, 굽기 render.js fancySub 와 같은 모양, 2026-10-20)
           const o2 = !l.box && Number(l.outline2Width) > 0 ? Number(l.outline2Width) : 0;
           const grad = !l.box && l.gradTo ? l.gradTo : "";
@@ -1008,7 +1021,8 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
           return (
             <span style={{ display: "inline-block", ...lookOf(l) }}>
               <span data-layer={l.id} data-rot="" onPointerDown={(e) => startDrag(l, "move", e)} onDoubleClick={() => onLayerText && setEditing(l.id)}
-                title={onLayerText ? "끌어서 옮기기 · 두 번 누르면 글 고치기" : undefined} style={{ ...look, ...dragStyle(l), ...mainCss }}>
+                title={onLayerText ? "끌어서 옮기기 · 두 번 누르면 글 고치기" : undefined} style={{ ...look, ...dragStyle(l), ...mainCss, ...(l.bubble ? { isolation: "isolate" } : {}) }}>
+                {l.bubble && <BubbleBack id={l.bubble} em={px} />}
                 {unders.map((u, i) => <span key={i} aria-hidden style={{ ...look, ...u, position: "absolute", left: 0, top: 0, zIndex: -1, pointerEvents: "none", backgroundImage: undefined }}>{txt}</span>)}
                 {txt}{frame(l)}
               </span>
@@ -1272,18 +1286,20 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
             // 글자 크기·줄 간격을 바깥 칸에도 — 안 그러면 바깥 기본 줄 높이(작은 글자 1.5배)가 줄 간격을 막아 좁혀도 안 좁아진다 (2026-10-19)
             style={{ position: "absolute", zIndex: 4, width: "max-content", maxWidth: subW, textAlign: st.align || "center", fontSize: fontPx, lineHeight: effLeading(st), ...at, opacity: subK ? Math.max(0, Math.min(1, subK.o)) : undefined, pointerEvents: onSubMove && !project.settings.subLock ? "auto" : "none", cursor: onSubMove && !project.settings.subLock ? "move" : undefined, touchAction: "none" }}>
             {boxFrame("sub")}
+            {pick !== "sub" && selMore?.includes("__sub") && <span style={{ position: "absolute", inset: -4, border: `2px solid ${PICK_LINE}`, borderRadius: 3, pointerEvents: "none" }} />}
             {clip && editing === `sub:${clip.id}` && onSubText ? (
               <InlineEdit text={full} style={look} onDone={(t) => { setEditing(""); const tidy = (x: string) => x.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n"); if (t !== null && tidy(t) !== tidy(full)) onSubText(clip.id, t); }} />
-            ) : ((() => { const body = (under: React.CSSProperties | null) => (
-              <span style={(() => {
+            ) : ((() => { const subMove = (() => {
                 // 메인텍스트 애니메이션 — 지금 보이는 자막 조각(line.s~line.e)마다 나타나고 사라진다
                 const sa0 = clip && line ? subAnimOf(project, clip) : null;
                 const wf0 = clip && line ? subWordOf(project, clip) : null;
                 // 한 줄씩 + [인] — 인 효과는 줄마다 (아래), 덩어리에는 아웃·반복만
                 const sa = sa0 && wf0?.show === "line" && sa0.in ? { ...sa0, in: undefined } : sa0;
                 const lk = sa && line ? animCss(animAt(playing ? sa : { ...sa, in: undefined, out: undefined }, local, line.s, line.e), boxW, boxH) : undefined;
-                return lk ? { display: "inline-block", ...lk } : undefined;
-              })()}>
+                return lk;
+              })();
+            const body = (under: React.CSSProperties | null) => (
+              <span style={subMove ? { display: "inline-block", ...subMove } : undefined}>
               <span onDoubleClick={under ? undefined : () => clip && onSubText && setEditing(`sub:${clip.id}`)} title={onSubText && !under ? "두 번 누르면 자막 고치기 — 엔터: 줄바꿈, Ctrl+엔터·바깥 누르기: 저장 (목소리는 그대로)" : undefined}
                 style={{ ...look, ...(under || mainCss), pointerEvents: onSubText && !under ? "auto" : "none", cursor: onSubText ? "text" : undefined }}>{(() => {
                   // 단어별 효과 (쇼츠식) — 말하는 때에 맞춰 한 단어씩 · 지금 단어 강조 (굽기 render.js 와 같은 계산)
@@ -1317,12 +1333,19 @@ const Player = forwardRef<PlayerHandle, Props>(function Player({ project, width,
               </span>
             );
             // 예능 자막이면 아래 한 벌(바깥 테두리·그림자·빛) 위에 글자 한 벌을 겹친다
-            const res = fancy ? (
+            const res0 = fancy ? (
               <>
                 {unders.map((u, i) => <div key={i} aria-hidden style={{ position: "absolute", left: 0, top: 0, width: "100%", pointerEvents: "none" }}>{body(u)}</div>)}
                 <span style={{ position: "relative" }}>{body(null)}</span>
               </>
             ) : body(null);
+            // 말풍선 — 글자 뒤에 같은 움직임으로 (2026-12-25)
+            const res = st.bubble ? (
+              <span style={{ display: "inline-block", position: "relative", isolation: "isolate" }}>
+                <span style={{ position: "absolute", inset: 0, zIndex: -1, pointerEvents: "none", ...subMove }}><BubbleBack id={st.bubble} em={fontPx} /></span>
+                {res0}
+              </span>
+            ) : res0;
             // 머리 딱지 (NEWS 등) — 자막 상자 위 왼쪽에 붙어 같이 움직인다 (굽기 render.js 와 같은 모양, 2026-10-22)
             return st.tag ? (
               <span style={{ display: "inline-block", position: "relative", maxWidth: "100%" }}>

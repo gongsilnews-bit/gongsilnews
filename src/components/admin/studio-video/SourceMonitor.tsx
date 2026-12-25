@@ -142,7 +142,7 @@ export function SourceMonitor({ item, range, onRange, onInsert, onOverwrite, onO
             e.dataTransfer.effectAllowed = "copy";
             // 큰 화면 그림 대신 — 타임라인에 고른 길이만큼 자리가 보인다 (프리미어처럼)
             blankDragImage(e);
-            Object.assign(mediaDrag, { len: vid ? Math.max(0.1, outP - inP) : 3, name: item.name, thumb: item.thumb });
+            Object.assign(mediaDrag, { len: vid ? Math.max(0.1, outP - inP) : 3, name: item.name, thumb: item.thumb, audio: false });
           }}
           onDragEnd={() => { mediaDrag.len = 0; }}
           style={{ width: box.w, height: box.h, background: "#000", cursor: "grab", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>

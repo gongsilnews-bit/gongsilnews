@@ -61,6 +61,19 @@ function subStyleOf(settings, clip) {
   return m;
 }
 
+/** 자막 한 줄(i번째) 서식 — 클립 서식 위에 그 줄만 바꾼 것 (timeline.ts subStyleLine 과 같음) */
+function subStyleLine(settings, clip, i) {
+  const b = subStyleOf(settings, clip);
+  const o = i >= 0 && clip && clip.lineStyle ? clip.lineStyle[i] : null;
+  if (!o || !Object.keys(o).length) return b;
+  const m = { ...b, ...o };
+  if ("position" in o && !("x" in o)) {
+    delete m.x;
+    delete m.y;
+  }
+  return m;
+}
+
 /** 촬영 클립 빠르기 (영상·소리 같이). 목소리 클립은 1 */
 const srcSpeed = (clip) => (clip.type === "voice" ? 1 : Math.max(0.1, Math.min(20, Number(clip.speed) || 1)));
 
@@ -410,7 +423,7 @@ function imgRect(l, a, W, H) {
   const pw = Math.max(0.03, Math.min(4, l.w ?? 0.35)) * W;
   const ph = a && a.width && a.height ? (pw * a.height) / a.width : pw;
   const cx = (l.x ?? 0.5) * W, cy = (l.y ?? 0.5) * H;
-  if ((l.kf && l.kf.length) || l.cam || l.camFit || l.recCam !== undefined || l.news) return { left: cx - pw / 2, top: cy - ph / 2, width: pw, height: ph }; // 템플릿 배치 칸 (2026-12-23)
+  if ((l.kf && l.kf.length) || l.cam || l.camFit || l.recCam !== undefined || l.news || l.bub) return { left: cx - pw / 2, top: cy - ph / 2, width: pw, height: ph }; // 템플릿 배치 칸 (2026-12-23)
   return { left: Math.max(0, Math.min(W - pw, cx - pw / 2)), top: Math.max(0, Math.min(H - ph, cy - ph / 2)), width: pw, height: ph };
 }
 /** 클립 화면 네모 (0~1) — 웹 clipBaseRect 와 같다 */
@@ -576,7 +589,9 @@ function sfxEvents(p, items, order = clipOrder(p)) {
     if (!cov.length) continue;
     const sp = layerSpan(p, l, items, cov[0].clip.id, p.settings, order);
     // 내 효과음 (2026-10-21) — 프로젝트 assets/sfx 파일 (file · url)
-    ev.push({ t: cov[0].start + (sp ? Math.max(0, sp.a) : 0), name: l.sfx, vol: Math.max(0, Math.min(1, l.volume ?? 0.8)), keep: true, ...(l.file ? { file: l.file, url: l.url } : {}) });
+    // 끝을 줄였으면(te) 그 길이까지만, 잘라 낸 뒤 조각은 소리 중간(offset)부터 (2026-12-24 캡컷식)
+    const max = typeof l.te === "number" && sp ? Math.max(0.05, sp.b - Math.max(0, sp.a)) : undefined;
+    ev.push({ t: cov[0].start + (sp ? Math.max(0, sp.a) : 0), name: l.sfx, vol: Math.max(0, Math.min(1, l.volume ?? 0.8)), keep: true, ...(l.file ? { file: l.file, url: l.url } : {}), ...(max ? { max } : {}), ...(l.offset ? { off: l.offset } : {}) });
   }
   // 화면전환 효과음 (clip.trans.sfx, 2026-10-20) — 전환이 시작될 때 (앞 클립 끝 a초 앞)
   for (let i = 1; i < items.length; i++) {
@@ -597,4 +612,4 @@ function sfxEvents(p, items, order = clipOrder(p)) {
   return ev.filter((e, i) => e.keep || !i || e.t - ev[i - 1].t > 0.12);
 }
 
-module.exports = { syncPieces, cropOf, kfVal, kfHas, clipKeyBase, layerRange, easeVal, kfSort, kfAt, layerAtTime, imgRect, clipBaseRect, clipKeys, adjMatrix, textEm, capEm, sfxEvents, animOf, subAnimOf, layerSpan, animAt, motionOf, motionAt, subStyleOf, srcSpeed, keepRanges, clipDuration, wordTimes, clipText, flatten, estimateSeconds, speedOf, GAP, clipOrder, layerItems, layersAt, layerWindow, musicLayers, subtitleText, zLayers, effSpacing, effLeading, subWordOf, lineWords, wordState };
+module.exports = { subStyleLine, syncPieces, cropOf, kfVal, kfHas, clipKeyBase, layerRange, easeVal, kfSort, kfAt, layerAtTime, imgRect, clipBaseRect, clipKeys, adjMatrix, textEm, capEm, sfxEvents, animOf, subAnimOf, layerSpan, animAt, motionOf, motionAt, subStyleOf, srcSpeed, keepRanges, clipDuration, wordTimes, clipText, flatten, estimateSeconds, speedOf, GAP, clipOrder, layerItems, layersAt, layerWindow, musicLayers, subtitleText, zLayers, effSpacing, effLeading, subWordOf, lineWords, wordState };

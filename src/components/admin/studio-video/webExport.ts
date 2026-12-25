@@ -7,12 +7,14 @@
  *  웹에서 담는 것: 사진·영상 화면(채우기·사진 움직임), 메인텍스트, 화면 글자, 사진 레이어, 배경음악·효과음, 클립 목소리(AI·녹음)
  *  그래픽·화면 글자 움직임 (animAt) · 화면전환 (mixTrans) · 한 단어씩 자막 (wordState). 아직 앱에서만: 키프레임
  */
+import { drawBubble } from "./bubbles";
+import { gifAt, gifNow, isGif, loadGif } from "./gif";
 import { newsOn, newsPlain } from "./newsSub";
 import { Muxer, ArrayBufferTarget } from "mp4-muxer";
 import type { Clip, Layer, Project } from "./types";
 import { RATIO_SIZE } from "./types";
 import { drawShapeDeco, hasShape, hasShapeDeco, shapePath, shapeShadowPx } from "./shapes";
-import { animAt, animOf, clipOrder, effLeading, effSpacing, flatten, imgRect, layerItems, layerSpan, layerWindow, layersAt, lineWords, motionAt, motionOf, sourceTimeAt, subStyleOf, subWordOf, subtitleLines, wordState, zLayers, type FlatItem } from "./timeline";
+import { animAt, animOf, clipOrder, effLeading, effSpacing, flatten, imgRect, layerItems, layerSpan, layerWindow, layersAt, lineWords, motionAt, motionOf, sourceTimeAt, subStyleOf, subStyleLine, subWordOf, subtitleLines, wordState, zLayers, type FlatItem } from "./timeline";
 import { transAt, transOf } from "./transitions";
 import { advLook, isAdv } from "./transAdv";
 import { fontCss, fontWeight } from "@/lib/studio-video/fonts";
@@ -128,6 +130,8 @@ function drawLines(ctx: CanvasRenderingContext2D, lines: string[], o: {
   x: number; y: number; w: number; anchor: "top" | "middle" | "bottom";
   /** 한 단어씩 (쇼츠식) — 줄마다 단어 모습. hl: 지금 단어 색·크게 */
   words?: { a: number; cur: boolean }[][]; hl?: "color" | "big" | "both"; hlColor?: string;
+  /** 글자 뒤 말풍선 (bubbles.tsx) */
+  bubble?: string;
 }) {
   const { px } = o;
   ctx.save();
@@ -140,6 +144,7 @@ function drawLines(ctx: CanvasRenderingContext2D, lines: string[], o: {
   const align = o.align || "center";
   ctx.textAlign = align;
   const ax = align === "left" ? o.x : align === "right" ? o.x + o.w : o.x + o.w / 2;
+  if (o.bubble) { const bw = Math.max(...lines.map((x) => ctx.measureText(x).width)); drawBubble(ctx, o.bubble, align === "left" ? ax : align === "right" ? ax - bw : ax - bw / 2, top, bw, total, px); }
   for (let li = 0; li < lines.length; li++) {
     const line = lines[li];
     const cy = top + lh / 2;
@@ -409,7 +414,7 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
   for (const id of assetIds) {
     const a = p.assets[id];
     if (!a?.url) continue;
-    if (a.kind === "image") { const im = await loadImage(a.url); if (im) imgs.set(id, im); }
+    if (a.kind === "image") { if (isGif(a)) await loadGif(a.url); const im = await loadImage(a.url); if (im) imgs.set(id, im); }
     else if (a.kind === "video") { const v = await loadVideo(a.url); if (v) vids.set(id, v); }
   }
 
@@ -500,7 +505,8 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
         ctx.restore();
       };
       if (l.type === "image" && l.asset && imgs.get(l.asset)) {
-        const im = imgs.get(l.asset)!;
+        const gif = isGif(p.assets[l.asset]) ? gifNow(p.assets[l.asset].url) : null;
+        const im = gif ? gifAt(gif, local - (span?.a ?? 0)) : imgs.get(l.asset)!;
         const r = imgRect(l, p.assets[l.asset], W, H);
         ctx.save();
         ctx.globalAlpha = l.opacity ?? 1;
@@ -521,7 +527,7 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
         moved(x + W * 0.45, y, () => drawLines(ctx, String(l.text).split(/\r?\n/), {
           px, font: l.font, bold: l.bold, color: l.color, align: l.align, leading: 1.25, spacing: effSpacing(l as any),
           outline: l.outline || (String(l.color).toUpperCase() === "#111111" ? "#fff" : "#000"), outlineWidth: l.outlineWidth ?? 4,
-          box: l.box, boxColor: l.boxColor, boxOpacity: l.boxOpacity, bgPad: l.bgPad, shadow: l.shadow, shadowColor: l.shadowColor,
+          box: l.box, boxColor: l.boxColor, boxOpacity: l.boxOpacity, bgPad: l.bgPad, shadow: l.shadow, shadowColor: l.shadowColor, bubble: l.bubble,
           x, y, w: W * 0.9, anchor,
         }));
       }
@@ -546,7 +552,7 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
     const wfx = line ? subWordOf(p, c) : null;
     const wordsNow = wfx && line ? [lineWords(c, lines, p.settings, wfx)[li].map((w) => wordState(wfx, w, local))] : undefined;
     if (line) {
-      const st = subStyleOf(p.settings, c);
+      const st = subStyleLine(p.settings, c, li); // 고른 줄만 바꾼 서식 (2026-12-24)
       const px = Math.min(W, H) * 0.062 * ((st.size || 100) / 100);
       const subW = W * 0.88 * Math.max(0.3, Math.min(1, st.wrap ?? 1));
       const free = typeof st.x === "number" && typeof st.y === "number";
@@ -555,7 +561,7 @@ export async function renderWebMp4(p: Project, onProgress: Progress, cancelled: 
       const y = free ? (st.y as number) * H : pos === "top" ? H * 0.08 : pos === "middle-high" ? H * 0.24 : pos === "middle" ? H / 2 : pos === "middle-low" ? H - H * 0.24 : H - H * 0.07;
       drawLines(ctx, line.text.split("\n"), {
         px, font: st.font, bold: st.bold, color: st.color, align: st.align, leading: effLeading(st), spacing: effSpacing(st),
-        outline: st.outline, outlineWidth: st.outlineWidth ?? 3, box: st.bg, boxColor: st.bgColor, boxOpacity: st.bgOpacity, bgPad: st.bgPad, shadow: st.shadow, shadowColor: st.shadowColor,
+        outline: st.outline, outlineWidth: st.outlineWidth ?? 3, box: st.bg, boxColor: st.bgColor, boxOpacity: st.bgOpacity, bgPad: st.bgPad, shadow: st.shadow, shadowColor: st.shadowColor, bubble: st.bubble,
         x: free ? (st.x as number) * W - subW / 2 : (W - subW) / 2, y, w: subW, anchor,
         ...(wordsNow && !line.text.includes("\n") ? { words: wordsNow, hl: wfx!.hl, hlColor: wfx!.color } : {}),
       });

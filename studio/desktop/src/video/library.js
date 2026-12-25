@@ -215,7 +215,8 @@ async function list({ kind = "all", fav = false, q = "", source = "", tag = "", 
   let items = Object.values(d.items).filter((it) => (source === "sticker" || !sticker(it)) && (kind === "all" ? it.kind !== "audio" : it.kind === kind) && (!fav || it.fav) && srcOk(it) && (!q || it.name.toLowerCase().includes(q.toLowerCase())) && (!tag || (it.tags || []).includes(tag)));
   // 음악은 즐겨찾기 먼저, 그다음 최근에 넣은 것
   if (kind === "audio") items.sort((a, b) => Number(b.fav) - Number(a.fav) || (b.addedAt || 0) - (a.addedAt || 0));
-  else items.sort((a, b) => b.mtime - a.mtime);
+  // 가져온 시간 순 (2026-12-24 사장님 "가지고 왔는데 안됨" — 파일 만든 날짜 순이면 오래된 파일은 300개 밖으로 밀려 안 보였다)
+  else items.sort((a, b) => (b.addedAt || b.mtime) - (a.addedAt || a.mtime) || b.mtime - a.mtime);
   items = items.slice(0, limit);
   await Promise.all(items.slice(0, 60).map(ensureMeta));
   items.slice(60).forEach((it) => ensureMeta(it));
@@ -228,6 +229,8 @@ async function add(files, extra = {}) {
   for (const f of files) {
     const it = put(f, { ...extra, unhide: true });
     if (it) {
+      it.addedAt = Date.now(); // 직접 가져온 것은 늘 맨 앞에 (예전에 있던 파일도)
+      save();
       await ensureMeta(it);
       out.push(it);
     }

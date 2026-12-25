@@ -1206,7 +1206,7 @@ export function AiEditPanel({ project, selected, ensureAsset, apply, keep, onUnd
   // Gemini API 키 — [AI 설정]에 넣었는지 (모르면 null = 막지 않는다). 2026-10-21 사장님: 없으면 누를 때 경고
   const gemKey: boolean | null = aiList.length ? Boolean((aiList as { id: string; keyHas?: boolean }[]).find((x) => x.id === "gemini")?.keyHas) : null;
   const [noKeyFor, setNoKeyFor] = useState("");
-  const openAiSettings = () => (window as unknown as { gongsilStudio?: { openAiConnect?: () => void } }).gongsilStudio?.openAiConnect?.();
+  const openAiSettings = () => "newStudio" in window ? void window.dispatchEvent(new CustomEvent("ns:open-settings", { detail: "api" })) : (window as unknown as { gongsilStudio?: { openAiConnect?: () => void } }).gongsilStudio?.openAiConnect?.();
   const videoBox = (c: Clip) => {
     const a = c.visual ? project.assets[c.visual.asset] : null;
     const pic = Boolean(a && a.kind === "image");

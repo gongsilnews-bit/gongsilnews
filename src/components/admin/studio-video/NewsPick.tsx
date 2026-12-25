@@ -7,14 +7,14 @@ import { useState } from "react";
 import { C, FONT, Toggle, input, label } from "./ui";
 import { ColorPick } from "./Pickers";
 import { BAND_IMG_MAX, BAND_SAMPLES, addBandImgFile, drawBand, drawNameTab, getBandImgs, removeBandImg } from "./newsGfx";
-import { newsFromRec, type NewsPart, type NewsSet } from "./newsSub";
+import { newsFromRec, newsRatioOk, type NewsPart, type NewsSet } from "./newsSub";
 
 /** 목록 — 녹화 기본 검정 띠 + 녹화 띠 샘플(흰 상자 NEWS 5개 포함) */
 export const NEWS_LIST: [string, string][] = [["", "검정 띠"], ...BAND_SAMPLES.filter(([k]) => k !== "s:dark")];
 
 /** [템플릿]·[디자인] › 뉴스 자막 — [기본] 칸과 같은 것 하나 (2026-12-23 사장님 "템플릿 뉴스자막 선택하면 이렇게") */
 export default function NewsPick(props: Parameters<typeof NewsBasic>[0]) {
-  if (props.ratio !== "16:9") return <div style={{ fontSize: 13, color: C.sub, lineHeight: 1.6, padding: "4px 0 8px" }}>뉴스 자막은 유튜브(16:9) 영상에서 써요. 녹화 화면과 같은 크기예요.</div>;
+  if (!newsRatioOk(props.ratio)) return <div style={{ fontSize: 13, color: C.sub, lineHeight: 1.6, padding: "4px 0 8px" }}>뉴스 자막은 유튜브(16:9)·쇼츠·릴스(9:16) 영상에서 써요.</div>;
   return <NewsBasic {...props} />;
 }
 
@@ -40,7 +40,7 @@ const bandThumb = (b: string, tab = false) => {
 
 export function NewsBasic({ news, ratio, part, onPart, onChange, busy }: { news?: NewsSet; ratio: string; part: NewsPart; onPart: (p: NewsPart) => void; onChange: (n: NewsSet | null) => void; /** 다시 그리는 중 — [배경] 옆에 "바꾸는 중 ···" */ busy?: boolean }) {
   const [, setVer] = useState(0);
-  if (ratio !== "16:9") return null;
+  if (!newsRatioOk(ratio)) return null;
   const on = Boolean(news?.on);
   const cur = news?.on ? news : newsFromRec();
   const set = (patch: Partial<NewsSet>) => onChange({ ...cur, ...patch, on: true });

@@ -1,6 +1,6 @@
 // 앱 화면(connect.html, ai.html)과 공실뉴스 사이트에만 좁게 열어 둔다
 // 앱 창은 다른 사이트로 넘어가지 않지만(외부 링크는 평소 브라우저), 혹시 모를 경우를 막는다.
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 const baseOrigin = ipcRenderer.sendSync("studio:base-origin");
 const allowed = location.protocol === "file:" || location.origin === baseOrigin;
@@ -253,6 +253,7 @@ if (allowed) {
         // 가져오기 — 캡컷 · 클로드(AI) 설계도 (0.1.15부터)
         importList: () => ipcRenderer.invoke("video:import-list"),
         importAny: (target) => ipcRenderer.invoke("video:import", target),
+        filePath: (f) => webUtils.getPathForFile(f), // 끌어다 놓은 파일의 PC 자리 (타임라인 가져오기, 2026-12-25)
         importPick: () => ipcRenderer.invoke("video:import-pick"),
         importOpenInbox: () => ipcRenderer.invoke("video:import-open-inbox"),
         importGuide: () => ipcRenderer.invoke("video:import-guide"),
@@ -358,6 +359,7 @@ if (allowed) {
         group: (lines) => ipcRenderer.invoke("video:ai-group", lines), // [씬 정리] (0.1.10부터)
         image: (dir, prompt, opts) => ipcRenderer.invoke("video:ai-image", dir, prompt, opts),
         video: (dir, prompt, opts) => ipcRenderer.invoke("video:ai-video", dir, prompt, opts), // AI 영상 — 회원 Gemini API 키 (0.1.12부터)
+        music: (prompt, opts) => ipcRenderer.invoke("video:ai-music", prompt, opts), // AI 음악 — 회원 Gemini API 키 (2026-12-25)
         clipPrompts: (lines, opts) => ipcRenderer.invoke("video:ai-clip-prompts", lines, opts), // 이미지 + 동영상 프롬프트 한 번에 (0.1.12부터)
         imagePrompts: (lines, opts) => ipcRenderer.invoke("video:ai-image-prompts", lines, opts), // 클립별 AI 그림 영어 장면 설명 (0.1.11부터)
       },

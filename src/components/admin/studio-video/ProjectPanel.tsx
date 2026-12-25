@@ -245,7 +245,7 @@ export function ProjectPanel({ project, onBins, onPick, canReplace, onClose, pro
     e.dataTransfer.setData(DRAG_MEDIA, JSON.stringify({ lib: it, ...(ids.length > 1 ? { ids } : {}) }));
     e.dataTransfer.setData("gsv-proj", JSON.stringify(ids));
     e.dataTransfer.effectAllowed = "copyMove";
-    if (pro) { thumbDragImage(e, ids.length); Object.assign(mediaDrag, { len: it.kind === "video" ? it.duration || 3 : it.kind === "audio" ? it.duration || 5 : 3, name: it.name, thumb: it.thumb }); }
+    if (pro) { thumbDragImage(e, ids.length); Object.assign(mediaDrag, { len: it.kind === "video" ? it.duration || 3 : it.kind === "audio" ? it.duration || 5 : 3, name: it.name, thumb: it.thumb, audio: it.kind === "audio" }); }
   };
   const dropIds = (e: React.DragEvent): string[] => {
     try {

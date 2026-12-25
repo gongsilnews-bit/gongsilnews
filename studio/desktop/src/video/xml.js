@@ -294,8 +294,127 @@ function srtRead(file) {
   return out;
 }
 
+/** 자료 파일 찾기 — 적힌 자리 · XML 옆 "자료" 폴더 · XML 옆 (다른 PC·맥에서 만든 것) */
+function locate(here, p, nm) {
+  return [p, path.join(here, "자료", path.basename(p || nm)), path.join(here, path.basename(p || nm)), path.join(here, "자료", nm), path.join(here, nm)].find((x) => x && fs.existsSync(x) && fs.statSync(x).isFile()) || "";
+}
+
+/** 파이널컷 FCPXML → import.js 중간 모양 (2026-12-25 사장님 "가져오기에 실제로 가져올 수 있도록")
+ *  시간은 "1001/30000s" 분수. 큰 줄(spine) = 메인, 클립에 매단 것(lane) = 화면 위 사진·영상 / 소리 / 글자 */
+function fromFcpxml(root, file) {
+  const sec = (v) => { const m = /^\s*(-?[\d.]+)(?:\/([\d.]+))?s?\s*$/.exec(String(v ?? "")); return m ? Number(m[1]) / (Number(m[2]) || 1) : 0; };
+  const here = path.dirname(file);
+  const proj = findAll(root, "project").find((x) => kid(x, "sequence"));
+  const seq = proj ? kid(proj, "sequence") : findAll(root, "sequence")[0];
+  const spine = kid(seq, "spine");
+  if (!spine) throw new Error("FCPXML 안에서 편집 타임라인을 찾지 못했어요. 파이널컷·다빈치에서 프로젝트(타임라인)를 골라 다시 내보내 주세요.");
+  const byId = (n) => new Map(findAll(root, n).filter((x) => x.a.id).map((x) => [x.a.id, x]));
+  const formats = byId("format"), assets = byId("asset"), styles = byId("text-style-def");
+  const fmt = formats.get(seq.a.format);
+  const W = Number(fmt && fmt.a.width) || 1920, H = Number(fmt && fmt.a.height) || 1080;
+  const out = { name: (proj && proj.a.name) || path.basename(file, path.extname(file)), ratio: "", W, H, main: [], texts: [], audio: [], overlays: [], skipped: [] };
+  const skip = {}, miss = new Set();
+  const add = (k) => { skip[k] = (skip[k] || 0) + 1; };
+  const fileOf = (id) => {
+    const a = assets.get(id);
+    if (!a) return null;
+    const rep = kids(a, "media-rep").find((x) => x.a.kind !== "proxy-media") || kid(a, "media-rep");
+    const p = pathOfUrl(a.a.src || (rep && rep.a.src)), nm = a.a.name || path.basename(p);
+    const found = locate(here, p, nm);
+    if (!found) { miss.add(path.basename(p) || nm); return null; }
+    const f = formats.get(a.a.format);
+    return { file: found, start: sec(a.a.start), video: a.a.hasVideo === "1" || IMG.test(found), audio: a.a.hasAudio === "1", w: Number(f && f.a.width) || W, h: Number(f && f.a.height) || H };
+  };
+  const ITEM = new Set(["asset-clip", "clip", "video", "audio", "ref-clip", "sync-clip", "mc-clip", "title", "caption", "gap", "transition", "audition", "spine"]);
+  const startOf = (el) => (el.a.start !== undefined ? sec(el.a.start) : el.n === "asset-clip" || el.n === "video" || el.n === "audio" ? sec((assets.get(el.a.ref) || { a: {} }).a.start) : 0);
+
+  /** 하나 놓기 — at: 타임라인 초, up: 큰 줄이 아니라 위·아래에 매단 것 */
+  const put = (el, at, up) => {
+    if (el.n === "audition") { const f = el.c.find((x) => ITEM.has(x.n)); if (f) put(f, at, up); return; }
+    if (el.n === "transition") return add("전환");
+    const dur = sec(el.a.duration), start = startOf(el);
+    const off = el.a.enabled === "0";
+    // 이 클립에 매단 것들 — 자리는 이 클립 안 시각(start 기준)
+    let media = el;
+    if (el.n === "clip") media = el.c.find((x) => (x.n === "video" || x.n === "audio") && !x.a.lane) || el;
+    for (const holder of media === el ? [el] : [el, media])
+      for (const x of holder.c) {
+        if (x === media || !ITEM.has(x.n)) continue;
+        const base = holder === el ? start : startOf(media);
+        const from = holder === el ? at : at + (sec(media.a.offset) - start);
+        if (x.n === "spine") line(x, from + sec(x.a.offset) - base, 0, true);
+        else if (x.a.lane || x.n === "caption") put(x, from + (x.a.offset !== undefined ? sec(x.a.offset) : base) - base, true);
+      }
+    if (off || el.n === "gap" || !(dur > 0.001)) return;
+    if (el.n === "title" || el.n === "caption") {
+      const parts = findAll(el, "text-style").filter((x) => x.t.trim());
+      const text = (parts.length ? parts.map((x) => x.t).join("") : findAll(el, "text").map((x) => x.t).join(" ")).trim();
+      if (!text) return;
+      if (el.n === "caption") return void out.texts.push({ text, at, dur, sub: true });
+      const st = kid(styles.get(parts[0] && parts[0].a.ref), "text-style");
+      const rgb = String((st && st.a.fontColor) || "").trim().split(/\s+/).map(Number);
+      out.texts.push({ text, at, dur, x: 0.5, y: 0.5, ...(rgb.length >= 3 && rgb.every(Number.isFinite) ? { color: `#${rgb.slice(0, 3).map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("").toUpperCase()}` } : {}), bold: !st || st.a.bold === "1" });
+      if (!up) out.main.push({ at, blank: true, hold: dur });
+      return;
+    }
+    if (el.n === "ref-clip" || el.n === "sync-clip" || el.n === "mc-clip") return add("복합·멀티캠 클립");
+    if (!assets.has(media.a.ref)) return add("글자 판·배경 같은 만들어진 화면");
+    const f = fileOf(media.a.ref);
+    if (!f) return;
+    // 빠르기 — 처음·끝 두 점만 (중간에 바뀌는 속도는 평균으로)
+    let s = (media === el ? start : startOf(media) + start - sec(media.a.offset)) - f.start, speed = 1;
+    const tm = kids(kid(el, "timeMap"), "timept");
+    if (tm.length >= 2) {
+      const a = tm[0].a, z = tm[tm.length - 1].a, dt = sec(z.time) - sec(a.time), v = dt ? (sec(z.value) - sec(a.value)) / dt : 1;
+      if (tm.length > 2 || v <= 0) add("중간에 바뀌는 속도·거꾸로 재생");
+      speed = Math.abs(v) || 1;
+      s = sec(a.value) + (start - sec(a.time)) * speed - f.start;
+      if (v <= 0) s = 0;
+    }
+    s = Math.max(0, s);
+    const db = /(-?[\d.]+|-inf)\s*dB/i.exec(String((kid(el, "adjust-volume") || { a: {} }).a.amount || ""));
+    const volume = db ? (/inf/i.test(db[1]) ? 0 : Math.round(Math.min(4, 10 ** (Number(db[1]) / 20)) * 1000) / 1000) : 1;
+    const photo = IMG.test(f.file), src = el.a.srcEnable || "all";
+    if (findAll(el, "keyframe").length) add("키프레임");
+    if (kid(el, "filter-video")) add("효과");
+    const sound = () => out.audio.push({ file: f.file, at, dur, offset: s, volume, name: path.basename(f.file) });
+    if (!f.video || media.n === "audio" || src === "audio") return sound();
+    if (!up) return void out.main.push({ at, file: f.file, s: photo ? 0 : s, e: photo ? 0 : s + dur * speed, hold: dur, speed: photo ? 1 : Math.round(speed * 1000) / 1000, volume, ...(src === "video" ? { useAudio: false } : {}) });
+    // 화면 위 — 자리는 화면 높이의 %, 위가 +. 크기는 화면에 맞춘 것이 1
+    const tr = kid(el, "adjust-transform") || { a: {} };
+    const [px, py] = String(tr.a.position || "0 0").split(/\s+/).map(Number), sc = Math.abs(Number(String(tr.a.scale || "1").split(/\s+/)[0])) || 1;
+    out.overlays.push({ file: f.file, at, dur, s: photo ? 0 : s, x: 0.5 + ((px || 0) / 100) * (H / W), y: 0.5 - (py || 0) / 100, w: Math.max(0.05, Math.min(1, Math.min(1, f.w / f.h / (W / H)) * sc)) });
+    if (!photo && f.audio && src !== "video") sound();
+  };
+  /** 한 줄 — offset 이 없으면 앞 것 끝에 */
+  const line = (sp, at0, zero, up) => {
+    let cur = at0;
+    for (const el of sp.c) {
+      if (!ITEM.has(el.n)) continue;
+      const at = el.a.offset !== undefined ? at0 + sec(el.a.offset) - zero : cur;
+      put(el, at, up);
+      const inner = el.n === "audition" ? el.c.find((x) => ITEM.has(x.n)) : el;
+      if (el.n !== "transition") cur = at + sec(inner && inner.a.duration);
+    }
+  };
+  line(spine, 0, sec(seq.a.tcStart), false);
+  return finish(out, file, skip, miss);
+}
+
+/** 옆에 있는 같은 이름 자막(.srt) + 옮기지 못한 것 */
+function finish(out, file, skip, miss) {
+  const srt = path.join(path.dirname(file), `${path.basename(file, path.extname(file))}.srt`);
+  if (fs.existsSync(srt)) { try { out.texts.push(...srtRead(srt)); } catch {} }
+  if (!out.main.some((x) => x.file) && !out.overlays.length && !out.audio.length && miss.size)
+    throw new Error(`영상·사진 파일을 하나도 찾지 못했어요. 원본 파일을 XML 과 같은 폴더에 넣고 다시 해 주세요. (${[...miss].slice(0, 3).join(", ")}${miss.size > 3 ? " …" : ""})`);
+  out.skipped = Object.entries(skip).map(([k, n]) => `${k} ${n}개`);
+  if (miss.size) out.skipped.push(`찾지 못한 파일 ${miss.size}개 (${[...miss].slice(0, 3).join(", ")}${miss.size > 3 ? " …" : ""})`);
+  return out;
+}
+
 function fromXml(file) {
   const root = parseXml(fs.readFileSync(file, "utf8"));
+  if (kid(root, "fcpxml")) return fromFcpxml(root, file);
   const seq = findAll(root, "sequence").find((s) => kid(s, "media")) || null;
   if (!seq) throw new Error("XML 안에서 시퀀스(편집 타임라인)를 찾지 못했어요. 프리미어·다빈치의 [Final Cut Pro XML 내보내기] 파일인지 확인해 주세요.");
   const here = path.dirname(file);
@@ -315,7 +434,7 @@ function fromXml(file) {
     const sc = kid(kid(kid(f, "media"), "video"), "samplecharacteristics");
     const info = { width: numOf(sc, "width"), height: numOf(sc, "height") };
     // 못 찾으면 XML 옆 "자료"·XML 옆에서 같은 이름 (우리가 내보낸 폴더 · 다른 PC)
-    const found = [p, path.join(here, "자료", path.basename(p || nm)), path.join(here, path.basename(p || nm)), path.join(here, "자료", nm), path.join(here, nm)].find((x) => x && fs.existsSync(x) && fs.statSync(x).isFile());
+    const found = locate(here, p, nm);
     if (!found) { miss.add(nm || p); return null; }
     return { file: found, ...info };
   };
@@ -398,11 +517,7 @@ function fromXml(file) {
     }
   }
   // 같은 이름 .srt 가 옆에 있으면 메인자막으로
-  const srt = path.join(here, `${path.basename(file, path.extname(file))}.srt`);
-  if (fs.existsSync(srt)) { try { out.texts.push(...srtRead(srt)); } catch {} }
-  out.skipped = Object.entries(skip).map(([k, n]) => `${k} ${n}개`);
-  if (miss.size) out.skipped.push(`찾지 못한 파일 ${miss.size}개 (${[...miss].slice(0, 3).join(", ")}${miss.size > 3 ? " …" : ""})`);
-  return out;
+  return finish(out, file, skip, miss);
 }
 
 module.exports = { exportXml, fromXml, parseXml };

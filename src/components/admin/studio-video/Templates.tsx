@@ -2042,7 +2042,7 @@ export function TplMotion({ style, text, color, t, opacity, flip }: { style: str
 
 /* ── 고르기 칸 ── */
 const thumbCache = new Map<string, string>();
-function thumbOf(d: TplDef) {
+export function thumbOf(d: TplDef) {
   if (!thumbCache.has(d.id)) {
     try {
       const big = d.draw(d.fields.map((x) => x.def), d.color, d.kind === "motion" ? 2.5 : 999);

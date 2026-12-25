@@ -3,8 +3,12 @@
 // 오른쪽 칸 — 자료 고르기(즐겨찾기·내 자료(공실 사진 포함)·오픈자료·AI 사진, 2026-10-20 사장님) · AI 목소리 · 자막 서식 · 화면 비율 · 배경 음악
 import { VoiceAvatar, koVoice } from "./voiceKo";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { loadMine } from "./stickerFiles";
 import type { LibTag, Asset, Layer, LibItem, Project, ProjBins, Ratio, Fill, StockItem, Settings } from "./types";
 import { AiImagesTab } from "./AiImages";
+import { AudioTile } from "./AudioTile";
+import type { Peek } from "./PeekPlayer";
+import { markLen, markOf, useMarks } from "./srcMarks";
 import { DRAG_MEDIA, thumbDragImage, mediaDrag, RATIO_LABEL, RATIO_PICK, autoSubPosition, errText, videoBridge, fmtTime } from "./types";
 import { STUDIO_VOICES, VOICE_MOODS, voicePhoto, findVoice, MY_VOICE_ID, isTypecast, isEleven } from "@/lib/studio-video/voices";
 import { ElevenMark, ElevenTab, FavStar, TypecastMark, TypecastTab, useVoiceFavs } from "./TypecastVoices";
@@ -119,16 +123,18 @@ export function keywordsOf(text: string): string[] {
   return out.slice(0, 10);
 }
 
-export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab = "mine", overlay = false, target, aiClips, pro, onAiMake, onTrim, onBins, only, tabCtl, onRange }: { /** 브루처럼 그림 위 [⋯] › 삽입 범위 (텍스트 편집, 2026-12-24 사장님) */ onRange?: { hasSel: boolean; hasScene: boolean; run: (it: LibItem, scope: "sel" | "cur" | "scene" | "all" | "new") => void }; /** 바깥(캡컷식 왼쪽 분류)에서 정하는 탭 — 있으면 안쪽 탭 줄을 숨긴다 (2026-12-24) */ tabCtl?: string; /** 프로젝트를 따로 뺀 칸 — "proj" = [프로젝트] 칸 (폴더), "all" = 사진·영상 칸 (모든 자료). 없으면 [이 프로젝트]·[전체] 전환 (2026-11-02 사장님) */ only?: "proj" | "all"; /** 프로젝트 폴더 저장 — 있으면 [이 프로젝트]·[전체] (2026-11-02 사장님) */ onBins?: (b: ProjBins) => void; /** 텍스트 편집 — 두 번 누르면 쓸 부분(사진은 길이) 고르는 창 (2026-10-25 사장님) */ onTrim?: (item: LibItem) => void; /** [AI 이미지·영상 제작] 열기 (2026-10-21 사장님: 사진·영상 쪽에서) */ onAiMake?: () => void; project: Project; canReplace: boolean; onPick: (item: LibItem, action: LibPickAction) => Promise<void> | void; onClose: () => void; initialTab?: string; overlay?: boolean; /** 고른 클립 — 무료 자료에서 [교체할 이미지]·찾기 낱말 */ target?: { thumb: string; text: string } | null; /** 타임라인 편집 (캡컷처럼) — 썸네일 ＋ 단추로 넣기, 넣기 단추·크게 보기 없음 */ pro?: { onPlus: (item: LibItem) => void | Promise<void>; /** 누르면 가운데 플레이어에 미리 보기 (캡컷처럼, 2026-12-24) */ onPeek?: (m: { kind: "video" | "image"; url: string; name: string; t: number; auto?: boolean; n?: number }) => void; /** 지금 미리 보는 영상 자리 — 그 그림에 세로 줄 */ peek?: { url: string; t: number; dur: number; playing: boolean } | null; /** 멈춰 있을 때 그 그림 위 마우스 자리로 */ onPeekSeek?: (t: number) => void; /** 두 번 누르면 소스 모니터에 열기 (2026-10-25) */ onSource?: (item: LibItem) => void }; /** [AI 그림] 탭 — 클립별 AI 그림 (편집 화면에서만) */ aiClips?: { selected: string[]; ensureAsset: (item: LibItem) => Promise<Asset>; apply: (fn: (p: Project) => void) => void } }) {
+export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab = "mine", overlay = false, target, aiClips, pro, onAiMake, onTrim, onBins, only, tabCtl: tabCtl0, onRange }: { /** 브루처럼 그림 위 [⋯] › 삽입 범위 (텍스트 편집, 2026-12-24 사장님) */ onRange?: { hasSel: boolean; hasScene: boolean; run: (it: LibItem, scope: "sel" | "cur" | "scene" | "all" | "new") => void }; /** 바깥(캡컷식 왼쪽 분류)에서 정하는 탭 — 있으면 안쪽 탭 줄을 숨긴다 (2026-12-24) */ tabCtl?: string; /** 프로젝트를 따로 뺀 칸 — "proj" = [프로젝트] 칸 (폴더), "all" = 사진·영상 칸 (모든 자료). 없으면 [이 프로젝트]·[전체] 전환 (2026-11-02 사장님) */ only?: "proj" | "all"; /** 프로젝트 폴더 저장 — 있으면 [이 프로젝트]·[전체] (2026-11-02 사장님) */ onBins?: (b: ProjBins) => void; /** 텍스트 편집 — 두 번 누르면 쓸 부분(사진은 길이) 고르는 창 (2026-10-25 사장님) */ onTrim?: (item: LibItem) => void; /** [AI 이미지·영상 제작] 열기 (2026-10-21 사장님: 사진·영상 쪽에서) */ onAiMake?: () => void; project: Project; canReplace: boolean; onPick: (item: LibItem, action: LibPickAction) => Promise<void> | void; onClose: () => void; initialTab?: string; overlay?: boolean; /** 고른 클립 — 무료 자료에서 [교체할 이미지]·찾기 낱말 */ target?: { thumb: string; text: string } | null; /** 타임라인 편집 (캡컷처럼) — 썸네일 ＋ 단추로 넣기, 넣기 단추·크게 보기 없음 */ pro?: { /** srcId = 찍은 자리를 찾을 이름 (무료 자료는 받기 전 이름) */ onPlus: (item: LibItem, srcId?: string) => void | Promise<void>; /** 누르면 가운데 플레이어에 미리 보기 (캡컷처럼, 2026-12-24) */ onPeek?: (m: Peek) => void; /** 지금 미리 보는 영상 자리 — 그 그림에 세로 줄 */ peek?: { url: string; t: number; dur: number; playing: boolean } | null; /** 멈춰 있을 때 그 그림 위 마우스 자리로 */ onPeekSeek?: (t: number) => void; }; /** [AI 그림] 탭 — 클립별 AI 그림 (편집 화면에서만) */ aiClips?: { selected: string[]; ensureAsset: (item: LibItem) => Promise<Asset>; apply: (fn: (p: Project) => void) => void } }) {
   const b = videoBridge();
   const [tab, setTab] = useState(only === "proj" ? "mine" : initialTab === "drone" ? "free" : initialTab === "vacancy" || initialTab === "store" || initialTab === "ai" ? "mine" : initialTab);
+  // 왼쪽 분류가 정하는 탭 — "free:video" 처럼 오픈자료 종류까지 (2026-12-25 사장님 "라이브러리 하단에 카테고리")
+  const [tabCtl, stockCtl] = (tabCtl0 || "").split(":") as [string, "photo" | "video" | "drone" | "gphoto" | undefined];
   useEffect(() => { if (tabCtl) setTab(tabCtl); }, [tabCtl]);
   // 타임라인 편집(캡컷식) — 분류 단추는 작은 글자 탭으로 (2026-12-24 "미디어 캡컷 스타일로")
   const chip = (on: boolean): React.CSSProperties => pro
     ? { height: 24, padding: "0 9px", borderRadius: 12, border: "none", background: on ? C.card : "transparent", color: on ? C.text : C.dim, fontSize: 12, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: "pointer" }
     : chipBase(on);
   const [vacOn, setVacOn] = useState(initialTab === "vacancy"); // 내 자료 › [공실 사진]
-  const [kind, setKind] = useState<"all" | "image" | "video">("all");
+  const [kind, setKind] = useState<"all" | "image" | "video" | "audio">("all");
   const [fav, setFav] = useState(false);
   const [rec, setRec] = useState(false); // [녹화] — 녹화한 영상만 (2026-10-20 사장님)
   const [cap, setCap] = useState(false); // [캡쳐] — 유튜브 장면·화면 캡쳐만 (2026-12-17 사장님)
@@ -158,6 +164,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   const [items, setItems] = useState<LibItem[] | null>(null);
   // 방금 PC에서 불러온 것 — 이 칸이 열려 있는 동안 목록 맨 앞에 (2026-12-24 사장님: 예전에 불러온 파일이면 뒤에 묻혀 있던 것)
   const fresh = useRef<string[]>([]);
+  const freshObj = useRef<LibItem[]>([]); // 방금 가져온 자료 그 자체 — 목록(300개)에서 잘려도 맨 앞에 보이게 (2026-12-24 사장님 "가져오기 안된다니까")
   const restored = useRef(false); // 쓰는 것 되살리기 — 칸을 열 때 한 번
   const listTop = useRef<HTMLDivElement>(null);
   // [이 프로젝트] · [전체] — 이 프로젝트에 넣은 것·영상에 쓴 것만 / 모든 자료. 폴더는 프로젝트 안에만 (프리미어의 빈처럼, 2026-11-02 사장님)
@@ -168,7 +175,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   const bins = binsRef.current;
   const saveBins = (nb: ProjBins) => { binsRef.current = nb; onBins?.(nb); };
   const normP = (x?: string) => (x || "").replace(/\\/g, "/").toLowerCase();
-  const usedPaths = useMemo(() => new Set([...Object.values(project.assets || {}).map((a) => normP(a.path)), ...(project.materials || []).map((m) => normP(m.path))].filter(Boolean)), [project.assets, project.materials]); // eslint-disable-line react-hooks/exhaustive-deps
+  const usedPaths = useMemo(() => new Set([...Object.values(project.assets || {}).map((a) => normP(a.path)), ...(project.materials || []).map((m) => normP(m.path)), ...(pro ? (project.layers || []).filter((l) => l.type === "music").map((l) => normP(l.file)) : [])].filter(Boolean)), [project.assets, project.materials, project.layers]); // eslint-disable-line react-hooks/exhaustive-deps
   const usedIn = (it: LibItem) => usedPaths.has(normP(it.path));
   const inProj = (it: LibItem) => it.id in bins.of || usedIn(it);
   /** 이 프로젝트에 넣기 — folder 를 주면 그 폴더로 (안 주면 폴더는 그대로, 처음이면 지금 들어가 있는 폴더) */
@@ -252,11 +259,28 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   const [aiPrompt, setAiPrompt] = useState("");
   const imgAi = useStudioImager();
 
+  // 타임라인 편집 — 누르면 가운데 플레이어에 멈춘 채로 열린다. 재생은 단추·스페이스로 (2026-12-25 사장님 "자동 플레이되는 거 별루다")
+  useMarks();
+  const peekOpen = (it: LibItem | StockItem) => {
+    if (!pro?.onPeek) return;
+    setScrub(null);
+    pro.onPeek({ src: "ready" in it ? { lib: it } : { stock: it }, kind: it.kind, url: it.url, thumb: it.thumb, name: "name" in it ? it.name : "", t: 0, n: Date.now() });
+  };
+
   const load = async () => {
     if (!b) return;
     setItems(null);
     try {
-      const ask = () => b.lib.list({ kind, fav: fav || tab === "fav", q, source: tab === "ai" || aiOnly ? "ai" : rec ? "record" : cap ? "capture" : "", ...(tag ? { tag } : {}) } as Parameters<typeof b.lib.list>[0]);
+      const askVis = () => b.lib.list({ kind, fav: fav || tab === "fav", q, source: tab === "ai" || aiOnly ? "ai" : rec ? "record" : cap ? "capture" : "", ...(tag ? { tag } : {}) } as Parameters<typeof b.lib.list>[0]);
+      // 타임라인 편집 — 소리 파일도 같이 (캡컷처럼, 2026-12-25 사장님 "오디오는 미디어에서 가져올 수 있어야 함")
+      const sound = Boolean(pro) && (kind === "all" || kind === "audio") && (tab === "mine" || tab === "fav") && !rec && !cap && !aiOnly && !tag;
+      const ask = async () => {
+        if (!sound) return askVis();
+        const o = { kind: "audio", fav: fav || tab === "fav", q };
+        const [vis, mus, sfx] = await Promise.all([kind === "all" ? askVis() : Promise.resolve([] as LibItem[]), b.lib.list({ ...o, source: "" }), b.lib.list({ ...o, source: "sfx" })]);
+        const seen = new Set<string>();
+        return [...vis, ...mus, ...sfx].filter((x) => !seen.has(x.id) && Boolean(seen.add(x.id))).sort((x, y) => (y.addedAt || 0) - (x.addedAt || 0));
+      };
       let got = await ask();
       // 영상에 쓰는데 목록에서 빠진 것 — 한 번 되살린다 (2026-12-24 사장님: 쓰는 것은 없어지면 안 된다)
       if (!restored.current && b.lib.restore && tab === "mine") {
@@ -268,14 +292,23 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
       }
       // 편집기가 저절로 만든 뉴스 자막 그림은 내 자료에 보이지 않게 (2026-12-24 사장님 "뉴스 자막은 빼야지") — 파일은 영상에 쓰이니 그대로 둔다
       got = got.filter((x) => !/^뉴스자막_/.test(x.name || ""));
+      // 스티커도 — [스티커] 칸에 따로 있다. 미디어로 직접 불러온 파일은 그대로 (2026-12-25 사장님 "미디어에 굳이 스티커가 들어갈 필요 없음")
+      if (pro) {
+        const own = new Set(loadMine()), of = project.bins?.of || {};
+        got = got.filter((x) => !/^스티커_/.test(x.name || "") && !(own.has(x.id) && !(x.id in of) && !fresh.current.includes(x.id)));
+      }
       // 타임라인 편집 — 이 프로젝트에 쓰인 사진·영상은 내 자료 목록에 없어도 모두 (2026-12-24 사장님 "모두 하면 다 나와야지 프로젝트에 있는 것이")
       if (pro && tab === "mine" && !q && !fav && !rec && !cap && !aiOnly && !tag) {
-        const newsIds = new Set((project.layers || []).filter((l) => l.news && l.asset).map((l) => l.asset!));
+        const newsIds = new Set((project.layers || []).filter((l) => (l.news || l.pic || l.sticker) && l.asset).map((l) => l.asset!));
         const have = new Set(got.map((x) => normP(x.path)));
         const extra: LibItem[] = Object.values(project.assets || {})
-          .filter((a) => a.kind !== "audio" && !a.missing && !newsIds.has(a.id) && !/^뉴스자막_/.test(a.name || "") && !have.has(normP(a.path)) && (kind === "all" || a.kind === kind))
+          .filter((a) => !a.missing && !newsIds.has(a.id) && !/^(뉴스자막|스티커)_/.test(a.name || "") && !have.has(normP(a.path)) && (kind === "all" || a.kind === kind))
           .map((a) => ({ id: a.id, path: a.path, name: a.name, kind: a.kind, source: "project", fav: false, duration: a.duration, width: a.width, height: a.height, url: a.url, thumb: a.thumb || (a.kind === "image" ? a.url : ""), ready: true }));
         got = [...got, ...extra];
+      }
+      if (tab === "mine" && !q && !fav && !rec && !cap && !aiOnly && !tag) {
+        const have = new Set(got.map((x) => x.id));
+        got = [...freshObj.current.filter((x) => !have.has(x.id) && (kind === "all" ? Boolean(pro) || x.kind !== "audio" : x.kind === kind)), ...got];
       }
       const f = fresh.current;
       setItems(f.length ? [...f.map((id) => got.find((x) => x.id === id)).filter((x): x is LibItem => Boolean(x)), ...got.filter((x) => !f.includes(x.id))] : got);
@@ -307,11 +340,12 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
 
   const fromPc = async () => {
     if (!b) return;
-    const added = await b.lib.pick();
+    const added = await b.lib.pick(pro ? { kinds: "any" } : undefined); // 타임라인 편집은 소리 파일도 (2026-12-25)
     if (added.length) {
       addProj(added.map((x) => x.id)); // 불러온 것은 이 프로젝트에 (들어가 있는 폴더가 있으면 그 폴더로)
       const ids = added.map((x) => x.id);
       fresh.current = [...ids, ...fresh.current.filter((id) => !ids.includes(id))];
+      freshObj.current = [...added, ...freshObj.current.filter((x) => !ids.includes(x.id))];
       setTab("mine");
       setVacOn(false);
       setSortBy("date"); // 이름·길이 순이면 맨 앞에 안 오니
@@ -320,14 +354,33 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
       requestAnimationFrame(() => listTop.current?.scrollIntoView({ block: "nearest" }));
     }
   };
+  // Ctrl+I — PC에서 가져오기 (캡컷처럼, 2026-12-24 사장님). 글 칸에서는 그대로
+  const fromPcRef = useRef(fromPc);
+  fromPcRef.current = fromPc;
+  useEffect(() => {
+    if (!pro) return;
+    const k = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.code !== "KeyI") return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      e.preventDefault();
+      void fromPcRef.current();
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [pro]);
   // 검색어가 없으면 부동산 영상에 어울리는 기본 자료를 보여 준다 (검색창은 비워 둔 채로, 2026-10-29 사장님)
   //  비디오는 "한국 건물 서울" (2026-10-29 사장님)
   const baseQ = (type: string) => (type === "video" ? "한국 건물 서울" : "아파트 인테리어");
+  const stockRun = useRef(0); // 종류를 빨리 바꾸면 늦게 온 앞의 결과는 버린다
+  const stockGot = useRef(""); // 지금 받아 둔(찾는 중인) 것의 종류
   const searchStock = async (word?: string, type = stockType) => {
     if (type === "gphoto") { if (word !== undefined) setStockQ(word); return loadGphotos({ q: word ?? stockQ }); }
     const qq = (word ?? stockQ).trim() || baseQ(type);
     if (!b) return;
     if (word !== undefined) setStockQ(word);
+    const run = ++stockRun.current;
+    stockGot.current = type;
     setBusy("찾는 중…");
     setStock(null);
     setMsg("");
@@ -336,6 +389,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
       // 전체 = 사진·영상을 함께 찾아 번갈아
       const kinds: ("photo" | "video")[] = type === "all" || type === "drone" ? ["video", "photo"] : [type];
       const rs = await Promise.all(kinds.map((k) => b.stock.search(qq, k, orient)));
+      if (run !== stockRun.current) return;
       const bad = rs.find((r) => !r.success);
       const lists = rs.filter((r) => r.success).map((r) => r.items || []);
       const mixed: StockItem[] = [];
@@ -343,6 +397,8 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
       if (!mixed.length && bad) setMsg(bad.error || "찾지 못했어요.");
       setStock(mixed);
     } catch (e) {
+      if (run !== stockRun.current) return;
+      stockGot.current = ""; // 실패 — 다시 누르면 다시 찾게
       setMsg(errText(e));
       setStock([]);
     }
@@ -350,9 +406,18 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   };
   // 무료 자료를 열면 — 클립 글의 첫 낱말("3개" 등)로 찾지 않고(엉뚱한 것이 나왔다) 기본 자료를 보여 준다 (2026-10-29 사장님)
   useEffect(() => {
-    if (tab === "free" && stockType !== "drone" && !stock && !busy) void searchStock();
+    if (tab === "free" && !stockCtl && stockType !== "drone" && !stock && !busy) void searchStock();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
+  // 왼쪽 [라이브러리] 아래 이미지·비디오·공실뉴스 드론·공실뉴스 사진
+  useEffect(() => {
+    if (!stockCtl) return;
+    if (stockCtl === "drone") return void openDrones();
+    if (stockCtl === "gphoto") return openGphotos();
+    setStockType(stockCtl);
+    if (stockGot.current !== stockCtl) void searchStock(undefined, stockCtl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stockCtl]);
   const getStock = async (s: StockItem) => {
     if (!b) return;
     setBusy("무료 자료를 PC로 받는 중…");
@@ -481,7 +546,9 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   const picking = selMode && tab === "mine"; // 고르기는 [내 자료]에서만
   const projOn = Boolean(onBins) && scope === "proj" && tab === "mine" && !vacOn;
   const binMode = Boolean(onBins) && tab === "mine" && !vacOn; // 폴더 = 프로젝트 폴더 (예전 모든 프로젝트 공통 폴더 대신)
-  const shown = items && projOn ? items.filter((it) => inProj(it) && (!pf || bins.of[it.id] === pf)) : items;
+  // 타임라인 편집 [미디어] — 캡컷처럼 이 프로젝트에 가져온 것·영상에 쓴 것만 (그동안 불러온 모든 자료가 쌓여 보이지 않게, 2026-12-24 사장님 "이곳에 있는 클립만")
+  const projOnly = Boolean(pro && tabCtl === "mine") && tab === "mine" && !vacOn && !projOn;
+  const shown = items && projOn ? items.filter((it) => inProj(it) && (!pf || bins.of[it.id] === pf)) : items && projOnly ? items.filter((it) => inProj(it)) : items;
   /** 이 프로젝트에서 빼기 — 영상에 쓰고 있는 것은 못 뺀다 (PC 파일·[전체] 목록은 그대로) */
   const dropProj = (ids: string[]) => {
     const used = (items || []).filter((it) => ids.includes(it.id) && usedIn(it));
@@ -505,11 +572,11 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
   /** PC 폴더째 불러오기 — 그 이름으로 프로젝트 폴더를 만들고 안에 넣는다 */
   const fromDir = async () => {
     if (!b?.lib.pickDir) return;
-    setBusy("폴더의 사진·영상을 불러오는 중…");
+    setBusy("폴더의 자료를 불러오는 중…");
     try {
       const r = await b.lib.pickDir();
       if (r) {
-        if (!r.items.length) setMsg(`"${r.name}" 폴더에 사진·영상이 없어요.`);
+        if (!r.items.length) setMsg(`"${r.name}" 폴더에 가져올 자료가 없어요.`);
         else {
           const fid = binsRef.current.folders.find((f) => f.name === r.name)?.id || newBin(r.name);
           addProj(r.items.map((x) => x.id), fid);
@@ -564,7 +631,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
       e.stopPropagation();
       // 여러 개 골랐으면 그것 모두 (목록에서만 빼기 — PC 파일은 그대로)
       const ids = many ? chk : picked ? [picked.id] : [];
-      if (projOn) dropProj(ids); else void drop(ids);
+      if (projOn || projOnly) dropProj(ids); else void drop(ids); // 타임라인 [미디어]는 이 프로젝트에서만 빼기
     };
     window.addEventListener("keydown", k, true);
     return () => window.removeEventListener("keydown", k, true);
@@ -581,7 +648,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
             setBusy("무료 자료를 PC로 받는 중…");
             const got = await b.stock.get(project.dir, it);
             setBusy("");
-            await pro.onPlus(got);
+            await pro.onPlus(got, it.id);
           }
         } catch (er) {
           setBusy("");
@@ -609,17 +676,17 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
           return (
             <React.Fragment key={it.id}>
               <div role="button" draggable title="눌러서 고르기 · 클립으로 끌어다 놓기"
-                onClick={(e) => { if (multiClick(e, it.id, list)) return; if (picking) { lastChk.current = it.id; return setChk((v) => (v.includes(it.id) ? v.filter((x) => x !== it.id) : [...v, it.id])); } setInlineId(it.id); setPicked(it); }}
-                onDoubleClick={() => (pro ? pro.onSource?.(it) : onTrim?.(it))}
+                onClick={(e) => { if (multiClick(e, it.id, list)) return; if (picking) { lastChk.current = it.id; return setChk((v) => (v.includes(it.id) ? v.filter((x) => x !== it.id) : [...v, it.id])); } setInlineId(it.id); setPicked(it); if (pro && e.detail < 2) peekOpen(it); }}
+                onDoubleClick={() => { if (it.kind !== "audio" && !pro) onTrim?.(it); }}
                 onContextMenu={(e) => { e.preventDefault(); if (FOLDERS) setItemMenu({ ids: picking && chk.includes(it.id) ? chk : [it.id], x: e.clientX, y: e.clientY }); }}
                 onMouseEnter={(e) => setHover({ item: it, y: (e.currentTarget as HTMLElement).getBoundingClientRect().top })} onMouseLeave={() => setHover(null)} // 크게 보기 (사진 보기와 같게)
-                onDragStart={(e) => { setHover(null); e.dataTransfer.setData(DRAG_MEDIA, JSON.stringify({ lib: it, ...(picking && chk.includes(it.id) ? { ids: chk } : {}) })); e.dataTransfer.effectAllowed = "copy"; if (pro) { thumbDragImage(e, picking && chk.includes(it.id) ? chk.length : 1); Object.assign(mediaDrag, { len: it.kind === "video" ? it.duration || 3 : it.kind === "audio" ? it.duration || 5 : 3, name: it.name, thumb: it.thumb }); } }}
+                onDragStart={(e) => { setHover(null); e.dataTransfer.setData(DRAG_MEDIA, JSON.stringify({ lib: it, ...(picking && chk.includes(it.id) ? { ids: chk } : {}) })); e.dataTransfer.effectAllowed = "copy"; if (pro) { thumbDragImage(e, picking && chk.includes(it.id) ? chk.length : 1); Object.assign(mediaDrag, { len: markLen(it.id, it.kind === "video" ? it.duration || 3 : it.kind === "audio" ? it.duration || 5 : 3), name: it.name, thumb: it.thumb, audio: it.kind === "audio" }); } }}
                 onDragEnd={() => { mediaDrag.len = 0; }}
                 style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 6px", borderRadius: 6, cursor: "pointer", background: on ? "rgba(59,130,246,0.16)" : "transparent", border: `1px solid ${on ? C.accent : "transparent"}` }}>
                 {picking && <span style={{ width: 16, height: 16, borderRadius: 3, border: `2px solid ${on ? C.accent : C.line2}`, background: on ? C.accent : "transparent", flexShrink: 0 }} />}
-                <span style={{ width: 54, height: 34, borderRadius: 3, overflow: "hidden", background: "#000", flexShrink: 0 }}>{it.thumb && <img src={it.thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}</span>
+                <span style={{ width: 54, height: 34, borderRadius: 3, overflow: "hidden", background: "#000", flexShrink: 0 }}>{it.kind === "audio" ? <AudioTile small url={it.url} dur={it.duration} /> : it.thumb && <img src={it.thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}</span>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.name}</span>
-                <span style={{ width: 50, fontSize: 12, color: C.sub }}>{it.kind === "video" ? (it.duration ? fmtTime(it.duration, false) : "영상") : "사진"}</span>
+                <span style={{ width: 50, fontSize: 12, color: C.sub }}>{it.kind === "video" ? (it.duration ? fmtTime(it.duration, false) : "영상") : it.kind === "audio" ? (it.duration ? fmtTime(it.duration, false) : "소리") : "사진"}</span>
                 <span style={{ width: 72, fontSize: 12, color: C.dim }}>{fmtD(it.addedAt)}</span>
                 <span role="button" title={it.fav ? "즐겨찾기 빼기" : "즐겨찾기"} onClick={async (e) => { e.stopPropagation(); await b?.lib.fav(it.id, !it.fav); load(); }} style={{ width: 22, color: it.fav ? "#FACC15" : C.dim, fontSize: 15, textAlign: "center" }}>{it.fav ? "★" : "☆"}</span>
               </div>
@@ -786,6 +853,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
     el.addEventListener("pointerdown", down);
     return () => el.removeEventListener("pointerdown", down);
   });
+  const isSound = (it: LibItem | StockItem) => "ready" in it && it.kind === "audio";
   const grid = (list: (LibItem | StockItem)[], onClick: (x: LibItem | StockItem) => void) => (
     <div ref={gridEl} onPointerDown={bandStart} style={{ alignContent: "start", display: "grid", gridTemplateColumns: pro ? "repeat(auto-fill, minmax(112px, 1fr))" : "repeat(auto-fill, minmax(150px, 1fr))", gap: pro ? "12px 10px" : 10, padding: tab === "mine" ? (pro ? "8px 36px 140px 14px" : "12px 36px 140px 16px") : pro ? "8px 14px" : "12px 16px" }}>{/* 오른쪽·아래 빈 틈 — 꽉 차도 끌어 고를 자리 (2026-12-24 사장님 "틈 좀 만들어줘") */}
       {list.map((it) => {
@@ -799,12 +867,9 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
             if (picking && "ready" in it) { lastChk.current = it.id; return setChk((v) => (v.includes(it.id) ? v.filter((x) => x !== it.id) : [...v, it.id])); }
             if ("ready" in it) setInlineId(it.id);
             // 누르면 가운데 플레이어에서 처음부터 재생 (캡컷처럼, 2026-12-24 사장님 "클릭하면 처음부터 플레이되도록")
-            if (pro?.onPeek && (it.kind === "video" || it.kind === "image")) {
-              setScrub(null);
-              pro.onPeek({ kind: it.kind, url: it.url, name: "name" in it ? it.name : "", t: 0, auto: it.kind === "video", n: Date.now() });
-            }
+            if (e.detail < 2) peekOpen(it);
             onClick(it);
-          }} onDoubleClick={() => { if ("ready" in it) { if (pro) pro.onSource?.(it); else onTrim?.(it); } }} onMouseEnter={(e) => setHover({ item: it, y: (e.currentTarget as HTMLElement).getBoundingClientRect().top })} onMouseLeave={() => setHover(null)}
+          }} onDoubleClick={() => { if ("ready" in it && !isSound(it) && !pro) onTrim?.(it); }} onMouseEnter={(e) => setHover({ item: it, y: (e.currentTarget as HTMLElement).getBoundingClientRect().top })} onMouseLeave={() => setHover(null)}
             onMouseMove={(e) => {
               const pk = pro?.peek;
               if (!pk || pk.playing || it.kind !== "video" || pk.url !== it.url || !pk.dur) return;
@@ -818,7 +883,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
               e.dataTransfer.setData(DRAG_MEDIA, JSON.stringify("ready" in it ? { lib: it, ...(picking && chk.includes(it.id) ? { ids: chk } : {}) } : { stock: it }));
               e.dataTransfer.effectAllowed = "copy";
               // 타임라인 편집 — 큰 그림 대신 타임라인에 길이만큼 자리 (2026-10-25)
-              if (pro) { thumbDragImage(e, "ready" in it && picking && chk.includes(it.id) ? chk.length : 1); Object.assign(mediaDrag, { len: it.kind === "video" ? ("duration" in it && it.duration) || 3 : 3, name: "name" in it ? it.name : "", thumb: it.thumb }); }
+              if (pro) { thumbDragImage(e, "ready" in it && picking && chk.includes(it.id) ? chk.length : 1); Object.assign(mediaDrag, { len: markLen(it.id, it.kind === "video" ? ("duration" in it && it.duration) || 3 : isSound(it) ? dur || 5 : 3), name: "name" in it ? it.name : "", thumb: it.thumb, audio: isSound(it) }); }
             }}
             onDragEnd={() => { mediaDrag.len = 0; }}
             style={{ position: "relative", width: pro ? "100%" : undefined, aspectRatio: pro ? "16 / 10" : "1 / 1", padding: 0, borderRadius: pro ? 6 : 10, overflow: "hidden", border: `2px solid ${(picking ? chk.includes(it.id) : on) ? (pro ? C.sel : C.accent) : pro ? "transparent" : "#2f2f34"}`, background: pro ? "#000" : it.kind === "image" ? "repeating-conic-gradient(#3a3a3f 0% 25%, #2a2a2e 0% 50%) 0 0 / 16px 16px" : "#2c2d31", cursor: "pointer", display: pro ? "block" : undefined }}>
@@ -827,20 +892,24 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
                 {chk.includes(it.id) && <Icon name="check" size={15} stroke={2.6} />}
               </span>
             )}
-            {it.thumb ? <img src={it.thumb} alt="" style={{ width: "100%", height: "100%", objectFit: pro ? "cover" : "contain", display: "block" }} /> : <span style={{ color: C.dim, fontSize: 12 }}>준비 중</span>}
+            {isSound(it) ? <AudioTile url={it.url} dur={dur} pos={pro?.peek && pro.peek.url === it.url && pro.peek.dur > 0 ? pro.peek.t / pro.peek.dur : -1} /> : it.thumb ? <img src={it.thumb} alt="" style={{ width: "100%", height: "100%", objectFit: pro ? "cover" : "contain", display: "block" }} /> : <span style={{ color: C.dim, fontSize: 12 }}>준비 중</span>}
             {pro && it.kind === "video" && pro.peek && pro.peek.url === it.url && pro.peek.dur > 0 && (
               // 미리 보는 영상 — 재생하면 줄이 따라가고, 멈춰 있으면 마우스 자리로 (캡컷처럼, 2026-12-24 사장님 "정지하면 마우스가 있는 곳에서 멈추도록")
               <span style={{ position: "absolute", top: 0, bottom: 0, left: `${Math.min(100, (pro.peek.t / pro.peek.dur) * 100)}%`, width: 2, marginLeft: -1, background: "#fff", boxShadow: "0 0 3px rgba(0,0,0,.6)", pointerEvents: "none", zIndex: 1 }} />
             )}
+            {pro && (() => { // 미리보기에서 찍은 쓸 부분 — 아래에 얇은 줄 (2026-12-25)
+              const mk = markOf(it.id);
+              return mk && dur ? <span title="고른 부분만 들어가요" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 4, background: "rgba(0,0,0,.6)", pointerEvents: "none", zIndex: 1 }}><span style={{ position: "absolute", top: 0, bottom: 0, left: `${(mk.s / dur) * 100}%`, width: `max(3px, ${Math.min(100, ((mk.e - mk.s) / dur) * 100)}%)`, background: C.sel }} /></span> : null;
+            })()}
             {/* 마우스를 올리면 왼쪽 위 ✕ — 목록에서 빼기 */}
             {tab === "mine" && !picking && !onRange && "ready" in it && hover?.item.id === it.id && (
-              <span role="button" title={projOn ? "이 프로젝트에서 빼기 ([전체]·PC 파일은 그대로)" : "목록에서 빼기 (PC 파일은 그대로)"} draggable={false}
-                onClick={(e) => { e.stopPropagation(); if (projOn) dropProj([it.id]); else void drop([it.id]); }}
+              <span role="button" title={projOn || projOnly ? "이 프로젝트에서 빼기 ([전체]·PC 파일은 그대로)" : "목록에서 빼기 (PC 파일은 그대로)"} draggable={false}
+                onClick={(e) => { e.stopPropagation(); if (projOn || projOnly) dropProj([it.id]); else void drop([it.id]); }}
                 style={{ position: "absolute", left: 4, top: 4, zIndex: 1, width: 26, height: 26, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.6)", color: "#fff", cursor: "pointer" }}>
                 <Icon name="close" size={15} stroke={2.2} />
               </span>
             )}
-            {it.kind === "video" && (pro
+            {(it.kind === "video" || isSound(it)) && (pro
               ? <span style={{ position: "absolute", right: 6, top: 4, fontSize: 11.5, fontWeight: 600, color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,.9)" }}>{dur ? fmtTime(dur, false) : ""}</span>
               : <span style={{ position: "absolute", left: 8, bottom: 8, fontSize: 12.5, fontWeight: 700, color: "#fff", background: "rgba(0,0,0,0.7)", padding: "2px 7px", borderRadius: 6 }}>{dur ? fmtTime(dur, false) : "영상"}</span>)}
             {pro && hover?.item.id === it.id && plusBtn(it)}
@@ -1087,11 +1156,17 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
             {pro ? (
               // 캡컷처럼 — [＋ 가져오기 ▾] · 찾기 · 보기 · 정렬 ▾ · 거르기 ▾ 한 줄 (2026-12-24 사장님 "이것과 같이 같은 스타일로")
               <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                <Drop align="left" title="사진·영상 가져오기" trigger={
-                  <span style={{ height: 30, padding: "0 12px 0 6px", marginLeft: -6, borderRadius: 15, background: "#2f2f34", fontSize: 12.5, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
+                {/* 캡컷처럼 — 누르면 바로 PC 파일 고르기 (Ctrl+I), 폴더째는 옆 ▾ (2026-12-24 사장님 "가져오기 Ctrl I 하면 되어야") */}
+                <span style={{ display: "flex", alignItems: "center", height: 30, marginLeft: -6, borderRadius: 15, background: "#2f2f34", flexShrink: 0 }}>
+                  <button type="button" onClick={() => void fromPc()} title="PC에서 사진·영상·소리 가져오기 (Ctrl+I)"
+                    style={{ height: 30, padding: onBins && b?.lib.pickDir ? "0 6px 0 6px" : "0 12px 0 6px", border: 0, background: "transparent", color: C.text, fontSize: 12.5, fontWeight: 600, fontFamily: FONT, display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", cursor: "pointer" }}>
                     <span style={{ width: 18, height: 18, borderRadius: 9, background: C.sel, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={12} stroke={2.6} /></span>가져오기
-                  </span>}
-                  items={[{ label: "장치에서", onClick: () => void fromPc() }, ...(onBins && b?.lib.pickDir ? [{ label: "폴더째", onClick: () => void fromDir() }] : [])]} />
+                  </button>
+                  {onBins && b?.lib.pickDir && (
+                    <Drop align="left" title="다른 방법으로 가져오기" trigger={<span style={{ height: 30, padding: "0 9px 0 3px", display: "flex", alignItems: "center", color: C.sub }}><Icon name="down" size={11} /></span>}
+                      items={[{ label: "파일 고르기 (Ctrl+I)", onClick: () => void fromPc() }, { label: "폴더째", onClick: () => void fromDir() }]} />
+                  )}
+                </span>
                 {!(vacOn && tab === "mine") && (
                   <span style={{ flex: 1, minWidth: 60, height: 30, display: "flex", alignItems: "center", gap: 6, padding: "0 10px", borderRadius: 6, background: "#1f1f23", border: "1px solid #34343a" }}>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={C.dim} strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -1111,6 +1186,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
                     { label: "모두", on: kind === "all" && !vacOn && !rec && !cap && !aiOnly, onClick: () => { setKind("all"); setVacOn(false); setRec(false); setCap(false); setAiOnly(false); } },
                     { label: "동영상", on: kind === "video" && !vacOn, onClick: () => { setKind("video"); setVacOn(false); } },
                     { label: "이미지", on: kind === "image" && !vacOn, onClick: () => { setKind("image"); setVacOn(false); } },
+                    { label: "오디오", on: kind === "audio" && !vacOn, onClick: () => { setKind("audio"); setVacOn(false); setRec(false); setCap(false); setAiOnly(false); } },
                     ...(tab === "mine" ? ["|" as const,
                       ...(only !== "proj" ? [{ label: "공실 사진", on: vacOn, onClick: () => { setVacOn(!vacOn); setRec(false); setCap(false); setAiOnly(false); } }] : []),
                       { label: "녹화", on: rec && !vacOn, onClick: () => { setRec(!rec); setCap(false); setAiOnly(false); setVacOn(false); } },
@@ -1127,7 +1203,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
               {onBins && only !== "all" && tab === "mine" && b?.lib.pickDir && <Btn onClick={() => void fromDir()} title="PC 폴더를 통째로 — 그 이름으로 이 프로젝트에 폴더가 생겨요 (PC 파일은 그대로)"><Icon name="folder" size={16} />폴더째</Btn>}
             </div>
             )}
-            {pro && <div style={{ fontSize: 12.5, color: C.sub, margin: "12px 0 0" }}>{vacOn ? "공실 사진" : rec ? "녹화" : cap ? "캡쳐" : aiOnly ? "AI 그림" : kind === "video" ? "동영상" : kind === "image" ? "이미지" : "모두"}</div>}
+            {pro && <div style={{ fontSize: 12.5, color: C.sub, margin: "12px 0 0" }}>{vacOn ? "공실 사진" : rec ? "녹화" : cap ? "캡쳐" : aiOnly ? "AI 그림" : kind === "video" ? "동영상" : kind === "image" ? "이미지" : kind === "audio" ? "오디오" : "모두"}</div>}
             {/* 공실 사진·녹화·캡쳐·AI 그림 탭은 뺌 (2026-12-24 사장님 "이거 다 빼") */}
             {!pro && <div style={{ display: "flex", marginTop: 10, alignItems: "center", borderBottom: `1px solid ${C.line}` }}>
               {(["all", "image", "video"] as const).map((k) => <button key={k} type="button" onClick={() => { setKind(k); setVacOn(false); }} style={lineTab(kind === k && !vacOn)}>{k === "all" ? "전체" : k === "image" ? "사진" : "영상"}</button>)}
@@ -1149,7 +1225,7 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
                 ))}
                 <span style={{ flex: 1 }} />
                 {/* [⋯] — [전체 | 즐겨찾기] 줄 오른쪽 끝으로 옮김 (브루처럼) — 브루처럼 전체 삭제 (2026-12-24 사장님). 목록에서만 빼고 PC 파일은 그대로, 영상에 쓰는 것은 남김 */}
-              {tab === "mine" && !vacOn && !projOn && shown && shown.length > 0 && (() => {
+              {tab === "mine" && !vacOn && !projOn && !projOnly && shown && shown.length > 0 && (() => {
                 const all = kind === "all" && !rec && !cap && !aiOnly && !q;
                 const label = all ? "내 이미지·비디오 전체 삭제" : `보이는 ${shown.length}개 모두 삭제`;
                 return <Drop title="더 보기" trigger={<span style={{ fontSize: 18, lineHeight: 1, letterSpacing: 1, color: C.sub }}>⋯</span>}
@@ -1239,11 +1315,12 @@ export function LibraryPanel({ project, canReplace, onPick, onClose, initialTab 
             </div>
             {/* 검색어 단추(클립 글에서 뽑은 낱말)는 뺐다 — 복잡하다 (2026-10-29 사장님) */}
           </div>
-          <div style={{ display: "flex", borderBottom: `1px solid ${C.line}`, marginTop: 8 }}>
+          {!stockCtl && <div style={{ display: "flex", borderBottom: `1px solid ${C.line}`, marginTop: 8 }}>
             {(["photo", "video"] as const).map((k) => <button key={k} type="button" onClick={() => { setStockType(k); void searchStock(undefined, k); }} style={tabBtn(stockType === k)}>{k === "photo" ? "이미지" : "비디오"}</button>)}
             <button type="button" onClick={() => void openDrones()} title="공실뉴스가 직접 찍은 드론 영상" style={{ ...tabBtn(stockType === "drone"), whiteSpace: "nowrap" }}>공실뉴스 드론</button>
             <button type="button" onClick={openGphotos} title="공실뉴스가 직접 찍은 사진" style={{ ...tabBtn(stockType === "gphoto"), whiteSpace: "nowrap" }}>공실뉴스 사진</button>
-          </div>
+          </div>}
+          {stockCtl && <div style={{ height: 10 }} />}
           {stockType === "gphoto" ? (
             <>
               <div style={{ padding: "10px 14px 0", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
@@ -1306,7 +1383,7 @@ type StudioAi = { list: () => Promise<{ id: string; keyHas?: boolean }[]>; onWri
 function studioAi(): StudioAi | null {
   if (typeof window === "undefined") return null;
   const g = (window as unknown as { gongsilStudio?: { ai?: StudioAi; openAiConnect?: () => void } }).gongsilStudio;
-  return g?.ai ? { ...g.ai, open: g.openAiConnect } : null;
+  return g?.ai ? { ...g.ai, open: "newStudio" in window ? () => void window.dispatchEvent(new CustomEvent("ns:open-settings", { detail: "api" })) : g.openAiConnect } : null;
 }
 
 export function VoicePanel({ project, initial, pickLabel, targetCount, wordCount = 0, onApply, onClose, gap, onGap, startMe, web }: { /** 웹 — 공실뉴스 일레븐랩스 성우만 (내 목소리·제미나이·타입캐스트 탭 없음, 2026-11-05 사장님) */ web?: boolean; /** 처음부터 [내 목소리] 탭 (AI 목소리 › AI 내 목소리 만들기) */ startMe?: boolean; /** 문장 사이 쉼 (초) — 편집 화면에서만 */ gap?: number; onGap?: (g: number) => void; project?: Project; /** 텍스트로 만들기처럼 프로젝트가 아직 없을 때 */ initial?: { id: string; speed?: number; volume?: number; emotion?: string }; /** 있으면 아래 단추 하나만 (예: "이 목소리로") */ pickLabel?: string; targetCount: number; /** 고른 단어 수 (AI 목소리 클립) — 있으면 [고른 단어만] */ wordCount?: number; onApply: (o: { id: string; speed: number; volume: number; scope: "all" | "selected" | "words"; emotion?: string }) => Promise<void> | void; onClose: () => void }) {
@@ -1545,7 +1622,9 @@ export function VoicePanel({ project, initial, pickLabel, targetCount, wordCount
 }
 
 /* ── 메인텍스트 (자막 서식) ── */
-export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onSubText, range, anim, pxPer100, ratio, kfEl, kindTabs, onDetach, newsEl, newsCount, newsTop, newsLook, lines }: {
+export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onSubText, range, anim, pxPer100, ratio, kfEl, kindTabs, onDetach, newsEl, newsCount, newsTop, newsLook, lines, only }: {
+  /** 바깥에 큰 탭이 있을 때 (타임라인) */
+  only?: "text";
   /** 줄 수 — 메인텍스트 한 화면 1줄·2줄 (일반 자막·뉴스 자막 같이, 2026-12-23 사장님) */
   lines?: { v: 1 | 2; set: (n: 1 | 2) => void };
   /** [기본] 맨 위 — 녹화 창과 같은 뉴스 자막 칸 (켜기·줄 수·이름표·배경, 2026-12-23) */
@@ -1573,10 +1652,10 @@ export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onS
   onChange: (patch: Partial<Settings["subtitle"]>) => void;
   onClose: () => void;
   /** 이 클립 자막 글 — 고르거나 재생 중인 클립 */
-  clip?: { id: string; n: number; text: string; custom: boolean } | null;
+  clip?: { id: string; n: number; text: string; custom: boolean; /** 타임라인에서 고른 자막 막대 (몇 번째 줄) — 그 막대 글만 */ lineNo?: number } | null;
   onSubText?: (clipId: string, text: string | null) => void;
   /** 적용 범위 — all: 전체 클립 / sel: 고른 클립만 (selCount 개). style = 지금 보여 줄 서식 */
-  range?: { mode: "all" | "sel"; selCount: number; own: number; style: Settings["subtitle"]; onMode: (m: "all" | "sel") => void; onReset: () => void };
+  range?: { mode: "all" | "sel"; selCount: number; lineNo?: number /* 타임라인에서 막대 하나를 골랐으면 그 줄 번호 */; own: number; style: Settings["subtitle"]; onMode: (m: "all" | "sel") => void; onReset: () => void };
 }) {
   const s = range ? range.style : settings.subtitle;
   const [draft, setDraft] = useState(clip?.text || "");
@@ -1597,7 +1676,7 @@ export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onS
         <div style={{ ...row, flexDirection: "column", alignItems: "stretch", gap: 8 }}>
           {/* 자막 보이기 — 이 클립 자막 오른쪽 (2026-10-19 사장님) */}
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ ...label, flex: 1 }}>이 클립 자막 <span style={{ color: C.sub, fontWeight: 600 }}>· 클립 {clip.n}</span></span>
+            <span style={{ ...label, flex: 1 }}>이 클립 자막 <span style={{ color: C.sub, fontWeight: 600 }}>· 클립 {clip.n}{clip.lineNo ? ` · ${clip.lineNo}번째 자막` : ""}</span></span>
             <span style={{ fontSize: 13, color: C.sub, fontWeight: 700 }}>자막 보이기</span>
             <Toggle on={s.on} onChange={(v) => onChange({ on: v })} />
           </div>
@@ -1660,7 +1739,7 @@ export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onS
     </>
   );
   return (
-    <TextTabs title="메인텍스트" kind="sub" kindTabs={kindTabs} onClose={onClose} basicTop={top} anim={anim} posEl={newsLook ? undefined : posEl} sample={draft} newsEl={newsEl} newsCount={newsCount}
+    <TextTabs only={only} title="메인텍스트" kind="sub" kindTabs={kindTabs} onClose={onClose} basicTop={top} anim={anim} posEl={newsLook ? undefined : posEl} sample={draft} newsEl={newsEl} newsCount={newsCount}
       footerTop={range && (() => {
         // 적용 범위 — 맨 아래 고정 줄 [전체 적용][선택 클립 적용][↺] (2026-10-19 사장님)
         const b = (icon: string, on: boolean, ok: boolean, text: string, title: string, go: () => void) => (
@@ -1672,7 +1751,7 @@ export function SubtitlePanel({ settings, onChange, onPreset, onClose, clip, onS
         return (
           <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
             {b("applyAll", range.mode === "all", true, "전체 클립 적용", `바꾸는 서식·애니메이션을 영상 전체 자막에${range.own > 0 ? ` (따로 바꾼 클립 ${range.own}개는 바꾼 항목만 그대로)` : ""}`, () => range.onMode("all"))}
-            {b("applySel", range.mode === "sel", range.selCount > 0, `선택 클립 적용 (${range.selCount})`, range.selCount ? `고른 클립 ${range.selCount}개에만` : "클립을 먼저 골라 주세요 (카드 왼쪽 네모 칸)", () => range.onMode("sel"))}
+            {b("applySel", range.mode === "sel", range.selCount > 0, range.lineNo ? `선택 자막 적용 (${range.lineNo}번째 줄)` : `선택 클립 적용 (${range.selCount})`, range.lineNo ? `타임라인에서 고른 자막 막대(${range.lineNo}번째 줄)에만` : range.selCount ? `고른 클립 ${range.selCount}개에만` : "클립을 먼저 골라 주세요 (카드 왼쪽 네모 칸)", () => range.onMode("sel"))}
             <button type="button" onClick={range.onReset} disabled={range.mode !== "sel"} title="고른 클립을 전체 서식으로 (되돌리기)"
               style={{ width: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 6, border: `1px solid ${C.line2}`, background: "transparent", color: range.mode === "sel" ? C.text : C.dim, opacity: range.mode === "sel" ? 1 : 0.45, cursor: range.mode === "sel" ? "pointer" : "default", padding: 0 }}>
               <Icon name="undo" size={16} />
@@ -1717,16 +1796,23 @@ export function RatioPanel({ ratio, fill, onRatio, onFill, onClose }: { ratio: R
 }
 
 /* ── 배경 음악 ── */
-export function MusicPanel({ project, current, rangeText, onPick, onClose, choose, onTrim }: { /** 두 번 누르면 쓸 부분 고르는 창 (2026-10-25 사장님) */ onTrim?: (m: { file: string; url: string; name: string }) => void; project: Project; current: Layer | null; rangeText: string; onPick: (m: { file: string; url: string; name: string }) => void; onClose: () => void; /** 고르기만 (텍스트로 영상 — 프로젝트가 아직 없어 받지 않는다, 2026-10-20) */ choose?: (c: { kind: "lib" | "mine"; id: string; name: string }) => void }) {
+/** 음악 분류 — 이 PC 에 저장. 타임라인 왼쪽 [음악] 폴더도 이 목록을 쓴다 (고치면 "gsv:music-cats" 로 알린다, 2026-12-25) */
+export const musicCats = (): { key: string; label: string }[] => {
+  if (typeof window !== "undefined") try { const v = JSON.parse(localStorage.getItem("gongsil-music-cats") || "null"); if (Array.isArray(v) && v.length) return v; } catch { /* 기본으로 */ }
+  return [...MUSIC_MOODS].map((k) => ({ key: k, label: k }));
+};
+export function MusicPanel({ tabCtl, project, current, rangeText, onPick, onClose, choose, onTrim }: { /** 바깥(타임라인 왼쪽 분류)에서 정하는 탭 — 있으면 위쪽 탭·분류 줄을 숨긴다 (2026-12-25). "mine" 가져오기 · "fav" 내 음악(별표) · 그 밖은 분류 key */ tabCtl?: string; /** 두 번 누르면 쓸 부분 고르는 창 (2026-10-25 사장님) */ onTrim?: (m: { file: string; url: string; name: string }) => void; project: Project; current: Layer | null; rangeText: string; onPick: (m: { file: string; url: string; name: string }) => void; onClose: () => void; /** 고르기만 (텍스트로 영상 — 프로젝트가 아직 없어 받지 않는다, 2026-10-20) */ choose?: (c: { kind: "lib" | "mine"; id: string; name: string }) => void }) {
   const b = videoBridge();
-  const [tab, setTab] = useState<"lib" | "mine">(() => {
+  const [tabS, setTab] = useState<"lib" | "mine">(() => {
     try {
       return localStorage.getItem("gsv:musicTab") === "mine" ? "mine" : "lib";
     } catch {
       return "lib";
     }
   });
-  const [mood, setMood] = useState<string>(MUSIC_MOODS[0]);
+  const tab = tabCtl ? (tabCtl === "mine" ? "mine" : "lib") : tabS;
+  const [moodS, setMood] = useState<string>(MUSIC_MOODS[0]);
+  const mood = tabCtl ? (tabCtl === "fav" ? "즐겨찾기" : tabCtl) : moodS;
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [listen, setListen] = useState("");
@@ -1752,7 +1838,7 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
   type Cat = { key: string; label: string };
   const defaultCats: Cat[] = [...MUSIC_MOODS].map((k) => ({ key: k, label: k }));
   const [cats, setCatsState] = useState<Cat[]>(() => { try { const v = JSON.parse(localStorage.getItem(CAT_KEY) || "null"); return Array.isArray(v) && v.length ? v : defaultCats; } catch { return defaultCats; } });
-  const setCats = (next: Cat[]) => { setCatsState(next); try { localStorage.setItem(CAT_KEY, JSON.stringify(next)); } catch { /* 이번만 */ } };
+  const setCats = (next: Cat[]) => { setCatsState(next); try { localStorage.setItem(CAT_KEY, JSON.stringify(next)); } catch { /* 이번만 */ } window.dispatchEvent(new Event("gsv:music-cats")); };
   const catLabel = (key: string) => cats.find((c) => c.key === key)?.label || key;
   const CATS: string[] = cats.map((c) => c.key);
   const [editCats, setEditCats] = useState(false);
@@ -1767,7 +1853,7 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
   });
   const [mineAll, setMineAll] = useState<LibItem[]>([]); // [내 음악] 탭에 보일 가져온 곡 (검색과 상관없이 전부)
   const loadMineAll = async () => { try { if (b) setMineAll(await b.lib.list({ kind: "audio", q: "" })); } catch { /* 없으면 빈 목록 */ } };
-  useEffect(() => { loadMineAll(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadMineAll(); }, [tabCtl]); // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState("");
   const audio = useRef<HTMLAudioElement | null>(null);
   useEffect(() => () => audio.current?.pause(), []);
@@ -1865,7 +1951,7 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
       const added = await b.lib.addDownloads([f.path]);
       setDlDone((v) => [...v, f.path]);
       await loadMine();
-      setMsg(added.length ? `"${f.name.replace(/\.[^.]+$/, "")}"을 가져왔어요 — 아래 [내 음악으로 ▾]에서 분류를 고르면 내 음악으로 옮겨져요` : "넣지 못했어요");
+      setMsg(added.length ? `"${f.name.replace(/\.[^.]+$/, "")}"을 가져왔어요 — ${tabCtl ? "별을 누르면 [내 음악]에, [분류로 ▾]를 고르면 그 분류에 나와요" : "아래 [내 음악으로 ▾]에서 분류를 고르면 내 음악으로 옮겨져요"}` : "넣지 못했어요");
     } catch (e) {
       setMsg(errText(e));
     }
@@ -1916,7 +2002,7 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
 
   return (
     <Side title={choose ? "배경 음악 고르기" : current ? "음악 바꾸기" : "배경 음악 넣기"} onClose={onClose}>
-      {!choose && !current ? (
+      {tabCtl && !choose && !current ? null /* 타임라인 편집은 [적용 범위] 줄 없음 (2026-12-25 사장님) */ : !choose && !current ? (
         <div style={{ display: "flex", alignItems: "center", padding: "16px 20px", borderBottom: `1px solid ${C.line}`, fontSize: 15 }}>
           <span style={{ flex: 1, fontWeight: 800 }}>적용 범위</span>
           <span style={{ color: C.text, fontWeight: 600 }}>{rangeText}</span>
@@ -1924,20 +2010,21 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
       ) : <div style={{ padding: "12px 14px", borderBottom: `1px solid ${C.line}`, fontSize: 14.5, lineHeight: 1.6 }}>
         {choose ? <>{current ? <>지금 고른 곡: <b>{current.name}</b><br /></> : null}아래에서 고르면 이 영상의 배경 음악이 돼요.</> : current ? <>지금 음악: <b>{current.name || "음악"}</b><br />아래에서 고르면 이 음악이 바뀌어요.</> : <>아래에서 고르면 <b>{rangeText}</b>에 음악이 깔려요.</>}
       </div>}
-      <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
+      {!tabCtl && <div style={{ display: "flex", borderBottom: `1px solid ${C.line}` }}>
         <button type="button" onClick={() => switchTab("lib")} style={tabBtn(tab === "lib")}>내 음악</button>
         <button type="button" onClick={() => switchTab("mine")} style={tabBtn(tab === "mine")}>음악 가져오기</button>
-      </div>
+      </div>}
       {msg && <div style={{ padding: "10px 14px 0", color: msg.includes("넣었어요") ? C.sub : C.danger, fontSize: 14 }}>{msg}</div>}
 
       {tab === "lib" ? (
         <>
           <div style={{ padding: "12px 14px 0", display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button type="button" onClick={() => setMood("즐겨찾기")} style={chip(mood === "즐겨찾기")}>★ 즐겨찾기{libFavs.length ? ` ${libFavs.length}` : ""}</button>
-            {CATS.map((md) => <button key={md} type="button" onClick={() => setMood(md)} style={chip(mood === md)}>{catLabel(md)}</button>)}
-            <button type="button" onClick={() => setEditCats(!editCats)} title="분류 이름 바꾸기 · 순서 · 추가 · 빼기" style={{ ...chip(editCats), display: "inline-flex", alignItems: "center", gap: 4 }}><Icon name="pen" size={13} />분류 편집</button>
+            {!tabCtl && <button type="button" onClick={() => setMood("즐겨찾기")} style={chip(mood === "즐겨찾기")}>★ 즐겨찾기{libFavs.length ? ` ${libFavs.length}` : ""}</button>}
+            {!tabCtl && CATS.map((md) => <button key={md} type="button" onClick={() => setMood(md)} style={chip(mood === md)}>{catLabel(md)}</button>)}
+            {tabCtl && <span style={{ flex: 1, alignSelf: "center", fontSize: 13, fontWeight: 700, color: C.text }}>{tabCtl === "fav" ? "내 음악" : catLabel(mood)}</span>}
+            {tabCtl !== "fav" && <button type="button" onClick={() => setEditCats(!editCats)} title="분류 이름 바꾸기 · 순서 · 추가 · 빼기" style={{ ...chip(editCats), display: "inline-flex", alignItems: "center", gap: 4 }}><Icon name="pen" size={13} />분류 편집</button>}
           </div>
-          {editCats && (
+          {editCats && tabCtl !== "fav" && (
             <div style={{ margin: "10px 14px 0", padding: 10, borderRadius: 8, border: `1px solid ${C.line2}`, background: C.card, display: "flex", flexDirection: "column", gap: 6 }}>
               {cats.map((c, i) => (
                 <div key={c.key} style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -1971,7 +2058,7 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
             </div>
           )}
           <div style={{ padding: "10px 10px", display: "flex", flexDirection: "column", gap: 2 }}>
-            {mood === "즐겨찾기" && !libFavs.length && <div style={{ color: C.sub, fontSize: 14, padding: 6 }}>아직 즐겨찾기한 음악이 없어요. 곡 옆 ☆을 누르면 여기에 모여요.</div>}
+            {mood === "즐겨찾기" && !libFavs.length && !(tabCtl && mineAll.some((it) => it.fav)) && <div style={{ color: C.sub, fontSize: 14, padding: 6 }}>아직 즐겨찾기한 음악이 없어요. 곡 옆 ☆을 누르면 여기에 모여요.</div>}
             {MUSIC_PICKABLE.filter((t) => !hiddenLib.includes(t.id) && (mood === "즐겨찾기" ? libFavs.includes(t.id) : t.mood === mood)).map((t) =>
               row(
                 t.id,
@@ -1979,9 +2066,9 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
                 playBtn(t.id, `/reels-assets/bgm/lib/${t.id.slice(4)}.mp3`),
                 nameDur(t.label, t.duration),
                 <>
-                  {(rowSel === t.id || rowHover === t.id) && <button type="button" title="내 음악에서 빼기" onClick={() => { saveHidden([...hiddenLib, t.id]); setRowSel(""); }} style={{ width: 26, height: 26, flexShrink: 0, border: 0, background: "transparent", color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}><Icon name="close" size={15} stroke={2} /></button>}
-                  {(libFavs.includes(t.id) || rowSel === t.id || rowHover === t.id) && <button type="button" title={libFavs.includes(t.id) ? "즐겨찾기 빼기" : "즐겨찾기"} onClick={() => toggleLibFav(t.id)}
-                    style={{ width: 28, height: 28, flexShrink: 0, border: 0, background: "transparent", color: libFavs.includes(t.id) ? "#facc15" : C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {tabCtl !== "fav" && (rowSel === t.id || rowHover === t.id) && <button type="button" title={tabCtl ? "목록에서 빼기" : "내 음악에서 빼기"} onClick={() => { saveHidden([...hiddenLib, t.id]); setRowSel(""); }} style={{ width: 26, height: 26, flexShrink: 0, border: 0, background: "transparent", color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}><Icon name="close" size={15} stroke={2} /></button>}
+                  {(tabCtl || libFavs.includes(t.id) || rowSel === t.id || rowHover === t.id) && <button type="button" title={libFavs.includes(t.id) ? "즐겨찾기 빼기" : "즐겨찾기"} onClick={() => toggleLibFav(t.id)}
+                    style={{ width: 28, height: 28, flexShrink: 0, border: 0, background: "transparent", color: libFavs.includes(t.id) ? "#facc15" : tabCtl ? C.dim : C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <Icon name="star" size={17} stroke={libFavs.includes(t.id) ? 2.4 : 1.7} />
                   </button>}
                   {addBtn(current?.name === t.label, busy === t.id, () => pickLib(t.id, t.label))}
@@ -1992,7 +2079,7 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
             )}
           </div>
           {(() => {
-            const sent = mineAll.filter((it) => (mood === "즐겨찾기" ? it.fav && myCat[it.id] : myCat[it.id] === mood));
+            const sent = mineAll.filter((it) => (mood === "즐겨찾기" ? it.fav && (Boolean(tabCtl) || myCat[it.id]) : myCat[it.id] === mood));
             if (!sent.length) return null;
             return (
               <div style={{ padding: "0 14px 10px", display: "flex", flexDirection: "column", gap: 6 }}>
@@ -2006,8 +2093,10 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
                     playBtn(it.id, it.url),
                     nameDur(name, it.duration, it.name),
                     <>
-                      {(rowSel === `my-${it.id}` || rowHover === `my-${it.id}`) && (
-                        <button type="button" title="내 음악에서 빼기" onClick={() => { setCatOf(it.id, ""); setRowSel(""); }} style={{ width: 26, height: 26, flexShrink: 0, border: 0, background: "transparent", color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}><Icon name="close" size={15} stroke={2} /></button>
+                      {tabCtl && <button type="button" title={it.fav ? "즐겨찾기 빼기" : "즐겨찾기"} onClick={async () => { await b?.lib.fav(it.id, !it.fav); void loadMineAll(); }}
+                        style={{ width: 28, height: 28, flexShrink: 0, border: 0, background: "transparent", color: it.fav ? "#facc15" : C.dim, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="star" size={17} stroke={it.fav ? 2.4 : 1.7} /></button>}
+                      {tabCtl !== "fav" && (rowSel === `my-${it.id}` || rowHover === `my-${it.id}`) && (
+                        <button type="button" title={tabCtl ? "이 분류에서 빼기" : "내 음악에서 빼기"} onClick={() => { setCatOf(it.id, ""); setRowSel(""); }} style={{ width: 26, height: 26, flexShrink: 0, border: 0, background: "transparent", color: C.sub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}><Icon name="close" size={15} stroke={2} /></button>
                       )}
                       {addBtn(on, busy === it.id, () => pickMine(it))}
                     </>,
@@ -2025,7 +2114,8 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
       ) : (
         <>
           <div style={{ padding: "12px 14px 0", display: "flex", flexDirection: "column", gap: 8 }}>
-            <Btn primary onClick={fromPc} style={{ width: "100%" }}><Icon name="plus" size={18} />PC에서 음악 불러오기</Btn>
+            {/* 타임라인 편집은 [미디어 › 가져오기]에서 소리 파일을 가져온다 (2026-12-25 사장님 "PC에서 음악불러오기 필요 없음") */}
+            {!tabCtl && <Btn primary onClick={fromPc} style={{ width: "100%" }}><Icon name="plus" size={18} />PC에서 음악 불러오기</Btn>}
             {/* 무료 음악 사이트 — 직접 받아서 넣기 */}
             <div style={{ padding: "10px 12px", borderRadius: 8, border: `1px solid ${C.line2}`, background: C.card }}>
               <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 8 }}>무료 음악 찾으러 가기</div>
@@ -2049,7 +2139,7 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
                     );
                   })}
                 </div>
-              ) : <div style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>받은 곡은 위 [PC에서 음악 불러오기]로 다운로드 폴더에서 넣어 주세요.</div>)}
+              ) : <div style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>받은 곡은 {tabCtl ? "[미디어 › 가져오기]" : "위 [PC에서 음악 불러오기]"}로 다운로드 폴더에서 넣어 주세요.</div>)}
               <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.6, marginTop: 8 }}>일부 곡은 유튜브 저작권 알림이 올 수 있어요. 그럴 땐 받은 곡의 라이선스 문구로 이의 제기하면 돼요.</div>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
@@ -2061,9 +2151,9 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
             {mine === null ? (
               <div style={{ color: C.sub, fontSize: 14, padding: 6 }}>불러오는 중…</div>
             ) : mine.length && !mine.some((it) => !myCat[it.id]) ? (
-              <div style={{ color: C.sub, fontSize: 14, padding: 6, lineHeight: 1.6 }}>가져온 곡은 모두 내 음악으로 옮겼어요. [내 음악] 탭에서 분류별로 볼 수 있어요.</div>
+              <div style={{ color: C.sub, fontSize: 14, padding: 6, lineHeight: 1.6 }}>{tabCtl ? "가져온 곡은 모두 분류에 넣었어요. 왼쪽 [음악]의 분류에서 볼 수 있어요." : "가져온 곡은 모두 내 음악으로 옮겼어요. [내 음악] 탭에서 분류별로 볼 수 있어요."}</div>
             ) : !mine.length ? (
-              <div style={{ color: C.sub, fontSize: 14, padding: 6, lineHeight: 1.6 }}>{q ? "찾는 음악이 없어요." : "아직 내 음악이 없어요. 위 [PC에서 음악 불러오기]를 눌러 주세요."}</div>
+              <div style={{ color: C.sub, fontSize: 14, padding: 6, lineHeight: 1.6 }}>{q ? "찾는 음악이 없어요." : tabCtl ? "아직 가져온 음악이 없어요. 무료 음악을 받거나 [미디어 › 가져오기]에서 넣어 주세요." : "아직 내 음악이 없어요. 위 [PC에서 음악 불러오기]를 눌러 주세요."}</div>
             ) : (
               mine.filter((it) => !myCat[it.id]).map((it) => {
                 const name = it.name.replace(/\.[^.]+$/, "");
@@ -2080,9 +2170,9 @@ export function MusicPanel({ project, current, rangeText, onPick, onClose, choos
                     </button>
                     {addBtn(on, busy === it.id, () => pickMine(it))}
                     {/* 내 음악의 분류로 보내기 — 고르면 [내 음악] 그 분류에 함께 나온다 */}
-                    <select value={myCat[it.id] || ""} title="내 음악으로 보내기" onChange={(e) => { setCatOf(it.id, e.target.value); setMsg(e.target.value ? `"${name}"을 내 음악 › ${catLabel(e.target.value)}에 넣었어요` : `"${name}"을 내 음악에서 뺐어요`); loadMineAll(); }}
+                    <select value={myCat[it.id] || ""} title={tabCtl ? "분류에 넣기" : "내 음악으로 보내기"} onChange={(e) => { setCatOf(it.id, e.target.value); setMsg(e.target.value ? `"${name}"을 ${tabCtl ? "음악" : "내 음악"} › ${catLabel(e.target.value)}에 넣었어요` : `"${name}"을 ${tabCtl ? "분류" : "내 음악"}에서 뺐어요`); loadMineAll(); }}
                       style={{ height: 30, flexShrink: 0, borderRadius: 7, border: `1px solid ${myCat[it.id] ? C.accent : "#2e2e33"}`, background: "transparent", color: myCat[it.id] ? C.accent : C.text, fontSize: 12.5, fontWeight: 700, padding: "0 4px", cursor: "pointer" }}>
-                      <option value="">내 음악으로 ▾</option>
+                      <option value="">{tabCtl ? "분류로 ▾" : "내 음악으로 ▾"}</option>
                       {CATS.map((c) => <option key={c} value={c}>{myCat[it.id] === c ? `✓ ${catLabel(c)}` : catLabel(c)}</option>)}
                     </select>
                     {(rowSel === it.id || rowHover === it.id) ? (

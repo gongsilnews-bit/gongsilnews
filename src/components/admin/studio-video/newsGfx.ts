@@ -1,4 +1,5 @@
 "use client";
+import { bandTpl, drawCard, lightTpl } from "./newsTpls";
 import type { TextLook } from "./SubPresets";
 /* 녹화 [뉴스] 배치의 방송 그래픽 — 로고 · 헤드라인 두 줄 · 이름표 · 큰 자막 띠 (2026-12-18 사장님, 뉴스 방송 견본 자리·크기 그대로)
    녹화 캔버스(1920×1080)와 미리보기 겹침 캔버스가 같은 함수로 그린다. 로고는 회원 본인 것 (이 PC에 저장) */
@@ -52,9 +53,10 @@ export const PART_BASE: Record<PartKey, number> = { h1: 35.5, h2: 33.5, name: 37
 /** 부분마다 띠 색 칸 · 글자 기본색 */
 export const PART_BG: Record<PartKey, ColKey> = { h1: "h1Bg", h2: "h2Bg", name: "nameBg", sub: "subBg", sub2: "subBg", txt: "txtBg" };
 /** 밝은 띠(흰·노랑·NEWS 상자) — 글자를 따로 정하지 않았으면 검게 (2026-12-23) */
-export const lightBand = (b?: string) => b === "s:white" || b === "s:yellow" || Boolean(b && b.startsWith("s:nb-"));
+export const lightBand = (b?: string) => lightTpl(b) || b === "s:white" || b === "s:yellow" || Boolean(b && b.startsWith("s:nb-"));
 export const partFg = (g: NewsGfx | undefined, k: PartKey) => {
   const c = g?.cols || {};
+  if ((k === "sub" || k === "sub2") && !c.subFg && bandTpl(g?.band?.sub)) return bandTpl(g?.band?.sub)!.r2.look.color || "#ffffff"; // 템플릿 바탕의 글자색
   if ((k === "sub" || k === "sub2") && !c.subFg && lightBand(g?.band?.sub)) return "#111111";
   return k === "h1" ? c.h1Fg || "#fff3d9" : k === "h2" ? c.h2Fg || "#151515" : k === "name" ? c.nameFg || "#f6e9e4" : k === "sub" || k === "sub2" ? c.subFg || "#ffffff" : c.txtFg || "#ffffff";
 };
@@ -128,7 +130,7 @@ export const okGfx = (v: unknown): NewsGfx | undefined => {
     return Object.keys(n).length ? n : undefined;
   })(), band: (() => {
     const b: NonNullable<NewsGfx["band"]> = {};
-    for (const k of PART_KEYS) { const x = o.band?.[k]; if (typeof x === "string" && /^(none|s:[a-z]+|u:[a-z0-9]+|c:#[0-9a-f]{6})$/i.test(x)) b[k] = x; }
+    for (const k of PART_KEYS) { const x = o.band?.[k]; if (typeof x === "string" && /^(none|s:[a-z]+|u:[a-z0-9]+|t:[a-z0-9-]+|c:#[0-9a-f]{6})$/i.test(x)) b[k] = x; }
     return Object.keys(b).length ? b : undefined;
   })(), headLines: o.headLines === 1 ? 1 : undefined, subLines: o.subLines === 2 ? 2 : undefined, sub2: str(o.sub2) };
 };
@@ -391,7 +393,7 @@ const rgbaT = (hex: string, transp = 0) => {
 const caseOf = (lk: TextLook | undefined, t: string) => (lk?.textCase === "upper" ? t.toUpperCase() : lk?.textCase === "lower" ? t.toLowerCase() : lk?.textCase === "title" ? t.replace(/(^|\s)([a-z])/g, (_m, a, b) => a + b.toUpperCase()) : t);
 const fontOf = (lk: TextLook | undefined, px: number, w: number) => `${lk?.italic ? "italic " : ""}${lk?.bold === false ? 400 : w} ${px}px ${lk?.font ? `'${lk.font}', ` : ""}${FONT}`;
 /** 모양을 넣은 글 넓이 */
-const twL = (lk: TextLook | undefined, px: number, w: number, s: string) => {
+export const twL = (lk: TextLook | undefined, px: number, w: number, s: string) => {
   measureCtx ??= document.createElement("canvas").getContext("2d");
   const m = measureCtx!;
   m.font = fontOf(lk, px, w);
@@ -401,7 +403,7 @@ const twL = (lk: TextLook | undefined, px: number, w: number, s: string) => {
   return v + (lk?.bg ? px * 0.6 * (lk.bgPad ?? 1) : 0);
 };
 /** 한 줄 — (x, y) = 줄 가운데 높이. align 기준점: left = 왼쪽 끝, center = 가운데, right = 오른쪽 끝 */
-function paintLook(g: CanvasRenderingContext2D, t0: string, x: number, y: number, px: number, w: number, lk: TextLook, defColor: string, align: "left" | "center" | "right", s: number) {
+export function paintLook(g: CanvasRenderingContext2D, t0: string, x: number, y: number, px: number, w: number, lk: TextLook, defColor: string, align: "left" | "center" | "right", s: number) {
   const t = caseOf(lk, t0);
   g.save();
   g.font = fontOf(lk, px, w);
@@ -530,6 +532,8 @@ export function drawNameTab(g: CanvasRenderingContext2D, sub: string | undefined
 }
 export function drawBand(g: CanvasRenderingContext2D, b: string, x: number, y: number, w: number, h: number, flat = false, noTag = false) {
   if (b === "none" || w <= 0 || h <= 0) return;
+  const tp = bandTpl(b);
+  if (tp?.card) return drawCard(g, flat ? { ...tp.card, shape: "rect" } : tp.card, x, y, w, h, h / 145);
   g.save();
   if (b.startsWith("u:")) {
     const im = bandEl(b.slice(2));

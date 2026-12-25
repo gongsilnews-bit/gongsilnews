@@ -28,6 +28,9 @@ const PRICES = [
   { re: /^gemini-2\.5-flash(?!-)/, in: 0.3, out: 2.5 },
   // Gemini — 동영상 (Omni Flash, 출력 = 영상 토큰 · 720p 1초 ≈ 5,792 토큰 ≈ $0.10)
   { re: /^gemini-omni-1\.1-flash/, in: 1.5, out: 17.5 },
+  // Gemini — 음악 (Lyria, 한 곡 값 · 2026-12-25)
+  { re: /^lyria-4/, in: 0, out: 0, img: 0.1 },
+  { re: /^lyria-3-clip/, in: 0, out: 0, img: 0.04 },
   // OpenAI — 글
   { re: /^gpt-5\.6-sol/, in: 4, out: 20 },
   { re: /^gpt-5\.6-terra/, in: 2, out: 12 },

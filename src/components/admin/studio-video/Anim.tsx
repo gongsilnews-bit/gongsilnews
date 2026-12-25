@@ -151,6 +151,8 @@ export type AnimBodyProps = {
   /** 효과를 고르면 미리보기에서 그 부분을 바로 틀어 보여 준다 (등장: 처음, 퇴장: 끝, 강조·확대: 처음부터 조금) */
   onPreview?: (part: "in" | "out" | "all") => void;
   sfxDefault?: "auto" | "none"; // 효과음을 안 골랐을 때 (사진·글자 자동, 자막 없음)
+  /** 타임라인 — 캡컷처럼 [인·아웃·반복]이 맨 위, 검색, 네 칸 (2026-12-25) */
+  tl?: boolean;
 };
 
 /** 오른쪽 칸 — 애니메이션 (스티커·사진·글자, 메인텍스트). 글자는 글자 칸의 [애니메이션] 탭 안에 AnimBody 로 들어간다 */
@@ -171,11 +173,11 @@ export function AnimPanel({ onClose, onBack, ...body }: AnimBodyProps & { onClos
  * 애니메이션 고르기 — 캡컷처럼 [인 / 아웃 / 반복] (회의 3-28, 2026-10-19)
  *  반복 = 나와 있는 동안 계속 (두근두근·흔들기·깜빡이기 + 천천히 커지기·작아지기)
  */
-export function AnimBody({ value, what, thumb, text, look, onChange, onPreview, sfxDefault = "auto" }: AnimBodyProps) {
-  return <AnimInner value={value} what={what} thumb={thumb} text={text} look={look} onChange={onChange} onPreview={onPreview} sfxDefault={sfxDefault} />;
+export function AnimBody({ value, what, thumb, text, look, onChange, onPreview, sfxDefault = "auto", tl }: AnimBodyProps) {
+  return <AnimInner value={value} what={what} thumb={thumb} text={text} look={look} onChange={onChange} onPreview={onPreview} sfxDefault={sfxDefault} tl={tl} />;
 }
 
-function AnimInner({ value, what, thumb, text, look, onChange, onPreview, sfxDefault = "auto" }: {
+function AnimInner({ value, what, thumb, text, look: look0, onChange, onPreview, sfxDefault = "auto", tl }: {
   value?: LayerAnim;
   what: string; // 사진 · 글자 · 자막
   thumb?: string; // 카드 시연 그림
@@ -190,8 +192,12 @@ function AnimInner({ value, what, thumb, text, look, onChange, onPreview, sfxDef
   /** 효과를 고르면 미리보기에서 그 부분을 바로 틀어 보여 준다 (등장: 처음, 퇴장: 끝, 강조·확대: 처음부터 조금) */
   onPreview?: (part: "in" | "out" | "all") => void;
   sfxDefault?: "auto" | "none"; // 효과음을 안 골랐을 때 (사진·글자 자동, 자막 없음)
+  /** 타임라인 — 캡컷처럼 [인·아웃·반복]이 맨 위, 검색, 네 칸 (2026-12-25) */
+  tl?: boolean;
 }) {
   const [tab, setTab] = useState<"in" | "out" | "loop" | "sfx" | "word">("in");
+  const [q, setQ] = useState("");
+  const look = look0 ?? (tl ? {} : undefined); // 타임라인은 사진·그래픽 카드도 어두운 바탕
   const wordsOk = what === "자막"; // 단어별은 메인텍스트부터 (말 시각이 있어서)
   const side: "in" | "out" = tab === "out" ? "out" : "in";
   const all = false; // 적용 범위 단추 없앰 (2026-10-21) — 늘 고른 것 하나에만
@@ -214,10 +220,11 @@ function AnimInner({ value, what, thumb, text, look, onChange, onPreview, sfxDef
     a.sfx && `효과음 · ${a.sfx === "none" ? "없음" : a.sfx === "auto" ? "자동" : SFX_LIST.find((x) => x.id === a.sfx)?.label || a.sfx}`,
   ].filter(Boolean) as string[];
   const wcol = a.wcolor || WCOLORS[0];
-  const grid: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, padding: "12px 16px" };
+  const grid: React.CSSProperties = { display: "grid", gridTemplateColumns: tl ? "repeat(4, 1fr)" : "repeat(3, 1fr)", gap: 12, padding: "12px 16px" };
+  const hit = (x: { label: string }) => !tl || !q.trim() || x.label.includes(q.trim());
   return (
     <>
-      <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.line}` }}>
+      {!tl && <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.line}` }}>
         <div style={{ display: "flex", alignItems: "center", marginBottom: 8 }}>
           <span style={{ flex: 1, fontSize: 15, fontWeight: 800 }}>선택된 효과</span>
           <button type="button" disabled={!chosen.length} onClick={() => set(() => ({}))} style={{ height: 28, padding: "0 10px", borderRadius: 4, border: `1px solid ${C.line2}`, background: "transparent", color: chosen.length ? C.sub : C.dim, fontSize: 12.5, fontFamily: FONT, cursor: chosen.length ? "pointer" : "default" }}>처음대로</button>
@@ -229,7 +236,7 @@ function AnimInner({ value, what, thumb, text, look, onChange, onPreview, sfxDef
         ) : (
           <div style={{ fontSize: 14, color: C.sub }}>애니메이션 없음</div>
         )}
-      </div>
+      </div>}
       <div style={{ padding: "12px 16px 0" }}>
         <div style={{ display: "flex", borderRadius: 7, background: C.card, padding: 3 }}>
           {([["in", "인"], ["out", "아웃"], ["loop", "반복"], ["word", "단어·줄"], ["sfx", "효과음"]] as const).filter(([k]) => k !== "word" || wordsOk).map(([k, l]) => (
@@ -242,6 +249,7 @@ function AnimInner({ value, what, thumb, text, look, onChange, onPreview, sfxDef
         <div style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>
           {tab === "in" ? "나타날 때" : tab === "out" ? "사라질 때" : tab === "sfx" ? "나타날 때 · 사라질 때 나는 소리 (누르면 바로 들려줘요)" : tab === "word" ? "말하는 때에 맞춰 단어마다 · 줄마다 (쇼츠식)" : "나와 있는 동안 계속"}
         </div>
+        {tl && (tab === "in" || tab === "out" || tab === "loop") && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="애니메이션 검색" style={{ width: "100%", boxSizing: "border-box", height: 34, marginTop: 8, padding: "0 12px", borderRadius: 6, border: `1px solid ${C.line2}`, outline: "none", background: "#1c1c20", color: C.text, fontSize: 14, fontFamily: FONT }} />}
       </div>
       {tab === "word" && (
         <>
@@ -285,8 +293,8 @@ function AnimInner({ value, what, thumb, text, look, onChange, onPreview, sfxDef
       )}
       {(tab === "in" || tab === "out") && (
         <div style={grid}>
-          <Card label="없음" kind="none" on={!(side === "in" ? a.in : a.out)} onClick={() => (side === "in" ? pickIn(undefined) : pickOut(undefined))} />
-          {IN_LIST.map((x) => (
+          <Card label="없음" kind="none" text={tl ? text : undefined} look={tl ? look : undefined} on={!(side === "in" ? a.in : a.out)} onClick={() => (side === "in" ? pickIn(undefined) : pickOut(undefined))} />
+          {IN_LIST.filter(hit).map((x) => (
             <Card key={x.id} label={x.label} kind={side} effect={x.id} thumb={thumb} text={text} look={look} on={(side === "in" ? a.in : a.out) === x.id}
               onClick={() => (side === "in" ? pickIn(x.id) : pickOut(x.id))} />
           ))}
@@ -295,13 +303,13 @@ function AnimInner({ value, what, thumb, text, look, onChange, onPreview, sfxDef
       {tab === "loop" && (
         <>
           <div style={grid}>
-            <Card label="없음" kind="none" on={!a.emph} onClick={() => set((x) => ({ ...x, emph: undefined }))} />
-            {EMPH_LIST.map((x) => <Card key={x.id} label={x.label} kind="emph" effect={x.id} thumb={thumb} text={text} look={look} on={a.emph === x.id} onClick={() => set((y) => ({ ...y, emph: x.id }))} />)}
+            <Card label="없음" kind="none" text={tl ? text : undefined} look={tl ? look : undefined} on={!a.emph} onClick={() => set((x) => ({ ...x, emph: undefined }))} />
+            {EMPH_LIST.filter(hit).map((x) => <Card key={x.id} label={x.label} kind="emph" effect={x.id} thumb={thumb} text={text} look={look} on={a.emph === x.id} onClick={() => set((y) => ({ ...y, emph: x.id }))} />)}
           </div>
           <div style={{ padding: "0 16px", fontSize: 13.5, fontWeight: 800 }}>천천히 <span style={{ fontSize: 12, color: C.dim, fontWeight: 600 }}>· 나와 있는 동안 조금씩</span></div>
           <div style={grid}>
-            <Card label="없음" kind="none" on={!a.grow} onClick={() => set((x) => ({ ...x, grow: undefined }))} />
-            {GROW_LIST.map((x) => <Card key={x.id} label={x.label} kind="grow" effect={x.id} thumb={thumb} text={text} look={look} on={a.grow === x.id} onClick={() => set((y) => ({ ...y, grow: x.id }))} />)}
+            <Card label="없음" kind="none" text={tl ? text : undefined} look={tl ? look : undefined} on={!a.grow} onClick={() => set((x) => ({ ...x, grow: undefined }))} />
+            {GROW_LIST.filter(hit).map((x) => <Card key={x.id} label={x.label} kind="grow" effect={x.id} thumb={thumb} text={text} look={look} on={a.grow === x.id} onClick={() => set((y) => ({ ...y, grow: x.id }))} />)}
           </div>
         </>
       )}

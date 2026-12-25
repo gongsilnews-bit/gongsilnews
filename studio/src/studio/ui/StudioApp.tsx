@@ -657,11 +657,12 @@ function Samples() {
 }
 
 /* ── 설정 — 클로드처럼 가운데 창 하나: 왼쪽 분류 + 오른쪽 내용 (2026-12-19 사장님 "카테고리별로") ── */
-type SetTab = "account" | "storage" | "ai" | "voice" | "power" | "screen" | "about";
+type SetTab = "account" | "storage" | "ai" | "api" | "voice" | "power" | "screen" | "about";
 const SET_TABS: { id: SetTab; icon: string; label: string; words: string }[] = [
   { id: "account", icon: "user", label: "계정", words: "회원 로그인 프로필 이름" },
   { id: "storage", icon: "folder", label: "저장 위치", words: "폴더 PC 드라이브 원드라이브 옮기기" },
   { id: "ai", icon: "spark", label: "AI 연결", words: "클로드 Claude Codex 챗GPT ChatGPT 제미나이 Gemini MCP 새 탭" },
+  { id: "api", icon: "key", label: "API 연결", words: "API 키 제미나이 Gemini 챗GPT ChatGPT 클로드 Claude 이미지 동영상 음악" }, // 2026-12-25 사장님
   { id: "voice", icon: "mic", label: "AI 보이스 연결", words: "성우 목소리 일레븐랩스 ElevenLabs 타입캐스트 Typecast 키" }, // 2026-12-22 사장님
   { id: "power", icon: "bolt", label: "AI 성능·권한", words: "최고 성능 전체 권한 모델" },
   { id: "screen", icon: "palette", label: "화면 모드", words: "어두운 밝은 다크 라이트 편집기" },
@@ -672,16 +673,31 @@ const SET_ICON: Record<string, React.ReactNode> = {
   bolt: <path d="M13 3.5 5.5 13.5H12l-1 7 7.5-10H12z" />,
   palette: <><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.1-1.6-1.1-2.8 0-.9.7-1.5 1.6-1.5h2.2a4 4 0 0 0 4-4c0-3.9-3.8-7-8.5-7z" /><circle cx="7.8" cy="11" r="1" /><circle cx="10.5" cy="7.6" r="1" /><circle cx="14.8" cy="7.8" r="1" /></>,
   info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.8v.2" /></>,
+  key: <><circle cx="8" cy="15.5" r="4" /><path d="M11 12.5 19.5 4M16 7.5l2.5 2.5" /></>,
   mic: <><rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" /></>,
 };
 
 /* ── AI 보이스 연결 — 일레븐랩스·타입캐스트 회원 본인 키 (키는 이 PC 에만 잠가 둔다) ── */
 type VoiceSvc = { status: () => Promise<{ has: boolean; masked: string; count: number }>; setKey: (k: string) => Promise<unknown>; clear: () => Promise<unknown> };
-function voiceSvc(id: "eleven" | "typecast"): VoiceSvc | null {
+/* 내 API 키 — Gemini·ChatGPT·Claude (2026-12-25 사장님). 키는 본체(desktop ai/api.js)가 이 PC 에 잠가 두고, 화면은 "있음·끝 4자리"만 받는다 */
+type AiKeyId = "gemini" | "chatgpt" | "claude";
+type KeyId = "eleven" | "typecast" | AiKeyId;
+type AiKeys = { list: () => Promise<{ id: string; keyHas?: boolean; keyMasked?: string }[]>; setKey?: (id: string, k: string) => Promise<unknown>; clearKey?: (id: string) => Promise<unknown> };
+const aiKeySvc: Partial<Record<AiKeyId, VoiceSvc>> = {};
+function voiceSvc(id: KeyId): VoiceSvc | null {
+  if (id === "gemini" || id === "chatgpt" || id === "claude") {
+    const ai = (window as unknown as { gongsilStudio?: { ai?: AiKeys } }).gongsilStudio?.ai;
+    if (!ai?.setKey || !ai.clearKey) return null;
+    return (aiKeySvc[id] ??= {
+      status: async () => { const x = (await ai.list()).find((v) => v.id === id); return { has: Boolean(x?.keyHas), masked: x?.keyMasked || "", count: 0 }; },
+      setKey: (k) => ai.setKey!(id, k),
+      clear: () => ai.clearKey!(id),
+    });
+  }
   const v = (window as unknown as { gongsilStudio?: { video?: Record<string, VoiceSvc> } }).gongsilStudio?.video;
   return v?.[id] || null;
 }
-function VoiceKey({ id, name, desc, last }: { id: "eleven" | "typecast"; name: string; desc: React.ReactNode; last?: boolean }) {
+function VoiceKey({ id, name, desc, last }: { id: KeyId; name: string; desc: React.ReactNode; last?: boolean }) {
   const svc = voiceSvc(id);
   const [st, setSt] = useState<{ has: boolean; masked: string; count: number } | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
@@ -712,7 +728,7 @@ function VoiceKey({ id, name, desc, last }: { id: "eleven" | "typecast"; name: s
       </div>
       {draft !== null && (
         <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-          <input type="password" autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void save(); }} placeholder="API 키 붙여넣기" style={{ ...field, flex: 1 }} />
+          <input type="password" autoFocus autoComplete="off" spellCheck={false} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void save(); }} placeholder="API 키 붙여넣기" style={{ ...field, flex: 1 }} />
           <button type="button" style={btn(true)} disabled={busy || !draft.trim()} onClick={() => void save()}>{busy ? "연결 중…" : "연결"}</button>
           <button type="button" style={btn()} disabled={busy} onClick={() => { setDraft(null); setErr(""); }}>취소</button>
         </div>
@@ -721,6 +737,7 @@ function VoiceKey({ id, name, desc, last }: { id: "eleven" | "typecast"; name: s
     </div>
   );
 }
+const KeyLink = ({ url }: { url: string }) => <a href={url} target="_blank" rel="noreferrer" style={{ color: T.accent }}>키 만들러 가기</a>;
 function SetIcon({ name, size = 17 }: { name: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}>{SET_ICON[name] || NAV_ICON[name]}</svg>;
 }
@@ -842,10 +859,20 @@ function Settings({ onClose, first = "account" }: { onClose: () => void; first?:
       })}
     </>
   );
+  if (tab === "api") body = (
+    <>
+      <H>API 연결</H>
+      <div style={{ fontSize: 13, color: T.sub, marginBottom: 6, lineHeight: 1.7 }}>편집기에서 AI 이미지·동영상·음악을 만들 때 쓰는 내 API 키예요.</div>
+      <VoiceKey id="gemini" name="Gemini" desc={<>AI 이미지 · AI 동영상 · AI 음악 · Gemini 성우 · AI 편집. <KeyLink url="https://aistudio.google.com/apikey" /></>} />
+      <VoiceKey id="chatgpt" name="ChatGPT" desc={<>AI 이미지 · AI 편집. <KeyLink url="https://platform.openai.com/api-keys" /></>} />
+      <VoiceKey id="claude" name="Claude" desc={<>AI 편집 (그림은 못 그려요). <KeyLink url="https://platform.claude.com/settings/keys" /></>} last />
+      <div style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.7, padding: "10px 12px", borderRadius: 10, background: T.hover }}>키는 이 PC에만 잠가서 저장하고, 화면에는 끝 4자리만 보여요. 공실뉴스 서버로 보내지 않고 그 AI 회사에만 보내요. 요금은 회원님 계정에서 나가요.</div>
+    </>
+  );
   if (tab === "voice") body = (
     <>
       <H>AI 보이스 연결</H>
-      <div style={{ fontSize: 13, color: T.sub, marginBottom: 6, lineHeight: 1.7 }}>성우 목소리를 만들 서비스를 연결하세요. 키는 이 PC 에만 잠가 두고 다른 곳으로 보내지 않아요. 요금은 회원 본인 계정에서 나가요. Gemini 성우는 [AI 연결]의 Gemini 키로 바로 써요.</div>
+      <div style={{ fontSize: 13, color: T.sub, marginBottom: 6, lineHeight: 1.7 }}>성우 목소리를 만들 서비스를 연결하세요. 키는 이 PC 에만 잠가 두고 다른 곳으로 보내지 않아요. 요금은 회원 본인 계정에서 나가요. Gemini 성우는 [API 연결]의 Gemini 키로 바로 써요.</div>
       <VoiceKey id="eleven" name="일레븐랩스 (ElevenLabs)" desc={<>일레븐랩스 사이트 [Developers → API Keys]에서 키를 만들어 넣어 주세요. Text to Speech · Voices 읽기 권한을 켜면 내 성우 목록까지 불러와요.</>} />
       <VoiceKey id="typecast" name="타입캐스트 (Typecast)" desc={<>타입캐스트 사이트 [API 키]에서 만든 키를 넣어 주세요.</>} last />
     </>

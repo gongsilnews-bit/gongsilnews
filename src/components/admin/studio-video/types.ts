@@ -116,6 +116,7 @@ export type Clip = {
   /** 녹화 때 이 클립 시간에 쓰던 뉴스 자막 디자인 (세팅마다 다른 띠·글자, 2026-12-24 사장님 "녹화는 여러가지 했는데 1가지만 나와") — 전체 적용으로 바꾸면 그 항목은 지운다 */
   newsRec?: { band?: string; nameBand?: string; looks?: Record<string, unknown>; rg?: Record<string, unknown> };
   subStyle?: Partial<SubtitleSettings>; // 이 클립만 따로 바꾼 메인텍스트 서식 (바꾼 항목만, 나머지는 전체 서식)
+  lineStyle?: Record<string, Partial<SubtitleSettings>>; // 타임라인에서 고른 자막 한 줄(막대)만 따로 바꾼 서식 — 줄 번호(0부터)마다 (2026-12-24 캡컷식, 줄 나누기는 클립 서식대로)
   subText?: string; // 자막만 따로 쓴 글 (말소리·목소리는 그대로). 무음 클립에도 자막을 넣을 수 있다
   del?: boolean;
   hint?: { desc?: string; keywords?: string; kind?: string };
@@ -198,13 +199,17 @@ export type Layer = {
   volume?: number; // 0~1
   fadeIn?: number; // 초
   fadeOut?: number; // 초
-  offset?: number; // 음악 시작 지점 (초)
+  offset?: number; // 음악·효과음 시작 지점 (초) — 소리 파일에서 이만큼 뒤부터
   loop?: boolean;
   // 사진
   asset?: string;
   sfx?: string; // 효과음 이름 (public/studio-sfx · studio-app/src/video/sfx 의 파일 이름)
   clicks?: number[]; // 누르는 소리 — 나온 때부터 이 초마다 큰 딸깍 (구독·좋아요 그래픽)
   sticker?: boolean; // [삽입] → 그래픽으로 넣은 것 (사진 레이어와 같이 그리고, 이름·아이콘만 "그래픽")
+  /** 뉴스 소제목·이름표 (newsSub pieceImg) — 글·띠를 바꾸면 이것으로 다시 그린다 */
+  nt?: import("./newsSub").NewsPiece;
+  /** 뉴스를 글자·말풍선으로 바꿨을 때 — 써 둔 이름표 글 (다시 뉴스로 바꾸면 돌아온다) */
+  ntName?: string;
   stk?: { style: string; text: string; icon?: string; color?: string; mo?: number }; // 스티커 모양 — 넣은 뒤 글자를 고치면 이것으로 다시 그린다
   /** 굽기 때만 (저장 안 함) — 클립마다 애니메이션 칸 그림: dir 폴더의 00000.png… , s0(클립 안 시작 초), x·y(왼쪽 위) */
   bake?: Record<string, { dir: string; s0: number; n: number; x: number; y: number }>;
@@ -254,6 +259,12 @@ export type Layer = {
   gradAngle?: number;
   gradA?: number;
   gradB?: number;
+  /** 말풍선 (bubbles.tsx, 2026-12-25) — 글자는 텍스트 그대로, 뒤에 모양만. bubbleWas = 넣기 전 글자 모양 ([없음]이면 돌아간다) */
+  bubble?: string;
+  bubbleWas?: import("./bubbles").BubbleWas;
+  bub?: boolean; // 굽기 때만 — 글자 뒤에 끼운 말풍선 그림 (화면 밖까지, 폭 제한 없이)
+  /** 스티커 칸에서 넣은 그림 (캡컷처럼 이미지·GIF, 2026-12-25) — 안의 글자를 고치는 칸이 없다 */
+  pic?: boolean;
 };
 
 export type SubtitleSettings = {
@@ -285,6 +296,8 @@ export type SubtitleSettings = {
   gradAngle?: number; // 선형·반사형 각도 (CSS 와 같게 180 = 위→아래, 기본 180)
   gradA?: number; // 시작 투명도 0~1 (0 = 진하게)
   gradB?: number; // 끝 투명도 0~1
+  bubble?: string; // 말풍선 (bubbles.tsx) — 화면 글자와 같은 이름
+  bubbleWas?: import("./bubbles").BubbleWas;
   tag?: string; // 머리 딱지 — 자막 위 왼쪽에 붙는 작은 글 (NEWS·속보 등, "" = 없음, 2026-10-22)
   tagColor?: string; // 머리 딱지 바탕 색
   anim?: LayerAnim; // 메인텍스트 애니메이션 — 자막 한 줄(조각)마다 나타나고 사라질 때
@@ -398,7 +411,7 @@ export type RecCap = { t: number; text: string };
 /** 레이어별 녹화가 함께 넘기는 것 — 카메라 파일 · 자리 · 자막 · 이름표 */
 /** 녹화 중 제목 자막·로고·글 그림 — t 초부터 (url "" = 안 보임), rect = 1920×1080 안 자리 */
 export type RecGfx = { t: number; key: string; url: string; /** 제목 자막 — 편집기에서 글을 고칠 수 있게 텍스트로 (2026-12-24 사장님 "텍스트로 녹화해야지") */ head?: import("./newsGfx").HeadInfo; rect: [number, number, number, number] };
-export type RecExtra = { /** 뉴스 자막 디자인이 바뀐 때 (녹화 시간) */ gst?: { t: number; g: Record<string, unknown> }[]; cam?: LibItem; geo: RecGeo[]; caps: RecCap[]; name: boolean; camTop?: boolean; gfx?: RecGfx[]; z?: string[]; /** 장면마다 바뀐 층 순서 (녹화 시간, 아래 → 위) */ zt?: { t: number; z: string[] }[]; /** 모니터·큐시트 자료 — 따로 찍은 파일과 자리 (3단계) */ scr?: { item: LibItem; geo: RecGeo[] }; cue?: { item: LibItem; geo: RecGeo[] } };
+export type RecExtra = { /** 뉴스 자막 디자인이 바뀐 때 (녹화 시간) */ gst?: { t: number; g: Record<string, unknown> }[]; /** 스위처로 세팅을 바꾼 때·전환 (녹화 시간) */ sw?: { t: number; k: "cut" | "dissolve" | "push" | "wipe"; d: number; dir?: "l" | "r" | "u" | "d" }[]; cam?: LibItem; geo: RecGeo[]; caps: RecCap[]; name: boolean; camTop?: boolean; gfx?: RecGfx[]; z?: string[]; /** 장면마다 바뀐 층 순서 (녹화 시간, 아래 → 위) */ zt?: { t: number; z: string[] }[]; /** 모니터·큐시트 자료 — 따로 찍은 파일과 자리 (3단계) */ scr?: { item: LibItem; geo: RecGeo[] }; cue?: { item: LibItem; geo: RecGeo[] } };
 export type LibItem = { id: string; path?: string; name: string; kind: "video" | "image" | "audio"; source: string; fav: boolean; /** 내 폴더 (이름표) */ tags?: string[]; addedAt?: number; credit?: string; duration: number; width: number; height: number; url: string; thumb: string; ready: boolean; /** 레이어별 녹화 (녹화 직후 한 번만) */ rec?: RecExtra };
 /** 모션그래픽 틀 고르기 (2026-10-28) */
 /** 인트로 글자 — 공실이 있으면 그 정보가 처음 값, 없으면 직접 (place 위 작은 글 · kind 큰 제목 · trade 딱지 · price 강조 · chips 꼬리표 · brand 사무소) */
@@ -462,6 +475,8 @@ export type VideoBridge = {
     importList?: () => Promise<{ inboxDir: string; inbox: { file: string; name: string; kind: "capcut" | "gongsil"; at: number }[]; capcut: { dir: string; name: string; at: number; cover: string }[] }>;
     importAny?: (target: string) => Promise<{ project: Project; skipped: string[] }>;
     importPick?: () => Promise<string>;
+    /** 끌어다 놓은 파일의 PC 경로 (2026-12-25) */
+    filePath?: (f: File) => string;
     importOpenInbox?: () => Promise<string>;
     importGuide?: () => Promise<string>;
     importText?: (text: string) => Promise<{ project: Project; skipped: string[] }>;
@@ -570,6 +585,8 @@ export type VideoBridge = {
     image: (dir: string, prompt: string, opts?: { ratio?: string; files?: string[] /* 참고 사진 (캐릭터 시트) */; ai?: unknown /* 쓸 AI */ }) => Promise<LibItem>;
     /** AI 영상 — 회원 Gemini API 키 (Gemini Omni Flash). image: 첫 장면 그림 파일 (앱 0.1.12부터) */
     video?: (dir: string, prompt: string, opts?: { ratio?: string; image?: string }) => Promise<LibItem>;
+    /** AI 음악 — 회원 Gemini API 키 (Lyria, 2026-12-25) */
+    music?: (prompt: string, opts?: { seconds?: number; vocal?: boolean }) => Promise<LibItem>;
     /** 클립별 AI 그림 — 클립 글 → 영어 장면 설명 (0.1.11부터) */
     imagePrompts?: (lines: string[], opts: { kinds?: string[]; style?: string; character?: string; modify?: { current: string; request: string }; ai?: unknown }) => Promise<string[]>;
     /** 이미지 + 동영상(움직임) 프롬프트 한 번에 (앱 0.1.12부터) */
@@ -702,7 +719,7 @@ export const rgba = (hex: string | undefined, a: number) => {
 /** 오른쪽 자료 칸에서 끌어 놓기 — dataTransfer 종류 이름 */
 export const DRAG_MEDIA = "application/x-gsv-media";
 /** 끄는 중인 자료의 길이·이름·그림 — 끄는 동안에는 dataTransfer 를 읽을 수 없어서 (타임라인이 그 길이만큼 자리를 그린다, 2026-10-25) */
-export const mediaDrag = { len: 0, name: "", thumb: "" };
+export const mediaDrag = { len: 0, name: "", thumb: "", /** 소리 파일 — 소리 줄에만 놓인다 (2026-12-25) */ audio: false };
 /** 끌 때 브라우저가 띄우는 큰 그림 대신 — 아무것도 안 보이게 (타임라인 자리 표시로 보여 준다) */
 export function blankDragImage(e: { dataTransfer: DataTransfer }) {
   if (typeof document === "undefined") return;
@@ -735,8 +752,8 @@ export function thumbDragImage(e: { dataTransfer: DataTransfer; currentTarget: E
 }
 /** 스티커·템플릿 칸에서 끌어 놓기 (2026-10-20 사장님) — 놓는 순간 그림을 그려 넣는다 (make 는 끌기 시작할 때 칸이 채워 둔다) */
 export const DRAG_STICKER = "application/x-gsv-sticker";
-export type StickerDrop = { item: LibItem; o: { anim: LayerAnim; w: number; y?: number; spec: { style: string; text: string; icon?: string; color?: string } } };
-export const stickerDrag: { make: null | (() => Promise<StickerDrop>) } = { make: null };
+export type StickerDrop = { item: LibItem; o: { anim?: LayerAnim; w: number; y?: number; spec?: { style: string; text: string; icon?: string; color?: string }; /** 스티커 칸에서 (안의 글을 안 고침) */ pic?: boolean } };
+export const stickerDrag: { make: null | (() => Promise<StickerDrop>); /** 글자·말풍선·뉴스 — 그림을 만들지 않고 넣기만 (dragAdd.tsx) */ put?: null | (() => void) } = { make: null };
 
 /** 내 목소리 성우 상태 (앱) */
 export type MyVoiceStatus = { engine: boolean; installing: boolean; voice: boolean; registeredAt: string; sampleUrl: string; readText: string; name?: string; text?: string; refUrl?: string };

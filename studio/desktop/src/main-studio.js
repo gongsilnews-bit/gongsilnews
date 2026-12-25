@@ -116,6 +116,7 @@ const aiBusy = require("./ai-busy");
 
 /* ───────── 화면이 쓰는 기본 통로 ───────── */
 ipcMain.on("studio:base-origin", (e) => { e.returnValue = BASE_ORIGIN; });
+require("./ai/key-ipc").register(BASE_ORIGIN); // 내 API 키 — Gemini·ChatGPT·Claude (2026-12-25)
 ipcMain.handle("studio:info", () => ({ version: app.getVersion(), baseUrl: BASE_URL, name: brand.name }));
 ipcMain.handle("studio:open-external", (_e, url) => { if (typeof url === "string" && /^https?:\/\//i.test(url)) shell.openExternal(url); });
 ipcMain.handle("studio:storage-get", () => require("./storage-place").info());

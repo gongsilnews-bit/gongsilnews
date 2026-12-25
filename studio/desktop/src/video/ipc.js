@@ -503,7 +503,7 @@ function register(base) {
   ipcMain.handle("video:import", (e, target) => require("./import").importAny(target, (t) => send(e, "video:progress", t)));
   ipcMain.handle("video:import-pick", async (e) => {
     const im = require("./import");
-    const r = await dialog.showOpenDialog(winOf(e), { title: "가져올 파일 고르기 (프리미어·다빈치 XML)", properties: ["openFile"], filters: [{ name: "편집 XML (프리미어·다빈치)", extensions: ["xml"] }, { name: "예전 설계도·캡컷 (JSON)", extensions: ["json"] }] });
+    const r = await dialog.showOpenDialog(winOf(e), { title: "가져올 파일 고르기 (XML · FCPXML)", properties: ["openFile"], filters: [{ name: "편집 XML (프리미어·다빈치·파이널컷)", extensions: ["xml", "fcpxml"] }, { name: "예전 설계도·캡컷 (JSON)", extensions: ["json"] }] });
     return r.canceled || !r.filePaths[0] ? "" : r.filePaths[0];
   });
   ipcMain.handle("video:import-open-inbox", () => shell.openPath(require("./import").inboxDir()));
@@ -896,6 +896,19 @@ function register(base) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, buf);
     return (await library.add([file], { source: "ai" }))[0];
+  });
+
+  // AI 음악 — 회원 Gemini API 키 (Lyria, 2026-12-25 사장님). 08 AI생성물\AI음악\20261225\ 에 모은다
+  ipcMain.handle("video:ai-music", async (e, prompt, opts) => {
+    const o = opts || {};
+    const { buf, ext } = await require("../ai/music-gen").make({ prompt, seconds: o.seconds, vocal: o.vocal }, (t) => send(e, "video:progress", t));
+    const d = new Date(), two = (n) => String(n).padStart(2, "0");
+    const day = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}`;
+    const nm = String(prompt || "").replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(0, 20).replace(/[. ]+$/, "");
+    const file = path.join(require("../studio-root").dir("ai", "AI음악"), day, `AI음악 ${nm}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.${ext}`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, buf);
+    return (await library.add([file], { source: "ai", allowAudio: true }))[0];
   });
 
   /* ── 공실 (사진·정보) ── 이미 분석해 둔 것이 있으면 그대로, 없으면 공실 분석(사진 내려받기) */

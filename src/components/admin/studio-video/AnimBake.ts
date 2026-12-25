@@ -6,6 +6,7 @@ import type { Layer, Project, VideoBridge } from "./types";
 import { animAt, animOf, clipOrder, cropOf, flatten, imgRect, layerAtTime, layerSpan, layersAt, type FlatItem } from "./timeline";
 import { drawTemplate, isMotionStyle, tplFonts } from "./Templates";
 import { isStickerMotion, stickerFonts, stickerFrame, type Sticker } from "./Stickers";
+import { gifAt, gifNow, isGif, loadGif } from "./gif";
 import { drawShapeDeco, hasShape, hasShapeDeco, shapePath, shapePngs, shapeShadowPx } from "./shapes";
 
 const FPS = 30;
@@ -51,7 +52,9 @@ export async function bakeAnim(p: Project, o: { scope?: string; sceneId?: string
   const order = clipOrder(p);
   const out: Project = structuredClone(p);
   // 움직이는 템플릿(경로·카운트다운·슬롯머신 …)은 애니메이션이 없어도 칸마다 다시 그린다
-  const motion = (l: Layer) => Boolean(l.stk && (isMotionStyle(l.stk.style) || isStickerMotion(l.stk)));
+  const gifOf = (l: Layer) => { const a = l.asset ? p.assets[l.asset] : null; return a && isGif(a) ? gifNow(a.url) : null; };
+  await Promise.all((p.layers || []).filter((l) => l.type === "image" && !l.off && l.asset && isGif(p.assets[l.asset])).map((l) => loadGif(p.assets[l.asset!].url)));
+  const motion = (l: Layer) => Boolean(gifOf(l)) || Boolean(l.stk && (isMotionStyle(l.stk.style) || isStickerMotion(l.stk)));
   // 키프레임 (2026-10-20) — 자리·크기·돌림·진하기가 칸마다 바뀌어서 같이 그린다 (채우기 사진은 키프레임 없음)
   const keyed = (l: Layer) => Boolean(l.kf?.length) && l.fit !== "cover" && l.fit !== "contain";
   const layers = (out.layers || []).filter((l) => l.type === "image" && !l.off && l.asset && p.assets[l.asset]?.kind === "image" && (animOf(p, l) || motion(l) || keyed(l)));
@@ -109,7 +112,7 @@ export async function bakeAnim(p: Project, o: { scope?: string; sceneId?: string
         }
         return r;
       });
-      const mo = motion(l);
+      const mo = motion(l), gif = gifOf(l);
       if (!mo && looks.every((r) => r.op === 1 && r.sc === 1 && r.sx === 1 && r.rot === 0 && r.dx === 0 && r.dy === 0)) continue; // 이 클립에선 안 움직인다 (돌린 것은 굽기가 그대로 돌린다)
       // 움직이는 동안 차지하는 넓이 (모든 칸을 합친 상자, 화면 안으로)
       let minX = W, minY = H, maxX = 0, maxY = 0;
@@ -150,9 +153,9 @@ export async function bakeAnim(p: Project, o: { scope?: string; sceneId?: string
             g.beginPath();
             g.rect(-W / 2, -H / 2, W, H);
             g.clip();
-            g.drawImage(img, (-img.width * kk) / 2, (-img.height * kk) / 2, img.width * kk, img.height * kk);
+            g.drawImage(gif ? gifAt(gif, j.s0 + k / FPS - j.a) : img, (-img.width * kk) / 2, (-img.height * kk) / 2, img.width * kk, img.height * kk);
           } else {
-            const src: CanvasImageSource & { width: number; height: number } = mo ? (isStickerMotion(l.stk) ? stickerFrame(l.stk as Sticker, Math.max(0, j.s0 + k / FPS - j.a)) : drawTemplate(l.stk!.style, l.stk!.text, l.stk!.color, Math.max(0, j.s0 + k / FPS - j.a))) : img;
+            const src: CanvasImageSource & { width: number; height: number } = gif ? gifAt(gif, j.s0 + k / FPS - j.a) : mo ? (isStickerMotion(l.stk) ? stickerFrame(l.stk as Sticker, Math.max(0, j.s0 + k / FPS - j.a)) : drawTemplate(l.stk!.style, l.stk!.text, l.stk!.color, Math.max(0, j.s0 + k / FPS - j.a))) : img;
             const cr = cropOf(l.crop); // 자르기 — 원본 가장자리 (미리보기 clip-path·굽기 crop 과 같은 값)
             const shaped = !l.stk && hasShape(l); // 모양 (2026-12-23) — 미리보기 clip-path 와 같은 경로
             if (shaped) { g.save(); g.translate(-pw / 2, -ph / 2); g.clip(new Path2D(shapePath(l.shape, pw, ph))); g.translate(pw / 2, ph / 2); }

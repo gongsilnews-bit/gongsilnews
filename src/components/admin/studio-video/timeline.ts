@@ -299,6 +299,19 @@ export function subStyleOf(settings: Settings, clip?: Clip | null): SubtitleSett
   return m;
 }
 
+/** 자막 한 줄(i번째 막대) 서식 — 클립 서식 위에 그 줄만 바꾼 것 (render.js · timeline.js 와 같음) */
+export function subStyleLine(settings: Settings, clip: Clip | null | undefined, i: number): SubtitleSettings {
+  const b = subStyleOf(settings, clip);
+  const o = i >= 0 ? clip?.lineStyle?.[i] : undefined;
+  if (!o || !Object.keys(o).length) return b;
+  const m = { ...b, ...o };
+  if ("position" in o && !("x" in o)) {
+    delete m.x;
+    delete m.y;
+  }
+  return m;
+}
+
 /** 클립 하나의 자막 줄들 (render.js subtitleLines 와 같음) */
 /** 한 화면 최대 줄 수 — 고른 값(1·2·3), 없으면 예전 길게(제한 없음)·짧게(1줄) */
 export const maxLinesOf = (st: { maxLines?: number; length?: string }) => st.maxLines || (st.length === "short" ? 1 : 999);
@@ -878,7 +891,7 @@ export function imgRect(l: Layer, a: { width?: number; height?: number } | undef
   const pw = Math.max(0.03, Math.min(4, l.w ?? 0.35)) * W;
   const ph = a?.width && a?.height ? (pw * a.height) / a.width : pw;
   const cx = (l.x ?? 0.5) * W, cy = (l.y ?? 0.5) * H;
-  if (l.kf?.length || l.cam || l.camFit || l.recCam !== undefined || l.news) return { left: cx - pw / 2, top: cy - ph / 2, width: pw, height: ph }; // 템플릿 배치 칸은 화면 밖까지 (잘라서 칸을 채운다, 2026-12-23)
+  if (l.kf?.length || l.cam || l.camFit || l.recCam !== undefined || l.news || l.bub) return { left: cx - pw / 2, top: cy - ph / 2, width: pw, height: ph }; // 템플릿 배치 칸은 화면 밖까지 (잘라서 칸을 채운다, 2026-12-23)
   return { left: Math.max(0, Math.min(W - pw, cx - pw / 2)), top: Math.max(0, Math.min(H - ph, cy - ph / 2)), width: pw, height: ph };
 }
 
@@ -1026,7 +1039,7 @@ export function sfxName(kind: string | undefined, set: string | undefined, dflt:
   if (v !== "auto") return v;
   return isText ? "key-press" : SFX_AUTO[kind] || null; // 화면 글자는 엔터 "탁"
 }
-export type SfxEvent = { keep?: boolean; t: number; name: string; vol: number; file?: string; url?: string /* 내 효과음 */ };
+export type SfxEvent = { keep?: boolean; t: number; name: string; vol: number; file?: string; url?: string /* 내 효과음 */; max?: number /* 이 길이(초)까지만 */; off?: number /* 소리 파일에서 이만큼 뒤부터 */ };
 /** 영상 전체 효과음 — 사진·글자는 나타날 때(켜면 사라질 때도), 메인텍스트는 고른 경우 클립 첫 줄에만. 0.12초 안에 겹치면 하나만 */
 export function sfxEvents(p: Project, items: FlatItem[], order = clipOrder(p)): SfxEvent[] {
   const ev: SfxEvent[] = [];
@@ -1062,7 +1075,9 @@ export function sfxEvents(p: Project, items: FlatItem[], order = clipOrder(p)): 
     if (!cov.length) continue;
     const sp = layerSpan(p, l, items, cov[0].clip.id, p.settings, order);
     // 내 효과음 (2026-10-21) — 프로젝트 assets/sfx 파일 (file · url)
-    ev.push({ t: cov[0].start + (sp ? Math.max(0, sp.a) : 0), name: l.sfx, vol: Math.max(0, Math.min(1, l.volume ?? 0.8)), keep: true, ...(l.file ? { file: l.file, url: l.url } : {}) });
+    // 끝을 줄였으면(te) 그 길이까지만, 잘라 낸 뒤 조각은 소리 중간(offset)부터 (2026-12-24 캡컷식)
+    const max = typeof l.te === "number" && sp ? Math.max(0.05, sp.b - Math.max(0, sp.a)) : undefined;
+    ev.push({ t: cov[0].start + (sp ? Math.max(0, sp.a) : 0), name: l.sfx, vol: Math.max(0, Math.min(1, l.volume ?? 0.8)), keep: true, ...(l.file ? { file: l.file, url: l.url } : {}), ...(max ? { max } : {}), ...(l.offset ? { off: l.offset } : {}) });
   }
   // 화면전환 효과음 (clip.trans.sfx, 2026-10-20) — 전환이 시작될 때 (앞 클립 끝 a초 앞)
   for (let i = 1; i < items.length; i++) {

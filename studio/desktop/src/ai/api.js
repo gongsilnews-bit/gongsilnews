@@ -38,7 +38,7 @@ function keyOf(id) {
     return "";
   }
 }
-const masked = (k) => (k ? `${k.slice(0, 5)}…${k.slice(-4)}` : "");
+const masked = (k) => (k ? `••••${k.slice(-4)}` : ""); // 화면에는 끝 4자리만 (2026-12-25)
 
 /** 이 AI 키 상태 { has, masked, model, imageModel } */
 function status(id) {
@@ -141,10 +141,12 @@ async function setKey(id, key) {
   if (!NAME[id]) throw new Error("알 수 없는 AI입니다.");
   const k = String(key || "").trim();
   if (!k) throw new Error("키를 넣어 주세요.");
+  // 잠글 수 없는 PC 면 저장하지 않는다 — 키를 그냥 글자로 남기지 않게 (2026-12-25)
+  if (!safeStorage.isEncryptionAvailable()) throw new Error("이 PC의 윈도우 보안 저장소를 쓸 수 없어 키를 저장하지 않았어요.");
+  const enc = true;
   const m = await listModels(id, k);
-  const enc = safeStorage.isEncryptionAvailable();
   const all = read();
-  all[id] = { key: enc ? safeStorage.encryptString(k).toString("base64") : k, enc, ...m, at: Date.now() };
+  all[id] = { key: enc ? safeStorage.encryptString(k).toString("base64") : "", enc, ...m, at: Date.now() };
   write(all);
   log.info(`[AI 키] ${NAME[id]} 키 등록 · 글 ${m.model}${m.imageModel ? ` · 그림 ${m.imageModel}` : ""}`);
   return status(id);

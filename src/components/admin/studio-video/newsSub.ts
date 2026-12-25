@@ -4,8 +4,10 @@
  *  편집기는 메인텍스트를 녹화와 같은 그리기 함수(newsGfx)로 그림을 만들어 얹는다 → 미리보기·웹 내보내기·앱 굽기가 모두 같은 그림.
  *  클립 자막 한 화면마다 그림 하나(news 레이어), 로고·제목·이름표는 영상 전체에 그림 하나(news "top"). 글을 고치면 저절로 다시 그린다.
  */
+import { tplOf } from "./newsTpls";
+import { drawTpl } from "./newsTplDraw";
 import type { Asset, Clip, Layer, LibItem, Project, Settings } from "./types";
-import { PART_BASE, drawNewsGfx, gPos, okGfx, partFg, type NewsGfx } from "./newsGfx";
+import { GFX_DEF, PART_BASE, drawNewsGfx, gPos, lightBand, okGfx, partFg, type NewsGfx } from "./newsGfx";
 import type { TextLook } from "./SubPresets";
 import { flatten, subtitleLines, type FlatItem } from "./timeline";
 
@@ -32,6 +34,8 @@ export type NewsSet = {
   h1?: string;
   h2?: string;
   nameText?: string;
+  /** 이름표 글을 일부러 비움 — 띠를 바꿔도 다시 넣지 않는다 */
+  nameOff?: boolean;
   /** 이름표 띠 ("" 처음 · "none" 없음 · 샘플 · u:내 사진 · c:색) — 없으면 녹화 창 것 (2026-12-23 [기본] 칸) */
   nameBand?: string;
   /** 글자 모양 — 메인텍스트 · 이름표 (편집기 [기본]·[디자인] 칸에서 고친 것). 없으면 녹화 창 것 */
@@ -119,13 +123,13 @@ export const newsPxPer100 = (n: NewsSet, k: NewsPart) => Math.round(PART_BASE[k]
 type Box = { x: number; y: number; w: number };
 /** 한 화면 그림 — 1920×1080 에 그린 뒤 글·띠가 있는 곳만 잘라 (2026-12-23 사장님 "반응속도가 너무 느려" — 화면 전체 PNG 를 만들던 것이 느렸다)
  *  PNG 만들기는 toBlob(화면이 멈추지 않게) */
-async function png(g: NewsGfx): Promise<{ url: string; box: Box } | null> {
-  try { await Promise.all([document.fonts.load("800 100px Pretendard"), document.fonts.load("700 100px Pretendard")]); } catch {}
+async function png(g: NewsGfx | ((c: CanvasRenderingContext2D) => void)): Promise<{ url: string; box: Box; cw: number; h: number } | null> {
+  try { await Promise.all([document.fonts.load("800 100px Pretendard"), document.fonts.load("700 100px Pretendard"), ...Object.values(typeof g === "function" ? {} : g.looks || {}).filter((l) => l?.font).map((l) => document.fonts.load(`${l!.bold === false ? 400 : 800} 100px '${l!.font}'`, "가A"))]); } catch {}
   const W = 1920, H = 1080;
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const ctx = c.getContext("2d", { willReadFrequently: true })!;
-  drawNewsGfx(ctx, g, "", false, undefined, null);
+  if (typeof g === "function") g(ctx); else drawNewsGfx(ctx, g, "", false, undefined, null);
   const a = ctx.getImageData(0, 0, W, H).data;
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) {
@@ -143,20 +147,28 @@ async function png(g: NewsGfx): Promise<{ url: string; box: Box } | null> {
   const blob = await new Promise<Blob | null>((ok) => o.toBlob(ok, "image/png"));
   if (!blob) return null;
   const url = await new Promise<string>((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = () => no(fr.error); fr.readAsDataURL(blob); });
-  return { url, box: { x: (x0 + cw / 2) / W, y: (y0 + ch / 2) / H, w: cw / W } };
+  return { url, box: { x: (x0 + cw / 2) / W, y: (y0 + ch / 2) / H, w: cw / W }, cw, h: ch };
 }
 /** 이미 만든 그림 — 같은 글·모양이면 다시 그리지 않는다 (1줄↔2줄을 오가도 바로) */
 const MADE = new Map<string, { asset: string; box: Box }>();
 /** 그려 보니 빈 그림 (글이 없다) — 다시 그리지 않고, 맞는지 볼 때도 뺀다 */
 const NONE = new Set<string>();
 
-type Want = { id: string; key: string; gfx: NewsGfx; from: string; to: string; ts?: number; te?: number };
+type Want = { id: string; key: string; gfx: NewsGfx; from: string; to: string; ts?: number; te?: number; /** 세로(9:16) 화면에 놓는 그림 */ vert?: boolean };
 const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+
+/** 뉴스 자막을 쓰는 화면 비율 — 16:9 · 9:16 (세로는 같은 띠를 세로 폭에 맞게 크게, 2026-12-25 사장님) */
+export const newsRatioOk = (r: string) => r === "16:9" || r === "9:16";
+/** 세로(9:16) — 띠·글자를 이만큼 크게 그려 화면 폭의 90%에 놓는다 (가로 그대로면 글자가 너무 작다) */
+const VERT_K = 1.6;
+/** 세로 — 띠 아래 끝 자리 (화면 높이 비율, 쇼츠·릴스 아래 글·단추를 피해) */
+const VERT_BOTTOM = 0.8;
 
 /** 지금 있어야 할 뉴스 자막 그림들 */
 function wanted(p: Project): Want[] {
   const n = p.settings.news;
-  if (!n?.on || p.ratio !== "16:9") return [];
+  if (!n?.on || !newsRatioOk(p.ratio)) return [];
+  const vert = p.ratio === "9:16";
   if (!p.settings.subtitle.on) return []; // 메인텍스트를 끄면 뉴스 자막도 (뉴스 자막 = 메인텍스트의 모양, 2026-12-24 사장님)
   const dz = new Map<string, NewsGfx>();
   // 녹화 때 디자인(클립 newsRec) 위에 클립마다 고친 것(clipSet)
@@ -165,17 +177,25 @@ function wanted(p: Project): Want[] {
   const { items } = flatten(p);
   const out: Want[] = [];
   // 한 화면 글 나누기 — 띠 안 넓이에 맞는 길이로 (1줄 ≈ 글자 102px, 2줄 ≈ 69px)
-  const st: Settings = { ...p.settings, subtitle: { ...p.settings.subtitle, size: n.lines === 2 ? 104 : 152, maxLines: n.lines, length: "long", wrap: 1 } };
+  const st: Settings = { ...p.settings, subtitle: { ...p.settings.subtitle, size: (n.lines === 2 ? 104 : 152) * (vert ? VERT_K : 1), maxLines: n.lines, length: "long", wrap: 1 } };
+  // 세로 — 띠·이름표 글자를 크게, 띠는 그림 안에 다 들어오게 위로 (놓는 자리는 buildNews 에서 화면 아래쪽)
+  const vertOf = (g0: NewsGfx): NewsGfx => {
+    if (!vert) return g0;
+    const lk = { ...(g0.looks || {}) };
+    for (const k of ["sub", "name"] as NewsPart[]) lk[k] = { ...(lk[k] || {}), size: (lk[k]?.size ?? 100) * VERT_K };
+    const sp = gPos(g0, "sub");
+    return { ...g0, looks: lk, pos: { ...(g0.pos || {}), sub: { ...sp, x: 96, y: 420 } } };
+  };
   items.forEach((it: FlatItem) => {
     const lines = subtitleLines(it.clip, it.dur, st, 1920, 1080);
     lines.forEach((ln, k) => {
       const parts = ln.text.split("\n").map((x) => x.trim()).filter(Boolean);
       const two = n.lines === 2 && parts.length > 1;
-      const g: NewsGfx = { ...baseOf(it.clip), off: { logo: true, head: true, name: !n.name, txt: true }, name: n.name ? n.nameText || "" : "", subMode: "text", sub: two ? parts[0] : parts.join(" "), sub2: two ? parts.slice(1).join(" ") : "", subLines: n.lines === 2 ? 2 : 1 }; // 2줄이면 한 줄 글도 윗줄에
+      const g: NewsGfx = { ...vertOf(baseOf(it.clip)), off: { logo: true, head: true, name: !n.name, txt: true }, name: n.name ? n.nameText || "" : "", subMode: "text", sub: two ? parts[0] : parts.join(" "), sub2: two ? parts.slice(1).join(" ") : "", subLines: n.lines === 2 ? 2 : 1 }; // 2줄이면 한 줄 글도 윗줄에
       const key = hash(JSON.stringify(g));
       if (n.hidden?.includes(`news-${it.clip.id}-${k}`)) return; // 지운 것
       if (n.clipSet?.[it.clip.id]?.plain) return; // 이 클립은 보통 메인텍스트
-      out.push({ id: `news-${it.clip.id}-${k}`, key, gfx: g, from: it.clip.id, to: it.clip.id, ...(ln.s > 0.005 ? { ts: +ln.s.toFixed(3) } : {}), ...(ln.e < it.dur - 0.005 ? { te: +ln.e.toFixed(3) } : {}) });
+      out.push({ id: `news-${it.clip.id}-${k}`, key, gfx: g, ...(vert ? { vert: true } : {}), from: it.clip.id, to: it.clip.id, ...(ln.s > 0.005 ? { ts: +ln.s.toFixed(3) } : {}), ...(ln.e < it.dur - 0.005 ? { te: +ln.e.toFixed(3) } : {}) });
     });
   });
   // 이름표는 메인텍스트 띠에 붙어 그 그림에 함께 (띠 없이는 그려지지 않는다, 2026-12-23 "이름표가 안 먹어")
@@ -209,6 +229,11 @@ export async function buildNews(p: Project, b: { lib: { saveImage?: (dir: string
       if (NONE.has(w.key)) continue;
       const im = await png(w.gfx);
       if (!im) { NONE.add(w.key); continue; } // 그릴 글이 없다
+      if (w.vert) {
+        // 세로 화면 — 폭 비율(x·w)은 그대로, 높이는 세로 화면(1080×1920) 기준으로 띠 아래 끝이 VERT_BOTTOM 에
+        const hOut = (im.box.w * 1080 * im.h) / im.cw; // 놓았을 때 그림 높이 (px, 세로 화면)
+        im.box.y = Math.max(0.05, (VERT_BOTTOM * 1920 - hOut / 2) / 1920);
+      }
       const item = await b.lib.saveImage(p.dir, im.url, `뉴스자막_${w.key}`);
       const a = p.assets[item.id] && !p.assets[item.id].missing ? p.assets[item.id] : await b.project.addAsset(item.id);
       if (!p.assets[a.id]) assets.push(a);
@@ -217,9 +242,9 @@ export async function buildNews(p: Project, b: { lib: { saveImage?: (dir: string
       await new Promise((r) => setTimeout(r, 0)); // 한 장마다 쉬어 화면이 멈추지 않게
     }
     layers.push({
-      id: w.id, type: "image", news: w.key, asset: got.asset, name: w.id === "news-top" ? "뉴스 제목·로고" : "뉴스 자막",
+      id: w.id, type: "image", news: w.key, asset: got.asset, name: "뉴스 자막",
       from: w.from, to: w.to, ...(w.ts !== undefined ? { ts: w.ts } : {}), ...(w.te !== undefined ? { te: w.te } : {}),
-      x: kept ? got.box.x : got.box.x + (p.settings.news?.shift?.x || 0), y: kept ? got.box.y : got.box.y + (p.settings.news?.shift?.y || 0), w: kept ? got.box.w : got.box.w * ((w.id === "news-top" ? p.settings.news?.scaleTop : p.settings.news?.scale) || 1), fit: "free", opacity: 1, track: 10,
+      x: kept ? got.box.x : got.box.x + (p.settings.news?.shift?.x || 0), y: kept ? got.box.y : got.box.y + (p.settings.news?.shift?.y || 0), w: kept ? got.box.w : got.box.w * (p.settings.news?.scale || 1), fit: "free", opacity: 1, track: 10,
       ...(p.settings.news?.offIds?.includes(w.id) ? { off: true } : {}),
     } as Layer);
   }
@@ -268,5 +293,88 @@ export function putNews(p: Project, r: { assets: Asset[]; layers: Layer[]; shift
   p.layers = [...rest.slice(0, at), ...r.layers.filter((l) => !hid.includes(l.id)), ...rest.slice(at)];
 }
 
-/** 이 클립 자막이 뉴스 자막인지 (일반 메인텍스트를 그리지 않는다) */
-export const newsOn = (p: { ratio: string; settings: Settings }) => Boolean(p.settings.news?.on && p.ratio === "16:9");
+/** 이 클립 자막이 뉴스 자막인지 (일반 메인텍스트를 그리지 않는다) — 유튜브 16:9 · 쇼츠·릴스 9:16 (2026-12-25 사장님 "세로에도") */
+export const newsOn = (p: { ratio: string; settings: Settings }) => Boolean(p.settings.news?.on && newsRatioOk(p.ratio));
+
+/* ── 소제목 · 이름표 — 타임라인에 따로 놓는 막대 (Layer.nt, 2026-12-25 사장님 "상단 하단 · 이름표 넣는 것") ──
+   녹화 창과 같은 그림 한 장. 자리·길이·크기는 보통 그림 막대처럼 마음대로, 글·띠를 바꾸면 다시 그린다 */
+export type NewsPiece = {
+  part: "top" | "name";
+  /** 템플릿 (newsTpls) — 있으면 띠(band·sub) 대신 */
+  tpl?: string;
+  /** 띠 ("" = 처음 모양) */
+  band: string;
+  /** 소제목 두 줄 */
+  h1?: string;
+  h2?: string;
+  /** 이름표 글 */
+  text?: string;
+  /** 하단 띠 — 이름표 처음 모양도 이것을 따라간다 */
+  sub?: string;
+  /** 하단 자막 글 (두 줄까지) — 있으면 이름표와 하단 띠가 한 벌, 없으면 이름표만 (2026-12-25 사장님 "뉴스가 상단만 나오네") */
+  body?: string;
+  /** 글자·말풍선에서 바꿔 온 것 — 그때 모양 (되돌아갈 때 그대로) */
+  was?: Partial<Layer>;
+  /** 지금 그림의 처음 자리(가운데 x) — 다시 그릴 때 옮긴 만큼을 지키려고 */
+  at?: number;
+  /** 글자 모양 — 줄마다 (소제목 h1·h2 · 이름표 name · 하단 자막 sub). [기본] 칸에서 고친다 */
+  looks?: Partial<Record<PieceLine, TextLook>>;
+};
+export type PieceLine = "h1" | "h2" | "name" | "sub";
+export const pieceName = (t: NewsPiece) => (t.part === "top" ? (t.h1 || t.h2 || "").trim() || "소제목" : (t.body || t.text || "").trim().replace(/\s+/g, " ") || "이름표");
+/** 자리·글을 빼고 디자인만 */
+function pieceBase(t: NewsPiece): NewsGfx {
+  const top = t.part === "top", k = top ? "h1" : "name";
+  const g0 = design({ ...newsFromRec(), band: t.sub || "" });
+  const g: NewsGfx = { ...g0, band: { ...(g0.band || {}) }, noBand: { ...(g0.noBand || {}) }, looks: { ...(g0.looks || {}) }, off: { logo: true, txt: true, ...(top ? { sub: true, name: true } : { head: true }) } };
+  if (t.band) { g.band![k] = t.band; g.cols = { ...(g0.cols || {}), ...(top ? { h1Fg: lightBand(t.band) ? "#111111" : "#ffffff" } : lightBand(t.band) ? { nameFg: "#111111" } : {}) }; }
+  else if (!top) delete g.band!.name;
+  if (t.band || !top) delete g.noBand![k];
+  for (const x of ["h1", "h2", "name", "sub"] as PieceLine[]) if (t.looks?.[x]) g.looks![x] = { ...(g.looks![x] || {}), ...t.looks[x] };
+  return g;
+}
+/** 지금 글자 모양 — [기본] 칸이 보여 준다 */
+export const pieceLook = (t: NewsPiece, k: PieceLine): TextLook => {
+  const tp = tplOf(t.tpl);
+  if (tp) return { font: "Pretendard", bold: true, outlineWidth: 0, align: tp.align || "left", ...(k === "h1" || k === "name" ? tp.r1 : tp.r2).look, ...(t.looks?.[k] || {}) };
+  const g = pieceBase(t); return { font: "Pretendard", bold: true, outlineWidth: 0, align: k === "name" || k === "sub" ? "left" : "center", color: partFg(g, k), ...(g.looks?.[k] || {}) }; };
+/** 그림 만들기 — 글이 없으면 null. box = 처음 놓을 자리 (화면 0~1) */
+export async function pieceImg(t: NewsPiece, ratio: string) {
+  const wide = ratio === "16:9", top = t.part === "top", g = pieceBase(t), tp = tplOf(t.tpl);
+  if (tp) {
+    const a = ((top ? t.h1 : t.text) || "").trim(), lines = ((top ? t.h2 : t.body) || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    if (!a && !lines.length) return null;
+    const la = pieceLook(t, top ? "h1" : "name"), lb = pieceLook(t, top ? "h2" : "sub");
+    await Promise.all([la, lb].map((l) => document.fonts.load(`800 100px \'${l.font}\'`, "가A").catch(() => [])));
+    const k = top ? (wide ? 1.4 : 2.5) : wide ? 1 : 1.6;
+    const im = await png((c) => { drawTpl(c, tp, a, lines.slice(0, 2), la, lb, tp.full ? 0 : 96, top ? (tp.full && wide ? 0 : 72) : wide ? 760 : 300, tp.full ? 1920 : 1728, k); });
+    if (im && tp.align === "center") im.box.x = 0.5; // 가운데형은 화면 가운데
+    return im;
+  }
+  const kOf = (k: PieceLine) => Math.max(0.4, Math.min(2.6, (g.looks?.[k]?.size ?? 100) / 100));
+  // 긴 글은 화면 폭에 맞게 줄인다 (글자 넓이는 어림 — 한글 1 · 영문·숫자 0.6)
+  const em = (x: string) => [...x].reduce((n, ch) => n + (ch.charCodeAt(0) < 128 ? 0.6 : 1), 0);
+  const fit = (need: number, s: number) => +Math.min(s, 1728 / need).toFixed(3);
+  if (top) {
+    const a = (t.h1 || "").trim(), b = (t.h2 || "").trim();
+    if (!a && !b) return null;
+    Object.assign(g, { h1: a || b, h2: a ? b : "", headLines: a && b ? 2 : 1 });
+    if (!a && g.looks!.h2) g.looks = { ...g.looks, h1: g.looks!.h2 };
+    const pos = gPos(g, "head");
+    g.pos = { ...(g.pos || {}), head: { x: 96, y: wide ? pos.y : 200, s: fit(Math.max(500, em(a || b) * 35.5 * kOf("h1") + 94, em(b) * 33.5 * kOf("h2") + 94), wide ? pos.s : 2.6) } };
+  } else {
+    const n = (t.text || "").trim(), body = (t.body || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    if (!n && !body.length) return null;
+    if (body.length) { // 하단 띠 + 그 위에 붙은 이름표 — 캡션의 하단 자막과 같은 크기
+      const k = wide ? 1 : VERT_K, ps = { ...(g.pos || {}) };
+      delete ps.name;
+      const lk = { ...(g.looks || {}) };
+      if (k !== 1) for (const x of ["sub", "name"] as PieceLine[]) lk[x] = { ...(lk[x] || {}), size: (lk[x]?.size ?? 100) * k };
+      Object.assign(g, { name: n, subMode: "text", sub: body[0], sub2: body.slice(1).join(" "), subLines: body.length > 1 ? 2 : 1, looks: lk, pos: { ...ps, sub: { x: 96, y: wide ? GFX_DEF.sub.y : 420, s: 1 } } });
+      return png(g);
+    }
+    Object.assign(g, { name: n, subMode: "text", sub: "" });
+    g.pos = { ...(g.pos || {}), name: { x: 96, y: 789, s: fit(Math.max(380, em(n) * 37 * kOf("name") + 124), wide ? 1 : 2) } };
+  }
+  return png(g);
+}

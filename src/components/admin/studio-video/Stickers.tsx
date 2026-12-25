@@ -206,6 +206,23 @@ const HEAD = `"Black Han Sans", "Malgun Gothic", sans-serif`;
 const ROUND = `"Jua", "Malgun Gothic", sans-serif`;
 const EMOJI = `"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
 
+/* ── 글자 없는 판 (2026-12-25) — 텍스트 [말풍선]: 같은 디자인을 글자만 빼고 그려 화면 글자·캡션 뒤에 깐다 ──
+ *  그리는 동안만 ghost 를 켠다: 글자 폭은 w 로, 높이는 hk 배로 재고, 글자를 그릴 자리에서는 안 그리고 자리·색만 적는다 */
+const GT = "\u200b";
+type Ghost = { w: number; hk: number; cv?: HTMLCanvasElement; x: number; y: number; fs: number; font: string; color: string; line: string; lw: number };
+let ghost: Ghost | null = null;
+const gi = () => (ghost ? 0.22 : 0); // 화면 글자 앞에서는 아이콘과 조금 더 띄운다
+const hf = (fs: number) => (ghost ? fs * ghost.hk : fs); // 글자 칸 높이 (여러 줄이면 늘어난다)
+function watch(g: CanvasRenderingContext2D, cv: HTMLCanvasElement, gh: Ghost) {
+  const note = (x: number, y: number) => {
+    const p = g.getTransform().transformPoint({ x: x + (g.textAlign === "left" ? gh.w / 2 : 0), y });
+    gh.cv = cv; gh.x = p.x; gh.y = p.y; gh.fs = parseFloat(g.font) || gh.fs; gh.font = /Jua/.test(g.font) ? "Jua" : "Black Han Sans";
+  };
+  const fill = g.fillText.bind(g), stroke = g.strokeText.bind(g);
+  g.fillText = (t: string, x: number, y: number) => { if (t !== GT) return fill(t, x, y); note(x, y); if (typeof g.fillStyle === "string") gh.color = g.fillStyle; };
+  g.strokeText = (t: string, x: number, y: number) => { if (t !== GT) return stroke(t, x, y); if (typeof g.strokeStyle === "string") { gh.line = g.strokeStyle; gh.lw = g.lineWidth; } };
+}
+
 function mk(w: number, h: number) {
   const cv = document.createElement("canvas");
   cv.width = Math.ceil(w);
@@ -215,9 +232,11 @@ function mk(w: number, h: number) {
   g.lineCap = "round";
   g.textBaseline = "middle";
   g.textAlign = "center";
+  if (ghost) watch(g, cv, ghost);
   return { cv, g };
 }
 const measure = (font: string, t: string) => {
+  if (ghost && t === GT) return ghost.w;
   const g = document.createElement("canvas").getContext("2d")!;
   g.font = font;
   return g.measureText(t).width;
@@ -243,7 +262,7 @@ function outlined(g: CanvasRenderingContext2D, t: string, x: number, y: number, 
 }
 /** 기울여 붙이기 — 기울인 만큼 캔버스를 넓힌다 */
 function tilt(src: HTMLCanvasElement, deg: number) {
-  if (!deg) return src;
+  if (!deg || ghost) return src; // 글자 없는 판은 똑바로 (글자가 똑바로라서)
   const r = (deg * Math.PI) / 180;
   const w = Math.abs(src.width * Math.cos(r)) + Math.abs(src.height * Math.sin(r));
   const h = Math.abs(src.width * Math.sin(r)) + Math.abs(src.height * Math.cos(r));
@@ -290,7 +309,7 @@ function star(g: CanvasRenderingContext2D, x: number, y: number, r: number, colo
  *  (2026-10-18 사장님: 반짝반짝부터 짜잔! 까지 알아서, 3D 여도 좋다)
  */
 function make3D(flat: HTMLCanvasElement, accent: string) {
-  const B = 12, D = 16, M = 46; // 테두리 · 두께 · 여백
+  const B = 12, D = 16, M = M3D; // 테두리 · 두께 · 여백
   const W = flat.width + M * 2, H = flat.height + M * 2 + D;
   // 1) 흰 칼선 (모양을 사방으로 번지게)
   const { cv: cut, g: cg } = mk(W, H);
@@ -545,6 +564,19 @@ export function drawSticker(s: Sticker, colorIn?: string): HTMLCanvasElement {
   return make3D(drawFlat(s, color), s.style === "neon" ? color : s.style === "burst" || s.style === "marker" ? "#FFE14D" : color);
 }
 
+/** 말풍선으로 쓰는 디자인 — 글자가 곧 그림인 것(입체 글자)·배경·아이콘은 뺀다 */
+export const PLATE_STYLES = new Set<StickerStyle>(["bubble", "cloud", "tag", "ribbon", "pin", "ticket", "sign", "check", "marker", "burst", "stamp", "neon", "circle", "arrow", "badge", "slant", "comicword"]);
+const M3D = 46; // make3D 여백
+export type Plate = { cv: HTMLCanvasElement; /** 글자 가운데가 놓일 자리 (그림 px) */ x: number; y: number; fs: number; font: string; color: string; line: string; lw: number };
+/** 글자 없는 판 — w = 글자 폭(글자 크기 배수), hk = 글자 높이(글자 크기 배수, 한 줄 = 1) */
+export function drawPlate(s: Sticker, w: number, hk: number): Plate | null {
+  if (!PLATE_STYLES.has(s.style)) return null;
+  const run = (px: number) => { const gh: Ghost = { w: px, hk, x: 0, y: 0, fs: 92, font: "Black Han Sans", color: "#111111", line: "", lw: 0 }; ghost = gh; try { const cv = drawSticker({ ...s, text: GT }); return { cv, gh }; } finally { ghost = null; } };
+  const fs = run(10).gh.fs, { cv, gh } = run(Math.max(fs * 0.8, w * fs));
+  const m = s.style === "slant" || s.style === "comicword" ? 0 : M3D;
+  return { cv, x: gh.x + m, y: gh.y + m - 4, fs, font: gh.font, color: gh.color, line: gh.line, lw: gh.lw };
+}
+
 function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
   const color = colorIn || s.color || BASE[s.style];
   const t = s.text.trim() || " ";
@@ -553,7 +585,7 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
     case "burst": {
       const fs = 110, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
-      const rx = tw / 2 + 95, ry = fs * 0.62 + 70;
+      const rx = tw / 2 + 95, ry = hf(fs) * 0.62 + 70;
       const { cv, g } = mk(rx * 2 + 30, ry * 2 + 30);
       const cx = cv.width / 2, cy = cv.height / 2, N = 20;
       g.beginPath();
@@ -576,7 +608,7 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
     case "tag": {
       const fs = 100, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
-      const h = fs + 76, w = tw + 170;
+      const h = hf(fs) + 76, w = tw + 170;
       const { cv, g } = mk(w + 8, h + 8);
       g.translate(4, 4);
       const nose = 62;
@@ -607,8 +639,8 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
     case "pin": {
       const fs = 92, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
-      const h = fs + 64, pr = h * 0.42;
-      const pillX = pr * 1.4, w = pillX + tw + 110 + (icon ? fs * 0.9 : 0);
+      const h = hf(fs) + 64, pr = (fs + 64) * 0.42;
+      const pillX = pr * 1.4, w = pillX + tw + 110 + (icon ? fs * (0.9 + gi()) : 0);
       const { cv, g } = mk(w + 10, h + pr * 0.7 + 10);
       g.translate(5, 5);
       // 알약
@@ -631,7 +663,7 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
         g.font = `${fs * 0.78}px ${EMOJI}`;
         g.textAlign = "left";
         g.fillText(icon, x, h / 2 + 4);
-        x += fs * 0.9;
+        x += fs * (0.9 + gi());
       }
       g.textAlign = "left";
       g.font = font;
@@ -641,9 +673,9 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
     }
     case "bubble": {
       const fs = 104, font = `${fs}px ${ROUND}`;
-      const iw = icon ? fs * 1.05 : 0;
+      const iw = icon ? fs * (1.05 + gi()) : 0;
       const tw = measure(font, t) + iw;
-      const w = tw + 130, h = fs + 100, tail = 56;
+      const w = tw + 130, h = hf(fs) + 100, tail = 56;
       const { cv, g } = mk(w + 20, h + tail + 20);
       g.translate(10, 10);
       g.beginPath();
@@ -669,8 +701,8 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
     case "stamp": {
       const fs = 96, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
-      const round = [...t].length <= 2;
-      const w = round ? Math.max(tw, fs) + 110 : tw + 120, h = round ? w : fs + 96;
+      const round = !ghost && [...t].length <= 2;
+      const w = round ? Math.max(tw, fs) + 110 : tw + 120, h = round ? w : hf(fs) + 96;
       const { cv, g } = mk(w + 20, h + 20);
       g.translate(10, 10);
       g.strokeStyle = color;
@@ -693,13 +725,14 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
         g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + rnd() * 4, 0, Math.PI * 2); g.fill();
       }
       g.globalAlpha = 1;
+      if (ghost) { g.globalCompositeOperation = "destination-over"; g.fillStyle = "#FFFFFF"; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 18); g.fill(); } // 글자가 없으면 안이 뚫려 보여서 흰 종이를 깐다
       g.globalCompositeOperation = "source-over";
       return lift(tilt(cv, -12), "rgba(0,0,0,0.25)");
     }
     case "ribbon": {
       const fs = 92, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
-      const w = tw + 120, h = fs + 60, tail = 70, drop = 26;
+      const w = tw + 120, h = hf(fs) + 60, tail = 70, drop = 26;
       const { cv, g } = mk(w + tail * 2, h + drop + 6);
       const x0 = tail;
       const dark = shade(color, 0.62);
@@ -733,7 +766,7 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
     case "neon": {
       const fs = 120, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
-      const { cv, g } = mk(tw + 150, fs + 120);
+      const { cv, g } = mk(tw + 150, hf(fs) + 120);
       const cx = cv.width / 2, cy = cv.height / 2 + 4;
       // 네온 간판 판
       g.beginPath(); g.roundRect(0, 0, cv.width, cv.height, 34);
@@ -755,9 +788,9 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
     }
     case "check": {
       const fs = 84, font = `${fs}px ${HEAD}`;
-      const iw = icon ? fs * 1.0 : 0;
+      const iw = icon ? fs * (1.0 + gi()) : 0;
       const tw = measure(font, t) + iw;
-      const h = fs + 56, w = h + tw + 70;
+      const h = hf(fs) + 56, w = h + tw + 70;
       const { cv, g } = mk(w + 10, h + 10);
       g.translate(5, 5);
       g.beginPath(); g.roundRect(h * 0.5, 0, w - h * 0.5, h, h / 2);
@@ -781,13 +814,14 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
     case "marker": {
       const fs = 110, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
-      const { cv, g } = mk(tw + 90, fs + 80);
+      const { cv, g } = mk(tw + 90, hf(fs) + 80);
       const cx = cv.width / 2, cy = cv.height / 2;
-      // 형광펜 — 살짝 삐뚤게 두 번
+      // 형광펜 — 살짝 삐뚤게 두 번 (여러 줄이면 첫 줄까지 다 칠한다)
+      const up = ghost && ghost.hk > 1.2 ? hf(fs) * 0.5 : hf(fs) * 0.05 + (hf(fs) - fs) * 0.45;
       g.globalAlpha = 0.92;
       g.fillStyle = color;
       g.beginPath();
-      g.moveTo(14, cy - fs * 0.05); g.lineTo(cv.width - 10, cy - fs * 0.16); g.lineTo(cv.width - 18, cy + fs * 0.5); g.lineTo(22, cy + fs * 0.56); g.closePath();
+      g.moveTo(14, cy - up); g.lineTo(cv.width - 10, cy - up - fs * 0.11); g.lineTo(cv.width - 18, cy + hf(fs) * 0.5); g.lineTo(22, cy + hf(fs) * 0.56); g.closePath();
       g.fill();
       g.globalAlpha = 1;
       g.font = font;
@@ -798,7 +832,7 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
       // 오른쪽을 가리키는 굵은 화살표 — 몸통 안에 글자
       const fs = 96, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
-      const h = fs + 70, head = h * 0.62, bw = tw + 90;
+      const h = hf(fs) + 70, head = h * 0.62, bw = tw + 90;
       const { cv, g } = mk(bw + head + 10, h + head * 0.5 + 10);
       g.translate(5, 5 + head * 0.25);
       g.beginPath();
@@ -814,7 +848,7 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
     case "ticket": {
       const fs = 88, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
-      const stub = fs * 1.1, h = fs + 80, w = stub + tw + 90;
+      const stub = fs * 1.1, h = hf(fs) + 80, w = stub + tw + 90;
       const { cv, g } = mk(w + 8, h + 8);
       g.translate(4, 4);
       g.beginPath(); g.roundRect(0, 0, w, h, 16); g.fillStyle = color; g.fill();
@@ -834,9 +868,9 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
     }
     case "cloud": {
       const fs = 96, font = `${fs}px ${ROUND}`;
-      const iw = icon ? fs * 1.0 : 0;
+      const iw = icon ? fs * (1.0 + gi()) : 0;
       const tw = measure(font, t) + iw;
-      const w = tw + 140, h = fs + 120;
+      const w = tw + 140, h = hf(fs) + 120;
       const { cv, g } = mk(w + 40 + h * 0.8, h + 70 + h * 0.4);
       g.translate(20 + h * 0.4, 20 + h * 0.2);
       // 둥근 혹 여러 개로 구름
@@ -868,7 +902,7 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
       // 나무 간판 — 줄에 매달린 판
       const fs = 92, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
-      const w = tw + 130, bh = fs + 80, top = 70;
+      const w = tw + 130, bh = hf(fs) + 80, top = 70;
       const { cv, g } = mk(w + 10, bh + top + 10);
       g.translate(5, 5);
       g.lineWidth = 7; g.strokeStyle = "#5B3A1E";
@@ -889,9 +923,9 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
     case "circle": {
       // 동그란 배지 — 가장자리 점 장식, 큰 글자
       const len = [...t].length;
-      const fs = len <= 2 ? 120 : len <= 4 ? 92 : 72, font = `${fs}px ${HEAD}`;
+      const fs = ghost ? 92 : len <= 2 ? 120 : len <= 4 ? 92 : 72, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
-      const R = Math.max(tw / 2 + 50, fs * 0.95);
+      const R = Math.max(ghost ? Math.hypot(tw, hf(fs)) / 2 + 34 : tw / 2 + 50, fs * 0.95);
       const { cv, g } = mk(R * 2 + 20, R * 2 + 20);
       const c = R + 10;
       const rg = g.createRadialGradient(c - R * 0.3, c - R * 0.35, R * 0.1, c, c, R);
@@ -926,7 +960,7 @@ function drawFlat(s: Sticker, colorIn?: string): HTMLCanvasElement {
       const fs = 88, font = `${fs}px ${HEAD}`;
       const tw = measure(font, t);
       const isz = fs * 1.5;
-      const w = Math.max(tw + 80, isz + 60), h = isz + fs + 70;
+      const w = Math.max(tw + 80, isz + 60), h = isz + hf(fs) + 70;
       const { cv, g } = mk(w + 12, h + 12);
       g.translate(6, 6);
       // 둥근 카드 + 위쪽 동그라미 아이콘
@@ -1116,7 +1150,7 @@ function drawPanel(color: string, slash: boolean) {
 function drawComicWord(text: string, color: string) {
   const fs = 150, font = `${fs}px ${HEAD}`;
   const tw = measure(font, text);
-  const rx = tw / 2 + 120, ry = fs * 0.62 + 95;
+  const rx = tw / 2 + 120, ry = hf(fs) * 0.62 + 95;
   const { cv, g } = mk(rx * 2 + 40, ry * 2 + 40);
   const cx = cv.width / 2, cy = cv.height / 2, N = 16;
   // 뒤 뾰족 터짐 (흰 판 + 검은 테두리, 뾰족한 길이를 들쭉날쭉)
@@ -1206,7 +1240,7 @@ function drawManga(kind: string, color: string) {
 function drawSlant(text: string, color: string) {
   const fs = 72, font = `${fs}px ${HEAD}`;
   const tw = measure(font, text);
-  const pw = tw + 70, ph = fs + 46, off = 14;
+  const pw = tw + 70, ph = hf(fs) + 46, off = 14;
   const { cv, g } = mk(pw + off + 12, ph + off + 12);
   g.fillStyle = color === "#111111" ? "#FFD400" : color;
   g.fillRect(6 + off, 6 + off, pw, ph);
@@ -1423,9 +1457,72 @@ export function BubbleGrid({ text, onPick }: { text: string; onPick: (s: Sticker
   );
 }
 
+/**
+ * 타임라인 텍스트 속성 [텍스트 › 말풍선] (캡컷처럼, 2026-12-24 사장님 "우리 그래픽 중에 글씨 쓰는 것을 말풍선으로")
+ *  [그래픽] 칸의 글자 든 그래픽(말풍선·가격표·리본·펑·네온 …)을 이 글자로 그려 보여 주고, 누르면 그 그래픽으로 바꾼다
+ */
+const TEXT_GFX = new Set<string>([...BUBBLE_STYLES, "slant", "comicword"]);
+export function TextGraphicGrid({ text, onPick }: { text: string; onPick: (s: Sticker) => Promise<void> }) {
+  const t = (text || "").replace(/\s*\n\s*/g, " ").trim().slice(0, 20) || "글자";
+  // 분류마다 글자 든 그래픽 — 같은 모양(모양·색·아이콘)은 하나만
+  const groups = useMemo(() => CATS.map((c) => {
+    const seen = new Set<string>();
+    const items = c.items.filter((s) => TEXT_GFX.has(s.style)).filter((s) => { const k = `${s.style}|${s.color || ""}|${s.icon || ""}`; if (seen.has(k)) return false; seen.add(k); return true; });
+    return { id: c.id, label: c.label, items };
+  }).filter((g) => g.items.length), []);
+  const [cat, setCat] = useState("");
+  const shown = cat ? groups.filter((g) => g.id === cat) : groups;
+  const list = shown.flatMap((g) => g.items);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState("");
+  const keyS = (s: Sticker) => `${s.style}|${s.color || ""}|${s.icon || ""}`;
+  useEffect(() => {
+    let live = true;
+    // 조금씩 나눠 그린다 (한 번에 다 그리면 칸이 멈춘다)
+    stickerFonts().then(() => stickerGlyphs([t])).then(async () => {
+      const out: Record<string, string> = {};
+      for (let i = 0; i < list.length && live; i++) {
+        const s = list[i];
+        try { out[keyS(s)] = small(drawSticker({ ...s, text: t }), 110); } catch {}
+        if (i % 8 === 7) { setThumbs({ ...out }); await new Promise((r) => setTimeout(r, 0)); }
+      }
+      if (live) setThumbs({ ...out });
+    });
+    return () => { live = false; };
+  }, [t, cat]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div style={{ padding: "8px 14px 14px" }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+        <select value={cat} onChange={(e) => setCat(e.target.value)} title="그래픽 분류"
+          style={{ height: 28, padding: "0 8px", borderRadius: 6, border: `1px solid ${C.line2}`, background: "#26262a", color: C.text, fontSize: 12.5, fontFamily: FONT, cursor: "pointer" }}>
+          <option value="">모두</option>
+          {groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+        </select>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+        {/* 없음 — 지금은 글자(말풍선 없음) */}
+        <div title="말풍선 없음 (지금 글자 그대로)" style={{ aspectRatio: "1", borderRadius: 8, border: `2px solid ${C.sel}`, background: "#26262a", display: "flex", alignItems: "center", justifyContent: "center", color: C.sub }}>
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></svg>
+        </div>
+        {list.map((s, i) => {
+          const k = keyS(s);
+          return (
+            <button key={k + i} type="button" disabled={Boolean(busy)} title={`${STYLE_LABEL[s.style] || "그래픽"} — 누르면 이 글자가 든 그래픽으로 바뀌어요`}
+              onClick={async () => { setBusy(k); try { await onPick({ ...s, text: t }); } finally { setBusy(""); } }}
+              style={{ aspectRatio: "1", padding: 6, borderRadius: 8, border: `2px solid ${busy === k ? C.accent : "transparent"}`, background: "repeating-conic-gradient(#2a2f3a 0% 25%, #222630 0% 50%) 50% / 14px 14px", cursor: busy ? "default" : "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {thumbs[k] ? <img src={thumbs[k]} alt="" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} /> : <span style={{ color: C.dim, fontSize: 12 }}>…</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 11.5, color: C.dim, lineHeight: 1.5, marginTop: 10 }}>바꾼 뒤에는 그래픽이 되고, 글자는 그래픽 속성에서 고쳐요. 되돌리기(Ctrl+Z)로 글자로 돌아와요.</div>
+    </div>
+  );
+}
+
 /* ── 칸 그림 (작게) — 한 번 그린 것은 기억 (칸을 다시 열면 바로) ── */
 const thumbCache = new Map<string, string>();
-const keyOf = (s: Sticker) => `${s.style}|${s.text}|${s.icon || ""}|${s.color || ""}`;
+export const keyOf = (s: Sticker) => `${s.style}|${s.text}|${s.icon || ""}|${s.color || ""}`;
 /** 큰 그림을 작게 줄여 PNG 로 — 큰 그림을 그대로 PNG 로 바꾸는 것이 가장 느리다 */
 function small(cv: HTMLCanvasElement, h: number) {
   const k = Math.min(1, h / cv.height);

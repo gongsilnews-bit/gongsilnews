@@ -82,7 +82,7 @@ export type XfRead = { show: Record<KfProp, number>; any: Record<KfProp, boolean
  * 변형 칸 — 크기 · 위치 X·Y · 회전 · 진하기 + 정렬 6
  *  can = 재생 막대가 나오는 구간 안 (점을 찍을 수 있음) · onSet(값, first) · onToggle(항목) · onSeekKey(항목, 방향) · base = 처음대로 값
  */
-export function Transform({ rd, can, onSet, onToggle, onSeekKey, base, onAlign, noOpacity, sizeLabel = "크기" }: {
+export function Transform({ rd, can, onSet, onToggle, onSeekKey, base, onAlign, noOpacity, onlyOpacity, noScale, onlyScale, sizeLabel = "크기" }: {
   rd: XfRead;
   can: boolean;
   onSet: (v: Partial<Record<KfProp, number>>, first: boolean) => void;
@@ -91,17 +91,34 @@ export function Transform({ rd, can, onSet, onToggle, onSeekKey, base, onAlign, 
   base: Record<KfProp, number>;
   onAlign?: (a: "l" | "ch" | "r" | "t" | "cv" | "b") => void;
   noOpacity?: boolean;
+  /** 불투명도 한 줄만 (캡컷 [혼합] 칸) */
+  onlyOpacity?: boolean;
+  /** 크기 줄 빼기 / 크기 한 줄만 (텍스트 글꼴 크기) */
+  noScale?: boolean;
+  onlyScale?: boolean;
   sizeLabel?: string;
 }) {
   const kb = (q: KfProp) => <KeyBtns any={rd.any[q]} at={rd.at[q]} can={can} onPrev={() => onSeekKey(q, -1)} onNext={() => onSeekKey(q, 1)} onToggle={() => onToggle(q)} onReset={() => onSet({ [q]: base[q] }, true)} />;
+  if (onlyOpacity) return (
+    <div style={rowS}>
+      <span style={lab}>불투명도</span>
+      <Slim value={rd.show.o} min={0} max={100} step={1} onChange={(v, f) => onSet({ o: v }, f)} />
+      <Num value={rd.show.o} onChange={(v, f) => onSet({ o: v }, f)} min={0} max={100} unit="%" />
+      {kb("o")}
+    </div>
+  );
+  const sizeEl = (
+    <div style={rowS}>
+      <span style={lab}>{sizeLabel}</span>
+      <Slim value={rd.show.s} min={1} max={400} step={1} onChange={(v, f) => onSet({ s: v }, f)} />
+      <Num value={rd.show.s} onChange={(v, f) => onSet({ s: v }, f)} min={1} max={2000} unit="%" />
+      {kb("s")}
+    </div>
+  );
+  if (onlyScale) return sizeEl;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <div style={rowS}>
-        <span style={lab}>{sizeLabel}</span>
-        <Slim value={rd.show.s} min={1} max={400} step={1} onChange={(v, f) => onSet({ s: v }, f)} />
-        <Num value={rd.show.s} onChange={(v, f) => onSet({ s: v }, f)} min={1} max={2000} unit="%" />
-        {kb("s")}
-      </div>
+      {!noScale && sizeEl}
       {/* 위치 — X·Y 를 한 줄씩, 다른 줄과 숫자 칸·키프레임 단추 자리를 맞춘다 (2026-12-24 "언발란스") */}
       <div style={rowS}>
         <span style={lab}>위치 X</span>
@@ -206,7 +223,7 @@ export function Chip({ on, children, onClick, title }: { on?: boolean; children:
  * 속성 칸 틀 — 제목 · 탭 · 내용. tabs[i].embed = 텍스트 편집 칸을 작게 그대로 (zoom)
  */
 type PTab = { id: string; label: string; node: React.ReactNode; embed?: boolean };
-export function PropsFrame({ title, icon, tabs: tabs0, empty, onClose, groups, initGroup }: { title: string; icon: string; tabs: PTab[]; empty?: boolean; onClose?: () => void; /** 큰 탭 (캡컷처럼 동영상·오디오·속도·조정, 2026-12-24) — 있으면 그 안의 탭을 작은 탭으로 */ groups?: { id: string; label: string; tabs: PTab[] }[]; initGroup?: string }) {
+export function PropsFrame({ title, icon, tabs: tabs0, empty, onClose, groups, initGroup, bare, onGroup }: { /** 큰 탭을 바꿀 때 (다른 자막을 골라도 보던 탭 그대로 두려고) */ onGroup?: (id: string) => void; title: string; icon: string; tabs: PTab[]; empty?: boolean; onClose?: () => void; /** 제목 줄 없이 안쪽 칸이 맨 위 */ bare?: boolean; /** 큰 탭 (캡컷처럼 동영상·오디오·속도·조정, 2026-12-24) — 있으면 그 안의 탭을 작은 탭으로 */ groups?: { id: string; label: string; tabs: PTab[] }[]; initGroup?: string }) {
   const [grp, setGrp] = useState(initGroup || groups?.[0]?.id || "");
   const curG = groups?.find((g) => g.id === grp) || groups?.[0];
   const tabs = curG ? curG.tabs : tabs0;
@@ -215,16 +232,17 @@ export function PropsFrame({ title, icon, tabs: tabs0, empty, onClose, groups, i
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", minHeight: 0, background: C.panel, color: C.text, fontFamily: FONT }}>
       <style>{SLIM_CSS}</style>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, height: 34, padding: "0 16px", flexShrink: 0 }}>
+      {/* 큰 분류가 있으면 제목 줄 없이 그 탭이 맨 위 (캡컷처럼, 2026-12-24) */}
+      {!bare && !(groups && groups.length > 0 && !empty) && <div style={{ display: "flex", alignItems: "center", gap: 6, height: 34, padding: "0 16px", flexShrink: 0 }}>
         <span style={{ display: "flex", color: C.dim }}><Icon name={icon} size={14} /></span>
         <span style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 600, color: C.sub, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</span>
         {onClose && <button type="button" onClick={onClose} title="고르기 풀기" style={{ border: 0, background: "transparent", color: C.dim, cursor: "pointer", display: "flex" }}><Icon name="close" size={14} /></button>}
-      </div>
+      </div>}
       {groups && groups.length > 0 && !empty && (
-        <div style={{ display: "flex", gap: 2, padding: "0 10px", borderBottom: `1px solid ${C.line}`, marginBottom: 8, flexShrink: 0, overflowX: "auto" }}>
+        <div title={title} style={{ display: "flex", alignItems: "flex-end", gap: 2, padding: "0 10px", height: 40, borderBottom: `1px solid ${C.line}`, marginBottom: 8, flexShrink: 0, overflowX: "auto" }}>
           {groups.map((g) => {
             const on = curG?.id === g.id;
-            return <button key={g.id} type="button" onClick={() => { setGrp(g.id); setTab(g.tabs[0]?.id || ""); }}
+            return <button key={g.id} type="button" onClick={() => { setGrp(g.id); onGroup?.(g.id); setTab(g.tabs[0]?.id || ""); }}
               style={{ height: 34, padding: "0 10px", border: 0, borderBottom: `2px solid ${on ? C.sel : "transparent"}`, background: "transparent", color: on ? C.sel : C.text, fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" }}>{g.label}</button>;
           })}
         </div>
