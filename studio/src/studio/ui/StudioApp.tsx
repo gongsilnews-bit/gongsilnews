@@ -7,7 +7,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BRAND } from "../brand";
-import { SAMPLES, sampleVideo, type Sample } from "../samples";
+import { SAMPLES, sampleStill, sampleVideo, type Sample } from "../samples";
 import { deleteProject, getProject, initProjects, listProjects, newProject, onProjects, pcStore, saveProject, titleOf, type Project } from "../projects";
 import { aiList, canRun, desktop, firstPick, pickAi, pickedAi, type AiConn, type AiSettings } from "../ai";
 import { PhotoEditor, RecordStudio, VideoEditor } from "./Editors";
@@ -15,6 +15,8 @@ import { AppOnlyHost } from "@/components/admin/appOnly";
 import StepBar, { stepsOf } from "./StepBar";
 import { ListingInfo, ListingMake, ListingScenes } from "./ListingSteps";
 import TplGallery from "./TplGallery";
+import FilmGallery from "./FilmGallery";
+import MusicMake from "./MusicMake";
 import { LoginDialog, LoginForm } from "./LoginDialog";
 import { openLogin, signOut, useMember } from "../member";
 import { TPL_KINDS, kindOf } from "../tpl/index";
@@ -87,6 +89,7 @@ export default function StudioApp() {
           <Nav wide={wide} icon="plus" label="새로 만들기" on={v === "home"} onClick={() => go({})} />
           <Nav wide={wide} icon="search" label="검색" on={searching} onClick={() => { setSearching(!searching); if (wide) go({ v: "projects" }); }} />
           <Nav wide={wide} icon="folder" label="프로젝트" on={v === "projects"} onClick={() => go({ v: "projects" })} />
+          <Nav wide={wide} icon="film" label="영상 샘플" on={v === "films"} onClick={() => go({ v: "films" })} />
           <Nav wide={wide} icon="assets" label="템플릿보기" on={v === "samples"} onClick={() => go({ v: "samples" })} />
           <Nav wide={wide} icon="doc" label="MD지침서" on={v === "recipes"} onClick={() => go({ v: "recipes" })} />
           <div style={{ height: 8 }} />
@@ -95,6 +98,7 @@ export default function StudioApp() {
           <Nav wide={wide} icon="cut" label="컷편집" on={v === "video" && edit === "timeline"} onClick={() => openEdit("timeline")} />
           <Nav wide={wide} icon="text" label="텍스트편집" on={v === "video" && edit === "text"} onClick={() => openEdit("text")} />
           <Nav wide={wide} icon="photo" label="포토편집" on={v === "photo"} onClick={() => go({ v: "photo" })} />
+          <Nav wide={wide} icon="music" label="음악만들기" on={v === "music"} onClick={() => go({ v: "music" })} />
         </nav>
         {!wide && searching && <div style={{ padding: "6px 12px" }}><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="프로젝트 찾기" style={{ ...field, padding: "7px 10px", fontSize: 13.5 }} /></div>}
         {!wide && (
@@ -138,6 +142,8 @@ export default function StudioApp() {
         ); })()}
         {v === "project" && pid && (ready ? <ProjectView key={pid} id={pid} step={Number(sp.get("s")) || 0} go={go} /> : <div style={{ padding: 40, color: T.sub }}>내 PC 에서 프로젝트를 읽는 중…</div>)}
         {v === "projects" && <Projects list={projects} q={q} setQ={setQ} go={go} />}
+        {v === "films" && <FilmGallery onStart={(p) => go({ v: "project", p: p.id, s: 1 })} />}
+        {v === "music" && <MusicMake />}
         {v === "samples" && <Samples />}
         {v === "recipes" && <Recipes />}
         {v === "photo" && <PhotoEditor />}
@@ -171,6 +177,8 @@ const NAV_ICON: Record<string, React.ReactNode> = {
   cut: <><circle cx="6.5" cy="7" r="2.6" /><circle cx="6.5" cy="17" r="2.6" /><path d="M8.7 8.5 20 16.5M8.7 15.5 20 7.5" /></>,
   text: <path d="M5.5 7.5V5h13v2.5M12 5v14M9 19h6" />,
   photo: <><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17.5 5-4.5 3.5 3 3-2.5 4.5 4" /></>,
+  music: <><path d="M9 17.5V5.5l10-2v12" /><circle cx="6.8" cy="17.5" r="2.3" /><circle cx="16.8" cy="15.5" r="2.3" /></>,
+  film: <><rect x="4" y="3.5" width="16" height="17" rx="2" /><path d="M8 3.5v17M16 3.5v17M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4" /></>,
   video: <><rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="m10.5 9.2 4.3 2.8-4.3 2.8z" fill="currentColor" /></>,
   user: <><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></>,
   rec: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.5" fill="currentColor" /></>,
@@ -598,7 +606,18 @@ function Recipes() {
 /** 템플릿보기 — 종류별 번호, 위 칸으로 종류 고르기 (2026-12-22 사장님 "MD지침서 위에", "종류별로 넘버링해서 모으는 거야", "템플릿보기 해서 종류별로 모아줘") */
 const PAGE = 12;
 /** 템플릿 카드 — 멈춘 그림만 보이고, 마우스를 올린 카드 하나만 재생 (영상 여러 개를 함께 돌리면 버벅여서, 사장님 "템플릿보기에서 버벅됨") */
-function SampleCard({ s, kind, onOpen }: { s: Sample; kind: string; onOpen: () => void }) {
+/** 사진 색 고르기 — 사진·갤러리 새 판 (2026-12-26 사장님 "컬러 모드도 필요할 것 같은데") */
+function ToneSwitch({ color, onChange }: { color: boolean; onChange: (c: boolean) => void }) {
+  return (
+    <div style={{ display: "inline-flex", border: `1px solid ${T.line}`, borderRadius: 999, background: T.card, padding: 3 }}>
+      {([[false, "흑백"], [true, "컬러"]] as const).map(([c, label]) => (
+        <button key={label} type="button" aria-pressed={color === c} onClick={() => onChange(c)}
+          style={{ border: 0, borderRadius: 999, padding: "5px 16px", fontSize: 13.5, cursor: "pointer", fontFamily: T.sans, background: color === c ? T.accent : "transparent", color: color === c ? "#fff" : T.text }}>{label}</button>
+      ))}
+    </div>
+  );
+}
+function SampleCard({ s, kind, color, onOpen }: { s: Sample; kind: string; color: boolean; onOpen: () => void }) {
   const v = useRef<HTMLVideoElement>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
@@ -608,15 +627,15 @@ function SampleCard({ s, kind, onOpen }: { s: Sample; kind: string; onOpen: () =
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const play = () => { const el = v.current; if (el) void el.play().catch(() => {}); };
-  const stop = () => { const el = v.current; if (el) { el.pause(); try { el.currentTime = 1; } catch {} } };
+  const play = () => { const el = v.current; if (el && s.dur) el.currentTime = 0; if (el) void el.play().catch(() => {}); };
+  const stop = () => { const el = v.current; if (el) { el.pause(); try { el.currentTime = sampleStill(s); } catch {} } };
   return (
     <button type="button" onClick={onOpen} onMouseEnter={play} onMouseLeave={stop} title="마우스를 올리면 움직여요 · 누르면 크게"
       style={{ border: `1px solid ${T.line}`, borderRadius: 12, overflow: "hidden", background: T.card, padding: 0, cursor: "pointer", textAlign: "left", fontFamily: T.sans }}>
-      <video ref={v} src={seen ? `${sampleVideo(s)}#t=1` : undefined} muted loop playsInline preload={seen ? "metadata" : "none"} style={{ width: "100%", aspectRatio: "16 / 9", background: "#111", display: "block", objectFit: "contain" }} />
+      <video ref={v} src={seen ? `${sampleVideo(s, color)}#t=${sampleStill(s)}` : undefined} muted loop playsInline preload={seen ? "metadata" : "none"} style={{ width: "100%", aspectRatio: "16 / 9", background: "#111", display: "block", objectFit: "contain" }} />
       <div style={{ padding: "8px 12px 10px", fontSize: 14, color: T.text, lineHeight: 1.5 }}>
         <b style={{ color: T.accent }}>{s.no}</b> {s.ko}
-        <div style={{ fontSize: 12, color: T.dim }}>{kind} · {s.name}</div>
+        <div style={{ fontSize: 12, color: T.dim }}>{kind} · {s.use || s.name}</div>
       </div>
     </button>
   );
@@ -624,6 +643,7 @@ function SampleCard({ s, kind, onOpen }: { s: Sample; kind: string; onOpen: () =
 function Samples() {
   const [big, setBig] = useState<Sample | null>(null);
   const [kind, setKind] = useState(0); // 0 = 전체
+  const [color, setColor] = useState(false); // 사진 틀 — 흑백 | 컬러
   // 한 번에 다 띄우면 느려져서 — 12개씩, 내리면 또 12개 (사장님 "처음 페이지만 보여주고 내리면 또 보여주고")
   const [shown, setShown] = useState(PAGE);
   const list = useMemo(() => SAMPLES.filter((g) => !kind || g.no === kind).flatMap((g) => g.items.map((s) => ({ s, kind: g.title }))), [kind]);
@@ -639,7 +659,7 @@ function Samples() {
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", padding: "36px 28px 60px" }}>
       <div style={{ fontFamily: T.serif, fontSize: 26, marginBottom: 6 }}>템플릿보기</div>
-      <div style={{ fontSize: 14, color: T.sub, marginBottom: 22, lineHeight: 1.7 }}>영상에 넣을 수 있는 움직임 틀이에요. 마우스를 올리면 움직이고, 누르면 크게 봐요. 대화로 만들 때 번호로 말하면 돼요 — 예: "숫자는 1-2 로, 전환은 5-1 써 줘".<br />하이퍼프레임스 공식 틀 모음에서 골랐어요. 만들 때 우리 글꼴·색을 입혀요.</div>
+      <div style={{ fontSize: 14, color: T.sub, marginBottom: 22, lineHeight: 1.7 }}>영상에 넣을 수 있는 움직임 틀이에요. 마우스를 올리면 움직이고, 누르면 크게 봐요. 대화로 만들 때 번호로 말하면 돼요 — 예: "숫자는 1-2 로, 전환은 5-1 써 줘".<br />21~39번은 1~19번을 세련되게 다시 그린 새 판이에요 — 번호에 20을 더하면 돼요(1-2 → 21-2).<br />16~39번은 우리가 그린 것이에요. 누르면 프롬프트를 복사할 수 있어요.</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 24, position: "sticky", top: 0, background: T.bg, padding: "8px 0", zIndex: 2 }}>
         {[{ no: 0, title: "전체", n: SAMPLES.reduce((a, g) => a + g.items.length, 0) }, ...SAMPLES.map((g) => ({ no: g.no, title: `${g.no}. ${g.title}`, n: g.items.length }))].map((t) => (
           <button key={t.no} type="button" onClick={() => setKind(t.no)}
@@ -648,22 +668,40 @@ function Samples() {
           </button>
         ))}
       </div>
+      {kind > 0 && list.some(({ s }) => s.promptColor) && <div style={{ marginBottom: 16 }}><ToneSwitch color={color} onChange={setColor} /></div>}
       {/* 전체는 제목 없이 한 판에 쭉, 종류를 고르면 그 종류만 (사장님 "전체는 전체로 보여줘") */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14 }}>
-        {list.slice(0, shown).map(({ s, kind: k }) => <SampleCard key={s.no} s={s} kind={k} onOpen={() => setBig(s)} />)}
+        {list.slice(0, shown).map(({ s, kind: k }) => <SampleCard key={s.no} s={s} kind={k} color={color} onOpen={() => setBig(s)} />)}
       </div>
       {shown < list.length && <div ref={more} style={{ padding: "24px 0", textAlign: "center", color: T.dim, fontSize: 13 }}>더 불러오는 중… ({shown}/{list.length})</div>}
       {big && (
         <div onClick={() => setBig(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.75)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width: "min(1100px, 90vw)", background: T.card, borderRadius: 14, overflow: "hidden" }}>
-            <video src={sampleVideo(big)} autoPlay controls loop playsInline style={{ width: "100%", background: "#000", display: "block" }} />
+          <div onClick={(e) => e.stopPropagation()} style={{ width: big.prompt ? "min(960px, 90vw, 96vh)" : "min(1100px, 90vw)", maxHeight: "94vh", overflowY: "auto", background: T.card, borderRadius: 14 }}>
+            <video src={sampleVideo(big, color)} autoPlay controls loop playsInline style={{ width: "100%", background: "#000", display: "block" }} />
             <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", fontSize: 15 }}>
-              <b style={{ color: T.accent }}>{big.no}</b> {big.ko} <span style={{ fontSize: 12.5, color: T.dim }}>{big.name}</span>
-              <button type="button" onClick={() => setBig(null)} style={{ ...btn(), marginLeft: "auto", padding: "4px 12px", fontSize: 13 }}>닫기</button>
+              <b style={{ color: T.accent }}>{big.no}</b> {big.ko} <span style={{ fontSize: 12.5, color: T.dim }}>{big.use || big.name}</span>
+              <span style={{ marginLeft: "auto" }}>{big.promptColor && <ToneSwitch color={color} onChange={setColor} />}</span>
+              <button type="button" onClick={() => setBig(null)} style={{ ...btn(), padding: "4px 12px", fontSize: 13 }}>닫기</button>
             </div>
+            {big.prompt && <SamplePrompt key={big.no} text={(color && big.promptColor) || big.prompt} />}
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** 프롬프트 — 그대로 복사해 어느 AI 에나 붙여 넣는다 (2026-12-26 사장님 "프롬프트도 다 정리해서 넣어놔야 함") */
+function SamplePrompt({ text }: { text: string }) {
+  const [ok, setOk] = useState(false);
+  const copy = () => void navigator.clipboard.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); });
+  return (
+    <div style={{ borderTop: `1px solid ${T.line}`, padding: "12px 14px 16px" }}>
+      <div style={{ display: "flex", alignItems: "center", marginBottom: 8 }}>
+        <b style={{ fontSize: 14 }}>프롬프트</b>
+        <button type="button" onClick={copy} style={{ ...btn(true), marginLeft: "auto", padding: "5px 14px", fontSize: 13 }}>{ok ? "복사했어요" : "프롬프트 복사"}</button>
+      </div>
+      <div style={{ whiteSpace: "pre-wrap", fontSize: 13.5, lineHeight: 1.75, color: T.text, userSelect: "text" }}>{text}</div>
     </div>
   );
 }

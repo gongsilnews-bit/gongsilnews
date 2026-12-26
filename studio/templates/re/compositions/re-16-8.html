@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 16-8 순위 가로 막대가 달리기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/16.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>16-8 순위 가로 막대가 달리기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-16-8" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "많이 오른 지역",
+  "source": "예시 숫자 — 실제 통계와 출처로 바꾸세요",
+  "unit": "%",
+  "items": [
+    [
+      "가 지역",
+      4.8
+    ],
+    [
+      "나 지역",
+      3.9
+    ],
+    [
+      "다 지역",
+      3.1
+    ],
+    [
+      "라 지역",
+      2.4
+    ],
+    [
+      "마 지역",
+      1.6
+    ]
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-16-8"] = RE.make({ id: "re-16-8", bg: "cream", dur: 6, data: D,
+build(k, D) { const C = k.C, mx = D.items[0][1]; return D.items.map((x, i) => { const y = 270 + i * 148, w = (x[1] / mx) * 1020, c = i ? [0, "#36507f", "#5673a6", "#8098c0", "#a5b6d3"][i] : C.red; return k.g("rk", 200, y, k.circ(0, 0, 46, i ? C.ink : C.red) + k.t(0, 19, i + 1, { s: 54, c: "#fff" })) + k.g("nm", 280, y + 18, k.t(0, 0, x[0], { s: 52, a: "start" })) + k.g("br b" + i, 510, y, k.rect(0, -44, w, 100, "rgba(20,28,45,.13)", 14) + k.rect(0, -50, w, 100, c, 14) + k.rect(0, -50, w, 26, k.shade(c, 0.16), 14)) + `<g class="v${i}" transform="translate(${510 + w + 30} ${y + 24})">${k.t(0, 0, x[1], { s: i ? 62 : 88, c: i ? C.ink : C.red, a: "start", cls: "c" + i })}</g>`; }).join(""); },
+play(tl, k, D) { const mx = D.items[0][1]; k.pop("rk", 0.4, { st: 0.07 }); k.slide("nm", 0.5, { x: -40, st: 0.07 }); D.items.forEach((x, i) => { const at = i ? 0.9 + (4 - i) * 0.22 : 2.1, d = i ? 0.8 : 1, w = (x[1] / mx) * 1020, e = i ? "power3.out" : "back.out(1.25)"; k.wide("b" + i, at, { d, e }); k.val(0, 1, at, d, (t) => { const g = k.q("v" + i)[0]; g.setAttribute("transform", `translate(${510 + w * t + 30} ${294 + i * 148})`); g.querySelector("text").textContent = (x[1] * Math.min(1, t)).toFixed(1) + D.unit; }, e); }); k.punch("rk:first-child", 3.1); k.shake(3.05, 8); }
+});
+})();
+</script>
+</div>
+</body></html>

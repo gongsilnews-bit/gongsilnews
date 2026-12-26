@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 27-9 금속 광택이 훑고 지나감 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/27.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>27-9 금속 광택이 훑고 지나감</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-27-9" data-width="1920" data-height="1080" data-start="0" data-duration="3.6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "프리미엄"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-27-9"] = RE2.make({ id: "re-27-9", dark: true, push: true, cam: null, css: "", dur: 3.6, data: D,
+html: (h, D) => `<div class="p mt" style="left:0;top:330px;width:1920px;text-align:center;font-size:360px;line-height:1.15;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 42%,#fff 49%,#fff 51%,transparent 58%),linear-gradient(#d8d5cf,#77746f 48%,#a9a6a0 52%,#4d4b48)">${D.a}</div>`,
+play: (tl, m) => { m.from(".mt", { y: 160, opacity: 0 }, 0, 0.9); const e = m.q(".mt")[0]; e.style.backgroundSize = "1920px 100%,100% 100%"; e.style.backgroundRepeat = "no-repeat"; m.val(-1500, 1500, 0.8, 1.6, (x) => { e.style.backgroundPosition = `${x}px 0,0 0`; }, "power2.inOut"); }
+});
+})();
+</script>
+</div>
+</body></html>

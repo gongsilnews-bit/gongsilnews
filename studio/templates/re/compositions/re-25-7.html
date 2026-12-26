@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 25-7 숫자 코앞에서 뒤로 확 빠지기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/25.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>25-7 숫자 코앞에서 뒤로 확 빠지기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-25-7" data-width="1920" data-height="1080" data-start="0" data-duration="4.5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "rows": [
+    [
+      "가 단지",
+      "7.2억"
+    ],
+    [
+      "나 단지",
+      "8.1억"
+    ],
+    [
+      "다 단지",
+      "5.4억"
+    ],
+    [
+      "라 단지",
+      "9.0억"
+    ]
+  ],
+  "hot": 2,
+  "source": "예시 금액"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-25-7"] = RE2.make({ id: "re-25-7", dark: false, push: true, cam: [[0,1500,642,4.6],[0.9,960,540,1,1.2]], css: "", dur: 4.5, data: D,
+html(h, D) { return D.rows.map(([a, b], i) => `<div class="p rw" style="left:300px;width:1320px;top:${130 + i * 208}px;height:190px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #11111122;font-size:110px;${i === D.hot ? `color:${h.A}` : ""}"><span>${a}</span><span>${b}</span></div>`).join(""); },
+play(tl, m, D) { [...m.q(".rw")].forEach((e, i) => { if (i !== D.hot) tl.from(e, { opacity: 0, x: 60, duration: 0.6, ease: "expo.out" }, 1.2 + i * 0.08); }); }
+});
+})();
+</script>
+</div>
+</body></html>

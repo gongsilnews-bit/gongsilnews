@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 31-4 색이 번지는 글자 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/31.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>31-4 색이 번지는 글자</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-31-4" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "w": [
+    "문을",
+    "열면",
+    "바로",
+    "거실이",
+    "보여요"
+  ],
+  "ph": "offi"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-31-4"] = RE2.make({ id: "re-31-4", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.35)) + `<div class="p" style="left:110px;top:620px;width:1500px;font-size:170px;line-height:200px;color:#fff">${D.w.map((x) => `<span class="w" style="display:inline-block;margin-right:44px">${x}</span>`).join("")}</div>`,
+play: (tl, m) => { m.from(".ai", { scale: 1.15 }, 0, 4, "power2.out"); m.q(".w").forEach((x, i) => { const t = 0.2 + i * 0.45; tl.from(x, { y: 110, opacity: 0, duration: 0.6, ease: "expo.out" }, t); tl.fromTo(x, { color: "#ff5a1f" }, { color: "#fff", duration: 0.9 }, t + 0.35); }); }
+});
+})();
+</script>
+</div>
+</body></html>

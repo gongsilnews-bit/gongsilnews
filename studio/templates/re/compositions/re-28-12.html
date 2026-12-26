@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-12 동그라미가 열리며 제목 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-12 동그라미가 열리며 제목</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-12" data-width="1920" data-height="1080" data-start="0" data-duration="3.6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "지금부터"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-12"] = RE2.make({ id: "re-28-12", dark: false, push: true, cam: null, css: "", dur: 3.6, data: D,
+html: (h, D) => h.F("", "o1", `background:${h.A}`) + h.F(h.C(370, 330, D.a, "t", { c: "#fff" }), "o2", "background:#0c0c0d"),
+play: (tl, m) => { m.cut(".o1", "circle(0px at 960px 540px)", "circle(1150px at 960px 540px)", 0.1, 0.9); m.cut(".o2", "circle(0px at 960px 540px)", "circle(1150px at 960px 540px)", 0.45, 0.9); m.rise(".t", 1); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 37-5 LTV — 건물이 빌린 만큼 물들기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/37.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>37-5 LTV — 건물이 빌린 만큼 물들기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-37-5" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "LTV 담보인정비율",
+  "v": 50,
+  "line": "10억 집이면 5억까지",
+  "source": "예시 비율 — 실제 한도는 지역·조건마다 달라요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-37-5"] = RE2.make({ id: "re-37-5", dark: false, push: true, cam: [[0,1390,780,2.2],[0.7,960,540,1,1.1],[2.9,972.1052631578948,600,1.1,0.8],[4.3,960,540,1,0.8]], css: "", dur: 6, data: D,
+html(h, D) { return h.st(1400, 880, 420, 420, h.land(420) + Array.from({ length: 10 }, (_, i) => `<b class="w3 f f${i}"><b class="w3 a">${h.floor(50, 50, i * 64, 320, 320, 64, false)}</b><b class="w3 b" style="opacity:0">${h.floor(50, 50, i * 64, 320, 320, 64, true)}</b></b>`).join("")) + h.T(156, 250, 60, D.title, "t") + h.N(140, 330, 380, "%") + h.T(156, 780, 66, D.line, "s2", { c: h.A }); },
+play(tl, m, D) { m.view(76, 70, 60, 32, 5.8); for (let i = 0; i < 10; i++) tl.from(m.q(".f" + i), { z: 900 + i * 40, opacity: 0, duration: 0.7, ease: "expo.out" }, 0.1 + i * 0.05); m.rise(".t", 0.6); m.fade(".nn", 0.7); const el = m.q(".nn")[0]; for (let i = 0; i < D.v / 10; i++) { const at = 1.5 + i * 0.28; m.on(".f" + i, at); tl.to(m.q(".f" + i), { x: 16, y: 16, duration: 0.12, yoyo: true, repeat: 1 }, at); m.val(0, 1, at, 0.05, (t) => { if (t > 0.5) el.textContent = (i + 1) * 10; }); } m.rise(".s2", 3.1); }
+});
+})();
+</script>
+</div>
+</body></html>

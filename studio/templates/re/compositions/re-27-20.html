@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 27-20 문이 열리는 원 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/27.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>27-20 문이 열리는 원</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-27-20" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "들어가 볼까요",
+  "b": "안쪽",
+  "ph": "offi"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-27-20"] = RE2.make({ id: "re-27-20", dark: false, push: true, cam: [[0,960,540,1],[1.7,960,590,3.6,1]], css: "", dur: 4, data: D,
+html: (h, D) => h.C(80, 110, D.a, "t") + `<div class="p r1" style="left:640px;top:270px;width:640px;height:640px;border-radius:50%;background:conic-gradient(#ff5a1f 0 62%,#111 62% 78%,#ff5a1f 78%)"></div><div class="p r2x" style="left:680px;top:310px;width:560px;height:560px;border-radius:50%;overflow:hidden;background:#111">${h.ph(D.ph, "left:-215px;top:0;width:996px;height:560px", "pi", 0.4)}<div class="p tb" style="left:0;top:200px;width:560px;text-align:center;font-size:130px;line-height:1.2;color:#fff">${D.b}</div></div>`,
+play: (tl, m) => { m.rise(".t", 0.1); tl.fromTo(m.q(".r1"), { scale: 0, rotation: -200 }, { scale: 1, rotation: 0, duration: 1, ease: "expo.out" }, 0.2); m.to(".r1", { rotation: 90 }, 1.2, 2, "power2.in"); m.pop(".r2x", 0.35, { d: 0.8 }); m.from(".tb", { opacity: 0 }, 2.4, 0.4); tl.fromTo(m.q(".pi"), { scale: 1.5 }, { scale: 1, duration: 1.6, ease: "expo.inOut", immediateRender: true }, 1.6); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-13 입체 글자가 세워짐 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-13 입체 글자가 세워짐</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-13" data-width="1920" data-height="1080" data-start="0" data-duration="3.8" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "내 집 마련"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-13"] = RE2.make({ id: "re-28-13", dark: false, push: true, cam: null, css: "", dur: 3.8, data: D,
+html: (h, D) => `<div class="p" style="left:0;top:0;width:1920px;height:1080px;perspective:1800px"><div class="p rt" style="left:0;top:390px;width:1920px;text-align:center;font-size:310px;line-height:1.1;transform-style:preserve-3d">${[...D.a].map((c) => `<span class="ch" style="display:inline-block;position:relative;transform-style:preserve-3d;transform-origin:50% 92%">${c === " " ? "&nbsp;" : Array.from({ length: 9 }, (_, j) => `<span style="${j < 8 ? "position:absolute;left:0;top:0;" : "display:inline-block;"}transform:translateZ(${-(8 - j) * 7}px);color:${j === 8 ? "#111" : "#ff5a1f"}">${c}</span>`).join("")}</span>`).join("")}</div></div>`,
+play: (tl, m) => { tl.from(m.q(".ch"), { rotationX: -100, opacity: 0, duration: 0.8, ease: "back.out(1.5)", stagger: 0.09 }, 0); tl.fromTo(m.q(".rt"), { rotationY: 42, rotationX: 8 }, { rotationY: -13, rotationX: 5, duration: 2.8, ease: "power3.out" }, 0); }
+});
+})();
+</script>
+</div>
+</body></html>

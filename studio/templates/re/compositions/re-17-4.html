@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 17-4 전용·공용·공급면적 도면 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/17.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>17-4 전용·공용·공급면적 도면</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-17-4" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "전용면적과 공급면적",
+  "source": "예시 면적",
+  "a": [
+    "전용면적",
+    84
+  ],
+  "b": [
+    "주거공용",
+    28
+  ],
+  "c": "공급면적",
+  "d": "발코니는 서비스 면적"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-17-4"] = RE.make({ id: "re-17-4", bg: "gray", dur: 7, data: D,
+build(k, D) { const C = k.C, wl = (d) => `<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="9" stroke-linejoin="round"/>`; const room = (x, y, w, h, t, c) => k.rect(x, y, w, h, c) + k.t(x + w / 2, y + h / 2 + 14, t, { s: 40, c: "#7a5a12" });
+    return k.card(110, 185, 1050, 800) + `<pattern id="hat" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="22" height="22" fill="#fff"/><rect width="8" height="22" fill="#b8c3cf"/></pattern>`
+      + `<g class="in">${room(220, 400, 330, 250, "거실", "#f8e6b8") + room(550, 400, 240, 250, "방", "#fcf1d5") + room(220, 650, 240, 200, "방", "#fcf1d5") + room(460, 650, 330, 200, "주방", "#f8e6b8")}${wl("M220 400H790V850H220ZM550 400V650M220 650H790M460 650V850")}</g>` + `<g class="co">${k.rect(790, 400, 260, 450, "#cddff5")}${k.t(920, 520, "복도", { s: 40, c: "#1f5f80" }) + k.t(920, 640, "계단", { s: 40, c: "#1f5f80" }) + k.t(920, 760, "승강기", { s: 40, c: "#1f5f80" })}${wl("M790 400H1050V850H790M790 570H1050M790 690H1050")}</g>` + `<g class="bal">${k.rect(220, 300, 570, 100, "url(#hat)")}${k.rect(400, 322, 210, 56, "#fff", 10) + k.t(505, 364, "발코니", { s: 38 })}${wl("M220 300H790V400H220Z")}</g>` + k.path("all", "M206 386H1064V864H206Z", C.red, 14)
+      + k.g("t1", 1500, 330, k.card(-280, -70, 560, 140, { c: "#f8e3ae" }) + k.t(-240, 18, D.a[0], { s: 50, a: "start" }) + k.t(240, 18, D.a[1] + "㎡", { s: 54, a: "end" })) + k.g("pl", 1500, 450, k.t(0, 18, "＋", { s: 60 })) + k.g("t2", 1500, 560, k.card(-280, -70, 560, 140, { c: "#cddff5" }) + k.t(-240, 18, D.b[0], { s: 50, a: "start" }) + k.t(240, 18, D.b[1] + "㎡", { s: 54, a: "end" })) + k.g("eq", 1500, 665, k.line(-250, 0, 250, 0, C.ink, 8)) + k.g("t3", 1500, 780, k.card(-300, -86, 600, 172, { c: C.red }) + k.t(-256, 22, D.c, { s: 56, c: "#fff", a: "start" }) + k.t(262, 24, D.a[1] + D.b[1] + "㎡", { s: 72, c: "#fff", a: "end" })) + k.g("t4", 1500, 935, k.t(0, 0, D.d, { s: 42, c: "#56616f" })); },
+play(tl, k) { k.fade("in", 0.5); k.pop("t1", 1.1); k.fade("co", 1.8); k.pop("pl", 2.2); k.pop("t2", 2.3); k.draw("all", 3, { d: 0.9 }); k.wide("eq", 3.5); k.pop("t3", 3.8); k.fade("bal", 4.6); k.fade("t4", 4.8); }
+});
+})();
+</script>
+</div>
+</body></html>

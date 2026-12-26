@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-26 셔터처럼 닫혔다 쾅 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-26 셔터처럼 닫혔다 쾅</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-26" data-width="1920" data-height="1080" data-start="0" data-duration="3.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "안 됩니다"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-26"] = RE2.make({ id: "re-28-26", dark: true, push: true, cam: [[0,960,540,1],[0.5,960,540,1.08,0.12],[0.8,960,540,1,0.8]], css: "", dur: 3.4, data: D,
+html: (h, D) => h.W(360, 340, D.a, "k") + `<div class="p s1" style="left:0;top:0;width:1920px;height:541px;background:${h.A}"></div><div class="p s2" style="left:0;top:540px;width:1920px;height:540px;background:#e94a12"></div>`,
+play: (tl, m) => { m.set(".k", { opacity: 0 }, 0); for (const [s, y] of [[".s1", -100], [".s2", 100]]) { tl.fromTo(m.q(s), { yPercent: y }, { yPercent: 0, duration: 0.35, ease: "power4.in" }, 0.15); tl.to(m.q(s), { yPercent: y, duration: 0.7, ease: "expo.inOut" }, 0.75); } m.set(".k", { opacity: 1 }, 0.55); tl.fromTo(m.q(".k"), { scale: 0.7 }, { scale: 1, duration: 0.9, ease: "expo.out" }, 0.85); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -151,7 +151,7 @@ export function SfxInsertPanel({ tabCtl, dir, onAdd, onClose }: { /** 바깥(타
   // 브루처럼 깔끔하게 — 흰 밑줄 탭, 테두리 없는 줄, 동그란 듣기, 청록 [+] (2026-12-24 사장님)
   const tabBtn = (on: boolean): React.CSSProperties => ({ flex: 1, height: 46, border: 0, borderBottom: `2px solid ${on ? C.text : "transparent"}`, background: "transparent", color: on ? C.text : C.sub, fontSize: 15, fontWeight: on ? 800 : 600, fontFamily: FONT, cursor: "pointer" });
   const row = (key: string, url: string, name: string, onPut: () => void, putBusy = false, fav?: { on: boolean; run: () => void }) => (
-    <div key={key} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 10px", borderRadius: 10 }}
+    <div key={key} data-code={`F|${key}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 10px", borderRadius: 10 }}
       onMouseEnter={(e) => (e.currentTarget.style.background = "#232327")} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
       <button type="button" onClick={() => playUrl(url)} title="들어 보기"
         style={{ width: 36, height: 36, borderRadius: "50%", border: 0, background: "#77777e", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>

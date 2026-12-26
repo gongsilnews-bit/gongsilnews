@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 21-11 낱말 띠가 돌다 하나에 멈춤 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/21.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>21-11 낱말 띠가 돌다 하나에 멈춤</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-21-11" data-width="1920" data-height="1080" data-start="0" data-duration="4.5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "list": [
+    "아파트",
+    "오피스텔",
+    "빌라",
+    "상가",
+    "사무실",
+    "토지"
+  ],
+  "hit": "공실"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-21-11"] = RE2.make({ id: "re-21-11", dark: true, push: true, cam: [[0,960,540,1.8],[0.2,960,540,1,1.2],[2.3,960,540,1.25,0.6]], css: "", dur: 4.5, data: D,
+html(h, D) { const L = [...D.list, ...D.list, D.hit, ...D.list.slice(0, 3)]; return `<div class="p rl" style="left:0;width:1920px;top:415px;text-align:center;font-size:200px;line-height:250px">${L.map((w, i) => `<div class="${i === D.list.length * 2 ? "hit" : "no"}" style="height:250px">${w}</div>`).join("")}</div>`; },
+play(tl, m, D) { m.val(0, 1, 0, 2.2, (t) => { m.q(".rl")[0].style.transform = `translateY(${-D.list.length * 2 * 250 * t}px)`; }, "power4.out"); tl.fromTo(m.q(".no"), { opacity: 0.35 }, { opacity: 0, duration: 0.4 }, 2.25); m.to(".hit", { color: m.A, scale: 1.7 }, 2.25, 0.6, "expo.out"); }
+});
+})();
+</script>
+</div>
+</body></html>

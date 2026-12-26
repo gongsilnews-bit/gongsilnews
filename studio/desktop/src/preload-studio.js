@@ -8,19 +8,28 @@ const allowed = location.protocol === "file:" || location.origin === baseOrigin;
 if (allowed) {
   contextBridge.exposeInMainWorld("gongsilStudio", {
     openConnect: () => ipcRenderer.invoke("studio:open-connect"),
+    // 음악만들기 — 만든 곡을 내 PC 에 (2026-12-26)
+    songs: {
+      list: () => ipcRenderer.invoke("ns:song-list"),
+      save: (bytes, meta) => ipcRenderer.invoke("ns:song-save", bytes, meta),
+      trash: (file) => ipcRenderer.invoke("ns:song-trash", file),
+      show: (file) => ipcRenderer.invoke("ns:song-show", file),
+    },
     // ✦ AI 자동편집 — 하이퍼프레임스로 완성 MP4 (2026-12-21)
     hf: {
       probe: (files) => ipcRenderer.invoke("ns:hf-probe", files),
       ready: () => ipcRenderer.invoke("ns:hf-ready"),
       setup: () => ipcRenderer.invoke("ns:hf-setup"),
       pickRef: (projDir) => ipcRenderer.invoke("ns:hf-pick-ref", projDir),
-      preview: (projDir) => ipcRenderer.invoke("ns:hf-preview", projDir),
+      preview: (projDir, hf) => ipcRenderer.invoke("ns:hf-preview", projDir, Boolean(hf)),
       styleSave: (name, md) => ipcRenderer.invoke("ns:style-save", name, md),
       styles: () => ipcRenderer.invoke("ns:style-list"),
       fileUrl: (projDir, rel) => ipcRenderer.invoke("ns:hf-file-url", projDir, rel),
       shots: (projDir, since) => ipcRenderer.invoke("ns:hf-shots", projDir, since),
       prepare: (opts) => ipcRenderer.invoke("ns:hf-prepare", opts),
       render: (opts) => ipcRenderer.invoke("ns:hf-render", opts),
+      filmPut: (projDir, no) => ipcRenderer.invoke("ns:film-put", projDir, no), // 영상 샘플 번호로 만들기 (2026-12-26)
+      filmBuild: (projDir) => ipcRenderer.invoke("ns:film-build", projDir),
       url: (file) => ipcRenderer.invoke("ns:hf-url", file),
       show: (file) => ipcRenderer.invoke("ns:hf-show", file),
       trash: (file) => ipcRenderer.invoke("ns:hf-trash", file), // 완성 영상 → 휴지통

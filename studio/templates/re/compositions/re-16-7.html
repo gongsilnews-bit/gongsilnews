@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 16-7 10채 가운데 N채 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/16.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>16-7 10채 가운데 N채</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-16-7" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "열 채 가운데 몇 채?",
+  "source": "예시 숫자 — 실제 비율로 바꾸세요",
+  "n": 3,
+  "tail": "가 비어 있어요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-16-7"] = RE.make({ id: "re-16-7", bg: "green", dur: 6, data: D,
+build(k, D) { const C = k.C; let s = ""; for (let i = 0; i < 10; i++) { const on = i < D.n; s += k.g("hs" + (on ? " hit" : " no"), 330 + (i % 5) * 315, i < 5 ? 510 : 760, k.house({ w: 122, d: 100, h: 76, rc: C.red }) + (on ? "" : `<g class="gr" opacity="0">${k.house({ w: 122, d: 100, h: 76, rc: "#8d9aa0", c: "#d3dad8", noShadow: 1 })}</g>`)); }
+    const a = `10채 중 `, b = `채`, S = 84; return s + k.g("ln", 960, 955, k.t(-300, 0, a, { s: S, c: "#fff" }) + k.t(-60, 12, D.n, { s: 150, c: C.yellow, cls: "n", st: "#1d5f3c", sw: 16 }) + k.t(30, 0, b + D.tail, { s: S, c: "#fff", a: "start" })); },
+play(tl, k, D) { k.pop("hs", 0.5, { st: 0.09 }); tl.to(k.q("gr"), { opacity: 1, duration: 0.35, stagger: 0.05, ease: "none" }, 1.9); tl.to(k.q("hit"), { y: -46, duration: 0.24, ease: "power2.out", yoyo: true, repeat: 1, stagger: 0.28 }, 2.5); k.slide("ln", 2.3, { y: 50 }); k.count("n", 0, D.n, 2.5, 0.28 * D.n, undefined, "none"); }
+});
+})();
+</script>
+</div>
+</body></html>

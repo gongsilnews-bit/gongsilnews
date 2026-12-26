@@ -229,7 +229,7 @@ export function AdjustBox({ adj, thumb, onChange, onAll, bare }: { adj?: Adjust;
             {[{ id: "", label: "원본", desc: "필터 없음" }, ...FILTERS].map((f) => {
               const on = (a.f || "") === f.id;
               return (
-                <button key={f.id || "none"} type="button" title={f.desc} onClick={() => put({ f: f.id || undefined, fi: f.id ? a.fi ?? 1 : undefined })}
+                <button key={f.id || "none"} type="button" data-code={`E|filter:${f.id}`} title={f.desc} onClick={() => put({ f: f.id || undefined, fi: f.id ? a.fi ?? 1 : undefined })}
                   style={{ padding: 0, border: `2px solid ${on ? C.accent : "transparent"}`, borderRadius: 6, background: "transparent", cursor: "pointer", fontFamily: FONT, color: on ? C.text : C.sub }}>
                   <div style={{ width: "100%", aspectRatio: "4 / 3", borderRadius: 4, overflow: "hidden", background: "#333" }}>
                     {thumb && <img src={thumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: f.id ? `url(#gsflt-${f.id})` : undefined }} />}

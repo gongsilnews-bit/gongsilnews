@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 34-8 큰 칸 하나와 작은 칸들 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/34.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>34-8 큰 칸 하나와 작은 칸들</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-34-8" data-width="1920" data-height="1080" data-start="0" data-duration="4.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "color": false,
+  "ph": [
+    "offi",
+    "one",
+    "villa",
+    "bldg",
+    "apt"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-34-8"] = RE2.make({ id: "re-34-8", dark: false, push: true, cam: [[0,960,540,1.35],[0.1,960,540,1,1]], css: "", dur: 4.2, data: D,
+html: (h, D) => `<div class="p c0" style="left:0;top:0;width:1920px;height:1080px;overflow:hidden">${h.ph(D.ph[0], "inset:0")}</div>` + [0, 1, 2, 3].map((i) => `<div class="p s" style="left:${1100 + (i % 2) * 390}px;top:${60 + ((i / 2) | 0) * 490}px;width:370px;height:470px;overflow:hidden">${h.ph(D.ph[i + 1], "inset:0")}</div>`).join(""),
+play: (tl, m) => { m.to(".c0", { left: 60, top: 60, width: 1020, height: 960 }, 0.45, 1); m.q(".s").forEach((x, i) => { gsap.set(x, { clipPath: "inset(100% 0% 0% 0%)" }); tl.to(x, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.8, ease: "expo.out" }, 1.15 + i * 0.12); tl.from(x.firstChild, { scale: 1.5, duration: 1.1, ease: "expo.out" }, 1.15 + i * 0.12); }); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -295,7 +295,7 @@ function dragPic(e: React.DragEvent<HTMLElement>) {
 function BinTile({ id, name, p, fav, onFav, onPick }: { fav: boolean; onFav: () => void; id: TransType; name: string; /** 모든 칸이 같이 도는 진행 0~1 */ p: number; onPick?: () => void }) {
   const [on, setOn] = React.useState(false);
   return (
-    <div role="button" draggable title={`${name} — 끌어서 클립 사이 경계에 놓으세요 (누르면 고른 클립 앞에 넣기)`}
+    <div role="button" draggable data-trans={id} title={`${name} — 끌어서 클립 사이 경계에 놓으세요 (누르면 고른 클립 앞에 넣기)`}
       onDragStart={(e) => { e.dataTransfer.setData(DRAG_TRANS, JSON.stringify({ kind: "video", type: id } satisfies TransDrop)); e.dataTransfer.effectAllowed = "copy"; transDrag.audio = false; dragPic(e); }}
       onMouseEnter={() => setOn(true)} onMouseLeave={() => setOn(false)} onClick={onPick} style={{ cursor: "grab", minWidth: 0 }}>
       <div style={{ borderRadius: 8, overflow: "hidden", border: `2px solid ${on ? C.sel : "transparent"}`, background: "#2a2a2e", position: "relative" }}>
@@ -329,7 +329,7 @@ export function TransBin({ onPick }: { onPick?: (type: TransType) => void }) {
           {cat !== "__audio" && <label title="켜 두면 전환을 넣을 때 어울리는 효과음도 같이 들어가요" style={checkRow}><input type="checkbox" checked={sfx} onChange={(e) => { setSfx(e.target.checked); save(SFX_KEY, e.target.checked); }} style={checkBox} />효과음 넣기</label>}
         </div>
         {cat === "__audio" ? (
-          <div role="button" draggable title="크로스페이드 — A1 소리 경계에 끌어다 놓으면 앞 소리는 작아지고 뒤 소리는 커지며 이어져요"
+          <div role="button" draggable data-trans="audio-cross" title="크로스페이드 — A1 소리 경계에 끌어다 놓으면 앞 소리는 작아지고 뒤 소리는 커지며 이어져요"
             onDragStart={(e) => { e.dataTransfer.setData(DRAG_TRANS, JSON.stringify({ kind: "audio" } satisfies TransDrop)); e.dataTransfer.effectAllowed = "copy"; transDrag.audio = true; }}
             style={{ display: "flex", alignItems: "center", gap: 8, cursor: "grab", borderRadius: 8, padding: "10px 12px", background: "#2a2a2e", fontSize: 15, fontWeight: 700, color: C.text }}>
             <svg width="34" height="18" viewBox="0 0 34 18" fill="none" stroke="#2dd4bf" strokeWidth="2" strokeLinecap="round"><path d="M2 3l30 12" /><path d="M2 15L32 3" /></svg>

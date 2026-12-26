@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 22-1 막대 순위 경주 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/22.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>22-1 막대 순위 경주</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-22-1" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "years": [
+    "1년",
+    "2년",
+    "3년",
+    "4년"
+  ],
+  "unit": "%",
+  "items": [
+    [
+      "가 지역",
+      [
+        2,
+        3,
+        5,
+        9
+      ]
+    ],
+    [
+      "나 지역",
+      [
+        5,
+        6,
+        6,
+        7
+      ]
+    ],
+    [
+      "다 지역",
+      [
+        4,
+        5,
+        8,
+        8
+      ]
+    ],
+    [
+      "라 지역",
+      [
+        3,
+        4,
+        4,
+        5
+      ]
+    ],
+    [
+      "마 지역",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ]
+  ],
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-22-1"] = RE2.make({ id: "re-22-1", dark: false, push: true, cam: [[0,500,400,2],[0.2,960,540,1,1.2]], css: "", dur: 7, data: D,
+html(h, D) { return D.items.map(([n], i) => `<div class="p rw w${i}" style="left:140px;top:0;width:1640px;height:140px"><div class="p br b${i}" style="left:0;top:0;height:140px;border-radius:14px;background:#161616"></div><div class="p" style="left:36px;top:0;line-height:140px;font-size:62px;color:#fff;white-space:nowrap">${n}</div><div class="p v${i}" style="top:0;line-height:140px;font-size:62px;white-space:nowrap"></div></div>`).join("") + `<div class="p yr" style="right:150px;bottom:110px;font-size:240px;line-height:1;opacity:.12">${D.years[0]}</div>`; },
+play(tl, m, D) { const n = D.items.length, Y = D.years.length; const at = (a, t) => { const i = Math.min(Y - 2, Math.floor(t)), f = t - i, e = f * f * (3 - 2 * f); return a[i] + (a[i + 1] - a[i]) * e; }; m.val(0, Y - 1, 0.4, 5.2, (t) => { const v = D.items.map((x) => at(x[1], t)), mx = Math.max(...v); let lead = 0; v.forEach((a, i) => { if (a > v[lead]) lead = i; let r = 0; v.forEach((b, j) => { if (j !== i) r += 1 / (1 + Math.exp(-(b - a) * 9)); }); const W = 420 + (a / mx) * 1000; m.q(".w" + i)[0].style.transform = `translateY(${90 + r * 174}px)`; m.q(".b" + i)[0].style.width = W + "px"; const e = m.q(".v" + i)[0]; e.style.left = W + 24 + "px"; e.textContent = a.toFixed(1) + D.unit; }); v.forEach((_, i) => { m.q(".b" + i)[0].style.background = i === lead ? m.A : "#161616"; }); m.q(".yr")[0].textContent = D.years[Math.round(t)]; }, "none"); m.from(".rw", { x: -1800 }, 0, 0.8, "expo.out", 0.06); }
+});
+})();
+</script>
+</div>
+</body></html>

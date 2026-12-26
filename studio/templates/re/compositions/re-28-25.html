@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-25 문장 속 한 단어만 바뀜 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-25 문장 속 한 단어만 바뀜</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-25" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "월",
+  "k": [
+    "50만원",
+    "30만원",
+    "0원"
+  ],
+  "b": "이면?"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-25"] = RE2.make({ id: "re-28-25", dark: false, push: true, cam: [[0,960,540,1.7],[0.1,960,540,1,1]], css: "", dur: 4, data: D,
+html: (h, D) => `<div class="p" style="left:0;top:410px;width:1920px;display:flex;justify-content:center;align-items:center;gap:40px;font-size:220px;line-height:270px;white-space:nowrap"><span class="s2">${D.a}</span><span class="bx1" style="position:relative;display:inline-block;height:290px;background:${h.A};border-radius:36px;color:#fff;overflow:hidden">${D.k.map((x, i) => `<span class="k${i}" style="position:absolute;left:50px;top:8px">${x}</span>`).join("")}</span><span class="s2">${D.b}</span></div>`,
+play: (tl, m, D) => { const w = (i) => m.q(".k" + i)[0].offsetWidth + 100, b = m.q(".bx1")[0], p = [1, 0, 0], set = () => { b.style.width = w(0) + (w(1) - w(0)) * p[1] + (w(2) - w(1)) * p[2] + "px"; }; m.val(0, 1, 0, 3.9, set, "none"); [1, 2].forEach((i) => { const t = 0.2 + i * 0.95; m.val(0, 1, t, 0.55, (v) => { p[i] = v; set(); }, "expo.out"); tl.fromTo(m.q(".k" + i), { yPercent: 130 }, { yPercent: 0, duration: 0.55, ease: "expo.out" }, t); tl.to(m.q(".k" + (i - 1)), { yPercent: -130, duration: 0.4, ease: "expo.out" }, t); }); }
+});
+})();
+</script>
+</div>
+</body></html>

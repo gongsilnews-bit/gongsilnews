@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 32-4 유튜브 구독 자막 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/32.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>32-4 유튜브 구독 자막</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-32-4" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "이런 소식, 계속 볼까요",
+  "k": "구독",
+  "ph": "bldg"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-32-4"] = RE2.make({ id: "re-32-4", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.45)) + h.T(110, 610, 120, D.a, "t", { c: "#fff" }) + `<div class="p bt" style="left:110px;top:790px;width:400px;height:170px;border-radius:36px;background:${h.A};color:#fff;font-size:100px;line-height:164px;text-align:center">${D.k}</div><div class="p bl" style="left:560px;top:795px;width:160px;height:160px;transform-origin:50% 10%">${h.ic("bell", 160, "#fff", 5)}</div>`,
+play: (tl, m) => { m.from(".ai", { scale: 1.15 }, 0, 4, "power2.out"); m.rise(".t", 0.2); m.pop(".bt", 0.5); m.pop(".bl", 0.65); tl.to(m.q(".bt"), { scale: 0.88, duration: 0.1 }, 1.5); tl.to(m.q(".bt"), { scale: 1, background: "#fff", color: "#111", duration: 0.5, ease: "back.out(3)" }, 1.6); m.val(0, 1, 1.8, 1.1, (v) => { m.q(".bl")[0].style.rotate = Math.sin(v * 25) * 26 * (1 - v) + "deg"; }, "none"); }
+});
+})();
+</script>
+</div>
+</body></html>

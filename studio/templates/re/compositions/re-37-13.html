@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 37-13 남향집 햇빛 — 해가 지나는 길 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/37.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>37-13 남향집 햇빛 — 해가 지나는 길</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-37-13" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "from": 7,
+  "to": 18,
+  "e": "동",
+  "s": "남",
+  "w": "서",
+  "line": "남향은 낮 동안 볕이 듭니다",
+  "source": "이해를 돕는 그림"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-37-13"] = RE2.make({ id: "re-37-13", dark: false, push: true, cam: [[0,420,700,2.1],[0.6,960,540,1,1.1],[2.6,960,505,1.1,1],[4.7,960,540,1,0.8]], css: "", dur: 7, data: D,
+html(h, D) { const n = 61; return h.svg(`<g transform="translate(960 850)">${Array.from({ length: n }, (_, i) => `<rect class="tk" x="-2" y="-640" width="4" height="26" fill="#111" opacity="${i % 10 ? 0.25 : 0.6}" transform="rotate(${-90 + i * 3})"/>`).join("")}</g><circle class="sun" r="58" fill="${h.A}"/>`) + h.st(960, 850, 300, 200, `<b class="bx"><i class="sd" style="width:300px;height:620px;transform-origin:50% 0;background:linear-gradient(rgba(30,30,26,.4),rgba(30,30,26,0))"></i></b>` + h.tw(0, 0, 300, 5, 52, "k", 200), 3600) + h.T(960, 330, 150, `<span class="ck">07:00</span>`, "t", { a: "c" }) + h.T(190, 800, 72, D.e, "n1", { a: "c" }) + h.T(960, 36, 72, D.s, "n2", { a: "c" }) + h.T(1730, 800, 72, D.w, "n3", { a: "c" }) + h.T(960, 960, 54, D.line, "s2", { a: "c", c: h.A }); },
+play(tl, m, D) { m.view(74, 74, 0.5, 0.5, 6); const sun = m.q(".sun")[0], sd = m.q(".sd")[0], ck = m.q(".ck")[0]; tl.from(m.q(".tk"), { attr: { height: 0 }, duration: 0.4, stagger: 0.012 }, 0.1); m.rz(".k", 0.3); m.rise(".t", 0.4); m.rise(".n1", 0.5); m.rise(".n2", 0.8); m.rise(".n3", 1.1); m.val(0, 1, 0.9, 4.2, (t) => { const a = Math.PI * (1 - t), x = 960 + Math.cos(a) * 640, y = 850 - Math.sin(a) * 640; sun.setAttribute("cx", x); sun.setAttribute("cy", y); const mi = Math.round(((D.from + (D.to - D.from) * t) * 60) / 10) * 10; ck.textContent = String(Math.floor(mi / 60)).padStart(2, "0") + ":" + String(mi % 60).padStart(2, "0"); sd.style.transform = `translate3d(0,100px,0.5px) rotateZ(${-(t - 0.5) * 150}deg) scaleY(${0.45 + Math.abs(t - 0.5) * 1.1})`; }, "sine.inOut"); m.on(".k", 2.7); m.rise(".s2", 2.9); }
+});
+})();
+</script>
+</div>
+</body></html>

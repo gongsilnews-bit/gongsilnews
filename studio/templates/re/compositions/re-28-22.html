@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-22 색 띠가 지나가며 제목 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-22 색 띠가 지나가며 제목</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-22" data-width="1920" data-height="1080" data-start="0" data-duration="3.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "동네를 알면",
+  "b": "집이 보인다"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-22"] = RE2.make({ id: "re-28-22", dark: false, push: true, cam: [[0,700,400,1.6],[0.2,960,540,1,1.2]], css: "", dur: 3.4, data: D,
+html: (h, D) => [D.a, D.b].map((x, i) => `<div class="p" style="left:220px;top:${250 + i * 290}px;font-size:240px;line-height:270px;white-space:nowrap"><span class="tx${i}">${x}</span><div class="p bn${i}" style="left:-20px;top:0;width:calc(100% + 40px);height:270px;background:${i ? "#111" : h.A}"></div></div>`).join(""),
+play: (tl, m) => [0, 1].forEach((i) => { const t = 0.1 + i * 0.2, b = m.q(".bn" + i); m.set(".tx" + i, { opacity: 0 }, 0); tl.fromTo(b, { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.5, ease: "expo.inOut" }, t); tl.set(m.q(".tx" + i), { opacity: 1 }, t + 0.5); tl.set(b, { transformOrigin: "100% 50%" }, t + 0.52); tl.to(b, { scaleX: 0, duration: 0.6, ease: "expo.inOut" }, t + 0.53); })
+});
+})();
+</script>
+</div>
+</body></html>

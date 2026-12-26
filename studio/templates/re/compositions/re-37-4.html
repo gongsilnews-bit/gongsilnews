@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 37-4 전용면적과 공급면적 — 도면이 넓어짐 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/37.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>37-4 전용면적과 공급면적 — 도면이 넓어짐</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-37-4" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "전용면적",
+  "va": 84,
+  "b": "공급면적",
+  "vb": 112,
+  "rooms": [
+    "거실",
+    "방",
+    "방",
+    "방",
+    "주방"
+  ],
+  "com": "계단·복도",
+  "source": "예시 면적"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-37-4"] = RE2.make({ id: "re-37-4", dark: false, push: true, cam: [[0,1300,480,2],[0.8,960,540,1,1.1],[3.2,987.1428571428571,560,1.1,0.7],[5,960,540,1,0.8]], css: "", dur: 7, data: D,
+html(h, D) { const w = 14, X = 960, Y = 200, R = [[0, 260, 330, 330], [0, 0, 250, 260], [250, 0, 250, 260], [330, 260, 170, 330], [500, 0, 130, 590]]; const nm = [D.rooms[0], D.rooms[1], D.rooms[2], D.rooms[4], D.rooms[3]]; return h.svg(`<g transform="translate(${X} ${Y})"><rect class="fa" width="630" height="590" fill="${h.A}"/><g class="cm"><rect x="630" width="170" height="590" fill="#161616"/><text x="715" y="306" text-anchor="middle" font-size="34" fill="#fff">${D.com}</text></g>${R.map((r) => `<rect class="wl" x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="none" stroke="#111" stroke-width="${w}"/>`).join("")}${R.map((r, i) => `<text class="rn" x="${r[0] + r[2] / 2}" y="${r[1] + r[3] / 2 + 14}" text-anchor="middle" font-size="38" fill="#fff">${nm[i]}</text>`).join("")}</g>`) + h.T(156, 260, 72, D.a, "t", { c: h.A }) + h.T(156, 260, 72, D.b, "t2") + h.N(144, 360, 270, "㎡"); },
+play(tl, m, D) { m.draw(".wl", 0.1, 1.2); tl.from(m.q(".fa"), { scaleY: 0, transformOrigin: "50% 100%", duration: 0.9, ease: "expo.inOut" }, 1.2); m.fade(".rn", 1.7, { st: 0.06, y: 0 }); m.rise(".t", 1.2); m.fade(".nn", 1); const el = m.q(".nn")[0]; m.val(0, D.va, 1.2, 1.2, (v) => { el.textContent = Math.round(v); }); m.out(".t", 3.1); m.rise(".t2", 3.4); tl.from(m.q(".cm"), { scaleX: 0, transformOrigin: "0 50%", duration: 0.9, ease: "expo.inOut" }, 3.1); m.val(0, 1, 3.4, 1, (t) => { if (t > 0) el.textContent = Math.round(D.va + (D.vb - D.va) * t); }); }
+});
+})();
+</script>
+</div>
+</body></html>

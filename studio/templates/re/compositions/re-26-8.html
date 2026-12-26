@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 26-8 비스듬히 찢기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/26.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>26-8 비스듬히 찢기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-26-8" data-width="1920" data-height="1080" data-start="0" data-duration="3.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "계약서",
+  "b": "다시 쓴다",
+  "pa": "office",
+  "bg": "orange"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-26-8"] = RE2.make({ id: "re-26-8", dark: false, push: false, cam: null, css: "", dur: 3.2, data: D,
+html(h, D) { const s = h.AB(D); return s + s.slice(s.indexOf('<div class="p A"')).replace('class="p A"', 'class="p A2"'); },
+play(tl, m) { m.ab(); m.set(".A", { clipPath: "polygon(0 0,100% 0,100% 36%,0 66%)" }, 0); m.set(".A2", { clipPath: "polygon(0 66%,100% 36%,100% 100%,0 100%)" }, 0); m.to(".A", { x: 130, y: -950, rotation: -5 }, 1.15, 0.95); m.to(".A2", { x: -130, y: 950, rotation: 5 }, 1.15, 0.95); m.rise(".tb", 1.6); }
+});
+})();
+</script>
+</div>
+</body></html>

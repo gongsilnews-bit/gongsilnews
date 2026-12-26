@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 35-7 빛점 사이로 날아감 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/35.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>35-7 빛점 사이로 날아감</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-35-7" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "더 멀리"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-35-7"] = RE2.make({ id: "re-35-7", dark: true, push: false, cam: null, css: "", dur: 5, data: D,
+html: (h, D) => `<canvas class="p cv" width="1920" height="1080" style="left:0;top:0"></canvas>` + h.C(370, 330, D.a, "t"),
+play: (tl, m) => { const g = m.q(".cv")[0].getContext("2d"); m.val(0, 1, 0, 5, (v) => { g.clearRect(0, 0, 1920, 1080); const T = 3.2 * (1 - (1 - v) ** 3), sp = (1 - v) ** 2; for (let i = 0; i < 420; i++) { const H = (n) => { const q = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return q - Math.floor(q); }, a = H(1) * 6.2832, r = 120 + H(2) * 900, z = 1 - (H(3) + T) % 1, k = 0.42 / (z + 0.04), k2 = 0.42 / (z + 0.04 + 0.05 * sp), x = Math.cos(a) * r, y = Math.sin(a) * r; g.strokeStyle = i % 11 ? `rgba(244,243,239,${Math.min(1, (1 - z) * 1.5)})` : `rgba(255,90,31,${Math.min(1, (1 - z) * 1.6)})`; g.lineWidth = Math.min(9, 1.6 * k); g.lineCap = "round"; g.beginPath(); g.moveTo(960 + x * k2, 540 + y * k2); g.lineTo(960 + x * k + 0.01, 540 + y * k); g.stroke(); } }, "none"); m.rise(".t", 1.3, { d: 1 }); }
+});
+})();
+</script>
+</div>
+</body></html>

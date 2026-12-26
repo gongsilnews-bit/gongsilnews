@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 39-1 계약 네 걸음 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/39.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>39-1 계약 네 걸음</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-39-1" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "items": [
+    [
+      "확인",
+      "등기부·현장"
+    ],
+    [
+      "계약",
+      "계약금"
+    ],
+    [
+      "중도금",
+      "약속한 날"
+    ],
+    [
+      "잔금",
+      "열쇠·등기"
+    ]
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-39-1"] = RE2.make({ id: "re-39-1", dark: false, push: true, cam: [[0,320,530,2.3],[0.8,760,530,2.3,0.6],[1.75,1200,530,2.3,0.6],[2.7,1610,530,2.3,0.6],[3.8,960,540,1,1]], css: "", dur: 6, data: D,
+html: (h, D) => D.items.map(([a, b], i) => `<div class="p" style="left:${110 + i * 440}px;top:290px;width:420px"><div style="font-size:250px;line-height:1;color:${h.A}"><span class="mk"><span class="n${i}">${i + 1}</span></span></div><div style="font-size:116px;line-height:1.25;white-space:nowrap"><span class="mk"><span class="n${i}">${a}</span></span></div><div class="s" style="font-size:46px;white-space:nowrap;opacity:.6"><span class="mk"><span class="n${i}">${b}</span></span></div></div>`).join("") + `<div class="p ln" style="left:110px;top:770px;width:1700px;height:10px;background:#111"></div>`,
+play: (tl, m, D) => { D.items.forEach((_, i) => m.rise(".n" + i, 0.05 + i * 0.95, { st: 0.09 })); m.gx(".ln", 0, { d: 4, e: "power1.inOut" }); }
+});
+})();
+</script>
+</div>
+</body></html>

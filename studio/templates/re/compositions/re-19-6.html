@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 19-6 일반 미분양과 준공 후 미분양 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/19.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>19-6 일반 미분양과 준공 후 미분양</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-19-6" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "미분양에도 두 가지",
+  "source": "",
+  "a": [
+    "일반 미분양",
+    "짓는 중에 안 팔린 집"
+  ],
+  "b": [
+    "준공 후 미분양",
+    "다 지었는데 안 팔린 집"
+  ],
+  "st": "더 위험"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-19-6"] = RE.make({ id: "re-19-6", bg: "mustard", dur: 7, data: D,
+build(k, D) { const C = k.C, bld = (o) => k.apt({ w: 260, d: 150, h: 470, fl: 14, cols: 6, ...o }); return `<g transform="translate(960 890)">${k.shadow(420, 90)}</g><g class="sa">` + k.g("cr", 1240, 880, k.crane(C.red, 560)) + k.g("bd", 960, 880, bld({ ac: C.blue, glass: "#8cc7e4" }) + (() => { const P = k.iso(272, 162); return k.poly([P(0, 162, 0), P(272, 162, 0), P(272, 162, 210), P(0, 162, 210)], "#3f9a6b") + k.poly([P(272, 162, 0), P(272, 0, 0), P(272, 0, 210), P(272, 162, 210)], "#2c7a52") + `<g transform="translate(-70 -60) matrix(.866 .5 0 1 0 0)">${k.t(0, 0, "공사 중", { s: 60, c: "#fff" })}</g>`; })()) + `</g><clipPath id="wp"><rect class="wr" x="560" y="150" width="1360" height="930"/></clipPath><g clip-path="url(#wp)"><rect x="560" y="150" width="1360" height="930" fill="#8e97a3" class="gg"/><g transform="translate(960 890)">${k.shadow(420, 90)}</g><g transform="translate(960 880)">${bld({ ac: "#6d7681", c: "#dcdcd6", glass: "#4a5666" })}</g></g><g class="wl">${k.rect(-7, 150, 14, 930, "#fff")}</g>`
+      + k.g("ta", 288, 380, k.rect(-260, -80, 520, 190, "#dfe8f7", 26) + k.t(0, -6, D.a[0], { s: 62, c: C.blue }) + k.t(0, 66, D.a[1], { s: 40 })) + k.g("tb", 1590, 380, k.rect(-280, -80, 560, 190, C.ink, 26) + k.t(0, -6, D.b[0], { s: 62, c: C.yellow }) + k.t(0, 66, D.b[1], { s: 40, c: "#fff" })) + k.g("st", 1590, 740, k.stamp(D.st, { s: 130 })); },
+play(tl, k) { k.grow("bd", 0.3); k.grow("cr", 0.7); k.pop("ta", 1.2); tl.fromTo(k.q("wr"), { attr: { x: 1920, width: 0 } }, { attr: { x: 570, width: 1350 }, duration: 1.1, ease: "power3.inOut" }, 2.7); tl.fromTo(k.q("wl"), { x: 1940 }, { x: 570, duration: 1.1, ease: "power3.inOut" }, 2.7); k.pop("tb", 3.8); k.slam("st", 4.8); }
+});
+})();
+</script>
+</div>
+</body></html>

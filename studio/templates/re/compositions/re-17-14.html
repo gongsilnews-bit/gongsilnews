@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 17-14 땅값과 건물값 — 시간이 갈수록 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/17.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>17-14 땅값과 건물값 — 시간이 갈수록</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-17-14" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "건물은 낡고, 땅은 남는다",
+  "source": "이해를 돕는 그림 — 실제 가치는 매물마다 달라요",
+  "a": [
+    "새 집",
+    45,
+    55
+  ],
+  "b": [
+    "오래된 집",
+    78,
+    14
+  ],
+  "names": [
+    "땅",
+    "건물"
+  ],
+  "end": "남는 건 땅"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-17-14"] = RE.make({ id: "re-17-14", bg: "cream", dur: 6, data: D,
+build(k, D) { const C = k.C, bar = (x, d, n) => { const h1 = d[1] * 5.6, h2 = d[2] * 5.6; return k.g("ld" + n, x, 900, k.rect(-105, -h1, 210, h1, "#8d97ad") + k.rect(-105, -h1, 210, 24, "#9dbfab") + k.t(0, -h1 / 2 + 20, D.names[0], { s: 56, c: "#fff" })) + k.g("bl" + n, x, 900 - h1, k.rect(-105, -h2, 210, h2 - 5, C.orange, 6) + k.t(0, -h2 / 2 + 18, D.names[1], { s: Math.min(56, h2 * 0.62), c: "#fff" })) + k.g("nm" + n, x, 975, k.t(0, 0, d[0], { s: 48 })); };
+    return `<g transform="translate(500 760)">${k.box(420, 420, 110, "#8d97ad", { t: "#c3d9cb" })}</g>` + k.g("hs", 500, 650, k.house({ w: 270, d: 230, h: 170, rh: 120 })) + `<g class="ol" opacity="0"><g transform="translate(500 650)">${k.house({ w: 270, d: 230, h: 170, rh: 120, rc: "#9a8f88", c: "#d5cfc3" })}<path d="M-90 -20l26 40-16 22 30 36M150 -60l-20 34 14 30" stroke="#857c6f" stroke-width="7" fill="none"/></g></g>` + k.line(960, 900, 1790, 900, "#c9cedb", 6) + bar(1160, D.a, 1) + bar(1580, D.b, 2) + k.g("ar", 1290, 640, k.arrow(160, 46, C.ink)) + k.g("ed", 500, 960, k.stamp(D.end, { s: 80, r: -5 })); },
+play(tl, k) { k.grow("hs", 0.4); k.grow("ld1", 1); k.grow("bl1", 1.4); k.fade("nm1", 1.4); k.wide("ar", 2.1); tl.to(k.q("ol"), { opacity: 1, duration: 0.8, ease: "none" }, 2.3); tl.to(k.q("hs"), { opacity: 0, duration: 0.1 }, 3.1); k.grow("ld2", 2.6, { d: 1 }); k.grow("bl2", 3.1); k.fade("nm2", 2.7); k.slam("ed", 4); }
+});
+})();
+</script>
+</div>
+</body></html>

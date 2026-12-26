@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 31-10 뒤섞이다 풀리는 자막 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/31.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>31-10 뒤섞이다 풀리는 자막</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-31-10" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "비밀은 층수에 있다",
+  "ph": "bldg"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-31-10"] = RE2.make({ id: "re-31-10", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.5)) + `<div class="p" style="left:0;top:720px;width:1920px;display:flex;justify-content:center;font-size:170px;line-height:1.2;color:#fff">${[...D.a].map((c) => `<span class="ch" style="width:${c === " " ? 60 : 158}px;text-align:center">${c}</span>`).join("")}</div>`,
+play: (tl, m, D) => { m.from(".ai", { scale: 1.15 }, 0, 4, "power2.out"); const P = "가나다라마바사아자차카타파하집방층문길터", c = [...m.q(".ch")], T = [...D.a]; m.val(0, 70, 0, 2.4, (v) => { const k = Math.floor(v); c.forEach((x, i) => { const on = k >= 8 + i * 6; if (T[i] !== " ") { x.textContent = on ? T[i] : P[(k * 7 + i * 5) % P.length]; x.style.opacity = on ? 1 : k > i * 4 ? 0.35 : 0; x.style.color = on && k < 14 + i * 6 ? "#ff5a1f" : "#fff"; } }); }, "none"); }
+});
+})();
+</script>
+</div>
+</body></html>

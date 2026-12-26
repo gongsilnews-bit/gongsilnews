@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 33-1 제목에 굵은 칠 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/33.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>33-1 제목에 굵은 칠</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-33-1" data-width="1920" data-height="1080" data-start="0" data-duration="3.8" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "처음 하는",
+  "b": "전세 계약"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-33-1"] = RE2.make({ id: "re-33-1", dark: false, push: true, cam: [[0,700,420,1.7],[0.2,960,540,1,1.1]], css: "", dur: 3.8, data: D,
+html: (h, D) => h.svg(`<g fill="none" stroke="${h.A}" stroke-linecap="round"><path class="l" d="M230 735C560 700 900 728 1240 700" stroke-width="86"/><path class="l2" d="M300 800C620 772 930 790 1300 770" stroke-width="52"/></g>`) + h.T(220, 230, 240, D.a, "t") + h.T(214, 510, 290, D.b, "t"),
+play: (tl, m) => { m.rise(".t", 0, { st: 0.15 }); m.draw(".l", 0.85, 0.45); m.draw(".l2", 1.25, 0.4); }
+});
+})();
+</script>
+</div>
+</body></html>

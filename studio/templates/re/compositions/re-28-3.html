@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-3 한 단어씩 화면 가득 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-3 한 단어씩 화면 가득</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-3" data-width="1920" data-height="1080" data-start="0" data-duration="3.8" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "집은",
+    "사는",
+    "것이",
+    "아니라?"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-3"] = RE2.make({ id: "re-28-3", dark: false, push: true, cam: [[0,960,540,1],[0.1,960,540,1,0.1]], css: "", dur: 3.8, data: D,
+html: (h, D) => D.a.map((x, i) => h.F(h.W([210, 210, 210, 290][i], [600, 600, 600, 440][i], x, "w" + i), "b" + i, `background:${["#f4f4f0", "#0c0c0d", "#f4f4f0", "#ff5a1f"][i]};color:${["#111", "#fff", "#111", "#fff"][i]}`)).join(""),
+play: (tl, m, D) => D.a.forEach((_, i) => { const t = [0, 0.55, 1.1, 1.65][i]; m.set(".b" + i, { opacity: i ? 0 : 1 }, 0); if (i) m.set(".b" + i, { opacity: 1 }, t); tl.fromTo(m.q(".w" + i), { scale: 0.86 }, { scale: 1.02, duration: 0.6, ease: "expo.out", immediateRender: !i }, t); })
+});
+})();
+</script>
+</div>
+</body></html>

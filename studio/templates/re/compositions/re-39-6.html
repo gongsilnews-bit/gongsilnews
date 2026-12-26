@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 39-6 두 가지를 반반으로 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/39.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>39-6 두 가지를 반반으로</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-39-6" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "짓는 중",
+    "일반 미분양"
+  ],
+  "b": [
+    "다 지었는데",
+    "준공 후 미분양"
+  ],
+  "k": "더 위험"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-39-6"] = RE2.make({ id: "re-39-6", dark: false, push: true, cam: [[0,520,500,1.7],[0.9,960,540,1,1],[2.5,1010,550,1.05,0.5],[3.5,960,540,1,0.8]], css: "", dur: 5, data: D,
+html: (h, D) => h.T(120, 330, 170, D.a[0], "a1") + h.T(126, 560, 74, D.a[1], "a1", { b: 1, o: 0.65 }) + `<div class="p dk" style="left:960px;top:-300px;width:1700px;height:1700px;background:#0c0c0d;color:#fff"><div class="p" style="left:90px;top:630px;font-size:170px;line-height:1.2;white-space:nowrap">${D.b[0]}</div><div class="p s" style="left:96px;top:860px;font-size:74px;opacity:.7;white-space:nowrap">${D.b[1]}</div><div class="p kk" style="left:90px;top:1020px;padding:0 40px;background:${h.A};font-size:90px;line-height:136px;white-space:nowrap">${D.k}</div></div>`,
+play: (tl, m) => { m.rise(".a1", 0.1, { st: 0.12 }); tl.from(m.q(".dk"), { x: 1100, duration: 0.9, ease: "expo.inOut" }, 1); tl.fromTo(m.q(".kk"), { scale: 0, rotation: -20 }, { scale: 1, rotation: -4, duration: 0.6, ease: "back.out(2)" }, 2.6); }
+});
+})();
+</script>
+</div>
+</body></html>

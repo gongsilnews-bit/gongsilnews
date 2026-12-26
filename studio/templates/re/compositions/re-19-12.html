@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 19-12 용어 카드 — 네온 낱말과 풀이 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/19.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>19-12 용어 카드 — 네온 낱말과 풀이</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-19-12" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "",
+  "source": "",
+  "word": "근저당",
+  "lines": [
+    "집을 맡기고 돈을 빌릴 때",
+    "등기부에 적어 두는 표시"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-19-12"] = RE.make({ id: "re-19-12", bg: "navy", dur: 5, data: D,
+build(k, D) { const C = k.C, S = Math.min(240, 1050 / k.tw(D.word, 1)), ch = [...D.word]; let x = 150; const w = k.tw(D.word, S); return `<g opacity=".06" class="bgw">${k.t(960, 860, D.word, { s: 760, c: "#fff" })}</g>` + ch.map((c) => { const cw = k.tw(c, S), g = k.g("ch", x + cw / 2, 520, k.t(0, 0, c, { s: S, c: C.yellow, st: "#0d1730", sw: 26 })); x += cw; return g; }).join("") + k.path("ul", `M160 575H${150 + w}`, C.yellow, 18) + D.lines.map((t, i) => k.g("ln", 160, 700 + i * 100, k.t(0, 0, t, { s: 70, c: "#fff", a: "start" }))).join("") + k.g("hd", 1520, 790, k.circ(0, -130, 250, "rgba(255,255,255,.1)") + `<path d="M-230 40C-150 -10 -60 0 0 20C80 30 170 -30 210 -14C240 0 210 40 150 80C90 118 0 130 -80 120L-230 150Z" fill="#f6cda6"/><path d="M-330 30H-220V160H-330Z" fill="${C.orange}"/><g class="hs"><g transform="translate(0 10)">${k.house({ w: 220, d: 185, h: 140, rh: 100, noShadow: 1 })}</g></g>`) + k.g("cn", 1740, 520, k.coin(56)); },
+play(tl, k) { k.fade("bgw", 0.1); tl.to(k.q("bgw"), { x: -80, duration: 4.8, ease: "none" }, 0); k.pop("ch", 0.3, { st: 0.13, e: "back.out(2.6)" }); k.draw("ul", 0.95, { d: 0.5 }); k.slide("ln", 1.4, { y: 50, st: 0.3 }); k.pop("hd", 1); tl.to(k.q("hs"), { y: -50, duration: 0.22, ease: "power2.out", yoyo: true, repeat: 3 }, 2.2); k.pop("cn", 2.6); }
+});
+})();
+</script>
+</div>
+</body></html>

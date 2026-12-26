@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 22-4 촘촘한 막대 가운데 하나 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/22.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>22-4 촘촘한 막대 가운데 하나</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-22-4" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "hot": 21,
+  "label": "가장 많았던 날",
+  "v": "142건",
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-22-4"] = RE2.make({ id: "re-22-4", dark: false, push: true, cam: [[0,1300,640,2.6],[0.2,960,540,1,1.4]], css: "", dur: 4, data: D,
+html(h, D) { const n = 30, H = (i) => 150 + 180 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6)) + i * 4, X = (i) => 160 + i * 53.6; return Array.from({ length: n }, (_, i) => `<div class="p ${i === D.hot ? "ho" : "br"}" style="left:${X(i)}px;bottom:150px;width:34px;height:${i === D.hot ? 520 : H(i)}px;border-radius:8px;background:${i === D.hot ? h.A : "#1a1a1a"}"></div>`).join("") + h.T(X(D.hot) - 30, 230, 190, D.v, "t", { a: "r", c: h.A }) + h.T(X(D.hot) - 30, 180, 50, D.label, "s2", { a: "r", b: 1, o: 0.65 }); },
+play(tl, m) { m.gy(".br", 0.1, { st: 0.03, d: 0.7 }); m.gy(".ho", 1.4, { d: 0.7 }); m.rise(".t", 1.6); m.rise(".s2", 1.7); }
+});
+})();
+</script>
+</div>
+</body></html>

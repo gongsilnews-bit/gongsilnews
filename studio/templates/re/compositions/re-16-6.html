@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 16-6 아파트 층이 쌓이는 막대 그래프 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/16.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>16-6 아파트 층이 쌓이는 막대 그래프</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-16-6" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "㎡당 가격 비교",
+  "source": "예시 숫자 — 실제 시세로 바꾸세요",
+  "unit": "만원",
+  "items": [
+    [
+      "가 단지",
+      620
+    ],
+    [
+      "나 단지",
+      780
+    ],
+    [
+      "다 단지",
+      1150
+    ],
+    [
+      "라 단지",
+      900
+    ]
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-16-6"] = RE.make({ id: "re-16-6", bg: "teal", dur: 6, data: D,
+build(k, D) { const C = k.C, mx = Math.max(...D.items.map((x) => x[1])); return `<ellipse cx="960" cy="890" rx="880" ry="120" fill="rgba(0,0,0,.14)"/>` + D.items.map((x, i) => { const h = (x[1] / mx) * 520, X = 330 + i * 420, top = x[1] === mx; return `<clipPath id="fc${i}"><rect class="fl${i}" x="-200" y="${-h - 160}" width="400" height="${h + 300}"/></clipPath>` + k.g("ap", X, 850, `<g clip-path="url(#fc${i})">${k.apt({ w: 170, d: 100, h, ac: top ? C.orange : "#5b7fb8", no: String(101 + i) })}</g>`) + k.g("lb", X, 985, k.t(0, 0, x[0], { s: 44, c: "#fff" })) + k.g("tg" + (top ? " best" : ""), X, 850 - h - 96, k.rect(-120, -40, 240, 80, top ? C.yellow : "#fff", 40) + k.t(0, 17, x[1], { s: 46, cls: "c" + i, c: C.ink })); }).join("") + k.t(1770, 240, "(단위 " + D.unit + ")", { s: 32, b: 1, c: "#d8f1ef", a: "end" }); },
+play(tl, k, D) { const mx = Math.max(...D.items.map((x) => x[1])); D.items.forEach((x, i) => { const h = (x[1] / mx) * 520, at = 0.6 + i * 0.35; tl.from(k.q("fl" + i), { attr: { y: 60 }, duration: 1.2, ease: "steps(12)" }, at); k.count("c" + i, 0, x[1], at, 1.2); tl.from(k.q("tg")[i], { y: h - 20, duration: 1.2, ease: "steps(12)" }, at); tl.from(k.q("tg")[i], { opacity: 0, duration: 0.2 }, at); }); k.fade("lb", 0.5, { st: 0.35 }); k.punch("best", 3.1, { k: 1.3 }); }
+});
+})();
+</script>
+</div>
+</body></html>

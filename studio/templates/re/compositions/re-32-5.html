@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 32-5 후기 한마디 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/32.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>32-5 후기 한마디</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-32-5" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "받은 후기를",
+    "여기에 넣으세요"
+  ],
+  "b": "손님 이름 · 지역"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-32-5"] = RE2.make({ id: "re-32-5", dark: true, push: true, cam: [[0,960,540,1],[0.9,860,560,1.12,0.5],[1.7,960,540,1,0.8]], css: "", dur: 4, data: D,
+html: (h, D) => `<div class="p q" style="left:180px;top:90px;font-size:560px;line-height:1;color:${h.A}">“</div>` + D.a.map((x, i) => h.T(190, 400 + i * 210, 180, x, "t")).join("") + h.T(196, 860, 56, D.b, "t2", { b: 1, o: 0.6 }),
+play: (tl, m) => { tl.from(m.q(".q"), { scale: 4, x: 700, y: 500, transformOrigin: "0% 0%", duration: 1, ease: "expo.inOut" }, 0); m.rise(".t", 0.85, { st: 0.16 }); m.rise(".t2", 1.4); }
+});
+})();
+</script>
+</div>
+</body></html>

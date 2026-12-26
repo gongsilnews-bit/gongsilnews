@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 29-10 낱말이 차례로 켜짐 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/29.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>29-10 낱말이 차례로 켜짐</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-29-10" data-width="1920" data-height="1080" data-start="0" data-duration="4.6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "싸다고 다 좋은",
+    "집은 아닙니다",
+    "이유를 물어보세요"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-29-10"] = RE2.make({ id: "re-29-10", dark: true, push: true, cam: [[0,700,300,1.6],[1.2,760,540,1.4,0.7],[2.5,960,540,1,0.9]], css: "", dur: 4.6, data: D,
+html: (h, D) => `<div class="p" style="left:200px;top:180px;font-size:200px;line-height:240px;white-space:nowrap">${D.a.map((l) => l.split(" ").map((w) => `<span class="w" style="color:#3a3a3d">${w}</span>`).join(" ")).join("<br>")}</div>`,
+play: (tl, m) => { const w = m.q(".w"); w.forEach((x, i) => tl.to(x, { color: i === w.length - 1 ? m.A : "#fff", duration: 0.18 }, 0.3 + i * 0.4)); }
+});
+})();
+</script>
+</div>
+</body></html>

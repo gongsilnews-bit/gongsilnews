@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 19-5 청약부터 입주까지 진행 줄 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/19.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>19-5 청약부터 입주까지 진행 줄</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-19-5" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "청약에서 입주까지",
+  "source": "",
+  "items": [
+    "모집공고",
+    "청약 신청",
+    "당첨 발표",
+    "계약",
+    "중도금",
+    "입주"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-19-5"] = RE.make({ id: "re-19-5", bg: "sky", dur: 7, data: D,
+build(k, D) { const C = k.C, n = D.items.length, X = (i) => 230 + (i * 1460) / (n - 1); return `<ellipse cx="960" cy="700" rx="560" ry="90" fill="#c3d9cb"/>` + k.g("cr", 1240, 690, k.crane(C.orange, 400)) + [[800, 670, 340], [1030, 710, 400]].map((p, i) => `<clipPath id="gr${i}"><rect class="gr" x="-220" y="${-p[2] - 120}" width="440" height="${p[2] + 260}"/></clipPath><g transform="translate(${p[0]} ${p[1]})" clip-path="url(#gr${i})">${k.apt({ h: p[2], ac: C.blue, no: String(101 + i) })}</g>`).join("") + k.line(X(0), 850, X(n - 1), 850, "#fff", 20) + k.path("rd", `M${X(0)} 850H${X(n - 1)}`, C.yellow, 20) + D.items.map((t, i) => k.g("dt", X(i), 850, k.circ(0, 0, 40, "#fff", `stroke="${C.ink}" stroke-width="7"`)) + k.g("ck c" + i, X(i), 850, k.check(43)) + k.g("tx", X(i), 960, k.t(0, 0, t, { s: 50 }))).join("") + k.g("ky", 1690, 760, `<g transform="rotate(20)">${k.circ(0, -130, 42, "none", `stroke="${C.yellow}" stroke-width="22"`)}${k.rect(-10, -92, 20, 112, C.yellow, 4)}${k.rect(8, -30, 34, 17, C.yellow, 3)}${k.rect(8, 0, 26, 17, C.yellow, 3)}</g>`); },
+play(tl, k, D) { const n = D.items.length; k.pop("dt", 0.3, { st: 0.06 }); k.fade("tx", 0.6, { st: 0.06 }); k.grow("cr", 0.8); k.draw("rd", 1.1, { d: 4, e: "none" }); D.items.forEach((t, i) => { const at = 1.1 + (4 * i) / (n - 1); k.pop("c" + i, at, { d: 0.35 }); k.punch([k.q("tx")[i]], at, { k: 1.18 }); }); tl.from(k.q("gr"), { attr: { y: 150 }, duration: 2.4, ease: "steps(14)" }, 2.7); tl.to(k.q("cr"), { opacity: 0, duration: 0.3 }, 5); k.drop("ky", 5.1); }
+});
+})();
+</script>
+</div>
+</body></html>

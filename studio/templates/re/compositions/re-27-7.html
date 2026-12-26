@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 27-7 카메라 플래시 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/27.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>27-7 카메라 플래시</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-27-7" data-width="1920" data-height="1080" data-start="0" data-duration="3.8" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "현장에서",
+  "ph": "sale"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-27-7"] = RE2.make({ id: "re-27-7", dark: false, push: true, cam: [[0,960,540,1.12],[0.95,960,540,1,0.6]], css: "", dur: 3.8, data: D,
+html: (h, D) => h.F(`<div class="p pr" style="left:0;top:0;width:1920px;height:1080px;background:#fff;box-shadow:0 60px 120px -30px rgba(0,0,0,.4)">${h.ph(D.ph, "inset:0", "im")}</div>`) + h.T(1290, 450, 135, D.a, "t") + h.F("", "wh", "background:#fff"),
+play: (tl, m) => { m.set(".wh", { opacity: 0 }, 0); for (const t of [0.7, 0.95]) { tl.set(m.q(".wh"), { opacity: 1 }, t); tl.to(m.q(".wh"), { opacity: 0, duration: t > 0.9 ? 0.6 : 0.2, ease: "power2.out" }, t + 0.04); } tl.set(m.q(".im"), { inset: "50px 50px 130px 50px" }, 0.95); tl.to(m.q(".pr"), { scale: 0.58, x: -320, rotation: -5, duration: 1, ease: "expo.out" }, 0.97); m.rise(".t", 1.4); }
+});
+})();
+</script>
+</div>
+</body></html>

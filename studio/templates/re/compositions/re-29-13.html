@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 29-13 선이 따라가며 가리킴 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/29.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>29-13 선이 따라가며 가리킴</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-29-13" data-width="1920" data-height="1080" data-start="0" data-duration="4.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "집",
+    "지하철역",
+    "회사"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-29-13"] = RE2.make({ id: "re-29-13", dark: false, push: true, cam: [[0,330,780,2.2],[0.35,860,460,1.9,1.1],[1.4,1500,420,1.9,1.1],[2.75,960,540,1,0.9]], css: "", dur: 4.4, data: D,
+html: (h, D) => h.svg(`<path d="M260 780C520 780 520 380 860 380S1240 700 1660 300" fill="none" stroke="#dcdcd5" stroke-width="30" stroke-linecap="round"/><path class="l" d="M260 780C520 780 520 380 860 380S1240 700 1660 300" fill="none" stroke="${h.A}" stroke-width="30" stroke-linecap="round"/>${[[260, 780], [860, 380], [1660, 300]].map(([x, y], i) => `<circle class="d${i}" cx="${x}" cy="${y}" r="40" fill="#111"/>`).join("")}`) + [[260, 850], [860, 180], [1640, 390]].map(([x, y], i) => h.T(x, y, 110, D.a[i], "t" + i, { a: "c" })).join(""),
+play: (tl, m) => { m.draw(".l", 0.3, 2.1, "power1.inOut"); [0.05, 1.05, 2.3].forEach((t, i) => { m.pop(".d" + i, t, { d: 0.5 }); m.rise(".t" + i, t + 0.1); }); }
+});
+})();
+</script>
+</div>
+</body></html>

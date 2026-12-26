@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 32-10 대화가 쌓임 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/32.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>32-10 대화가 쌓임</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-32-10" data-width="1920" data-height="1080" data-start="0" data-duration="4.8" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    [
+      "집 아직 있나요?",
+      0
+    ],
+    [
+      "네, 있습니다",
+      1
+    ],
+    [
+      "오늘 볼 수 있을까요?",
+      0
+    ],
+    [
+      "세 시 어떠세요?",
+      1
+    ]
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-32-10"] = RE2.make({ id: "re-32-10", dark: false, push: true, cam: [[0,620,240,1.8],[0.7,1300,440,1.7,0.6],[1.45,760,640,1.6,0.6],[2.2,1240,840,1.6,0.6],[3,960,540,1,0.9]], css: "", dur: 4.8, data: D,
+html: (h, D) => `<div class="p ls" style="left:260px;top:120px;width:1400px">${D.a.map(([x, r], i) => `<div class="m${i}" style="height:215px;display:flex;justify-content:${r ? "flex-end" : "flex-start"}"><div class="b${i}" style="height:180px;padding:0 60px;border-radius:${r ? "60px 60px 12px 60px" : "60px 60px 60px 12px"};background:${r ? h.A : "#fff"};color:${r ? "#fff" : "#111"};font-size:92px;line-height:176px;box-shadow:0 30px 50px -24px rgba(30,30,25,.25);transform-origin:${r ? "100%" : "0%"} 100%">${x}</div></div>`).join("")}</div>`,
+play: (tl, m, D) => D.a.forEach((_, i) => tl.from(m.q(".b" + i), { scale: 0, duration: 0.55, ease: "back.out(1.5)" }, 0.1 + i * 0.75))
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 17-11 역세권 반경 — 걸어서 몇 분 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/17.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>17-11 역세권 반경 — 걸어서 몇 분</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-17-11" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "역세권",
+  "source": "이해를 돕는 그림 — 실제 거리는 지도에서 확인",
+  "st": "역",
+  "r": [
+    "250m",
+    "500m"
+  ],
+  "walk": "걸어서 5분"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-17-11"] = RE.make({ id: "re-17-11", bg: "sage", dur: 6, data: D,
+build(k, D) { const C = k.C, cx = 960, cy = 610, ring = (r, c, cls, op) => `<g transform="translate(${cx} ${cy})"><ellipse class="${cls}" rx="${r}" ry="${r * 0.56}" fill="${c}" opacity="${op}"/></g>`; const L = [[620, 560, 0], [780, 800, 0], [1180, 470, 0], [1270, 720, 0], [330, 700, 1], [520, 890, 1], [1500, 560, 1], [1560, 850, 1], [430, 440, 1], [1390, 390, 1]].sort((a, b) => a[1] - b[1]);
+    return `<path d="M0 700 L1920 470M300 1080 L1500 180" stroke="#fff" stroke-width="54" opacity=".75"/>` + ring(780, "#fff", "r2", 0.35) + ring(430, C.yellow, "r1", 0.6) + k.g("rt", cx - 430, cy, k.tag(D.r[0], { s: 36, bg: C.orange })) + k.g("rt", cx - 780, cy, k.tag(D.r[1], { s: 36, bg: C.gray })) + k.dots("wd", k.arc3([950, 640], [1010, 780], [1215, 745]), 11, C.red, 9) + L.map((p, i) => k.g(p[2] ? "far" : "near", p[0], p[1], p[2] ? k.house({ w: 90, d: 76, h: 58, rh: 44, rc: "#93a08f", c: "#e2e6dc" }) : k.apt({ w: 104, d: 60, h: 180 + (i % 3) * 30, cols: 3, fl: 8, ac: C.teal }))).join("")
+      + k.g("st", cx, cy, k.shadow(60, 20) + k.rect(-7, -120, 14, 120, C.ink) + k.rect(-92, -220, 184, 110, C.blue, 20) + k.t(0, -142, D.st, { s: 78, c: "#fff" })) + `<g class="me">${k.person({ c: C.red, s: 0.75 })}</g>` + k.g("wk", 1090, 900, k.tag(D.walk, { s: 62, bg: C.red })); },
+play(tl, k) { k.drop("st", 0.3); k.pop("r1", 0.9, { e: "power3.out", d: 0.8 }); k.grow("near", 1.2, { st: 0.12 }); k.pop("r2", 1.6, { e: "power3.out", d: 0.9 }); k.grow("far", 1.9, { st: 0.07 }); k.pop("rt", 2.4, { st: 0.2 }); k.fade("wd", 2.8, { st: 0.08, d: 0.08 }); k.ride("me", k.k.arc3([950, 640], [1010, 780], [1215, 745]), 2.9, 1.2); tl.from(k.q("me"), { opacity: 0, duration: 0.1 }, 2.8); k.pop("wk", 4); }
+});
+})();
+</script>
+</div>
+</body></html>

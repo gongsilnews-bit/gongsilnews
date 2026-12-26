@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 34-5 제목 둘레에 사진 모임 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/34.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>34-5 제목 둘레에 사진 모임</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-34-5" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "color": false,
+  "ph": [
+    "villa",
+    "offi",
+    "apt",
+    "one",
+    "bldg",
+    "sale",
+    "office"
+  ],
+  "a": "집 구경"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-34-5"] = RE2.make({ id: "re-34-5", dark: false, push: true, cam: [[0,960,540,1.7],[0.15,960,540,1,1.1]], css: "", dur: 4, data: D,
+html: (h, D) => [[40, 60, 420, 280], [540, 20, 380, 230], [1010, 40, 340, 240], [1430, 80, 430, 290], [30, 720, 400, 290], [500, 800, 400, 240], [980, 780, 380, 260], [1440, 700, 440, 300]].map(([x, y, w, t], i) => `<div class="p c" style="left:${x}px;top:${y}px;width:${w}px;height:${t}px" data-x="${960 - x - w / 2}" data-y="${540 - y - t / 2}">${h.ph(D.ph[i % 7], "inset:0")}</div>`).join("") + h.C(350, 320, D.a, "t"),
+play: (tl, m) => { m.q(".c").forEach((x, i) => tl.from(x, { x: +x.dataset.x, y: +x.dataset.y, scale: 0.2, rotation: i % 2 ? 40 : -40, duration: 1.1, ease: "expo.inOut" }, 0.05 + i * 0.03)); m.rise(".t", 0.85, { d: 0.9 }); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 27-17 종이와 테이프 꾸밈 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/27.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>27-17 종이와 테이프 꾸밈</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-27-17" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "여기",
+  "b": "이 자리",
+  "ph": "sale"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-27-17"] = RE2.make({ id: "re-27-17", dark: false, push: true, cam: [[0,700,540,1.35],[0.65,640,260,1.5,0.45],[1.15,960,540,1,0.8]], css: "", dur: 4, data: D,
+html: (h, D) => `<div class="p pp" style="left:190px;top:150px;width:940px;height:760px;background:#fff;transform:rotate(-4deg);box-shadow:0 60px 90px -30px rgba(30,30,25,.4)">${h.ph(D.ph, "left:40px;top:40px;width:860px;height:600px")}</div><div class="p tp" style="left:480px;top:96px;width:340px;height:96px;background:${h.A};opacity:.94;transform:rotate(3deg)"></div>` + h.T(1230, 330, 200, D.a, "t") + h.T(1230, 560, 200, D.b, "t", { c: h.A }),
+play: (tl, m) => { tl.from(m.q(".pp"), { y: 900, rotation: 18, duration: 0.8, ease: "expo.out" }, 0); m.gx(".tp", 0.75, { d: 0.35, e: "power3.out" }); m.rise(".t", 1.15, { st: 0.12 }); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 16-9 지도 색이 지역별로 물들기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/16.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>16-9 지도 색이 지역별로 물들기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-16-9" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "지역별 가격 온도",
+  "source": "예시 색 — 실제 통계로 바꾸세요 · 지도 Natural Earth",
+  "lv": {
+    "11": 5,
+    "26": 4,
+    "27": 2,
+    "28": 3,
+    "29": 2,
+    "30": 3,
+    "31": 3,
+    "41": 4,
+    "42": 1,
+    "43": 2,
+    "44": 2,
+    "45": 1,
+    "46": 1,
+    "47": 1,
+    "48": 2,
+    "49": 2,
+    "50": 4
+  },
+  "top": [
+    [
+      "11",
+      "서울"
+    ],
+    [
+      "50",
+      "세종"
+    ],
+    [
+      "26",
+      "부산"
+    ]
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-16-9"] = RE.make({ id: "re-16-9", bg: "gray", dur: 6, data: D,
+build(k, D) { const C = k.C, S = 0.86, X = 700, Y = 165; return `<g transform="translate(${X} ${Y}) scale(${S})"><g class="kr"><g transform="translate(10 16)" opacity=".18">${k.map(() => C.ink, { st: C.ink })}</g>${k.map(() => "#fff", { st: "#9aa6b4", sw: 2.5 })}</g></g>`
+    + ["#fde3d3", "#fbb894", "#f58559", "#e24a33", "#a81a1a"].map((c, i) => k.g("lg", 240, 830 - i * 82, k.rect(0, 0, 96, 82, c) + (i === 0 || i === 4 ? k.t(126, 56, i ? "높음" : "낮음", { s: 42, a: "start" }) : ""))).join("")
+    + D.top.map((t, i) => { const p = k.at(t[0]), y = 330 + i * 230, x0 = X + p[0] * S, y0 = Y + p[1] * S; return k.path("ld" + i, `M${x0} ${y0}L1250 ${y}H1330`, C.ink, 5) + k.g("dt" + i, x0, y0, k.circ(0, 0, 12, C.ink) + k.circ(0, 0, 5, "#fff")) + k.g("tg" + i, 1350, y, k.card(0, -62, 360, 124, { r: 62 }) + k.circ(62, 0, 40, C.red) + k.t(62, 17, i + 1, { s: 48, c: "#fff" }) + k.t(126, 20, t[1], { s: 56, a: "start" })); }).join(""); },
+play(tl, k, D) { const col = ["", "#fde3d3", "#fbb894", "#f58559", "#e24a33", "#a81a1a"]; k.slide("kr", 0.3, { y: 60 }); k.wide("lg", 0.6, { st: 0.08 }); Object.keys(D.lv).sort((a, b) => k.k.at(a)[1] - k.k.at(b)[1]).forEach((id, i) => tl.to(k.q("kr > path.m-" + id), { attr: { fill: col[D.lv[id]] }, duration: 0.3, ease: "none" }, 1 + i * 0.08)); D.top.forEach((t, i) => { const at = 2.7 + i * 0.55; k.pop("dt" + i, at, { d: 0.3 }); k.draw("ld" + i, at + 0.1, { d: 0.35 }); k.slide("tg" + i, at + 0.4, { x: 60 }); }); }
+});
+})();
+</script>
+</div>
+</body></html>

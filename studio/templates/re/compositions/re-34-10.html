@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 34-10 사진 한 곳만 움직임 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/34.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>34-10 사진 한 곳만 움직임</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-34-10" data-width="1920" data-height="1080" data-start="0" data-duration="4.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "color": false,
+  "ph": "villa",
+  "a": "오늘도 맑음"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-34-10"] = RE2.make({ id: "re-34-10", dark: false, push: true, cam: [[0,960,300,1.8],[0.2,960,540,1,1.6]], css: "", dur: 4.4, data: D,
+html: (h, D) => { const r = "polygon(0px 526px,70px 524px,220px 540px,300px 546px,390px 526px,452px 524px,644px 416px,640px 408px,602px 408px,602px 392px,832px 180px,848px 182px,1004px 274px,1068px 268px,1068px 244px,1082px 244px,1082px 266px,1224px 254px,1238px 280px,1324px 276px,1346px 338px,1578px 326px,1604px 476px,1624px 500px,1644px 524px,1672px 580px,1724px 562px,1776px 572px,1780px 554px,1860px 554px,1920px 536px,1920px 1080px,0 1080px)", cl = (x, y, w, t, dx) => `<div class="p" style="left:${x + dx}px;top:${y}px;width:${w}px;height:${t}px;background:url(assets/p-villa.jpg) ${-x}px ${-y - 100}px/1920px auto;-webkit-mask-image:radial-gradient(closest-side,#000 45%,transparent);mask-image:radial-gradient(closest-side,#000 45%,transparent)"></div>`; // 하늘 = 사진에서 딴 노을 색 + 구름 조각, 구름만 흐른다
+    return h.F("", "", `background:linear-gradient(#8488b2 0px,#8d90b7 50px,#979abd 100px,#a2a2c2 150px,#acaac6 200px,#b5b2c9 250px,#bdb8cc 300px,#c7bac5 350px,#d8c4c5 400px,#ddcac7 450px,#ebcec3 500px);filter:${h.pf()}`) + `<div class="p sk" style="left:0;top:0;width:3200px;height:640px;filter:${h.pf()}">${[-60, 900, 1800].map((k) => cl(150, 340, 440, 180, k) + cl(1590, 280, 330, 230, k - 1000)).join("")}</div>` + h.F(h.ph(D.ph, "inset:0"), "", `clip-path:${r}`) + h.C(740, 230, D.a, "t", { c: "#fff" }); },
+play: (tl, m) => { tl.fromTo(m.q(".sk"), { x: 0 }, { x: -700, duration: 4.4, ease: "none" }, 0); m.rise(".t", 1); }
+});
+})();
+</script>
+</div>
+</body></html>

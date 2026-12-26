@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 25-5 돌리 줌 — 배경만 멀어짐 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/25.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>25-5 돌리 줌 — 배경만 멀어짐</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-25-5" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "t": "잠깐만요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-25-5"] = RE2.make({ id: "re-25-5", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html(h, D) { let s = ""; for (let i = 0; i < 6; i++) for (const k of [-1, 1]) s += h.tw(k * 460, -i * 420, 180, 7, 44, "bk"); return `<div class="p pv" style="left:960px;top:1010px;perspective:900px"><b class="w3 orb"><b class="w3" style="transform:translate3d(-90px,0,0)">${s}${h.tw(0, 0, 180, 7, 52, "me")}</b></b></div>` + h.C(60, 180, D.t, "t", { c: h.A }); },
+play(tl, m) { m.set(".orb", { rotationX: 84 }, 0); m.on(".me", 0); const e = m.q(".pv")[0]; m.val(0, 1, 0.8, 1.1, (t) => { e.style.perspective = 5200 * (1 - t) + 620 * t + "px"; }, "expo.inOut"); m.rise(".t", 1.6); m.to(".orb", { rotationZ: 5 }, 0, 4, "sine.inOut"); }
+});
+})();
+</script>
+</div>
+</body></html>

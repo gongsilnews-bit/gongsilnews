@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 33-4 항목과 값이 채워짐 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/33.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>33-4 항목과 값이 채워짐</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-33-4" data-width="1920" data-height="1080" data-start="0" data-duration="4.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    [
+      "면적",
+      "59㎡"
+    ],
+    [
+      "층",
+      "12층"
+    ],
+    [
+      "방향",
+      "남향"
+    ],
+    [
+      "관리비",
+      "15만원"
+    ]
+  ],
+  "source": "예시"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-33-4"] = RE2.make({ id: "re-33-4", dark: false, push: true, cam: [[0,1200,250,1.8],[0.6,1200,700,1.7,1],[1.8,960,540,1,0.9]], css: "", dur: 4.4, data: D,
+html: (h, D) => D.a.map(([a, b], i) => `<div class="p rw${i}" style="left:240px;top:${120 + i * 215}px;width:1440px;height:205px;overflow:hidden"><div class="p s" style="left:0;top:62px;font-size:78px;opacity:.5">${a}</div><div class="p v" style="right:0;top:12px;font-size:150px;line-height:180px">${b}</div></div><div class="p l" style="left:240px;top:${325 + i * 215}px;width:1440px;height:5px;background:#111"></div>`).join(""),
+play: (tl, m, D) => D.a.forEach((_, i) => { const t = 0.1 + i * 0.4; tl.from(m.q(".l")[i], { scaleX: 0, transformOrigin: "0 50%", duration: 0.8, ease: "expo.out" }, t); m.from(`.rw${i} .s`, { y: 180 }, t, 0.7); m.from(`.rw${i} .v`, { x: 700 }, t + 0.08, 0.8); })
+});
+})();
+</script>
+</div>
+</body></html>

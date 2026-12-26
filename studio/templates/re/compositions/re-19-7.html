@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 19-7 매매·전세·월세 비교표 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/19.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>19-7 매매·전세·월세 비교표</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-19-7" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "매매 · 전세 · 월세",
+  "source": "일반적인 모습 — 조건에 따라 달라요",
+  "cols": [
+    "매매",
+    "전세",
+    "월세"
+  ],
+  "rows": [
+    [
+      "처음 드는 돈",
+      "가장 크다",
+      "크다",
+      "작다"
+    ],
+    [
+      "달마다",
+      "없음",
+      "없음",
+      "월세"
+    ],
+    [
+      "집의 주인",
+      "나",
+      "집주인",
+      "집주인"
+    ]
+  ],
+  "tip": "대출을 받으면 이자가 따로 나가요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-19-7"] = RE.make({ id: "re-19-7", bg: "cream", dur: 7, data: D,
+build(k, D) { const C = k.C, col = [C.red, C.purple, C.teal], X = (j) => 660 + j * 420; return D.cols.map((t, j) => k.g("hd", X(j), 270, k.rect(-195, -62, 390, 124, col[j], 24) + k.t(0, 24, t, { s: 72, c: "#fff" }))).join("") + D.rows.map((r, i) => { const y = 460 + i * 180; return k.g("rw", 130, y, k.rect(0, -74, 1660, 158, "rgba(20,28,45,.12)", 22) + k.rect(0, -80, 1660, 158, "#fff", 22) + k.rect(0, -80, 310, 158, C.ink, 22) + k.t(155, 16, r[0], { s: 44, c: "#fff" })) + [0, 1, 2].map((j) => k.g("cl", X(j), y, i === 0 ? `<g transform="translate(-132 52) scale(${[1.05, 0.82, 0.5][j]})">${k.bag("₩")}</g>` + k.t(58, 16, r[j + 1], { s: 48, c: col[j] }) : k.t(0, 18, r[j + 1], { s: 56, c: r[j + 1] === "없음" ? "#a3acb8" : col[j] }))).join(""); }).join("") + k.g("tp", 960, 990, k.t(0, 0, D.tip, { s: 44 })); },
+play(tl, k) { k.drop("hd", 0.3, { y: -500, st: 0.15 }); k.wide("rw", 1, { st: 0.9 }); k.pop("cl", 1.4, { st: { each: 0.3 } }); [0, 1, 2].forEach((j) => k.punch([k.q("hd")[j]], 4.6 + j * 0.3)); k.slide("tp", 5.4, { y: 30 }); }
+});
+})();
+</script>
+</div>
+</body></html>

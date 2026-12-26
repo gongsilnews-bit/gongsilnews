@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-11 점이 모여 글자가 됨 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-11 점이 모여 글자가 됨</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-11" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "발견"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-11"] = RE2.make({ id: "re-28-11", dark: true, push: true, cam: [[0,960,540,1.25],[0.3,960,540,1,1.8]], css: "", dur: 4, data: D,
+html: (h, D) => `<canvas class="p cv" width="1920" height="1080" style="left:0;top:0"></canvas>`,
+play: (tl, m, D) => { const c = m.q(".cv")[0], g = c.getContext("2d"), o = document.createElement("canvas"); o.width = 1920; o.height = 1080; const q = o.getContext("2d", { willReadFrequently: true }); let P = null; const init = () => { q.font = '620px REHeavy, sans-serif'; q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "#fff"; q.fillText(D.a, 960, 560); const d = q.getImageData(0, 0, 1920, 1080).data; P = []; for (let y = 0; y < 1080; y += 17) for (let x = 0; x < 1920; x += 17) if (d[(y * 1920 + x) * 4 + 3] > 120) P.push([x, y]); }; m.val(0, 4, 0, 4, (t) => { if (t > 0 && !P) init(); if (!P) return; g.clearRect(0, 0, 1920, 1080); P.forEach(([x, y], i) => { const a = i * 2.39996, r = 420 + ((i * 97) % 900), u = Math.min(1, Math.max(0, (t - 0.25 - ((i * 13) % 40) / 90) / 1.35)), e = u * u * u * (u * (6 * u - 15) + 10), X = 960 + Math.cos(a + t * 0.3) * r * 1.3, Y = 540 + Math.sin(a + t * 0.3) * r * 0.8; g.fillStyle = i % 9 ? "#f4f3ef" : "#ff5a1f"; g.beginPath(); g.arc(X + (x - X) * e, Y + (y - Y) * e, 3 + 4.4 * e, 0, 7); g.fill(); }); const k = Math.min(1, Math.max(0, (t - 2.1) / 0.5)); if (k) { g.globalAlpha = k; g.drawImage(o, 0, 0); g.globalAlpha = 1; } }, "none"); }
+});
+})();
+</script>
+</div>
+</body></html>

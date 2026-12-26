@@ -1,0 +1,2 @@
+사진 p-*.jpg — Pixabay Content License (무료 상업 이용). 원본 번호는 public/images/homepage-kinds/CREDITS.txt
+글꼴 re-bold·re-xbold — Pretendard (SIL OFL) · 지도 re-map.js — Natural Earth (퍼블릭 도메인) · gsap.min.js — GSAP

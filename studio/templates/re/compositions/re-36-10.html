@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 36-10 금리 계단 — 한 칸씩 올라서기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/36.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>36-10 금리 계단 — 한 칸씩 올라서기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-36-10" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "대출 금리",
+  "rate": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "say": "이자도 함께 올라갑니다",
+  "source": "예시 금리"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-36-10"] = RE2.make({ id: "re-36-10", dark: false, push: true, cam: [[0,1080,800,2.4],[0.7,960,540,1,1.1],[2.9,1002,560,1.1,0.7],[4.1,960,540,1,0.9]], css: "", dur: 7, data: D,
+html(h, D) { return h.st(1340, 760, 800, 260, h.sh(800, 260, 160) + D.rate.map((r, i) => { const H = 110 + i * 110, l = i === D.rate.length - 1; return `<b class="w3 k${i}"><b class="w3 a">${h.box(i * 200, 0, 0, 200, 260, H, ["#fdfdfb", "#ecece7", "#cfd0cb"])}</b><b class="w3 b" style="opacity:0">${h.box(i * 200, 0, 0, 200, 260, H, ["#ff8a5a", "#ff6a30", "#d9480f"])}</b></b>` + h.sign(i * 200, 262, H - 14, 200, 60, r + "%", "sg s" + i, l ? "#fff" : ""); }).join(""), 3600) + h.T(156, 250, 60, D.title, "t") + h.N(140, 320, 420, "%") + h.T(156, 800, 56, D.say, "e", { c: h.A }); },
+play(tl, m, D) { m.view(72, 66, 40, 20, 6.8); m.rise(".t", 0.1); m.fade(".nn", 0.2); const el = m.q(".nn")[0], n = D.rate.length; D.rate.forEach((r, i) => { const at = 0.4 + i * 0.85; m.rz(".k" + i, at); tl.from(m.q(".s" + i), { opacity: 0, duration: 0.3 }, at + 0.35); m.val(0, 1, at + 0.1, 0.05, (t) => { if (t > 0.5) el.textContent = r; }); m.on(".k" + i, at + 0.1); if (i < n - 1) { tl.set(m.q(`.k${i}>.b`), { opacity: 0 }, at + 0.95); tl.set(m.q(`.k${i}>.a`), { opacity: 1 }, at + 0.95); } }); m.rise(".e", 0.4 + n * 0.85); }
+});
+})();
+</script>
+</div>
+</body></html>

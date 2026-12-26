@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 30-10 흰 카드 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/30.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>30-10 흰 카드</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-30-10" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "ph": "office",
+  "a": "홍길동",
+  "b": "공실부동산 대표"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-30-10"] = RE2.make({ id: "re-30-10", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.1)) + `<div class="p" style="left:110px;top:690px;perspective:1600px"><div class="cd" style="width:1010px;height:270px;background:#fff;color:#111;border-radius:30px;position:relative;transform-origin:50% 100%;box-shadow:0 50px 80px -30px rgba(0,0,0,.5)"><div class="p dt" style="left:50px;top:60px;width:150px;height:150px;border-radius:50%;background:${h.A}"></div><div class="p" style="left:250px;top:32px;font-size:120px;line-height:1.2;white-space:nowrap">${D.a}</div><div class="p s" style="left:254px;top:172px;font-size:50px;white-space:nowrap;opacity:.6">${D.b}</div></div></div>`,
+play: (tl, m) => { tl.fromTo(m.q(".ai"), { scale: 1.14 }, { scale: 1, duration: 4, ease: "power2.out" }, 0); tl.from(m.q(".cd"), { y: 480, rotationX: -70, duration: 0.95, ease: "expo.out" }, 0.3); m.pop(".dt", 0.7, { d: 0.6 }); }
+});
+})();
+</script>
+</div>
+</body></html>

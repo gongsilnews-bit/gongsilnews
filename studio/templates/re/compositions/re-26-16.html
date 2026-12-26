@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 26-16 글자 벽이 덮고 지나감 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/26.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>26-16 글자 벽이 덮고 지나감</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-26-16" data-width="1920" data-height="1080" data-start="0" data-duration="3.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "계속 물었다",
+  "b": "왜",
+  "pa": "office",
+  "bg": "dark"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-26-16"] = RE2.make({ id: "re-26-16", dark: false, push: false, cam: null, css: "", dur: 3.2, data: D,
+html(h, D) { return h.AB(D) + `<div class="p wl" style="left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:${h.A}">${Array.from({ length: 6 }, (_, i) => `<div class="p l${i % 2}" style="left:-300px;top:${i * 190 - 20}px;font-size:170px;line-height:190px;color:#fff;white-space:nowrap">${Array(16).fill(D.b).join("&nbsp;")}</div>`).join("")}</div>`; },
+play(tl, m) { m.ab(); m.cut(".wl", "inset(0% 0% 0% 100%)", "inset(0% 0% 0% 0%)", 0.95, 0.6); m.to(".l0", { x: -500 }, 0.9, 1.6, "none"); m.to(".l1", { x: 260 }, 0.9, 1.6, "none"); m.set(".A", { opacity: 0 }, 1.56); m.to(".wl", { clipPath: "inset(0% 100% 0% 0%)" }, 1.75, 0.6); m.rise(".tb", 2.1); }
+});
+})();
+</script>
+</div>
+</body></html>

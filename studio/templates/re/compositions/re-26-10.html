@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 26-10 판이 입체로 뒤집힘 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/26.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>26-10 판이 입체로 뒤집힘</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-26-10" data-width="1920" data-height="1080" data-start="0" data-duration="3.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "앞면",
+  "b": "뒷면",
+  "pa": "apt",
+  "bg": "dark"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-26-10"] = RE2.make({ id: "re-26-10", dark: false, push: false, cam: null, css: "", dur: 3.2, data: D,
+html(h, D) { return `<div class="p" style="left:0;top:0;width:1920px;height:1080px;perspective:2600px;background:#e9e9e4"><div class="p fl" style="left:0;top:0;width:1920px;height:1080px;transform-style:preserve-3d">${h.AB(D)}</div></div>`; },
+play(tl, m) { m.ab(); m.set(".A,.B", { backfaceVisibility: "hidden" }, 0); m.set(".B", { rotationY: 180 }, 0); m.to(".fl", { rotationY: -180 }, 1, 1.1); tl.to(m.q(".fl"), { scale: 0.72, duration: 0.55, ease: "power2.out", yoyo: true, repeat: 1 }, 1); m.rise(".tb", 1.8); }
+});
+})();
+</script>
+</div>
+</body></html>

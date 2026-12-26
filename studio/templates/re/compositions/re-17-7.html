@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 17-7 전세가율과 갭 — 자로 재기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/17.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>17-7 전세가율과 갭 — 자로 재기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-17-7" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "전세가율과 갭",
+  "source": "예시 금액",
+  "sale": 10,
+  "jeonse": 6,
+  "unit": "억"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-17-7"] = RE.make({ id: "re-17-7", bg: "mustard", dur: 6, data: D,
+build(k, D) { const C = k.C, H = 560, h2 = (H * D.jeonse) / D.sale, g = 860; return `<ellipse cx="760" cy="${g + 10}" rx="620" ry="110" fill="rgba(20,28,45,.12)"/>` + k.g("a1", 480, g, k.apt({ w: 220, d: 120, h: H, fl: 16, cols: 5, ac: C.red, no: "매매" })) + k.g("a2", 960, g, k.apt({ w: 220, d: 120, h: h2, fl: Math.round((16 * D.jeonse) / D.sale), cols: 5, ac: C.blue, no: "전세" }))
+      + k.path("d1", `M660 ${g - H}H1240`, C.ink, 5) + k.path("d2", `M1120 ${g - h2}H1240`, C.ink, 5) + k.path("rl", `M1190 ${g - H + 12}V${g - h2 - 12}M1165 ${g - H + 42}L1190 ${g - H + 12}L1215 ${g - H + 42}M1165 ${g - h2 - 42}L1190 ${g - h2 - 12}L1215 ${g - h2 - 42}`, C.red, 12) + k.g("gap", 1260, g - (H + h2) / 2 - 10, k.t(0, 0, `갭 ${+(D.sale - D.jeonse).toFixed(1)}${D.unit}`, { s: 100, c: C.red, a: "start", st: "#fff", sw: 16 }))
+      + k.g("l1", 480, 990, k.tag(`매매가 ${D.sale}${D.unit}`, { s: 46, bg: C.red })) + k.g("l2", 960, 990, k.tag(`전세가 ${D.jeonse}${D.unit}`, { s: 46, bg: C.blue })) + k.g("rt", 1500, 790, k.card(-280, -120, 560, 260) + k.t(0, -40, "전세가율", { s: 52 }) + k.t(0, 90, "0%", { s: 130, c: C.blue, cls: "n" })); },
+play(tl, k, D) { k.grow("a1", 0.4); k.pop("l1", 0.9); k.grow("a2", 1.2); k.pop("l2", 1.7); k.draw("d1", 2.1, { d: 0.4 }); k.draw("d2", 2.2, { d: 0.3 }); k.draw("rl", 2.5, { d: 0.5 }); k.pop("gap", 2.8); k.pop("rt", 3.4); k.count("n", 0, (D.jeonse / D.sale) * 100, 3.5, 0.9, (n) => Math.round(n) + "%"); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 25-10 옆으로 달리며 하나씩 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/25.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>25-10 옆으로 달리며 하나씩</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-25-10" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "w": [
+    "보고",
+    "묻고",
+    "따지고",
+    "정한다"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-25-10"] = RE2.make({ id: "re-25-10", dark: true, push: false, cam: null, css: "", dur: 6, data: D,
+html(h, D) { return `<div class="p tr" style="left:0;top:0;width:${1920 * D.w.length}px;height:1080px;transform-origin:0 50%">${D.w.map((w, i) => `<div class="p" style="left:${i * 1920}px;top:0;width:1920px;height:1080px"><div class="p" style="left:130px;top:120px;font-size:120px;color:${h.A}">${i + 1}</div><div class="p" style="left:0;width:1920px;top:310px;text-align:center;font-size:420px;line-height:1.15;white-space:nowrap">${w}</div></div>`).join("")}</div>`; },
+play(tl, m, D) { const n = D.w.length; m.from(".tr", { x: 1920 }, 0, 0.8); for (let i = 1; i < n; i++) m.to(".tr", { x: -1920 * i }, 0.3 + i * 0.95, 0.75); const e = 0.3 + n * 0.95; m.to(".tr", { x: 60, scale: 1800 / (1920 * n) }, e, 1); }
+});
+})();
+</script>
+</div>
+</body></html>

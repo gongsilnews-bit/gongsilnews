@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 36-7 열 채 가운데 셋 — 모형이 줄지어 선 길 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/36.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>36-7 열 채 가운데 셋 — 모형이 줄지어 선 길</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-36-7" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "n": 3,
+  "a": "열 채 가운데",
+  "b": "채가 비어 있습니다",
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-36-7"] = RE2.make({ id: "re-36-7", dark: false, push: false, cam: null, css: ".st{left:960px;top:520px;perspective:3200px}.tx{left:0;width:1920px;top:800px;text-align:center;font-size:124px;line-height:1.1}.nn{color:#ff5a1f}", dur: 6, data: D,
+html(h, D) { let s = ""; const pick = [2, 5, 6, 8, 0, 9, 3, 1, 7, 4].slice(0, D.n); for (let i = 0; i < 10; i++) { const on = pick.indexOf(i), H = 7, one = (c) => Array.from({ length: H }, (_, j) => h.floor(0, 0, j * 40, 108, 108, 40, c)).join(""); s += `<b class="w3 t" style="transform:translate3d(${i * 164}px,0,0)"><b class="bx"><i style="width:300px;height:300px;transform:translate3d(-96px,-96px,-1px);background:radial-gradient(closest-side,rgba(40,40,36,.28),rgba(40,40,36,0))"></i></b><b class="w3 in ${on >= 0 ? "o" + on : ""}"><b class="w3 a">${one(false)}</b>${on >= 0 ? `<b class="w3 b" style="opacity:0">${one(true)}</b>` : ""}</b></b>`; } return `<div class="p st"><b class="w3 orb"><b class="w3 spin"><b class="w3" style="transform:translate3d(${-(9 * 164 + 108) / 2}px,-54px,0)">${s}</b></b></b></div><div class="p tx"><span class="mk"><span class="w">${D.a}&nbsp;</span></span><span class="mk"><span class="w nn">0</span></span><span class="mk"><span class="w">${D.b}</span></span></div>`; },
+play(tl, m, D) { tl.fromTo(m.q(".orb"), { rotationX: 84, x: 1500, z: 1500, y: 330 }, { rotationX: 70, x: 0, z: 0, y: 0, duration: 2.8, ease: "power3.inOut" }, 0); tl.fromTo(m.q(".spin"), { rotationZ: 34 }, { rotationZ: 14, duration: 2.8, ease: "power3.inOut" }, 0); tl.to(m.q(".spin"), { rotationZ: 8, duration: 3.2, ease: "sine.out" }, 2.8); tl.from(m.q(".in"), { scaleZ: 0.02, duration: 0.9, ease: "expo.out", stagger: 0.1 }, 0.1); m.rise(".w", 2.4, { st: 0.1 }); const el = m.q(".nn")[0]; for (let i = 0; i < D.n; i++) { const at = 3 + i * 0.45; tl.set(m.q(`.o${i} .b`), { opacity: 1 }, at); tl.set(m.q(`.o${i} .a`), { opacity: 0 }, at); tl.to(m.q(".o" + i), { z: 46, duration: 0.5, ease: "back.out(2.4)" }, at); m.val(0, 1, at, 0.05, (t) => { if (t > 0.5) el.textContent = i + 1; }); } }
+});
+})();
+</script>
+</div>
+</body></html>

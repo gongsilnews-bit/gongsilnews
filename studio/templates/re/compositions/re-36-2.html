@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 36-2 전국 지도 — 몰린 곳만 켜기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/36.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>36-2 전국 지도 — 몰린 곳만 켜기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-36-2" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "어디에 몰려 있나",
+  "hot": [
+    "28",
+    "11",
+    "41"
+  ],
+  "name": "수도권",
+  "v": 30,
+  "source": "예시 숫자 · 지도 Natural Earth"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-36-2"] = RE2.make({ id: "re-36-2", dark: true, push: true, cam: [[0,1330,290,2.7],[1.1,960,540,1,1],[3.3,927.8947368421052,470,1.1,0.8],[4.3,960,540,1,0.8]], css: "", dur: 6, data: D,
+html(h, D) { const M = window.RE_MAP; return `<svg class="p" style="left:1010px;top:50px" width="720" height="980" viewBox="0 0 700 1000">${Object.entries(M).map(([k, m]) => `<path class="ln" d="${m[3]}" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="2" stroke-linejoin="round"/>`).join("")}${D.hot.map((k) => `<path class="ht" d="${M["KR-" + k][3]}" fill="${h.A}"/>`).join("")}</svg>${h.T(156, 250, 64, D.name, "t")}${h.N(140, 330, 420, "%")}${h.T(156, 800, 42, D.title, "s2", { b: 1, o: 0.6 })}`; },
+play(tl, m, D) { m.draw(".ln", 0.1, 1.8); tl.from(m.q(".ht"), { scale: 0, transformOrigin: "50% 50%", duration: 0.8, ease: "expo.out", stagger: 0.3 }, 1.5); m.rise(".t", 1.3); m.fade(".nn", 1.4); m.num(".nn", 0, D.v, 1.5, 1.6); m.rise(".s2", 2); }
+});
+})();
+</script>
+</div>
+</body></html>

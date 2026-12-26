@@ -16,6 +16,7 @@ const ff = require("./video/ff");
 const sroot = require("./studio-root");
 
 const FONT_DIRS = [path.join(__dirname, "..", "..", "public", "studio-fonts"), process.resourcesPath && path.join(process.resourcesPath, "public", "studio-fonts")].filter(Boolean);
+const RE_DIRS = [path.join(__dirname, "..", "..", "templates", "re"), process.resourcesPath && path.join(process.resourcesPath, "templates-re")].filter(Boolean); // 부동산 모션그래픽 50개 (2026-12-26)
 const SFX_DIRS = [path.join(__dirname, "..", "..", "public", "studio-sfx"), process.resourcesPath && path.join(process.resourcesPath, "public", "studio-sfx")].filter(Boolean);
 const safe = (s) => String(s || "").replace(/[\\/:*?"<>|\r\n\t]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "AI 자동편집";
 const stamp = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; };
@@ -36,6 +37,7 @@ function place(from, to) {
 }
 
 let running = null; // 한 번에 하나
+let pvWin = null; // 하이퍼프레임스 미리보기 창
 
 /** npx hyperframes 한 번 — 끝나면 { code, out } (2026-12-22 대화로 만들기 준비 점검) */
 function npxHf(args, ms = 180000) {
@@ -99,17 +101,26 @@ function register() {
   });
 
   /** 미리보기 — 굽지 않고 바로 보는 하이퍼프레임스 화면 (굽기는 맨 나중에, 2026-12-22 사장님). 우리 화면 서버(3002)와 겹치지 않게 3477 */
-  ipcMain.handle("ns:hf-preview", async (_e, projDir) => {
+  ipcMain.handle("ns:hf-preview", async (_e, projDir, hf = false) => {
     if (!okDir(projDir)) throw new Error("프로젝트 폴더를 찾지 못했어요.");
     const work = path.join(projDir, "AI편집");
     if (!fs.existsSync(path.join(work, "index.html"))) throw new Error("아직 미리 볼 영상이 없어요.");
-    const r = await npxHf(["preview", work, "--port", "3477", "--background", "--no-open", "--json"], 120000);
+    const view = require("./film-view");
+    if (!hf && view.isFilm(work)) return view.open(work); // 샘플 틀로 짠 영상 — 우리 재생기
+    let r = await npxHf(["preview", work, "--port", "3477", "--background", "--no-open", "--json"], 120000);
+    // 이 영상의 미리보기가 다른 번호로 이미 떠 있으면 그 번호로 연다 (2026-12-26 "미리보기를 열지 못했어요")
+    const other = /preview-port-mismatch[\s\S]*?Matching server ports?: (\d+)/.exec(r.out);
+    if (other) r = await npxHf(["preview", work, "--port", other[1], "--background", "--no-open", "--json"], 120000);
     const clean = r.out.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
     let url = "";
-    try { const j = JSON.parse(clean.slice(clean.indexOf("{"))); url = j.url || j.studioUrl || (j.server && j.server.url) || ""; } catch {}
+    try { const j = JSON.parse(clean.slice(clean.indexOf("{"))), q = j.result || j; url = q.studioUrl || q.url || (q.server && q.server.url) || ""; /* 열쇠(hf_key)가 붙은 studioUrl 이라야 열린다 (2026-12-26) */ } catch {}
     if (!url) url = (/(https?:\/\/(?:localhost|127\.0\.0\.1):\d+[^\s"']*)/.exec(clean) || [])[1] || "";
-    if (!url) { log.warn(`[대화로 만들기] 미리보기 실패: ${clean.slice(-400)}`); throw new Error("미리보기를 열지 못했어요."); }
-    return url;
+    if (!url) { log.warn(`[대화로 만들기] 미리보기 실패: ${clean.slice(-400).replace(/hf_key=[^"#&\s]+/g, "hf_key=…")}`); throw new Error("미리보기를 열지 못했어요."); }
+    // 직접 짠 영상 — 하이퍼프레임스 화면은 다른 화면 안에 넣을 수 없어(2026-12 새 버전) 따로 창으로 연다
+    if (pvWin && !pvWin.isDestroyed()) pvWin.focus();
+    else pvWin = new BrowserWindow({ width: 1280, height: 860, autoHideMenuBar: true, title: "미리보기", webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+    await pvWin.loadURL(url);
+    return "window";
   });
 
   /** 내 스타일 — 마음에 든 영상의 스타일을 MD 로 (05 동영상제작\스타일), 다음 영상에서 안으로 (2026-12-22 사장님 "오늘 만든 것을 MD로 스타일에 저장") */
@@ -255,11 +266,31 @@ function register() {
       const d = SFX_DIRS.find((x) => fs.existsSync(x));
       if (d) for (const f of fs.readdirSync(d)) if (/\.mp3$/i.test(f)) place(path.join(d, f), path.join(work, "assets", `sfx-${f}`));
     }
+    // 부동산 모션그래픽 원본 — 템플릿 16~39번. AI 가 고쳐도 원본이 안 바뀌게 잇지 않고 복사한다
+    if (opts.keep) {
+      const d = RE_DIRS.find((x) => fs.existsSync(path.join(x, "compositions")));
+      if (d) for (const [from, to] of [["compositions", "re"], ["assets", "assets"]]) {
+        fs.mkdirSync(path.join(work, to), { recursive: true });
+        for (const f of fs.readdirSync(path.join(d, from))) fs.copyFileSync(path.join(d, from, f), path.join(work, to, f));
+      }
+    }
     for (const [name, text] of Object.entries(opts.files || {})) {
       if (!/^[\w.-]+\.(md|json)$/.test(name)) continue;
       fs.writeFileSync(path.join(work, name), String(text), "utf8");
     }
     return work;
+  });
+
+  // 영상 샘플 — 고른 번호의 방식으로 만들기 (2026-12-26). 엔진 놓기 · data.json → index.html
+  ipcMain.handle("ns:film-put", (_e, projDir, no) => {
+    if (!okDir(projDir)) throw new Error("프로젝트 폴더를 찾지 못했어요.");
+    const work = path.join(projDir, "AI편집");
+    fs.mkdirSync(work, { recursive: true });
+    return require("./film").put(work, no);
+  });
+  ipcMain.handle("ns:film-build", (_e, projDir) => {
+    if (!okDir(projDir)) throw new Error("프로젝트 폴더를 찾지 못했어요.");
+    return require("./film").build(path.join(projDir, "AI편집"));
   });
 
   /** 굽기 — Claude Code 가 짠 AI편집/index.html → MP4. opts: { projDir, title } → { file, url } */
@@ -334,6 +365,7 @@ function register() {
     const music = kind === "music";
     const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
       title: music ? "넣을 음악 고르기" : "넣을 사진·영상 고르기",
+      ...(music && fs.existsSync(require("./songs").DIR()) ? { defaultPath: require("./songs").DIR() } : {}), // 음악만들기 곡이 있으면 그 폴더부터
       properties: music ? ["openFile"] : ["openFile", "multiSelections"],
       filters: [music ? { name: "음악", extensions: ["mp3", "wav", "m4a", "aac", "ogg"] } : { name: "사진·영상", extensions: ["jpg", "jpeg", "png", "webp", "mp4", "mov", "m4v", "webm"] }],
     });

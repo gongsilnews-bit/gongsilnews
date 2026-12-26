@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-20 한 단어만 굵게 커짐 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-20 한 단어만 굵게 커짐</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-20" data-width="1920" data-height="1080" data-start="0" data-duration="3.8" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "이번엔",
+  "k": "월세",
+  "b": "이야기"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-20"] = RE2.make({ id: "re-28-20", dark: false, push: true, cam: null, css: "", dur: 3.8, data: D,
+html: (h, D) => `<div class="p" style="left:0;top:340px;width:1920px;height:400px;display:flex;justify-content:center;align-items:center;white-space:nowrap;line-height:1.15"><span class="s" style="font-size:120px">${D.a}</span><span class="k" style="font-size:120px;margin:0 36px">${D.k}</span><span class="s" style="font-size:120px">${D.b}</span></div>`,
+play: (tl, m) => { m.fade(".s", 0, { y: 50, st: 0.1 }); m.fade(".k", 0.05, { y: 50 }); tl.to(m.q(".k"), { fontSize: 440, duration: 0.75, ease: "expo.inOut" }, 0.9); tl.to(m.q(".k"), { color: m.A, duration: 0.2 }, 1.2); tl.to(m.q(".s"), { opacity: 0.45, duration: 0.5 }, 1.1); }
+});
+})();
+</script>
+</div>
+</body></html>

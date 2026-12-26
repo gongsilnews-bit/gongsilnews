@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 29-4 화살표가 가리키기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/29.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>29-4 화살표가 가리키기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-29-4" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "여기를 보세요",
+  "ph": "villa"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-29-4"] = RE2.make({ id: "re-29-4", dark: true, push: true, cam: [[0,960,540,1],[0.15,760,420,1.42,0.8],[1.7,860,480,1.25,0.8]], css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:0", "", 0.3)) + h.svg(`<g fill="none" stroke="${h.A}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"><path class="l" d="M560 330C700 330 860 390 930 560"/><path class="l2" d="M846 512L936 576L968 470"/></g>`) + h.T(250, 160, 130, D.a, "t", { c: "#fff" }),
+play: (tl, m) => { m.rise(".t", 0.75); m.draw(".l", 1.05, 0.6); m.draw(".l2", 1.55, 0.25); }
+});
+})();
+</script>
+</div>
+</body></html>

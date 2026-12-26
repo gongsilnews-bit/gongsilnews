@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 35-1 큰 제목 앞에서 도는 건물 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/35.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>35-1 큰 제목 앞에서 도는 건물</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-35-1" data-width="1920" data-height="1080" data-start="0" data-duration="4.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "아파트"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-35-1"] = RE2.make({ id: "re-35-1", dark: false, push: true, cam: [[0,1500,700,2],[0.4,960,540,1,1.1]], css: "", dur: 4.4, data: D,
+html: (h, D) => `<div class="p bg" style="left:110px;top:230px;font-size:540px;line-height:1.15;white-space:nowrap">${D.a}</div>` + h.st(1610, 850, 260, 260, h.tw(0, 0, 260, 11, 60, "b0")),
+play: (tl, m) => { tl.fromTo(m.q(".bg"), { x: 60 }, { x: -40, duration: 4.4, ease: "none" }, 0); m.view(76, 70, 70, 30, 4.4, 0, "power2.out"); m.rz(".b0>.a>.fl", 0.1, 0.04); m.on(".b0", 1.5); }
+});
+})();
+</script>
+</div>
+</body></html>

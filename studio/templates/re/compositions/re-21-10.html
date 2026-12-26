@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 21-10 별점이 하나씩 켜짐 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/21.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>21-10 별점이 하나씩 켜짐</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-21-10" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "v": 4.8,
+  "line": "손님 만족도",
+  "source": "예시 점수"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-21-10"] = RE2.make({ id: "re-21-10", dark: false, push: true, cam: [[0,420,700,2.4],[0.2,960,540,1,1.4]], css: "", dur: 4, data: D,
+html(h, D) { const S = "M0 -100L29 -40L95 -31L47 15L59 81L0 50L-59 81L-47 15L-95 -31L-29 -40Z"; return `<div class="p" style="left:0;width:1920px;top:130px;text-align:center;font-size:400px;line-height:1.1"><span class="nn">0.0</span></div>` + h.svg(`<defs><clipPath id="r2st"><rect class="cp" x="430" y="600" width="${1060 * (D.v / 5)}" height="260"/></clipPath></defs>${["#dcdcd6", h.A].map((c, k) => `<g ${k ? 'clip-path="url(#r2st)"' : ""}>${[0, 1, 2, 3, 4].map((i) => `<path d="${S}" transform="translate(${536 + i * 212} 720)" fill="${c}" stroke="${c}" stroke-width="10" stroke-linejoin="round"/>`).join("")}</g>`).join("")}`) + h.C(880, 52, D.line, "s2", { b: 1, o: 0.6 }); },
+play(tl, m, D) { tl.from(m.q(".cp"), { attr: { width: 0 }, duration: 1.8, ease: "power2.inOut" }, 0.2); m.num(".nn", 0, D.v, 0.2, 1.8, (x) => x.toFixed(1), "power2.inOut"); m.rise(".s2", 1.7); }
+});
+})();
+</script>
+</div>
+</body></html>

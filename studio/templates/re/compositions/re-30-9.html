@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 30-9 이름과 색 밑줄 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/30.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>30-9 이름과 색 밑줄</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-30-9" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "ph": "office",
+  "a": "홍길동",
+  "b": "공실부동산 대표"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-30-9"] = RE2.make({ id: "re-30-9", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.32)) + h.T(110, 660, 180, D.a, "t", { c: "#fff" }) + `<div class="p ln" style="left:110px;top:882px;width:900px;height:12px;background:${h.A}"></div>` + h.T(114, 908, 60, D.b, "t2", { c: "#fff", b: 1 }),
+play: (tl, m) => { tl.fromTo(m.q(".ai"), { scale: 1.14 }, { scale: 1, duration: 4, ease: "power2.out" }, 0); m.gx(".ln", 0.25, { d: 0.9 }); m.rise(".t", 0.55); tl.from(m.q(".t2"), { yPercent: -110, duration: 0.8, ease: "expo.out" }, 0.75); }
+});
+})();
+</script>
+</div>
+</body></html>

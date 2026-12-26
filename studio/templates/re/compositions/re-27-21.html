@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 27-21 로고 조립 끝 화면 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/27.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>27-21 로고 조립 끝 화면</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-27-21" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "공실뉴스",
+  "b": "www.gongsilnews.com"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-27-21"] = RE2.make({ id: "re-27-21", dark: true, push: true, cam: [[0,450,520,2.4],[0.85,960,540,1,1]], css: "", dur: 4, data: D,
+html: (h, D) => `<div class="p rg" style="left:440px;top:510px;width:20px;height:20px;border-radius:50%;border:2px solid ${h.A}"></div>` + [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y], i) => `<div class="p q${i}" style="left:${345 + x * 106}px;top:${415 + y * 106}px;width:100px;height:100px;background:${i === 3 ? "#fff" : h.A}"></div>`).join("") + h.T(620, 385, 230, h.chars(D.a), "x") + h.C(740, 60, D.b, "t2", { b: 1, o: 0.6 }),
+play: (tl, m) => { [[-900, -500], [700, -900], [-500, 900], [1500, 700]].forEach(([x, y], i) => tl.from(m.q(".q" + i), { x, y, rotation: 180 + i * 90, duration: 0.8, ease: "power3.inOut" }, 0.05 + i * 0.07)); tl.fromTo(m.q(".rg"), { scale: 0, opacity: 1 }, { scale: 90, opacity: 0, duration: 0.9, ease: "power2.out" }, 0.95); m.rise(".ch", 0.95, { st: 0.06 }); m.rise(".t2", 1.4); }
+});
+})();
+</script>
+</div>
+</body></html>

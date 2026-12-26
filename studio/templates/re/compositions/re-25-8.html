@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 25-8 줌·밀기·기울이기 이어 찍기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/25.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>25-8 줌·밀기·기울이기 이어 찍기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-25-8" data-width="1920" data-height="1080" data-start="0" data-duration="5.5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "p": "apt",
+  "w": [
+    "역세권",
+    "남향",
+    "즉시 입주"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-25-8"] = RE2.make({ id: "re-25-8", dark: false, push: false, cam: null, css: "", dur: 5.5, data: D,
+html(h, D) { return `<div class="p cm" style="left:0;top:0;width:1920px;height:1080px">${h.ph(D.p, "left:-300px;top:-200px;width:2520px;height:1480px", "", 0.45)}${D.w.map((w, i) => `<div class="p w${i}" style="left:${[180, 820, 1130][i]}px;top:${[190, 460, 740][i]}px;font-size:${i === 2 ? 160 : 150}px;line-height:1.2;white-space:nowrap;color:${i === 2 ? h.A : "#fff"}"><span class="mk"><span class="x${i}">${w}</span></span></div>`).join("")}</div>`; },
+play(tl, m) { const c = m.q(".cm")[0]; c.style.transformOrigin = "0 0"; const K = [[0, 960, 540, 1.1, 0], [0.1, 420, 290, 1.9, 0], [1.2, 1010, 560, 1.9, 0], [2.4, 1440, 830, 1.8, -4], [3.7, 960, 540, 1, 0]]; const f = (t) => { let [, x, y, s, r] = K[0]; for (const k of K.slice(1)) { const u = Math.min(1, Math.max(0, (t - k[0]) / 0.75)), p = 1 - 2 ** (-9 * u); x += (k[1] - x) * p; y += (k[2] - y) * p; s += (k[3] - s) * p; r += (k[4] - r) * p; } s *= 1 + t * 0.008; c.style.transform = `translate(960px,540px) rotate(${r}deg) scale(${s}) translate(${-x}px,${-y}px)`; }; m.val(0, 5.5, 0, 5.5, f, "none"); m.rise(".x0", 0.3); m.rise(".x1", 1.35); m.rise(".x2", 2.55); }
+});
+})();
+</script>
+</div>
+</body></html>

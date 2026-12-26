@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 20-5 대항력 — 시계가 0시로 넘어감 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/20.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>20-5 대항력 — 시계가 0시로 넘어감</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-20-5" data-width="1920" data-height="1080" data-start="0" data-duration="8" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "이사하고 전입신고",
+  "b": "같은 날, 근저당 설정",
+  "c": "대항력은 이제부터",
+  "gap": "보호받지 못하는 시간",
+  "ta": 14,
+  "tb": 17,
+  "source": "주택임대차보호법 제3조 — 쓸 때 다시 확인"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-20-5"] = RE2.make({ id: "re-20-5", dark: true, push: false, cam: null, css: ".ck{left:0;width:1920px;top:360px;text-align:center;font-size:440px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.05em}.cp{left:0;width:1920px;top:230px;text-align:center;font-size:76px;line-height:1.25}.wh{inset:0;background:#f4f4f0;clip-path:inset(0 0 0 100%)}.gp{left:1085px;width:625px;top:926px;text-align:center;font-size:34px}", dur: 8, data: D,
+html(h, D) { const x = (t) => 210 + (t / 24) * 1500; return `<div class="p wh"></div><div class="p cp"><span class="mk"><span class="c1">${D.a}</span></span></div><div class="p cp"><span class="mk"><span class="c2" style="color:${h.A}">${D.b}</span></span></div><div class="p cp"><span class="mk"><span class="c3" style="color:#111">${D.c}</span></span></div><div class="p ck">14:00</div><svg class="p tm" width="1920" height="1080" viewBox="0 0 1920 1080" style="color:#f4f3ef">${Array.from({ length: 97 }, (_, i) => `<rect class="tk" x="${x(i / 4) - 1}" y="${i % 4 ? 872 : 860}" width="2" height="${i % 4 ? 14 : 26}" fill="currentColor" opacity="${i % 4 ? 0.3 : 0.7}"/>`).join("")}<rect class="gb" x="${x(D.ta)}" y="858" width="${x(24) - x(D.ta)}" height="30" fill="${h.A}" opacity=".9"/><path class="hd" d="M0 846l-11 -18h22z" fill="currentColor"/></svg><div class="p s gp" style="color:${h.A}">${D.gap}</div>`; },
+play(tl, m, D) { const ck = m.q(".ck")[0], hd = m.q(".hd")[0], X = (t) => 210 + (t / 24) * 1500, show = (t) => { const s = Math.round(t * 60) % 1440, p = (n) => String(n).padStart(2, "0"); ck.textContent = p(Math.floor(s / 60)) + ":" + p(s % 60); hd.setAttribute("transform", `translate(${X(t)} 0)`); }; show(D.ta); m.fade(".ck", 0.1, { y: 60, d: 0.8 }); tl.from(m.q(".tk"), { attr: { height: 0 }, duration: 0.4, stagger: 0.005 }, 0.1); m.rise(".c1", 0.4); const go = (a, b, at, d) => { let c = a; const o = { get v() { return c; }, set v(x) { c = x; show(x); } }; tl.fromTo(o, { v: a }, { v: b, duration: d, ease: "expo.inOut", immediateRender: false }, at); };
+    go(D.ta, D.tb, 1.6, 1); tl.to(m.q(".c1"), { yPercent: -110, duration: 0.4, ease: "power3.in" }, 1.8); m.rise(".c2", 2.4); go(D.tb, 24, 3.7, 1.5); tl.to(m.q(".c2"), { yPercent: -110, duration: 0.4, ease: "power3.in" }, 4.4); tl.to(m.q(".wh"), { clipPath: "inset(0 0 0 0%)", duration: 0.55, ease: "expo.inOut" }, 4.95); tl.to([...m.q(".ck"), ...m.q(".tm"), ...m.q(".src")], { color: "#111", duration: 0.2 }, 5.12); m.rise(".c3", 5.3); tl.from(m.q(".gb"), { scaleX: 0, transformOrigin: "0 50%", duration: 0.9, ease: "expo.inOut" }, 5.6); m.fade(".gp", 6.2); }
+});
+})();
+</script>
+</div>
+</body></html>

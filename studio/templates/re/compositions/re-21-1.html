@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 21-1 큰 숫자가 올라가다 탁 멈춤 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/21.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>21-1 큰 숫자가 올라가다 탁 멈춤</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-21-1" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "v": 1284,
+  "unit": "건",
+  "line": "이번 달 새로 나온 매물",
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-21-1"] = RE2.make({ id: "re-21-1", dark: false, push: true, cam: [[0,700,560,2.6],[0.1,960,540,1,1.3],[1.75,960,560,1.1,0.4]], css: "", dur: 4, data: D,
+html(h, D) { return `<div class="p big" style="left:0;width:1920px;top:290px;text-align:center;font-size:460px;line-height:1.05;font-variant-numeric:tabular-nums"><span class="nn">0</span><span style="font-size:.4em">${D.unit}</span></div>` + h.C(800, 56, D.line, "s2", { b: 1, o: 0.65 }); },
+play(tl, m, D) { m.num(".nn", 0, D.v, 0, 1.8, (x) => Math.round(x).toLocaleString()); m.set(".big", { color: m.A }, 1.8); m.rise(".s2", 1.9); }
+});
+})();
+</script>
+</div>
+</body></html>

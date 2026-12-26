@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 38-2 돈길이 건물을 올림 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/38.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>38-2 돈길이 건물을 올림</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-38-2" data-width="1920" data-height="1080" data-start="0" data-duration="5.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "돈이 흘러야",
+  "b": "올라간다"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-38-2"] = RE2.make({ id: "re-38-2", dark: false, push: true, cam: [[0,500,820,1.8],[0.5,1400,760,1.5,1.2],[2.6,960,540,1,1.1]], css: "", dur: 5.4, data: D,
+html: (h, D) => h.T(150, 170, 150, D.a, "t") + h.T(150, 350, 150, D.b, "t2", { c: h.A }) + h.svg(`<path class="l" d="M-60 930C500 960 620 760 900 780S1180 880 1300 880" fill="none" stroke="#dcdcd5" stroke-width="54" stroke-linecap="round"/>${Array.from({ length: 9 }, () => `<circle class="c" r="22" fill="${h.A}"/>`).join("")}`) + h.st(1500, 880, 300, 300, h.sh(300) + Array.from({ length: 9 }, (_, i) => `<b class="w3 f${i}">${h.floor(0, 0, i * 62, 300, 300, 62, i === 8)}</b>`).join("")),
+play: (tl, m) => { m.view(74, 68, 56, 28, 5.4); m.draw(".l", 0, 0.9); const l = m.q(".l")[0], L = l.getTotalLength(); m.q(".c").forEach((c, i) => m.val(0, 1, 0.5 + i * 0.32, 0.8, (v) => { const p = l.getPointAtLength(L * v); c.setAttribute("cx", p.x); c.setAttribute("cy", p.y); c.style.opacity = v > 0.01 && v < 0.98 ? 1 : 0; }, "power1.in")); for (let i = 0; i < 9; i++) { gsap.set(m.q(".f" + i), { opacity: 0 }); tl.set(m.q(".f" + i), { opacity: 1 }, 1.28 + i * 0.32); tl.from(m.q(".f" + i), { z: 260, duration: 0.4, ease: "power3.out", immediateRender: false }, 1.28 + i * 0.32); } m.rise(".t", 0.4); m.rise(".t2", 3.2); }
+});
+})();
+</script>
+</div>
+</body></html>

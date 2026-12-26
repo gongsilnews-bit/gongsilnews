@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 27-5 색종이 터짐 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/27.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>27-5 색종이 터짐</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-27-5" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "계약 완료",
+  "b": "축하합니다"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-27-5"] = RE2.make({ id: "re-27-5", dark: true, push: true, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => Array.from({ length: 90 }, (_, i) => `<div class="p cf" style="left:960px;top:560px;width:${14 + (i % 5) * 7}px;height:${20 + (i % 3) * 12}px;background:${["#ff5a1f", "#fff", "#ff5a1f", "#8d8a84"][i % 4]}"></div>`).join("") + h.W(370, 280, D.a, "k") + h.C(710, 70, D.b, "t2", { b: 1, o: 0.7 }),
+play: (tl, m) => { m.pop(".k", 0.15, { d: 0.7 }); m.rise(".t2", 0.8); const c = [...m.q(".cf")]; m.val(0, 3.7, 0.3, 3.7, (t) => c.forEach((x, i) => { const a = i * 2.39996, v = 520 + ((i * 137) % 11) * 95, e = 1 - Math.exp(-3.2 * t); x.style.transform = `translate(${Math.cos(a) * v * e * 1.25}px,${Math.sin(a) * v * e * 0.75 - 120 * e + 95 * t * t}px) rotate(${i * 40 + t * (120 + (i % 7) * 40)}deg) rotateX(${t * 300 + i * 30}deg) scale(${Math.min(1, t * 8)})`; }), "none"); }
+});
+})();
+</script>
+</div>
+</body></html>

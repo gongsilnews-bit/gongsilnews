@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-4 이름이 쾅, 둥근 파동 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-4 이름이 쾅, 둥근 파동</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-4" data-width="1920" data-height="1080" data-start="0" data-duration="3.6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "공실뉴스",
+  "b": "전국 공실 정보"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-4"] = RE2.make({ id: "re-28-4", dark: false, push: true, cam: [[0,960,540,1],[0.4,960,520,1.12,0.3],[0.9,960,540,1,0.8]], css: "", dur: 3.6, data: D,
+html: (h, D) => h.svg([0, 1, 2].map((i) => `<circle class="c${i}" cx="960" cy="500" r="100" fill="none" stroke="${i ? "#111" : h.A}" stroke-width="${i ? 3 : 14}" vector-effect="non-scaling-stroke"/>`).join("")) + h.W(330, 330, D.a, "k") + h.C(720, 70, D.b, "t2", { b: 1, o: 0.65 }),
+play: (tl, m) => { tl.fromTo(m.q(".k"), { scale: 5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "power4.in" }, 0); [0, 1, 2].forEach((i) => tl.fromTo(m.q(".c" + i), { attr: { r: 60 }, opacity: 0 }, { attr: { r: 1300 }, duration: 1.3, ease: "power2.out" }, 0.45 + i * 0.12)); [0, 1, 2].forEach((i) => tl.set(m.q(".c" + i), { opacity: 1 }, 0.46 + i * 0.12)); m.rise(".t2", 0.9); }
+});
+})();
+</script>
+</div>
+</body></html>

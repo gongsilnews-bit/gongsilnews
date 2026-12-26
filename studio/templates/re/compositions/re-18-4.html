@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 18-4 건물 위로 떨어지는 관리비·세금 동전 더미 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/18.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>18-4 건물 위로 떨어지는 관리비·세금 동전 더미</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-18-4" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "비어 있어도 나가는 돈",
+  "source": "",
+  "bags": [
+    "관리비",
+    "대출이자",
+    "세금"
+  ],
+  "say": "매달 나가요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-18-4"] = RE.make({ id: "re-18-4", bg: "mustard", dur: 6, data: D,
+build(k, D) { const C = k.C; return `<ellipse cx="900" cy="900" rx="560" ry="110" fill="rgba(20,28,45,.13)"/><g transform="translate(860 880)"><g class="bd">${k.apt({ w: 280, d: 190, h: 330, fl: 8, cols: 6, glass: "#6e7f8c", ac: C.gray })}<g class="rd" opacity="0">${k.box(280, 190, 330, C.red, { l: "rgba(226,59,48,.5)", r: "rgba(226,59,48,.6)", t: "rgba(226,59,48,.4)" })}</g></g></g><g class="stack">` + D.bags.map((b, i) => k.g("b" + i, [780, 960, 865][i], [590, 580, 478][i], k.bag(b, { s: 1.45, ts: 27, c: ["#d9a441", "#cf8d3a", "#e0b04c"][i] }))).join("") + `</g>` + k.g("me", 1420, 900, `<g class="ok">${k.person({ c: C.blue, s: 1.7, mood: "flat" })}</g><g class="no" opacity="0">${k.person({ c: C.blue, s: 1.7, mood: "sad" })}</g>`) + k.g("say", 1420, 620, k.bubble(D.say, { s: 54, bg: C.red, c: "#fff" })); },
+play(tl, k, D) { k.grow("bd", 0.3); k.pop("me", 0.7); D.bags.forEach((b, i) => { const at = 1.2 + i * 0.75; k.drop("b" + i, at, { d: 0.35, e: "power2.in" }); tl.to(k.q("bd"), { scaleY: 0.93, svgOrigin: "0 0", duration: 0.09, yoyo: true, repeat: 1 }, at + 0.35); tl.to(k.q("stack"), { y: 24, duration: 0.09, yoyo: true, repeat: 1 }, at + 0.35); k.shake(at + 0.35, 9); tl.to(k.q("rd"), { opacity: (i + 1) / D.bags.length, duration: 0.3 }, at + 0.4); }); tl.set(k.q("ok"), { opacity: 0 }, 3.1); tl.set(k.q("no"), { opacity: 1 }, 3.1); k.pop("say", 3.5); }
+});
+})();
+</script>
+</div>
+</body></html>

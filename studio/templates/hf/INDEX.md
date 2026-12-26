@@ -4,7 +4,7 @@
 - 번호표 원본: `src/studio/samples.ts` (새 틀은 종류 끝에 붙여 번호가 안 바뀌게)
 - 우리 글꼴·색을 입혀 고칠 때는 이 폴더의 파일을 고쳐요. 이 폴더는 하이퍼프레임스 프로젝트라 `npx hyperframes preview` 로 바로 볼 수 있어요.
 
-모두 206개 · 종류 15가지
+모두 206개 · 종류 15가지 (16~39번 우리가 그린 틀 312개는 `studio/templates/re`, 설명은 `studio/docs/re-motion-samples.md`)
 
 | 종류 | 개수 |
 |---|---|

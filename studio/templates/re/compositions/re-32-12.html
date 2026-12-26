@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 32-12 별점으로 끝맺기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/32.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>32-12 별점으로 끝맺기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-32-12" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "도움이 됐다면 눌러 주세요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-32-12"] = RE2.make({ id: "re-32-12", dark: true, push: true, cam: [[0,420,420,1.9],[0.3,1450,420,1.7,1],[1.45,960,540,1,0.9]], css: "", dur: 4, data: D,
+html: (h, D) => [0, 1, 2, 3, 4].map((i) => `<svg class="p s${i} sr" style="left:${215 + i * 305}px;top:270px" width="270" height="270" viewBox="0 0 24 24"><path class="e" d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="#29292c"/><path class="g g${i}" d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="${h.A}"/></svg>`).join("") + h.C(660, 110, D.a, "t"),
+play: (tl, m) => { for (let i = 0; i < 5; i++) tl.fromTo(m.q(".g" + i), { scale: 0, rotation: -70, transformOrigin: "50% 50%" }, { scale: 1, rotation: 0, duration: 0.55, ease: "back.out(2)" }, 0.25 + i * 0.22); m.rise(".t", 1.5); }
+});
+})();
+</script>
+</div>
+</body></html>

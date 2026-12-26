@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 25-9 긴 화면을 훑어 내려가기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/25.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>25-9 긴 화면을 훑어 내려가기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-25-9" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "rows": [
+    "주소 확인",
+    "면적 확인",
+    "권리 확인",
+    "가격 확인",
+    "사진 확인"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-25-9"] = RE2.make({ id: "re-25-9", dark: false, push: false, cam: null, css: "", dur: 6, data: D,
+html(h, D) { return `<div class="p" style="left:0;top:0;width:1920px;height:1080px;perspective:1700px"><div class="p pg" style="left:310px;top:150px;width:1300px;background:#fff;border-radius:30px;box-shadow:0 60px 140px -40px rgba(0,0,0,.35);padding:60px 90px">${D.rows.map((r, i) => `<div class="r${i}" style="height:330px;border-bottom:4px solid #eee;display:flex;align-items:center;font-size:170px;white-space:nowrap">${r}</div>`).join("")}</div></div>`; },
+play(tl, m, D) { m.set(".pg", { rotationX: 26, rotationZ: -7, transformOrigin: "50% 0" }, 0); m.from(".pg", { y: 1200 }, 0, 0.9); D.rows.forEach((_, i) => { const at = 0.6 + i * 0.95; if (i) m.to(".pg", { y: -i * 255 }, at, 0.7); tl.to(m.q(".r" + i), { color: m.A, duration: 0.15 }, at + (i ? 0.45 : 0.2)); if (i < D.rows.length - 1) tl.to(m.q(".r" + i), { color: "#111", duration: 0.15 }, at + 1.05); }); }
+});
+})();
+</script>
+</div>
+</body></html>

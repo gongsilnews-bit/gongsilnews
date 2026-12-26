@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 36-5 두 선의 간격 — 세로 자가 훑고 지나감 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/36.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>36-5 두 선의 간격 — 세로 자가 훑고 지나감</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-36-5" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "매매가",
+  "b": "전세가",
+  "gap": "간격",
+  "unit": "억",
+  "va": [
+    5,
+    5.6,
+    6.8,
+    7.6,
+    7,
+    6.2,
+    5.8
+  ],
+  "vb": [
+    3.6,
+    3.8,
+    4,
+    4.2,
+    4.5,
+    4.8,
+    5
+  ],
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-36-5"] = RE2.make({ id: "re-36-5", dark: true, push: true, cam: [[0,360,700,2.2],[0.7,960,540,1,1.1],[5.6,987.1428571428571,540,1.1,0.8],[6.3999999999999995,960,540,1,0.8]], css: "", dur: 7, data: D,
+html(h, D) { const all = [...D.va, ...D.vb], mn = Math.min(...all), mx = Math.max(...all), P = (v) => v.map((y, i) => [160 + (i * 1380) / (v.length - 1), 890 - ((y - mn) / (mx - mn)) * 520]), L = (v) => { const p = P(v); let d = `M${p[0]}`; for (let i = 1; i < p.length; i++) { const x = (p[i - 1][0] + p[i][0]) / 2; d += `C${x} ${p[i - 1][1]} ${x} ${p[i][1]} ${p[i]}`; } return d; }, e = (v) => P(v).pop(); return h.svg(`<path class="la" d="${L(D.va)}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path class="lb" d="${L(D.vb)}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="7" stroke-linecap="round"/><rect class="gp" width="14" rx="7" fill="${h.A}"/><g class="nm"><text x="${e(D.va)[0] + 36}" y="${e(D.va)[1] + 2}" font-size="46" fill="#fff">${D.a}</text><text x="${e(D.vb)[0] + 36}" y="${e(D.vb)[1] + 42}" font-size="46" fill="#fff" opacity=".55">${D.b}</text></g>`) + h.T(156, 90, 52, D.gap, "t", { b: 1, o: 0.6 }) + h.N(146, 150, 220, D.unit, "nn", h.A); },
+play(tl, m, D) { m.draw(".la", 0.1, 1.5); m.draw(".lb", 0.3, 1.5); m.fade(".nm", 1.4); m.rise(".t", 1.5); m.fade(".nn", 1.6); const A = m.q(".la")[0], B = m.q(".lb")[0], g = m.q(".gp")[0], el = m.q(".nn")[0], all = [...D.va, ...D.vb], mn = Math.min(...all), mx = Math.max(...all); const at = (p, x) => { let a = 0, b = p.getTotalLength(); for (let i = 0; i < 14; i++) { const c = (a + b) / 2; p.getPointAtLength(c).x < x ? (a = c) : (b = c); } return p.getPointAtLength(a).y; }, go = (t) => { const x = 160 + 1380 * t, y1 = at(A, x), y2 = at(B, x); g.setAttribute("x", x - 7); g.setAttribute("y", y1); g.setAttribute("height", Math.max(1, y2 - y1)); el.textContent = (((y2 - y1) / 520) * (mx - mn)).toFixed(1); }; m.val(0, 1, 1.9, 3.9, go, "sine.inOut"); tl.from(g, { opacity: 0, duration: 0.2 }, 1.7); }
+});
+})();
+</script>
+</div>
+</body></html>

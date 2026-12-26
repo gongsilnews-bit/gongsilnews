@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 32-8 구독자 수 알림 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/32.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>32-8 구독자 수 알림</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-32-8" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "v": 10000,
+  "unit": "명",
+  "a": "함께해 주셔서 고맙습니다",
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-32-8"] = RE2.make({ id: "re-32-8", dark: false, push: true, cam: [[0,1300,500,2.4],[0.2,960,540,1,1.4],[1.7,960,540,1.08,0.3]], css: "", dur: 4, data: D,
+html: (h, D) => h.F("", "bg", `background:${h.A};box-shadow:0 0 0 1200px ${h.A}`) + `<div class="p" style="left:0;top:300px;width:1920px;text-align:center;font-size:370px;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums"><span class="nn">0</span><span style="font-size:.4em">${D.unit}</span></div>` + h.C(800, 72, D.a, "t", { c: "#fff", b: 1 }),
+play: (tl, m, D) => { m.num(".nn", 9000, D.v, 0, 1.7, (x) => Math.round(x).toLocaleString()); m.rise(".t", 1.7); }
+});
+})();
+</script>
+</div>
+</body></html>

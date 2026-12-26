@@ -503,6 +503,7 @@ app.whenReady().then(async () => {
   videoMedia.handle();
   videoIpc.register(BASE_URL);
   photoIpc.register();
+  require("./songs").register(); // 음악만들기 (2026-12-26)
   require("./hf").register(); // ✦ AI 자동편집 — 하이퍼프레임스로 완성 MP4 (2026-12-21)
   try { require("./fonts-pc").register(); } catch (e) { log.warn(`[PC 글꼴] ${e.message}`); }
   try { require("./snap/snap").register(() => mainWindow); } catch (e) { log.warn(`[화면캡처] ${e.message}`); }

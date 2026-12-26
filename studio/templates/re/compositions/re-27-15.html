@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 27-15 조명이 훑고 지나감 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/27.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>27-15 조명이 훑고 지나감</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-27-15" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "숨은 집을 찾다",
+  "ph": "offi"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-27-15"] = RE2.make({ id: "re-27-15", dark: true, push: true, cam: [[0,500,540,1.5],[0.2,1300,560,1.5,1.5],[2.1,960,540,1,0.8]], css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:0", ""), "ho") + h.F(h.ph(D.ph, "inset:0", "", 0.55) + h.C(430, 220, D.a, "t", { c: "#fff" }), "ov"),
+play: (tl, m) => { const e = m.q(".ho")[0]; m.set(".ov", { opacity: 0 }, 0); m.val(0, 1, 0, 1.9, (v) => { e.style.clipPath = `circle(${250 + 30 * Math.sin(v * 9)}px at ${200 + 1500 * Math.sin(v * 2.2)}px ${620 - 260 * Math.sin(v * 5.5)}px)`; }, "sine.inOut"); tl.to(e, { clipPath: "circle(1500px at 1413px 802px)", duration: 0.7, ease: "expo.in" }, 1.9); m.to(".ov", { opacity: 1 }, 2.45, 0.35, "power2.out"); m.rise(".t", 2.5); }
+});
+})();
+</script>
+</div>
+</body></html>

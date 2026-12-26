@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 21-2 숫자 바퀴 — 자리마다 굴러감 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/21.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>21-2 숫자 바퀴 — 자리마다 굴러감</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-21-2" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "v": "9402",
+  "unit": "만원",
+  "line": "㎡당 평균 가격",
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-21-2"] = RE2.make({ id: "re-21-2", dark: true, push: true, cam: [[0,1300,540,2.2],[0.3,960,540,1,1.4]], css: "", dur: 4, data: D,
+html(h, D) { return `<div class="p" style="left:0;width:1920px;top:310px;display:flex;justify-content:center;align-items:flex-end;font-size:440px;line-height:1">${[...D.v].map((c, i) => `<div class="dg" style="height:440px;width:270px;overflow:hidden;text-align:center"><div class="rl r${i}">${Array.from({ length: 21 + i * 5 }, (_, k) => `<div style="height:440px">${(k + Number(c) + 10 - ((20 + i * 5) % 10)) % 10}</div>`).join("")}</div></div>`).join("")}<span style="font-size:140px;margin:0 0 40px 24px">${D.unit}</span></div>` + h.C(220, 56, D.line, "s2", { b: 1, o: 0.6 }); },
+play(tl, m, D) { [...D.v].forEach((_, i) => { m.val(0, 1, 0.1, 1.6 + i * 0.35, (t) => { m.q(".r" + i)[0].style.transform = `translateY(${-(20 + i * 5) * 440 * t}px)`; }, "power4.out"); }); m.rise(".s2", 0.5); m.set(".r" + (D.v.length - 1), { color: m.A }, 2.3); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-14 글자 속 사진 흐름 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-14 글자 속 사진 흐름</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-14" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "서울살이",
+  "ph": "apt"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-14"] = RE2.make({ id: "re-28-14", dark: true, push: true, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => `<div class="p tx" style="left:0;top:290px;width:1920px;text-align:center;font-size:460px;line-height:1.1;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:url(assets/p-${D.ph}.jpg);background-size:2500px auto;filter:grayscale(1) brightness(1.5) contrast(1.1)">${D.a}</div>`,
+play: (tl, m) => { m.val(0, -520, 0, 4, (x) => { m.q(".tx")[0].style.backgroundPosition = `${x}px -260px`; }, "none"); m.cut(".tx", "inset(100% 0% 0% 0%)", "inset(0% 0% 0% 0%)", 0, 0.9, "expo.out"); }
+});
+})();
+</script>
+</div>
+</body></html>

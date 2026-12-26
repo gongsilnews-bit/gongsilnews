@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 20-2 시세 — 선을 따라가는 카메라 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/20.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>20-2 시세 — 선을 따라가는 카메라</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-20-2" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "아파트 매매가",
+  "unit": "억",
+  "v": [
+    6.2,
+    6.4,
+    6.3,
+    6.9,
+    7.4,
+    7.3,
+    8.2,
+    8.9,
+    9.4,
+    9.1,
+    8.4,
+    8.5,
+    7.9,
+    7.6,
+    7.4
+  ],
+  "peak": "최고",
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-20-2"] = RE2.make({ id: "re-20-2", dark: true, push: false, cam: null, css: ".w{left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}.hd{left:120px;top:96px;font-size:44px}.big{left:112px;bottom:92px;font-size:200px;line-height:1.05}.bs{left:122px;bottom:304px;font-size:40px;opacity:.55}", dur: 7, data: D,
+html(h, D) { const mn = Math.min(...D.v), mx = Math.max(...D.v), n = D.v.length, P = D.v.map((v, i) => [180 + (i * 1500) / (n - 1), 640 - ((v - mn) / (mx - mn)) * 380]); let d = `M${P[0]}`; for (let i = 1; i < n; i++) { const a = P[i - 1], b = P[i], x = (a[0] + b[0]) / 2; d += `C${x} ${a[1]} ${x} ${b[1]} ${b}`; } const pk = P[D.v.indexOf(mx)];
+    return `<svg class="p" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><linearGradient id="r2ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="r2cl"><rect class="cut" x="0" y="-400" width="0" height="2000"/></clipPath></defs><g class="cam">${Array.from({ length: 61 }, (_, i) => `<line x1="${180 + i * 25}" x2="${180 + i * 25}" y1="${i % 5 ? 700 : 692}" y2="712" stroke="#fff" stroke-opacity="${i % 5 ? 0.18 : 0.4}" stroke-width="1.500"/>`).join("")}<path d="${d}L${P[n - 1][0]} 700L180 700Z" fill="url(#r2ar)" clip-path="url(#r2cl)"/><path class="ln" d="${d}" fill="none" stroke="#f4f3ef" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" clip-path="url(#r2cl)"/><g class="pk" transform="translate(${pk[0]} ${pk[1]})"><line y1="-14" y2="-46" stroke="#fff" stroke-width="1.500" stroke-opacity=".6"/><text y="-58" text-anchor="middle" font-size="26" fill="#fff">${D.peak} ${mx}${D.unit}</text></g></g><g class="tip"><circle r="26" fill="${h.A}" opacity=".22"/><circle r="11" fill="${h.A}"/><text class="tv" x="34" y="-26" font-size="64" fill="#fff"></text></g></svg><div class="p s hd">${D.title}</div><div class="p s bs">정점에서 지금까지</div><div class="p big"><span class="mk"><span class="bg" style="color:${h.A}">${(D.v[n - 1] - mx).toFixed(1)}${D.unit}</span></span></div>`; },
+play(tl, m, D) { const ln = m.q(".ln")[0], L = ln.getTotalLength(), n = D.v.length, mx = Math.max(...D.v), mn = Math.min(...D.v), cam = m.q(".cam")[0], tip = m.q(".tip")[0], tv = m.q(".tv")[0], cut = m.q(".cut")[0]; let z = 0, p = 0; const draw = () => { const a = ln.getPointAtLength(L * p), s = 2.8 + (1 - 2.8) * z, cx = a.x + (960 - a.x) * z, cy = a.y + (560 - a.y) * z, tx = 1000 + (960 - 1000) * z, ty = 560; cam.setAttribute("transform", `translate(${tx - cx * s} ${ty - cy * s}) scale(${s})`); tip.setAttribute("transform", `translate(${tx + (a.x - cx) * s} ${ty + (a.y - cy) * s})`); cut.setAttribute("width", a.x); tv.textContent = (mn + ((640 - a.y) / 380) * (mx - mn)).toFixed(1) + D.unit; };
+    const kf = (get, a, b, at, d, e) => { const o = { v: a }; void o; let c = a; const t = { get v() { return c; }, set v(x) { c = x; get(x); draw(); } }; tl.fromTo(t, { v: a }, { v: b, duration: d, ease: e, immediateRender: false }, at); }; const pk = D.v.indexOf(mx) / (n - 1); draw();
+    kf((x) => { p = x; }, 0.001, pk + 0.03, 0.3, 2.1, "power2.inOut"); tl.from(m.q(".pk"), { opacity: 0, duration: 0.3 }, 2.2); kf((x) => { p = x; }, pk + 0.03, 1, 2.65, 1.5, "power2.inOut"); kf((x) => { z = x; }, 0, 1, 3.9, 1.3, "expo.inOut"); m.fade(".hd", 0.2); m.fade(".bs", 4.9); m.rise(".bg", 4.8); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 19-8 아파트·오피스텔·빌라 비교 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/19.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>19-8 아파트·오피스텔·빌라 비교</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-19-8" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "무엇이 다를까",
+  "source": "예시 점수 — 실제 매물마다 달라요",
+  "cols": [
+    "아파트",
+    "오피스텔",
+    "빌라"
+  ],
+  "rows": [
+    [
+      "관리",
+      5,
+      4,
+      2
+    ],
+    [
+      "주차",
+      4,
+      3,
+      2
+    ],
+    [
+      "가격 부담",
+      5,
+      3,
+      2
+    ],
+    [
+      "되팔기",
+      5,
+      3,
+      2
+    ]
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-19-8"] = RE.make({ id: "re-19-8", bg: "green", dur: 7, data: D,
+build(k, D) { const C = k.C, X = (j) => 700 + j * 440, col = [C.yellow, "#8fd0f0", "#ffb38a"]; const b = [`<g transform="translate(-52 0)">${k.apt({ w: 110, d: 64, h: 270, cols: 3, fl: 10, ac: C.orange })}</g><g transform="translate(66 16)">${k.apt({ w: 110, d: 64, h: 230, cols: 3, fl: 8, ac: C.orange })}</g>`, `<g transform="translate(0 6)">${k.biz("corp", "오피스텔", { w: 140, d: 120, h: 270 })}</g>`, `<g transform="translate(0 6)">${k.apt({ w: 170, d: 110, h: 140, fl: 4, cols: 4, c: "#e4b48c", ac: "#a86a42" })}</g>`];
+    return k.rect(120, 600, 1680, 390, "rgba(0,0,0,.18)", 28) + D.cols.map((t, j) => k.g("bd", X(j), 480, b[j]) + k.g("nm", X(j), 565, k.tag(t, { s: 44, bg: "#fff", c: C.ink }))).join("") + D.rows.map((r, i) => { const y = 668 + i * 86; return k.g("rn", 300, y, k.t(0, 16, r[0], { s: 48, c: "#fff" })) + [0, 1, 2].map((j) => [0, 1, 2, 3, 4].map((n) => k.rect(X(j) - 165 + n * 67, y - 24, 60, 48, "rgba(255,255,255,.18)", 8) + (n < r[j + 1] ? `<g transform="translate(${X(j) - 135 + n * 67} ${y})"><g class="ce r${i}">${k.rect(-30, -24, 60, 48, col[j], 8)}</g></g>` : "")).join("")).join(""); }).join(""); },
+play(tl, k, D) { k.grow("bd", 0.3, { st: 0.25 }); k.pop("nm", 0.7, { st: 0.25 }); D.rows.forEach((r, i) => { const at = 1.8 + i * 0.85; k.pop([k.q("rn")[i]], at); k.pop("r" + i, at + 0.15, { st: 0.045, d: 0.25 }); }); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 38-11 전세와 월세 돈 흐름 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/38.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>38-11 전세와 월세 돈 흐름</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-38-11" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "전세",
+    "맡겼다가 돌려받는다"
+  ],
+  "b": [
+    "월세",
+    "달마다 낸다"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-38-11"] = RE2.make({ id: "re-38-11", dark: false, push: true, cam: [[0,700,280,1.7],[0.5,977,330,1.12,0.7],[2.55,977,720,1.12,0.7],[4.4,960,540,1,0.8]], css: "", dur: 6, data: D,
+html: (h, D) => `<div class="p" style="left:-400px;top:540px;width:2720px;height:940px;background:#111"></div>` + [D.a, D.b].map(([n, l], k) => h.T(150, 120 + k * 540, 190, n, "n" + k, { c: k ? "#fff" : "#111" }) + h.T(158, 370 + k * 540, 58, l, "l" + k, { b: 1, c: k ? "#fff" : "#111" })).join("") + `<div class="p co" style="left:800px;top:130px;width:280px;height:280px;border-radius:50%;background:${h.A};color:#fff;font-size:170px;line-height:272px;text-align:center">₩</div>` + Array.from({ length: 12 }, () => `<div class="p c" style="left:800px;top:770px;width:92px;height:92px;border-radius:50%;background:${h.A};color:#fff;font-size:56px;line-height:88px;text-align:center">₩</div>`).join(""),
+play: (tl, m) => { m.rise(".n0", 0); m.pop(".co", 0.2); tl.to(m.q(".co"), { x: 740, rotation: 300, duration: 0.8, ease: "expo.inOut" }, 0.8); tl.to(m.q(".co"), { x: 0, rotation: 0, duration: 0.9, ease: "expo.inOut" }, 1.8); m.rise(".l0", 2.2); m.rise(".n1", 2.7); m.q(".c").forEach((x, i) => { m.set(".c", { opacity: 0 }, 0); const t = 3 + i * 0.13; tl.set(x, { opacity: 1 }, t); tl.to(x, { x: 900 - i * 80, rotation: 260, duration: 0.7, ease: "expo.out" }, t); }); m.rise(".l1", 4.3); }
+});
+})();
+</script>
+</div>
+</body></html>

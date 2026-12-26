@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 19-11 기사 확대하고 형광펜 긋기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/19.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>19-11 기사 확대하고 형광펜 긋기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-19-11" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "",
+  "source": "기사 이름 · 날짜를 여기에",
+  "paper": "신문 이름",
+  "head": [
+    "기사 제목을",
+    "여기에 넣으세요"
+  ],
+  "key": [
+    "핵심 문장 첫째 줄을 넣고",
+    "둘째 줄에 결론을 넣어요"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-19-11"] = RE.make({ id: "re-19-11", bg: "dark", dur: 6, data: D,
+build(k, D) { const C = k.C, ln = (y, w) => k.rect(480, y, w, 14, "#cfd3d8", 6); return `<g transform="translate(960 560)"><g class="pp"><g transform="translate(-960 -560)">${k.rect(434, 74, 1080, 1000, "rgba(0,0,0,.4)", 4)}${k.rect(420, 60, 1080, 1000, "#fbf8f0", 4)}${k.t(960, 130, D.paper, { s: 50, c: "#555" })}${k.line(480, 160, 1440, 160, "#333", 5)}${D.head.map((h, i) => k.t(480, 260 + i * 100, h, { s: 88, a: "start" })).join("")}${ln(420, 940) + ln(455, 900) + ln(490, 930)}
+      ${D.key.map((t, i) => `<g transform="translate(470 ${540 + i * 88})"><g class="hi">${k.rect(0, 0, k.tw(t, 52) + 24, 70, "#ffe04a", 6)}</g></g>` + k.t(480, 593 + i * 88, t, { s: 52, a: "start" })).join("")}${ln(760, 930) + ln(795, 880) + ln(830, 940) + ln(865, 700)}${k.rect(480, 910, 440, 130, "#d9dde2", 4)}${ln(920, 0)}${k.rect(950, 915, 480, 14, "#cfd3d8", 6) + k.rect(950, 950, 460, 14, "#cfd3d8", 6) + k.rect(950, 985, 480, 14, "#cfd3d8", 6)}<g transform="translate(${480 + k.tw(D.key[1], 52) * 0.52} 662)">${k.hand("rg", 118, 52, C.red, 9)}</g></g></g></g>`; },
+play(tl, k) { tl.fromTo(k.q("pp"), { scale: 0.1, rotation: -200, opacity: 0, svgOrigin: "0 0" }, { scale: 0.96, rotation: -3, opacity: 1, duration: 0.8, ease: "power3.out" }, 0.2); k.cam(900, 620, 1.75, 1.6, 0.9); k.wide("hi", 2.5, { st: 0.5, d: 0.45, e: "power1.inOut" }); k.draw("rg", 3.7, { d: 0.6 }); }
+});
+})();
+</script>
+</div>
+</body></html>

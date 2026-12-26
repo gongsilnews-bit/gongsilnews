@@ -4,7 +4,8 @@
  *  mcp·key: 준비 중
  */
 import type { Recipe } from "./recipe";
-import { IMAGE_STYLES, type ImageStyle } from "@/lib/studio-video/imageStyles";
+import type { ImageStyle } from "@/lib/studio-video/imageStyles";
+import { CUE_STYLES } from "./imageStylesMore";
 import { paras, type Project } from "./projects";
 
 export type AiConn = { id: string; name: string; kind: "cli" | "mcp" | "key" | "newtab"; good: string[]; url?: string; command?: string[]; detect?: string[]; install?: string; note?: string };
@@ -354,7 +355,7 @@ export function clipPromptsPrompt(r: Recipe | undefined, p: Project, says: strin
     ? `The final art style will be added separately (${style.label}: ${style.desc})${style.character ? ` — every scene stars this main character: ${style.character}` : ""}. Describe the scene content, composition, lighting and camera, not the art style.`
     : [
         "FIRST choose ONE art style for the WHOLE video from this list (it must fit the script, the audience and the topic; every clip uses the same style):",
-        ...IMAGE_STYLES.map((x) => `- ${x.id}: ${x.label} — ${x.desc}${x.character ? ` (main character: ${x.character})` : ""}`),
+        ...CUE_STYLES.map((x) => `- ${x.id}: ${x.label} — ${x.desc}${x.character ? ` (main character: ${x.character})` : ""}`),
         "If the chosen style has a main character, every scene stars that character. The art style itself will be added separately — describe the scene content, composition, lighting and camera.",
       ].join("\n");
   return [
@@ -365,10 +366,10 @@ export function clipPromptsPrompt(r: Recipe | undefined, p: Project, says: strin
     '  "motion": one short prompt for an image-to-video AI that animates THAT still frame — camera movement (push-in, pan, drone rise, orbit, static…) and subject motion that fit the narration. Keep the scene identical to the still frame; 1-2 sentences.',
     "Keep continuity: the same people / places should look consistent across clips. Vary the camera motions so the video does not feel repetitive.",
     styleLine,
-    "VISUAL RULES:",
-    "1. NO TEXT in the image. ABSOLUTELY NO KOREAN (Hangul) letters — image AIs render them as broken artifacts.",
-    "2. Do NOT use currency symbols unless the clip is about physical cash.",
-    "3. Follow the era and place of the narration (modern South Korea only if the script is about it).",
+    "KINDS OF IMAGES — choose freely, whatever tells this clip best, and vary them through the video:",
+    "a story scene · an extreme close-up of an object or face · a wide establishing or aerial view · a map · a diagram or cutaway · a chart or infographic · a side-by-side comparison · a timeline · a bold title card · a sign, newspaper, document or phone screen · a symbolic or surreal metaphor · a montage of several things.",
+    "Text, numbers and symbols inside the image are welcome when they help. Write the exact words to show in double quotes, in the language of the narration (Korean is fine), keep them short, and say where they go and how big. Use only facts and numbers that are in the narration.",
+    "Follow the era and place of the narration (modern South Korea only if the script is about it).",
     "Do not search the web and do not open any files — answer right away.",
     "",
     "[Clips]",

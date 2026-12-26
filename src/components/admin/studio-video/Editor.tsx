@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { SubFormatBar } from "./SubFormatBar";
 import type { Asset, Clip, Keyframe, KfProp, Layer, LibItem, MotionOpts, Project, Ratio, Roll, Scene, StockItem, VolKf, Word } from "./types";
 import MotionDialog from "./MotionDialog";
+import { CodeTable, CodeTip } from "./CodeTable";
 import MotionAutoDialog, { type AutoRun } from "./MotionAutoDialog";
 import { STYLE_PACKS, outroOfIntro, packOfIntro } from "./stylePacks";
 import { SUB_PRESETS, loadMyPresets, saveMyPresets } from "./SubPresets";
@@ -280,7 +281,7 @@ export default function Editor({ initial, startEdit, onHome, onNew, onOpen, onSw
       if (v >= 200) setTlTop(v);
     } catch {}
   }, []);
-  const [dialog, setDialog] = useState<"" | "export" | "formats" | "addText" | "help" | "find" | "saveAs" | "autoSub" | "silence">("");
+  const [dialog, setDialog] = useState<"" | "export" | "formats" | "addText" | "help" | "codes" | "find" | "saveAs" | "autoSub" | "silence">("");
   const [autoScope, setAutoScope] = useState<"empty" | "selected" | "all">("empty");
   const [photoHintHide, setPhotoHintHide] = useState(false); // 클립 목록 위 "사진 클립에 글 쓰기" 안내 줄 닫기
   const [autoSubHide, setAutoSubHide] = useState(false); // 클립 목록 위 "자동 자막" 안내 줄 닫기
@@ -5231,6 +5232,7 @@ export default function Editor({ initial, startEdit, onHome, onNew, onOpen, onSw
     도움말: [
       { icon: "help", label: "쉬운 사용법", onClick: () => setDialog("help") },
       { icon: "key", label: "단축키", onClick: () => setDialog("help") },
+      { icon: "range", label: "번호표", onClick: () => setDialog("codes") },
       { icon: "folder", label: project.file ? "파일 위치 열기" : "저장 폴더 열기", onClick: openWhere },
     ],
   };
@@ -6713,7 +6715,7 @@ export default function Editor({ initial, startEdit, onHome, onNew, onOpen, onSw
     { id: "edit", label: "편집", items: [["되돌리기", "Ctrl+Z", undo], ["다시 하기", "Ctrl+Y", redo], "|", ["지우기", "Delete", removePicked], ["모두 고르기", "Ctrl+A", () => setPicks([...flat.items.map((x) => ({ kind: "clip" as const, id: x.clip.id })), ...(project.layers || []).map((l) => ({ kind: "layer" as const, id: l.id }))])]] },
     { id: "clip", label: "클립", items: [["재생 막대 자리에서 나누기", "Ctrl+B", splitPicked], ["앞 지우기", "Q", () => trimPicked("l")], ["뒤 지우기", "W", () => trimPicked("r")], "|", ["좌우 반전", "", flipPicked], ["90도 돌리기", "", rotateSel], ["키프레임 찍기·빼기", "", toggleKey]] },
     { id: "track", label: "트랙", items: [["영상 트랙 추가", "", () => trackOp("addV", "")], ["소리 트랙 추가", "", () => trackOp("addA", "")], "|", [magnet ? "자석 끄기" : "자석 켜기", "", () => setMagnet(!magnet)]] },
-    { id: "view", label: "보기", items: [...(project.editMode ? [] : [["텍스트 편집으로", "", () => setMode("text")] as [string, string, () => void]]), ["미리보기 크게", "", () => setBig(true)], ["녹화 뒤 편집 방식 다시 묻기", "", () => { try { localStorage.removeItem("studioVideo.afterRec"); } catch {} say("다음 녹화부터 타임라인 편집·텍스트 편집을 다시 물어요"); }]] },
+    { id: "view", label: "보기", items: [...(project.editMode ? [] : [["텍스트 편집으로", "", () => setMode("text")] as [string, string, () => void]]), ["미리보기 크게", "", () => setBig(true)], ["번호표", "", () => setDialog("codes")], ["녹화 뒤 편집 방식 다시 묻기", "", () => { try { localStorage.removeItem("studioVideo.afterRec"); } catch {} say("다음 녹화부터 타임라인 편집·텍스트 편집을 다시 물어요"); }]] },
     { id: "win", label: "창", items: [[`${tlWin.props ? "✓ " : "　"}속성`, "", () => setTlWin("props")], [`${tlWin.proj ? "✓ " : "　"}자료`, "", () => setTlWin("proj")], [`${tlWin.meter ? "✓ " : "　"}오디오 미터`, "", () => setTlWin("meter")], ["　창 배치 처음대로", "", resetTlLayout]] },
   ];
   const tlTopBar = (
@@ -8421,6 +8423,8 @@ export default function Editor({ initial, startEdit, onHome, onNew, onOpen, onSw
         );
       })()}
       {dialog === "find" && <FindDialog project={project} onJump={(id) => { setDialog(""); actions.selectClip(id, false); document.querySelector(`[data-clip="${id}"]`)?.scrollIntoView({ block: "center" }); }} onClose={() => setDialog("")} />}
+      <CodeTip />
+      {dialog === "codes" && <CodeTable onClose={() => setDialog("")} />}
       {dialog === "help" && (
         <Modal title="쉬운 사용법" onClose={() => setDialog("")} width={640}>
           <div style={{ padding: 22, fontSize: 15.5, lineHeight: 1.9, color: C.text }}>

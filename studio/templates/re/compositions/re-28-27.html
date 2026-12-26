@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-27 한 자씩 떨어져 완성 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-27 한 자씩 떨어져 완성</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-27" data-width="1920" data-height="1080" data-start="0" data-duration="3.6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "공실뉴스"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-27"] = RE2.make({ id: "re-28-27", dark: false, push: true, cam: [[0,700,500,1.35],[0.1,960,540,1,1],[1.3,1050,540,1.1,0.4]], css: "", dur: 3.6, data: D,
+html: (h, D) => h.W(350, 340, [...D.a].map((c) => `<span class="ch" style="display:inline-block;transform-origin:20% 90%">${c}</span>`).join("") + `<span class="dt" style="display:inline-block;width:62px;height:62px;border-radius:50%;background:${h.A};margin-left:22px"></span>`),
+play: (tl, m) => { m.q(".ch").forEach((x, i) => { tl.fromTo(x, { y: -1100, rotation: i % 2 ? 22 : -22 }, { y: 0, duration: 0.42, ease: "power3.in" }, 0.05 + i * 0.16); tl.to(x, { rotation: 0, duration: 0.7, ease: "elastic.out(1,.45)" }, 0.47 + i * 0.16); }); m.pop(".dt", 1.35, { d: 0.5 }); }
+});
+})();
+</script>
+</div>
+</body></html>

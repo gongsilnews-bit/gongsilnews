@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 36-6 가격 비교 — 건물 높이로 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/36.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>36-6 가격 비교 — 건물 높이로</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-36-6" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "㎡당 가격",
+  "unit": "만원",
+  "items": [
+    [
+      "가 단지",
+      620
+    ],
+    [
+      "나 단지",
+      780
+    ],
+    [
+      "다 단지",
+      1150
+    ],
+    [
+      "라 단지",
+      900
+    ]
+  ],
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-36-6"] = RE2.make({ id: "re-36-6", dark: false, push: true, cam: [[0,1420,560,2.1],[0.6,960,540,1,1.1],[2.1,972.1052631578948,520,1.1,0.7],[4.3,960,540,1,0.8]], css: "", dur: 6, data: D,
+html(h, D) { const mx = Math.max(...D.items.map((x) => x[1])); return h.st(1290, 860, 960, 180, D.items.map(([n, v], i) => h.tw(i * 260, 0, 180, Math.max(1, Math.round((v / mx) * 11)), 54, "k" + i) + h.sign(i * 260 - 30, 330, 0, 240, 46, n, "sg", v === mx ? h.A : "")).join(""), 3800) + h.T(156, 210, 60, D.items.find((x) => x[1] === mx)[0], "t", { c: h.A }) + h.N(146, 290, 210, D.unit) + h.T(156, 560, 40, D.title, "s2", { b: 1, o: 0.6 }); },
+play(tl, m, D) { m.view(80, 76, 30, 10, 5.8); const mx = Math.max(...D.items.map((x) => x[1])), k = D.items.findIndex((x) => x[1] === mx); D.items.forEach((_, i) => m.rz(".k" + i, 0.2 + i * 0.18)); m.fade(".sg", 1.2, { y: 0, st: 0.1 }); m.on(".k" + k, 2.2); m.rise(".t", 2.2); m.rise(".s2", 0.5); m.fade(".nn", 0.4); m.num(".nn", 0, mx, 1.2, 1.7); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-9 뒤섞이다 풀림 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-9 뒤섞이다 풀림</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-9" data-width="1920" data-height="1080" data-start="0" data-duration="3.6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "역세권 원룸"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-9"] = RE2.make({ id: "re-28-9", dark: false, push: true, cam: [[0,500,540,1.6],[0.3,960,540,1,1.7]], css: "", dur: 3.6, data: D,
+html: (h, D) => h.W(390, 270, [...D.a].map((c) => `<span class="ch" style="display:inline-block;min-width:${c === " " ? 80 : 245}px">${c}</span>`).join("")) + `<div class="p ln" style="left:300px;top:740px;width:1320px;height:16px;background:${h.A}"></div>`,
+play: (tl, m, D) => { const P = "가나다라마바사아자차카타파하집방층문길터", c = [...m.q(".ch")], T = [...D.a]; m.val(0, 60, 0, 2, (v) => { const k = Math.floor(v); c.forEach((x, i) => { const on = k >= 18 + i * 6; if (T[i] !== " ") { x.textContent = on ? T[i] : P[(k * 7 + i * 5) % P.length]; x.style.opacity = on ? 1 : 0.28; } }); }, "none"); m.gx(".ln", 1.85); }
+});
+})();
+</script>
+</div>
+</body></html>

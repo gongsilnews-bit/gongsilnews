@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 16-2 전국 지도에서 원그래프로 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/16.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>16-2 전국 지도에서 원그래프로</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-16-2" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "어디에 몰려 있나",
+  "source": "예시 숫자 · 지도 Natural Earth",
+  "hot": [
+    "11",
+    "28",
+    "41"
+  ],
+  "a": {
+    "name": "수도권",
+    "v": 30
+  },
+  "b": {
+    "name": "비수도권",
+    "v": 70
+  }
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-16-2"] = RE.make({ id: "re-16-2", bg: "orange", dur: 7, data: D,
+build(k, D) { const C = k.C; return k.g("kr", 0, 0, `<g transform="translate(12 16)" opacity=".22">${k.map(() => C.ink, { st: C.ink })}</g>` + k.map((id) => (D.hot.includes(id) ? C.yellow : "#fff"), { st: "#9fb0cc", sw: 3 }))
+    + k.g("pie", 1330, 590, `<circle cx="0" cy="18" r="300" fill="rgba(20,28,45,.2)"/><path class="w1" fill="${C.yellow}"/><path class="w2" fill="#fff"/>`)
+    + k.g("v1", 1330 + 170, 590 - 120, k.t(0, 0, D.a.v + "%", { s: 84 })) + k.g("v2", 1330 - 90, 590 + 130, k.t(0, 0, D.b.v + "%", { s: 110 }))
+    + k.g("b1", 480, 330, k.bubble(D.a.name, { s: 48, bg: C.ink, c: C.yellow })) + k.g("b2", 620, 690, k.bubble(D.b.name, { s: 48, bg: C.ink, c: "#fff" })); },
+play(tl, k, D) { const t = D.a.v / (D.a.v + D.b.v); const K = k.q("kr"); tl.fromTo(K, { x: 960 - 175 * 3.4, y: 690 - 205 * 3.4, scale: 3.4, svgOrigin: "0 0" }, { x: 960 - 290 * 0.84, y: 170, scale: 0.84, duration: 1.1, ease: "power3.inOut" }, 0.7);
+    tl.to(K, { x: 330, duration: 0.8, ease: "power3.inOut" }, 2.1); k.pop("pie", 2.3); k.sweep("w1", 300, 0, 0, t, 2.6, 0.5, "power1.in"); k.sweep("w2", 300, 0, t, 1, 3.1, 0.8, "power2.out"); k.pop("b1", 3.3); k.pop("b2", 3.6); k.pop("v1", 3.9); k.pop("v2", 4.1); }
+});
+})();
+</script>
+</div>
+</body></html>

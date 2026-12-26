@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 32-6 게시판 글 카드 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/32.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>32-6 게시판 글 카드</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-32-6" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "글 제목을",
+    "여기에 넣으세요"
+  ],
+  "b": "게시판 이름",
+  "v": 328,
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-32-6"] = RE2.make({ id: "re-32-6", dark: false, push: true, cam: [[0,500,500,1.7],[0.1,960,540,1,0.8],[1,560,520,1.5,0.4],[2,960,540,1,0.8]], css: "", dur: 4, data: D,
+html: (h, D) => `<div class="p cd" style="left:200px;top:190px;width:1520px;height:680px;background:#fff;border-radius:40px;box-shadow:0 70px 110px -40px rgba(30,30,25,.35)"><div class="p up" style="left:80px;top:150px">${h.ic("arrow", 170, "#111", 9)}</div><div class="p nn" style="left:20px;top:360px;width:290px;text-align:center;font-size:130px">0</div><div class="p s" style="left:380px;top:80px;font-size:50px;opacity:.55">${D.b}</div>${D.a.map((x, i) => `<div class="p" style="left:374px;top:${200 + i * 180}px;font-size:150px;line-height:1.2;white-space:nowrap">${x}</div>`).join("")}</div>`,
+play: (tl, m, D) => { m.q(".up")[0].style.transform = "rotate(-90deg)"; m.from(".cd", { y: 900 }, 0, 0.9); tl.to(m.q(".up path"), { stroke: m.A, duration: 0.1 }, 1.1); tl.fromTo(m.q(".up"), { scale: 1 }, { scale: 1.35, duration: 0.14, yoyo: true, repeat: 1 }, 1.1); m.num(".nn", 0, D.v, 1.1, 1.3); }
+});
+})();
+</script>
+</div>
+</body></html>

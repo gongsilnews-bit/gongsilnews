@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 29-6 낱말마다 다른 표시 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/29.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>29-6 낱말마다 다른 표시</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-29-6" data-width="1920" data-height="1080" data-start="0" data-duration="4.6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "등기부는",
+    "오늘",
+    "떼어 보고"
+  ],
+  "b": [
+    "잔금날",
+    "한 번 더",
+    "확인"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-29-6"] = RE2.make({ id: "re-29-6", dark: false, push: true, cam: [[0,700,370,1.5],[1.35,640,640,1.6,0.6],[2.2,1250,640,1.6,0.6],[2.95,960,540,1,0.8]], css: "", dur: 4.6, data: D,
+html: (h, D) => `<div class="p" style="left:170px;top:270px;font-size:170px;line-height:200px;white-space:nowrap"><span class="w">${D.a[0]}</span> <span class="w" style="display:inline-block;position:relative">${D.a[1]}<i class="p u" style="left:0;bottom:-6px;width:100%;height:18px;background:${h.A}"></i></span> <span class="w">${D.a[2]}</span></div><div class="p" style="left:170px;top:560px;font-size:170px;line-height:200px;white-space:nowrap"><span class="w" style="display:inline-block;position:relative">${D.b[0]}<i class="p bk" style="font-style:normal;left:-20px;top:0;padding:0 20px;background:#111;color:#fff">${D.b[0]}</i></span> <span class="w">${D.b[1]}</span> <span class="w k">${D.b[2]}</span></div>`,
+play: (tl, m) => { m.from(".w", { opacity: 0, y: 40 }, 0, 0.6, "expo.out", 0.05); m.gx(".u", 0.8, { d: 0.4 }); m.cut(".bk", "inset(0% 100% 0% 0%)", "inset(0% 0% 0% 0%)", 1.7, 0.5); tl.to(m.q(".k"), { color: m.A, duration: 0.15 }, 2.6); }
+});
+})();
+</script>
+</div>
+</body></html>

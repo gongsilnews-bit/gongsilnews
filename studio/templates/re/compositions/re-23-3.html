@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 23-3 두 판이 책처럼 펼쳐짐 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/23.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>23-3 두 판이 책처럼 펼쳐짐</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-23-3" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "직접 하기",
+  "as": "하루가 걸린다",
+  "b": "맡기기",
+  "bs": "십 분이면 끝"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-23-3"] = RE2.make({ id: "re-23-3", dark: true, push: true, cam: [[0,960,540,1.7],[0.2,960,540,1,1.4]], css: "", dur: 5, data: D,
+html(h, D) { const c = (x, bg, co, t, s, k) => `<div class="p ${k}" style="left:${x}px;top:170px;width:740px;height:740px;border-radius:36px;background:${bg};color:${co};transform-origin:${k === "ca" ? "100%" : "0"} 50%">${h.T(60, 420, 150, t, k + "t")}${h.T(66, 620, 52, s, k + "t", { b: 1, o: 0.8 })}</div>`; return `<div class="p" style="left:0;top:0;width:1920px;height:1080px;perspective:2000px">${c(205, "#f4f4f0", "#111", D.a, D.as, "ca")}${c(975, h.A, "#fff", D.b, D.bs, "cb")}</div>`; },
+play(tl, m) { tl.fromTo(m.q(".ca"), { rotationY: 89 }, { rotationY: 14, duration: 1.3, ease: "expo.out" }, 0.1); tl.fromTo(m.q(".cb"), { rotationY: -89 }, { rotationY: -14, duration: 1.3, ease: "expo.out" }, 0.25); m.to(".ca", { rotationY: 6 }, 1.6, 3, "sine.inOut"); m.to(".cb", { rotationY: -6 }, 1.6, 3, "sine.inOut"); m.rise(".cat", 0.7, { st: 0.12 }); m.rise(".cbt", 1.1, { st: 0.12 }); }
+});
+})();
+</script>
+</div>
+</body></html>

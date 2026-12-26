@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 18-6 가지처럼 번지는 연쇄 피해 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/18.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>18-6 가지처럼 번지는 연쇄 피해</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-18-6" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "한 곳이 무너지면",
+  "source": "",
+  "a": "시공사",
+  "b": [
+    "하청",
+    "자재",
+    "장비",
+    "인력"
+  ],
+  "end": "줄줄이 멈춰요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-18-6"] = RE.make({ id: "re-18-6", bg: "gray", dur: 7, data: D,
+build(k, D) { const C = k.C, cx = 960, cy = 590, B = [[500, 400], [1420, 400], [500, 820], [1420, 820]], E = [[170, 300], [220, 560], [1750, 300], [1700, 560], [170, 760], [220, 990], [1750, 760], [1700, 990]]; const node = (cls, x, y, r, t) => k.g(cls, x, y, k.circ(0, 9, r, "rgba(20,28,45,.2)") + `<circle class="nc" r="${r}" fill="#fff" stroke="${C.ink}" stroke-width="7"/>` + (t ? `<text class="nt" y="${r * 0.17}" text-anchor="middle" font-size="${r * 0.52}" font-family="REHeavy" fill="${C.ink}">${t}</text>` : `<g class="hh" transform="scale(.62) translate(0 34)">${k.house({ w: 90, d: 76, h: 58, rh: 44, rc: "#77828f", noShadow: 1 })}</g>`)); const ln = (a, b, c) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#8b95a5" stroke-width="7" stroke-dasharray="4 18" stroke-linecap="round"/>` + k.path(c, `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, C.red, 11);
+    return B.map((b, i) => ln([cx, cy], b, "l1") + ln(b, E[i * 2], "l2") + ln(b, E[i * 2 + 1], "l2")).join("") + E.map((e) => node("e", e[0], e[1], 62)).join("") + B.map((b, i) => node("b", b[0], b[1], 92, D.b[i])).join("") + node("a", cx, cy, 150, D.a) + k.g("ed", 960, 965, k.tag(D.end, { s: 70, bg: C.red })); },
+play(tl, k) { const red = (c, at, st) => { tl.to(k.q("." + c + " .nc"), { attr: { fill: "#e2574c", stroke: "#e2574c" }, duration: 0.2, stagger: st }, at); tl.to(k.q("." + c + " .nt"), { attr: { fill: "#ffffff" }, duration: 0.2, stagger: st }, at); }; k.camSet(960, 590, 1.9); k.pop("a", 0.3); k.pop("b", 0.7, { st: 0.1 }); k.pop("e", 1, { st: 0.05 }); red("a", 1.6, 0); k.shake(1.6); k.draw("l1", 1.9, { d: 0.6, st: 0.1 }); k.cam(960, 540, 1, 2.1, 1.3); red("b", 2.6, 0.1); k.draw("l2", 3.1, { d: 0.6, st: 0.06 }); red("e", 3.7, 0.06); k.slam("ed", 4.8); }
+});
+})();
+</script>
+</div>
+</body></html>

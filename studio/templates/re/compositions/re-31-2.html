@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 31-2 알약 노래방 자막 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/31.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>31-2 알약 노래방 자막</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-31-2" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "역에서 걸어서 오 분입니다",
+  "ph": "sale"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-31-2"] = RE2.make({ id: "re-31-2", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => { const s = (c, k) => `<div class="p ${k}" style="left:0;top:0;width:100%;text-align:center;font-size:100px;line-height:180px;white-space:nowrap;color:${c}">${D.a}</div>`; return h.F(h.ph(D.ph, "inset:-40px", "ai", 0.1)) + `<div class="p pl" style="left:310px;top:800px;width:1300px;height:180px;border-radius:90px;background:#0c0c0d;overflow:hidden">${s("#fff", "x")}${s(h.A, "y")}</div>`; },
+play: (tl, m) => { m.from(".ai", { scale: 1.15 }, 0, 4, "power2.out"); tl.from(m.q(".pl"), { scaleX: 0.14, opacity: 0, duration: 0.6, ease: "expo.out" }, 0); m.from(".x", { opacity: 0 }, 0.25, 0.3); m.cut(".y", "inset(0% 94% 0% 6%)", "inset(0% 4% 0% 6%)", 0.6, 2.4, "none"); }
+});
+})();
+</script>
+</div>
+</body></html>

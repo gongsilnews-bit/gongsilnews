@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 31-7 강조 단어만 크게 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/31.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>31-7 강조 단어만 크게</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-31-7" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "살면서 알게 되는",
+  "k": "조용함",
+  "b": "사진엔 안 나옵니다",
+  "ph": "one"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-31-7"] = RE2.make({ id: "re-31-7", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.5)) + h.T(120, 220, 84, D.a, "t", { c: "#fff", b: 1 }) + h.T(100, 330, 400, D.k, "k", { c: "#fff" }) + h.T(120, 830, 84, D.b, "t2", { c: "#fff", b: 1 }),
+play: (tl, m) => { m.from(".ai", { scale: 1.15 }, 0, 4, "power2.out"); m.rise(".t", 0.15); m.rise(".k", 0.65, { d: 1 }); m.rise(".t2", 1.5); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 26-14 세 겹 색판이 지나가기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/26.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>26-14 세 겹 색판이 지나가기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-26-14" data-width="1920" data-height="1080" data-start="0" data-duration="3.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "하나 둘",
+  "b": "셋",
+  "pa": "apt",
+  "bg": "dark"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-26-14"] = RE2.make({ id: "re-26-14", dark: false, push: false, cam: null, css: "", dur: 3.2, data: D,
+html(h, D) { return h.AB(D) + ["#111", "#8d8d88", h.A].map((c, i) => `<div class="p w w${i}" style="left:0;top:0;width:2300px;height:1080px;background:${c};clip-path:polygon(200px 0,100% 0,calc(100% - 200px) 100%,0 100%)"></div>`).join(""); },
+play(tl, m) { m.ab(); [0, 1, 2].forEach((i) => tl.fromTo(m.q(".w" + i), { x: 2100 }, { x: -2500, duration: 1.05, ease: "power3.inOut" }, 0.95 + i * 0.1)); m.set(".A", { opacity: 0 }, 1.55); m.rise(".tb", 1.75); }
+});
+})();
+</script>
+</div>
+</body></html>

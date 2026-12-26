@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 21-9 가는 활과 퍼센트 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/21.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>21-9 가는 활과 퍼센트</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-21-9" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "v": 64,
+  "line": "대출 없이 산 비율",
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-21-9"] = RE2.make({ id: "re-21-9", dark: true, push: true, cam: [[0,380,760,2.4],[0.2,960,540,1,1.4]], css: "", dur: 4, data: D,
+html(h, D) { const d = "M210 860A750 750 0 0 1 1710 860"; return h.svg(`<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="6"/><path class="ln" d="${d}" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><circle class="dt" r="26" fill="${h.A}"/>`) + `<div class="p" style="left:0;width:1920px;top:410px;text-align:center;font-size:380px;line-height:1.05"><span class="nn">0</span><span style="font-size:.5em">%</span></div>` + h.C(840, 52, D.line, "s2", { b: 1, o: 0.6 }); },
+play(tl, m, D) { const l = m.q(".ln")[0], L = l.getTotalLength(), c = m.q(".dt")[0]; m.val(0, D.v / 100, 0.1, 1.8, (t) => { l.style.strokeDasharray = `${L * t} ${L * 2}`; const p = l.getPointAtLength(L * t); c.setAttribute("cx", p.x); c.setAttribute("cy", p.y); }, "power3.inOut"); m.num(".nn", 0, D.v, 0.1, 1.8, undefined, "power3.inOut"); m.rise(".s2", 1.4); }
+});
+})();
+</script>
+</div>
+</body></html>

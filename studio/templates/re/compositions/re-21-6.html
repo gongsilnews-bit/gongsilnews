@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 21-6 낱말 릴 — 세 칸이 굴러 멈춤 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/21.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>21-6 낱말 릴 — 세 칸이 굴러 멈춤</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-21-6" data-width="1920" data-height="1080" data-start="0" data-duration="4.5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "cols": [
+    [
+      "서초",
+      "송파",
+      "마포",
+      "용산",
+      "강남"
+    ],
+    [
+      "상가",
+      "빌라",
+      "사무실",
+      "오피스텔",
+      "아파트"
+    ],
+    [
+      "매매",
+      "월세",
+      "단기",
+      "반전세",
+      "전세"
+    ]
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-21-6"] = RE2.make({ id: "re-21-6", dark: false, push: true, cam: [[0,960,540,1.9],[0.2,960,540,1,1.2],[2.6,960,540,1.08,0.5]], css: "", dur: 4.5, data: D,
+html(h, D) { const H = 250; return `<div class="p" style="left:120px;width:1680px;top:165px;height:750px;display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden;font-size:150px;line-height:${H}px;text-align:center">${D.cols.map((c, i) => `<div style="position:relative;height:750px"><div class="p rl r${i}" style="left:0;right:0;top:0">${[...c, ...c, ...c].map((w, k) => `<div class="${k === 14 ? "hit" : "no"}" style="height:${H}px;white-space:nowrap">${w}</div>`).join("")}${`<div class="no" style="height:${H}px">${c[0]}</div>`}</div></div>`).join("")}</div>`; },
+play(tl, m, D) { D.cols.forEach((_, i) => m.val(0, 1, 0, 1.5 + i * 0.5, (t) => { m.q(".r" + i)[0].style.transform = `translateY(${-13 * 250 * t}px)`; }, "power3.out")); tl.to(m.q(".no"), { opacity: 0.13, duration: 0.4 }, 2.2); m.set(".hit", { color: m.A }, 2.55); }
+});
+})();
+</script>
+</div>
+</body></html>

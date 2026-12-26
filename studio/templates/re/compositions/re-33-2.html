@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 33-2 큰 낱말 흐름도 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/33.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>33-2 큰 낱말 흐름도</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-33-2" data-width="1920" data-height="1080" data-start="0" data-duration="4.6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "문의",
+    "방문",
+    "계약"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-33-2"] = RE2.make({ id: "re-33-2", dark: false, push: true, cam: [[0,330,530,2.3],[0.65,960,530,2.1,0.7],[1.6,1590,530,2.1,0.7],[2.7,960,540,1,1]], css: "", dur: 4.6, data: D,
+html: (h, D) => D.a.map((x, i) => h.T(150 + i * 630, 400, 200, x, "t" + i)).join("") + h.svg([0, 1].map((i) => `<path class="l${i}" d="M${560 + i * 630} 535H${700 + i * 630}M${655 + i * 630} 485L${708 + i * 630} 535L${655 + i * 630} 585" stroke="${h.A}" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join("")),
+play: (tl, m) => { [0, 1, 2].forEach((i) => m.rise(".t" + i, 0.05 + i * 0.95)); [0, 1].forEach((i) => m.draw(".l" + i, 0.65 + i * 0.95, 0.4)); }
+});
+})();
+</script>
+</div>
+</body></html>

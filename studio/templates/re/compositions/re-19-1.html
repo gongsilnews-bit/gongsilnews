@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 19-1 계약 절차 네 걸음 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/19.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>19-1 계약 절차 네 걸음</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-19-1" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "집 계약, 이 순서로",
+  "source": "",
+  "items": [
+    [
+      "확인",
+      "등기부·현장"
+    ],
+    [
+      "계약",
+      "계약금"
+    ],
+    [
+      "중도금",
+      "약속한 날"
+    ],
+    [
+      "잔금",
+      "열쇠·등기"
+    ]
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-19-1"] = RE.make({ id: "re-19-1", bg: "teal", dur: 7, data: D,
+build(k, D) { const C = k.C, X = (i) => 330 + i * 420, y = 720; const doc = (t) => `<g transform="translate(-85 -240)">${k.doc(170, 220, t, { s: 34 })}</g>`; const ic = [doc("등기부") + `<g transform="translate(50 -60)">${k.circ(0, 0, 44, "rgba(191,228,245,.8)", `stroke="${C.ink}" stroke-width="12"`)}${k.line(33, 33, 72, 72, C.ink, 18)}</g>`, doc("계약서") + `<g transform="translate(40 -62)">${k.circ(0, 0, 30, "none", `stroke="${C.red}" stroke-width="8"`)}${k.t(0, 12, "인", { s: 34, c: C.red })}</g>`, `<g transform="translate(0 -20)">${k.bag("₩", { s: 1.8 })}</g>`, `<g transform="translate(0 -40)">${k.house({ w: 150, d: 125, h: 95, rh: 70 })}</g>`];
+    return k.line(X(0), y, X(3), y, "rgba(255,255,255,.3)", 22) + k.path("rd", `M${X(0)} ${y}H${X(3)}`, C.yellow, 22) + D.items.map((x, i) => k.g("ic", X(i), y - 100, ic[i]) + k.g("no", X(i), y, k.circ(0, 0, 50, "#fff") + `<circle class="on o${i}" r="50" fill="${C.yellow}" opacity="0"/>` + k.t(0, 21, i + 1, { s: 60 })) + k.g("tx", X(i), y + 250, k.t(0, 0, x[0], { s: 66, c: "#fff" }) + k.t(0, 54, x[1], { s: 38, c: "#cfeeec" }))).join("") + `<g class="me"><g class="ok">${k.person({ c: C.orange, s: 0.95 })}</g><g class="yo" opacity="0">${k.person({ c: C.orange, s: 0.95, arm: "up" })}</g></g>`; },
+play(tl, k, D) { const X = (i) => 330 + i * 420; k.pop("no", 0.4, { st: 0.1 }); gsap.set(k.q("me"), { x: 120, y: 905 }); tl.to(k.q("me"), { x: X(3), duration: 3.9, ease: "none" }, 0.9); tl.to(k.q("me"), { y: 895, duration: 0.15, yoyo: true, repeat: 25, ease: "sine.inOut" }, 0.9); k.draw("rd", 1.55, { d: 3.25, e: "none" }); D.items.forEach((x, i) => { const at = 1.55 + i * 1.08; tl.to(k.q("o" + i), { opacity: 1, duration: 0.12 }, at); k.pop([k.q("ic")[i]], at); k.slide([k.q("tx")[i]], at + 0.15, { y: 30 }); }); tl.set(k.q("ok"), { opacity: 0 }, 4.95); tl.set(k.q("yo"), { opacity: 1 }, 4.95); }
+});
+})();
+</script>
+</div>
+</body></html>

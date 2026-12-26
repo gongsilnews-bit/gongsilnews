@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 33-10 펜으로 그리는 도면 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/33.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>33-10 펜으로 그리는 도면</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-33-10" data-width="1920" data-height="1080" data-start="0" data-duration="4.6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "거실",
+    "방",
+    "방",
+    "주방"
+  ],
+  "k": "햇빛 드는 거실"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-33-10"] = RE2.make({ id: "re-33-10", dark: false, push: true, cam: [[0,400,300,1.9],[0.5,760,620,1.5,0.9],[1.7,960,540,1,0.9]], css: "", dur: 4.6, data: D,
+html: (h, D) => `<div class="p rm" style="left:220px;top:470px;width:560px;height:420px;background:${h.A}"></div>` + h.svg(`<g fill="none" stroke="#111" stroke-width="20" stroke-linejoin="round" stroke-linecap="square"><path class="l0" d="M220 170H1060V890H220Z"/><path class="l1" d="M220 470H640M740 470H1060"/><path class="l2" d="M780 890V640M640 170V470"/></g><path class="l3" d="M640 470A100 100 0 0 1 740 370V470" fill="none" stroke="#111" stroke-width="6"/>`) + [[500, 610], [430, 260], [850, 260], [920, 640]].map(([x, y], i) => h.T(x, y, 76, D.a[i], "t", { a: "c", ...(i ? {} : { c: "#fff" }) })).join("") + D.k.split(" ").map((w, i, a) => h.T(1180, 300 + i * 170, 140, w, "k", i === a.length - 1 ? { c: h.A } : {})).join(""),
+play: (tl, m) => { m.draw(".l0", 0, 1.1); m.draw(".l1", 0.8, 0.5); m.draw(".l2", 1, 0.5); m.draw(".l3", 1.3, 0.4); m.gy(".rm", 1.8, { d: 0.7 }); m.rise(".t", 1.6, { st: 0.08 }); m.rise(".k", 2.2, { st: 0.12 }); }
+});
+})();
+</script>
+</div>
+</body></html>

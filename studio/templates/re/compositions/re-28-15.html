@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-15 타자기처럼 한 자씩 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-15 타자기처럼 한 자씩</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-15" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "계약하기 전에",
+  "b": "꼭 확인하세요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-15"] = RE2.make({ id: "re-28-15", dark: false, push: true, cam: [[0,640,420,1.8],[0.3,960,540,1,1.9]], css: "", dur: 4, data: D,
+html: (h, D) => { const c = (s) => [...s].map((x) => `<span class="ch">${x === " " ? "&nbsp;" : x}</span>`).join(""); return `<div class="p" style="left:290px;top:290px;font-size:210px;line-height:250px;white-space:nowrap">${c(D.a)}<br>${c(D.b)}</div><div class="p cu" style="left:0;top:0;width:16px;height:200px;background:${h.A}"></div>`; },
+play: (tl, m) => { const c = [...m.q(".ch")], n = c.length, L = (x) => [x.offsetLeft + x.offsetWidth + 300, x.offsetTop + 312], first = [290, 312]; m.val(0, n, 0.2, 1.9, (v) => { const k = Math.floor(v + 0.001); c.forEach((x, i) => { x.style.opacity = i < k ? 1 : 0; }); const p = k ? L(c[k - 1]) : first; m.q(".cu")[0].style.transform = `translate(${p[0]}px,${p[1]}px)`; }, "none"); [2.5, 3.1].forEach((t) => { tl.set(m.q(".cu"), { opacity: 0 }, t); tl.set(m.q(".cu"), { opacity: 1 }, t + 0.3); }); }
+});
+})();
+</script>
+</div>
+</body></html>

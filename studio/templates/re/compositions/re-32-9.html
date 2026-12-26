@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 32-9 후기가 줄마다 열림 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/32.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>32-9 후기가 줄마다 열림</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-32-9" data-width="1920" data-height="1080" data-start="0" data-duration="4.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "첫 번째 후기를 여기에",
+    "두 번째 후기를 여기에",
+    "세 번째 후기를 여기에"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-32-9"] = RE2.make({ id: "re-32-9", dark: false, push: true, cam: [[0,760,300,1.7],[0.5,760,520,1.6,0.6],[1.1,760,740,1.6,0.6],[1.9,960,540,1,1]], css: "", dur: 4.4, data: D,
+html: (h, D) => D.a.map((x, i) => `<div class="p l" style="left:200px;top:${150 + i * 260}px;width:1520px;height:5px;background:#111"></div>` + h.T(200, 205 + i * 260, 120, String(i + 1), "t" + i, { c: h.A }) + h.T(350, 205 + i * 260, 120, x, "t" + i)).join(""),
+play: (tl, m) => [0, 1, 2].forEach((i) => { const t = 0.05 + i * 0.6; tl.from(m.q(".l")[i], { scaleX: 0, transformOrigin: "0 50%", duration: 0.8, ease: "expo.out" }, t); m.rise(".t" + i, t + 0.15); })
+});
+})();
+</script>
+</div>
+</body></html>

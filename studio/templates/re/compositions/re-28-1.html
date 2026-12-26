@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-1 큰 제목이 쾅 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-1 큰 제목이 쾅</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-1" data-width="1920" data-height="1080" data-start="0" data-duration="3.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "집값",
+  "b": "다시 뛴다"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-1"] = RE2.make({ id: "re-28-1", dark: false, push: true, cam: [[0,960,540,1],[0.85,960,640,1.14,0.35],[1.5,960,540,1,0.9]], css: "", dur: 3.4, data: D,
+html: (h, D) => h.F(h.W(170, 380, D.a, "a1") + h.W(530, 380, D.b, "a2", { c: h.A }), "sk"),
+play: (tl, m) => { tl.fromTo(m.q(".a1"), { scale: 4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "power4.in" }, 0); tl.fromTo(m.q(".a2"), { scale: 4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "power4.in" }, 0.45); for (const t of [0.4, 0.85]) { tl.to(m.q(".sk"), { y: 26, duration: 0.05 }, t); tl.to(m.q(".sk"), { y: 0, duration: 0.5, ease: "elastic.out(1,.4)" }, t + 0.05); } }
+});
+})();
+</script>
+</div>
+</body></html>

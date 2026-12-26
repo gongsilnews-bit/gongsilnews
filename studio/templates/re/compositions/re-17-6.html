@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 17-6 DSR — 월급에서 빚 갚는 몫 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/17.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>17-6 DSR — 월급에서 빚 갚는 몫</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-17-6" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "DSR 총부채원리금상환비율",
+  "source": "예시 비율 — 실제 기준은 그때 확인",
+  "income": "한 해 소득",
+  "items": [
+    [
+      "주택대출",
+      26
+    ],
+    [
+      "신용대출",
+      9
+    ],
+    [
+      "할부",
+      5
+    ]
+  ],
+  "limit": 40,
+  "say": "여기까지만",
+  "note": "1년 동안 갚는 원금과 이자를 모두 더해요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-17-6"] = RE.make({ id: "re-17-6", bg: "lilac", dur: 6, data: D,
+build(k, D) { const C = k.C, W = 1500, x0 = 210, col = [C.purple, C.orange, C.teal]; let x = x0; const seg = D.items.map((it, i) => { const w = (it[1] / 100) * W, s = k.g("sg" + i, x, 500, k.rect(3, 0, w - 6, 220, col[i], 12) + (w > 120 ? k.t(w / 2, 100, it[0], { s: Math.min(50, (w - 26) / k.tw(it[0], 1)), c: "#fff" }) + k.t(w / 2, 172, it[1] + "%", { s: 56, c: "#fff" }) : k.t(w / 2, 100, it[0], { s: 30, c: "#fff" }) + k.t(w / 2, 160, it[1] + "%", { s: 38, c: "#fff" }))); x += w; return s; }).join(""); const lx = x0 + (D.limit / 100) * W;
+    return k.g("inc", x0, 500, k.rect(-16, -4, W + 32, 252, "rgba(20,28,45,.2)", 26) + k.rect(-16, -16, W + 32, 252, "#fff", 26) + k.t(W - 40, 130, D.income + " 100%", { s: 60, c: "#a7a0bd", a: "end" })) + seg + k.path("lim", `M${lx} 400V790`, C.red, 10) + k.g("say", lx, 400, k.bubble(D.say, { s: 52, bg: C.red, c: "#fff" })) + k.g("tot", lx, 880, k.t(0, 0, "0%", { s: 120, c: C.red, cls: "n" })) + k.g("nt", 960, 990, k.t(0, 0, D.note, { s: 46 })) + k.g("ps", 1500, 480, k.person({ c: C.purple, s: 1.15 })) + k.g("bg", 1620, 482, k.bag("월급", { ts: 34 })); },
+play(tl, k, D) { k.wide("inc", 0.4); k.pop("ps", 0.9); k.pop("bg", 1.1); let s = 0; D.items.forEach((it, i) => { const at = 1.4 + i * 0.6; k.drop("sg" + i, at, { y: -720, d: 0.55 }); const a = s; s += it[1]; tl.set(k.q("n"), { textContent: s + "%" }, at + 0.25); void a; }); k.fade("tot", 1.4); k.draw("lim", 3.2, { d: 0.4 }); k.pop("say", 3.5); k.punch("tot", 3.7); k.slide("nt", 4, { y: 30 }); }
+});
+})();
+</script>
+</div>
+</body></html>

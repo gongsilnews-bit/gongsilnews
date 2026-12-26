@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 27-1 빛 번짐 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/27.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>27-1 빛 번짐</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-27-1" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "빛이 든다",
+  "ph": "offi"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-27-1"] = RE2.make({ id: "re-27-1", dark: true, push: true, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-60px", "ai", 0.45)) + h.F("", "lk", "width:2600px;height:2000px;top:-460px;left:-340px;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(255,120,50,.95),rgba(255,90,31,.45) 45%,rgba(255,90,31,0))") + h.C(400, 260, D.a, "t", { c: "#fff" }),
+play: (tl, m) => { tl.fromTo(m.q(".lk"), { x: -2300 }, { x: 1500, duration: 4, ease: "power1.inOut" }, 0); m.rise(".t", 0.9); }
+});
+})();
+</script>
+</div>
+</body></html>

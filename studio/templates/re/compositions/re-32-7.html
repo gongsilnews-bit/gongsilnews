@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 32-7 세로 화면 팔로우 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/32.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>32-7 세로 화면 팔로우</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-32-7" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "짧게",
+  "b": "봅니다",
+  "ph": [
+    "villa",
+    "offi",
+    "apt",
+    "one"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-32-7"] = RE2.make({ id: "re-32-7", dark: true, push: true, cam: [[0,1330,540,1.5],[0.2,960,540,1,1],[2.3,1000,540,1.06,0.6]], css: "", dur: 4, data: D,
+html: (h, D) => `<div class="p" style="left:1080px;top:70px;perspective:2200px"><div class="fn" style="position:relative;width:520px;height:940px;border-radius:70px;border:14px solid #f4f3ef;overflow:hidden;background:#111"><div class="mv" style="position:absolute;left:0;top:0;width:100%">${D.ph.map((x) => `<div style="position:relative;height:912px">${h.ph(x, "inset:0")}</div>`).join("")}</div><div class="p ht" style="right:26px;bottom:200px">${h.ic("heart", 92, h.A, 4)}</div></div></div>` + h.T(200, 300, 280, D.a, "t") + h.T(200, 580, 200, D.b, "t", { c: h.A }),
+play: (tl, m, D) => { tl.from(m.q(".fn"), { rotationY: -70, x: 900, duration: 1.1, ease: "expo.out" }, 0); D.ph.slice(1).forEach((_, i) => m.to(".mv", { y: -912 * (i + 1) }, 0.8 + i * 0.6, 0.45, "expo.inOut")); m.pop(".ht", 2.6, { d: 0.5 }); m.rise(".t", 0.4, { st: 0.12 }); }
+});
+})();
+</script>
+</div>
+</body></html>

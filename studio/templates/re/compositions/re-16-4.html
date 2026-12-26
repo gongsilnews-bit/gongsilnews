@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 16-4 시세 꺾은선 + 정점 표시 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/16.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>16-4 시세 꺾은선 + 정점 표시</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-16-4" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "아파트 매매가 흐름",
+  "source": "예시 숫자 — 실제 실거래가로 바꾸세요",
+  "unit": "억",
+  "peak": "최고",
+  "now": "지금",
+  "x": [
+    "1년 전",
+    "",
+    "",
+    "6개월 전",
+    "",
+    "",
+    "지금"
+  ],
+  "v": [
+    6.2,
+    6.8,
+    7.9,
+    9.4,
+    8.6,
+    7.7,
+    7.4
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-16-4"] = RE.make({ id: "re-16-4", bg: "navy", dur: 7, data: D,
+build(k, D) { const C = k.C, mn = Math.min(...D.v) * 0.85, mx = Math.max(...D.v) * 1.06, n = D.v.length, P = D.v.map((v, i) => [230 + (i * 1380) / (n - 1), 880 - ((v - mn) / (mx - mn)) * 580]), d = "M" + P.map((p) => p.join(" ")).join("L"), pk = D.v.indexOf(Math.max(...D.v)), a = P[pk], b = P[n - 1];
+    return [0, 1, 2, 3, 4].map((i) => k.line(190, 880 - i * 145, 1680, 880 - i * 145, "rgba(255,255,255,.16)", 3)).join("") + `<clipPath id="lineclip"><rect class="cut" x="200" y="150" width="1480" height="800"/></clipPath><path clip-path="url(#lineclip)" d="${d}L${b[0]} 880L${P[0][0]} 880Z" fill="${C.yellow}" opacity=".2"/>` + k.path("ln", d, C.yellow, 14) + D.x.map((t, i) => (t ? k.t(P[i][0], 945, t, { s: 36, c: "#cfd9ee" }) : "")).join("")
+      + `<g class="dot">${k.circ(0, 0, 22, "#fff") + k.circ(0, 0, 12, C.red)}</g>` + k.g("pk", a[0], a[1] - 34, k.bubble(`${D.peak} ${D.v[pk]}${D.unit}`, { s: 52, bg: C.yellow })) + k.path("gap0", `M${a[0] + 30} ${a[1]}H${b[0] + 40}`, "#fff", 4) + k.path("gap", `M${b[0] + 40} ${a[1] + 8}V${b[1] - 40}M${b[0] + 14} ${b[1] - 70}L${b[0] + 40} ${b[1] - 40}L${b[0] + 66} ${b[1] - 70}`, C.red, 12) + k.g("now", b[0], b[1] + 100, k.tag(`${D.now} ${D.v[n - 1]}${D.unit}`, { s: 48, bg: "#fff", c: C.ink })) + k.g("df", b[0] + 90, (a[1] + b[1]) / 2 + 6, k.t(0, 0, "-" + (Math.max(...D.v) - D.v[n - 1]).toFixed(1) + D.unit, { s: 54, c: "#ff8d80", a: "start" })); },
+play(tl, k, D) { const ln = k.q("ln")[0], n = D.v.length, pk = D.v.indexOf(Math.max(...D.v)), pts = ln.getAttribute("d").slice(1).split("L").map((s) => s.split(" ").map(Number)), L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const T = L[n - 1];
+    k.val(0, 1, 0.6, 2.4, (t) => { ln.setAttribute("stroke-dashoffset", 1.001 - t); let i = 1; while (i < n - 1 && L[i] < t * T) i++; const r = (t * T - L[i - 1]) / (L[i] - L[i - 1]), x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * r, y = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * r; gsap.set(k.q("dot"), { x, y }); k.q("cut")[0].setAttribute("width", Math.max(0, x - 200)); }, "none");
+    k.pop("pk", 0.6 + (2.4 * L[pk]) / T); k.pop("now", 3.05); k.draw("gap0", 3.5, { d: 0.5 }); k.draw("gap", 3.9, { d: 0.5 }); k.pop("df", 4.3); }
+});
+})();
+</script>
+</div>
+</body></html>

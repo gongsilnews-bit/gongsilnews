@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 36-11 거래량 다음 가격 — 두 꼭대기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/36.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>36-11 거래량 다음 가격 — 두 꼭대기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-36-11" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "vol": [
+    30,
+    42,
+    60,
+    78,
+    90,
+    70,
+    50,
+    38,
+    30,
+    26
+  ],
+  "price": [
+    40,
+    43,
+    49,
+    57,
+    66,
+    74,
+    80,
+    77,
+    69,
+    62
+  ],
+  "at": "거래 먼저",
+  "bt": "가격은 나중",
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-36-11"] = RE2.make({ id: "re-36-11", dark: true, push: true, cam: [[0,420,760,2],[0.6,960,540,1,1.1],[3.2,970,380,1.1,0.8],[5,960,540,1,0.9]], css: "", dur: 7, data: D,
+html(h, D) { const n = D.vol.length, X = (i) => 200 + (i * 1520) / (n - 1), va = D.vol.indexOf(Math.max(...D.vol)), pb = D.price.indexOf(Math.max(...D.price)), P = D.price.map((v, i) => [X(i), 900 - v * 6.2]); let d = `M${P[0]}`; for (let i = 1; i < n; i++) { const x = (P[i - 1][0] + P[i][0]) / 2; d += `C${x} ${P[i - 1][1]} ${x} ${P[i][1]} ${P[i]}`; } return h.svg(D.vol.map((v, i) => `<rect class="br" x="${X(i) - 30}" y="${920 - v * 5}" width="60" height="${v * 5}" rx="8" fill="#fff" opacity="${i === va ? 0.75 : 0.2}"/>`).join("") + `<path class="ln" d="${d}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path class="ar" d="M${X(va)} 330H${X(pb) - 10}" stroke="${h.A}" stroke-width="10" fill="none" stroke-linecap="round"/><path class="hd" d="M${X(pb) - 34} 304L${X(pb) - 6} 330L${X(pb) - 34} 356" stroke="${h.A}" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle class="dt" cx="${P[pb][0]}" cy="${P[pb][1]}" r="18" fill="${h.A}"/>`) + h.T(X(va) + 20, 190, 92, D.at, "t1", { a: "r" }) + h.T(X(pb) + 10, 190, 92, D.bt, "t2", { c: h.A }); },
+play(tl, m) { m.gy(".br", 0.1, { st: 0.09 }); m.rise(".t1", 1); m.draw(".ln", 1.7, 1.9); tl.from(m.q(".dt"), { scale: 0, transformOrigin: "50% 50%", duration: 0.5, ease: "back.out(2)" }, 3.2); m.draw(".ar", 3.3, 0.7, "expo.inOut"); tl.from(m.q(".hd"), { opacity: 0, duration: 0.2 }, 3.85); m.rise(".t2", 3.7); }
+});
+})();
+</script>
+</div>
+</body></html>

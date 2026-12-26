@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 34-2 사진 공이 돎 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/34.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>34-2 사진 공이 돎</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-34-2" data-width="1920" data-height="1080" data-start="0" data-duration="4.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "color": false,
+  "ph": [
+    "villa",
+    "offi",
+    "apt",
+    "one",
+    "bldg",
+    "sale",
+    "office"
+  ],
+  "a": "전국의 집"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-34-2"] = RE2.make({ id: "re-34-2", dark: true, push: true, cam: [[0,960,540,3.4],[0.1,960,540,1,1.6]], css: "", dur: 4.4, data: D,
+html: (h, D) => `<div class="p" style="left:960px;top:540px;perspective:2000px"><div class="sp" style="position:absolute;transform-style:preserve-3d">${[-50, -25, 0, 25, 50].map((la, r) => { const n = [6, 9, 10, 9, 6][r]; return Array.from({ length: n }, (_, i) => `<div class="p" style="left:-120px;top:-80px;width:240px;height:160px;transform:rotateY(${(i * 360) / n + r * 13}deg) rotateX(${la}deg) translateZ(440px)">${h.ph(D.ph[(i + r * 2) % 7], "inset:0")}</div>`).join(""); }).join("")}</div></div>` + h.W(420, 230, D.a, "t", { c: "#fff" }),
+play: (tl, m) => { const e = m.q(".sp")[0]; m.val(0, 1, 0, 4.4, (v) => { e.style.transform = `rotateX(${-12 + v * 14}deg) rotateY(${v * 150}deg)`; }, "power2.out"); m.to(".sp .ph", { opacity: 0.3 }, 1.4, 0.5); tl.from(m.q(".t"), { scale: 3, opacity: 0, duration: 0.8, ease: "expo.out" }, 1.4); }
+});
+})();
+</script>
+</div>
+</body></html>

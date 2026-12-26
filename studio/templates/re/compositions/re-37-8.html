@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 37-8 깡통전세 — 집값이 보증금 아래로 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/37.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>37-8 깡통전세 — 집값이 보증금 아래로</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-37-8" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "집값",
+  "from": 5,
+  "to": 2.8,
+  "dep": 4,
+  "unit": "억",
+  "dl": "보증금",
+  "lack": "못 돌려받는 돈",
+  "source": "예시 금액"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-37-8"] = RE2.make({ id: "re-37-8", dark: true, push: true, cam: [[0,1350,560,2],[0.7,960,540,1,1],[2.6,987.1428571428571,560,1.1,1.4],[4.5,960,540,1,0.8]], css: "", dur: 7, data: D,
+html(h, D) { const k = 150, y = 930; return `<div class="p hs" style="left:1180px;width:460px;bottom:${1080 - y}px;height:${D.from * k}px;background:linear-gradient(#fff,#d6d6d1);border-radius:16px 16px 0 0"></div><div class="p lk" style="left:1180px;width:460px;top:${y - D.dep * k}px;height:0;background:${h.A}"></div><svg class="p" style="left:0;top:0" width="1920" height="1080"><path class="dl" d="M1110 ${y - D.dep * k}H1800" stroke="#fff" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round"/><path d="M1080 ${y}H1800" stroke="#fff" stroke-opacity=".4" stroke-width="3"/></svg>` + h.T(1090, y - D.dep * k - 40, 52, D.dl + " " + D.dep + D.unit, "d", { a: "r" }) + h.T(156, 180, 60, D.title, "t", { b: 1, o: 0.6 }) + h.N(140, 250, 300, D.unit) + h.T(156, 670, 60, D.lack, "e", { c: h.A }) + h.T(148, 750, 170, (D.dep - D.to).toFixed(1) + D.unit, "e2", { c: h.A }); },
+play(tl, m, D) { const k = 150, y = 930, hs = m.q(".hs")[0], lk = m.q(".lk")[0], el = m.q(".nn")[0]; tl.from(hs, { scaleY: 0, transformOrigin: "50% 100%", duration: 0.9, ease: "expo.out" }, 0.1); m.rise(".t", 0.5); m.fade(".nn", 0.5); m.fade(".dl", 1); m.rise(".d", 1.1); m.val(D.from, D.to, 2, 2, (v) => { hs.style.height = v * k + "px"; el.textContent = v.toFixed(1); const g = Math.max(0, D.dep - v); lk.style.height = g * k + "px"; lk.style.top = y - D.dep * k + "px"; }, "power2.inOut"); m.rise(".e", 4.2); m.rise(".e2", 4.4); }
+});
+})();
+</script>
+</div>
+</body></html>

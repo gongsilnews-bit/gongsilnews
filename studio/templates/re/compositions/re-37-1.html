@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 37-1 건폐율 — 위에서 내려다보기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/37.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>37-1 건폐율 — 위에서 내려다보기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-37-1" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "건폐율",
+  "land": 200,
+  "floor": 100,
+  "line": "땅에서 건물이 덮은 넓이",
+  "source": "예시 면적"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-37-1"] = RE2.make({ id: "re-37-1", dark: false, push: true, cam: [[0,1370,600,2.1],[0.7,960,540,1,1.1],[3.3,987.1428571428571,540,1.1,0.8],[4.3,960,540,1,0.8]], css: "", dur: 6, data: D,
+html(h, D) { const W = 620, w = W * Math.sqrt(D.floor / D.land), o = (W - w) / 2; return h.st(1390, 550, W, W, h.land(W) + `<b class="w3" style="transform:translate3d(${o}px,${o}px,0)"><b class="w3 k"><b class="w3 a">${h.floor(0, 0, 0, w, w, 96, false)}</b><b class="w3 b" style="opacity:0">${h.floor(0, 0, 0, w, w, 96, true)}</b></b></b>`) + h.T(156, 250, 64, D.title, "t") + h.N(140, 330, 380, "%") + h.T(156, 770, 44, D.line, "s2", { b: 1, o: 0.65 }); },
+play(tl, m, D) { tl.fromTo(m.q(".orb"), { rotationX: 64 }, { rotationX: 0, duration: 1.3, ease: "expo.inOut" }, 2); tl.fromTo(m.q(".spin"), { rotationZ: 52 }, { rotationZ: 38, duration: 2, ease: "sine.inOut" }, 0); tl.to(m.q(".spin"), { rotationZ: 0, duration: 1.3, ease: "expo.inOut" }, 2); tl.from(m.q(".k"), { z: 900, duration: 0.9, ease: "expo.out" }, 0.3); m.rise(".t", 0.4); m.fade(".nn", 0.5); m.rise(".s2", 1); m.on(".k", 2.9); m.num(".nn", 0, (D.floor / D.land) * 100, 2.7, 1.2); }
+});
+})();
+</script>
+</div>
+</body></html>

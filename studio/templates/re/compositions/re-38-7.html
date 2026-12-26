@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 38-7 악순환 고리 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/38.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>38-7 악순환 고리</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-38-7" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "악순환",
+  "items": [
+    "안 팔린다",
+    "돈이 막힌다",
+    "공사가 멈춘다",
+    "더 불안하다"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-38-7"] = RE2.make({ id: "re-38-7", dark: false, push: true, cam: [[0,960,180,2.1],[0.6,1430,540,1.9,0.8],[1.5,960,890,1.9,0.8],[2.25,490,540,1.9,0.8],[3.2,960,540,1,0.9]], css: "", dur: 6, data: D,
+html: (h, D) => h.svg(`<circle cx="960" cy="540" r="330" fill="none" stroke="#dcdcd5" stroke-width="40"/><circle class="r" cx="960" cy="540" r="330" fill="none" stroke="${h.A}" stroke-width="40" transform="rotate(-90 960 540)"/><g class="hd"><path d="M926 142L1016 210L926 278Z" fill="${h.A}"/></g>`) + h.W(455, 150, D.a, "ct") + [[960, 30, "c"], [1370, 490, ""], [960, 925, "c"], [550, 490, "r"]].map(([x, y, a], i) => h.T(x, y, 100, D.items[i], "t" + i, a ? { a } : {})).join(""),
+play: (tl, m) => { const L = 2 * Math.PI * 330, r = m.q(".r")[0], g = m.q(".hd")[0]; r.style.strokeDasharray = L + " " + L; m.val(0, 1, 0.2, 3.2, (v) => { r.style.strokeDashoffset = L * (1 - v); g.setAttribute("transform", `rotate(${v * 360} 960 540)`); }, "power1.inOut"); [0.1, 1.15, 1.95, 2.7].forEach((t, i) => m.rise(".t" + i, t)); tl.from(m.q(".ct"), { scale: 0, duration: 0.6, ease: "back.out(1.6)" }, 3.4); m.val(360, 540, 3.6, 2.3, (v) => { if (v > 360) g.setAttribute("transform", `rotate(${v} 960 540)`); }, "sine.inOut"); }
+});
+})();
+</script>
+</div>
+</body></html>

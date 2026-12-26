@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 35-3 층이 벌어지며 설명 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/35.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>35-3 층이 벌어지며 설명</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-35-3" data-width="1920" data-height="1080" data-start="0" data-duration="4.8" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "옥상",
+    "주거",
+    "사무실",
+    "상가"
+  ],
+  "k": 1
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-35-3"] = RE2.make({ id: "re-35-3", dark: false, push: true, cam: [[0,620,700,2.1],[0.6,960,540,1,1.2]], css: "", dur: 4.8, data: D,
+html: (h, D) => h.st(620, 860, 460, 460, h.sh(460, 460) + D.a.map((_, i) => `<b class="w3 f${i}">${h.floor(0, 0, (3 - i) * 74, 460, 460, 74, i === D.k)}</b>`).join("")) + D.a.map((x, i) => h.T(1170, 130 + i * 215, 150, x, "t" + i, i === D.k ? { c: h.A } : {}) + `<div class="p l${i}" style="left:960px;top:${218 + i * 215}px;width:170px;height:6px;background:${i === D.k ? h.A : "#111"}"></div>`).join(""),
+play: (tl, m, D) => { m.view(68, 68, 60, 38, 4.8, 0, "power2.out"); D.a.forEach((_, i) => { m.to(".f" + i, { z: (3 - i) * 158 }, 0.7, 1.1); m.gx(".l" + i, 1.5 + i * 0.16, { d: 0.5 }); m.rise(".t" + i, 1.6 + i * 0.16); }); }
+});
+})();
+</script>
+</div>
+</body></html>

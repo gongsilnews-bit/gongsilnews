@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 30-6 두 줄 막대 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/30.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>30-6 두 줄 막대</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-30-6" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "ph": "one",
+  "a": "홍길동",
+  "b": "공실부동산 대표"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-30-6"] = RE2.make({ id: "re-30-6", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.1)) + `<div class="p b1" style="left:0;top:690px;width:900px;height:170px;background:#0c0c0d;color:#fff"><div class="p" style="left:110px;top:0;font-size:124px;line-height:170px;white-space:nowrap">${D.a}</div></div><div class="p b2" style="left:0;top:872px;width:680px;height:96px;background:${h.A};color:#fff"><div class="p s" style="left:112px;top:0;font-size:50px;line-height:96px;white-space:nowrap">${D.b}</div></div>`,
+play: (tl, m) => { tl.fromTo(m.q(".ai"), { scale: 1.14 }, { scale: 1, duration: 4, ease: "power2.out" }, 0); m.from(".b1", { x: -920 }, 0.3, 0.9); m.from(".b2", { x: -700 }, 0.5, 0.9); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 24-5 여러 곳에서 한 곳으로 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/24.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>24-5 여러 곳에서 한 곳으로</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-24-5" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "to": "11",
+  "from": [
+    "26",
+    "27",
+    "29",
+    "30",
+    "42",
+    "47",
+    "46"
+  ],
+  "a": "모두",
+  "b": "서울로",
+  "source": "이해를 돕는 그림 · 지도 Natural Earth"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-24-5"] = RE2.make({ id: "re-24-5", dark: false, push: true, cam: [[0,1330,620,1.9],[0.3,960,540,1,1.5]], css: "", dur: 5, data: D,
+html(h, D) { const M = window.RE_MAP, p = (k) => [M["KR-" + k][1], M["KR-" + k][2]], T = p(D.to); return `<svg class="p" style="left:1010px;top:50px;overflow:visible" width="720" height="980" viewBox="0 0 700 1000">${Object.values(M).map((m) => `<path d="${m[3]}" fill="#dfdfd9" stroke="#f4f4f0" stroke-width="3"/>`).join("")}${D.from.map((k, i) => { const a = p(k), s = i % 2 ? 1 : -1; return `<path class="ln" d="M${a}Q${(a[0] + T[0]) / 2 + s * 70} ${(a[1] + T[1]) / 2} ${T}" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/><circle cx="${a[0]}" cy="${a[1]}" r="11" fill="#111"/>`; }).join("")}<circle class="rp" cx="${T[0]}" cy="${T[1]}" r="90" fill="none" stroke="${h.A}" stroke-width="6"/><circle class="dt" cx="${T[0]}" cy="${T[1]}" r="32" fill="${h.A}"/></svg>` + h.T(140, 290, 230, D.a, "t") + h.T(140, 550, 230, D.b, "t", { c: h.A }); },
+play(tl, m) { m.draw(".ln", 0.2, 1.4, "power2.in"); m.pop(".dt", 1.55); tl.fromTo(m.q(".rp"), { scale: 0.3, opacity: 1, transformOrigin: "50% 50%" }, { scale: 1.7, opacity: 0, duration: 1.1, ease: "expo.out" }, 1.55); m.rise(".t", 1.3, { st: 0.2 }); }
+});
+})();
+</script>
+</div>
+</body></html>

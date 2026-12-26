@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 17-5 LTV — 집값 가운데 빌릴 수 있는 만큼 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/17.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>17-5 LTV — 집값 가운데 빌릴 수 있는 만큼</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-17-5" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "LTV 담보인정비율",
+  "source": "예시 비율 — 실제 한도는 지역·조건마다 달라요",
+  "price": 10,
+  "v": 50,
+  "a": "대출",
+  "b": "내 돈",
+  "unit": "억"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-17-5"] = RE.make({ id: "re-17-5", bg: "teal", dur: 6, data: D,
+build(k, D) { const C = k.C, H = "M-300 -330 L0 -600 L300 -330 V0 H-300Z"; return k.g("hs", 600, 930, `<path d="${H}" transform="translate(12 16)" fill="rgba(0,0,0,.2)"/><path d="${H}" fill="#fff"/><clipPath id="hc"><path d="${H}"/></clipPath><g clip-path="url(#hc)"><g class="wt"><path d="M-700 0${Array.from({ length: 14 }, (_, i) => `q25 ${i % 2 ? 22 : -22} 50 0`).join("")}${Array.from({ length: 14 }, (_, i) => `q25 ${i % 2 ? 22 : -22} 50 0`).join("")}V700H-700Z" fill="${C.yellow}"/></g></g><path d="${H}" fill="none" stroke="${C.ink}" stroke-width="14" stroke-linejoin="round"/>`)
+      + k.g("big", 600, 860, k.t(0, 0, "0%", { s: 150, cls: "n" })) + k.g("pr", 600, 300, k.bubble(`집값 ${D.price}${D.unit}`, { s: 50, bg: C.ink, c: "#fff" }))
+      + k.g("b1", 1360, 470, k.card(-330, -110, 700, 220) + k.t(-280, 26, D.b, { s: 66, a: "start" }) + k.t(320, 32, (D.price * (100 - D.v)) / 100 + D.unit, { s: 96, a: "end" })) + k.g("b2", 1360, 760, k.card(-330, -110, 700, 220, { c: C.yellow }) + k.t(-280, 26, D.a, { s: 66, a: "start" }) + k.t(320, 32, (D.price * D.v) / 100 + D.unit, { s: 96, a: "end" })) + k.path("l1", "M900 620 L970 470 H1020", "#fff", 7) + k.path("l2", "M900 780 L970 760 H1020", "#fff", 7); },
+play(tl, k, D) { k.pop("hs", 0.3, { e: "back.out(1.2)" }); k.pop("pr", 0.8); const y = -(D.v / 100) * 465; tl.fromTo(k.q("wt"), { y: 30, x: 0 }, { y, duration: 1.8, ease: "power2.out" }, 1.1); tl.to(k.q("wt"), { x: 300, duration: 4.9, ease: "none" }, 1.1); k.count("n", 0, D.v, 1.1, 1.8, (n) => Math.round(n) + "%"); k.punch("big", 2.9); k.draw("l2", 3, { d: 0.3 }); k.slide("b2", 3.2, { x: 70 }); k.draw("l1", 3.6, { d: 0.3 }); k.slide("b1", 3.8, { x: 70 }); }
+});
+})();
+</script>
+</div>
+</body></html>

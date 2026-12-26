@@ -47,6 +47,11 @@ function tilesOf(c: Cat | undefined, card: boolean): Tile[] {
   const a = c.stk ? (CATS.find((x) => x.id === c.stk)?.items || []).filter((s) => card || !hasNum(s)).map(stkTile) : [];
   return [...a, ...(c.tpl ? TEMPLATES.filter(c.tpl).map(tplTile) : [])];
 }
+/** 번호표(codesCatalog)용 — 스티커·글자 카드 전부 */
+export const allTiles = () => {
+  const of = (cs: Cat[], card: boolean) => cs.flatMap((c) => tilesOf(c, card).map((t) => ({ key: t.key, name: t.name, group: c.label })));
+  return { stk: of(STK, false), card: of(CARD, true) };
+};
 /** 템플릿 처음 글 — 기억해 둔 SNS 아이디가 있으면 그것 */
 const tplText = (d: TplDef) => { let m: Record<string, string> = {}; try { m = JSON.parse(localStorage.getItem("studio.tplMem.v1") || "{}"); } catch {} return tplTextOf(d.fields.map((f) => (f.mem && m[f.mem] ? m[f.mem] : f.def))); };
 

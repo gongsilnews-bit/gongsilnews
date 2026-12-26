@@ -16,7 +16,7 @@ export type Sns = { youtubeTitle?: string; youtubeDesc?: string; tags?: string; 
 export type ChatFind = { title: string; url: string; channel?: string; at?: string; why?: string };
 export type ChatMsg = { id: string; who: "me" | "ai" | "app"; t: string; at: number; script?: { title: string; n: number }; video?: string; err?: boolean; steps?: string[]; finds?: ChatFind[]; pics?: { file: string; cap: string }[]; queued?: boolean; tracks?: FreeTrack[]; /** 회원이 붙인 사진 (AI편집 안 상대 경로) */ att?: string[] };
 export type FreeTrack = { id: string; title: string; by: string; lic: string; sec: number; url: string; page: string };
-export type Chat = { sid?: string; msgs: ChatMsg[]; known?: string; voiceSaid?: string; gv?: number; /** 사용 한도로 멈춤 — 이 때 자동으로 이어서 */ wait?: { until: number; text: string } };
+export type Chat = { sid?: string; msgs: ChatMsg[]; known?: string; voiceSaid?: string; gv?: number; /** 앱이 찾아 넣은 사진 — 다음에 찾은 것이 앞 번호를 덮지 않게 */ photos?: { file: string; title: string; credit: string; page: string }[]; /** 사용 한도로 멈춤 — 이 때 자동으로 이어서 */ wait?: { until: number; text: string } };
 export type AutoSet = { voice?: string; speed?: number; emotion?: string; pack?: string; mood?: string; find?: string; ai?: string; request?: string; ref?: string;
   /** 기록에 보여 줄 이름 (고를 때의 이름 그대로) */ voiceName?: string; packLabel?: string; aiName?: string };
 export type AutoRun = {
@@ -36,6 +36,7 @@ export type Project = {
   video?: string;
   recipe: string; // 레시피 id (MD)
   topic: string; // 첫 화면에 적은 주제
+  film?: string; // 영상 샘플 번호 (S001~ 쇼츠 · L001~ 롱폼) — 그 방식대로 만든다 (2026-12-26)
   step: number; // 지금 단계 1~5
   done: number[]; // 끝낸 단계
   script: string;

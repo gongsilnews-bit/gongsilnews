@@ -7,7 +7,7 @@
   "private": true,
   "main": "src/main-studio.js",
   "scripts": {
-    "start": "electron .",
+    "start": "node scripts/start.mjs",
     "ffmpeg": "node scripts/fetch-ffmpeg.mjs",
     "whisper": "node scripts/fetch-whisper.mjs",
     "dist": "node scripts/fetch-ffmpeg.mjs && node scripts/fetch-whisper.mjs && electron-builder --win nsis"
@@ -35,7 +35,9 @@
       { "from": "vendor/ffmpeg", "to": "ffmpeg" },
       { "from": "vendor/whisper", "to": "whisper" },
       { "from": "../brand.json", "to": "brand.json" },
-      { "from": "../ai", "to": "ai", "filter": ["*.json"] }
+      { "from": "../ai", "to": "ai", "filter": ["*.json"] },
+      { "from": "../templates/re", "to": "templates-re", "filter": ["assets/**", "compositions/**"] },
+      { "from": "../public/film", "to": "public/film" }
     ],
     "win": { "target": "nsis", "icon": "build/icon.png" },
     "nsis": {

@@ -7,8 +7,9 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { paras, sceneId, type ChatFind, type ChatMsg, type FreeTrack, type Project } from "../projects";
-import { aiList, cancelAi, chatAi, desktop, isCancelled, type AiConn, type AiProgress } from "../ai";
-import { chatGuide, guideUpdate, GUIDE_V, readChat, liveText, CHAT_FONTS } from "../chat";
+import { aiList, cancelAi, chatAi, runAi, desktop, isCancelled, type AiConn, type AiProgress } from "../ai";
+import { chatGuide, guideUpdate, GUIDE_V, FILM_V, readChat, liveText, CHAT_FONTS } from "../chat";
+import { filmIn, filmLists, filmPickPrompt, filmWanted, readFilmPick, filmOf, isShort } from "../film";
 import { sentencesOf } from "../autoBuild";
 import { guideLabel, type Recipe } from "../recipe";
 import { reloadRecipes } from "./useRecipes";
@@ -32,10 +33,13 @@ type Bridge = {
     musicGet?: (dir: string, rel: string) => Promise<{ file: string; url: string }>;
     eleven?: { voices: (refresh?: boolean) => Promise<{ id: string; name: string }[]> };
     typecast?: { voices: (refresh?: boolean) => Promise<{ id: string; name: string }[]> };
+    ai?: { image?: (dir: string, prompt: string, opts?: Record<string, unknown>) => Promise<{ path: string }> };
   };
   hf?: {
     prepare: (o: { projDir: string; keep?: boolean; sfx?: boolean; assets: { from: string; as: string }[]; fonts: string[]; files: Record<string, string> }) => Promise<string>;
     render: (o: { projDir: string; title: string }) => Promise<{ file: string; url: string }>;
+    filmPut?: (projDir: string, no: string) => Promise<boolean>;
+    filmBuild?: (projDir: string) => Promise<{ ok: boolean; errs: string[]; soft?: string[]; total?: number; scenes?: number }>;
     url: (file: string) => Promise<string | null>;
     show: (file: string) => Promise<void>;
     trash?: (file: string) => Promise<boolean>;
@@ -51,7 +55,7 @@ type Bridge = {
     shots?: (projDir: string, since: number) => Promise<Shot[]>;
     fileUrl?: (projDir: string, rel: string) => Promise<string | null>;
     styleSave?: (name: string, md: string) => Promise<string>;
-    preview?: (projDir: string) => Promise<string>;
+    preview?: (projDir: string, hf?: boolean) => Promise<string>;
     styles?: () => Promise<{ name: string; md: string }[]>;
     guidesPut?: (projDir: string, files: { name: string; md: string }[]) => Promise<boolean>;
   };
@@ -89,6 +93,23 @@ const LANG_KO: Record<string, string> = { ko: "한국어", en: "영어", ja: "�
 const langKo = (l?: string[]) => (l?.length && !(l.length === 1 && l[0] === "ko") ? ` · 말: ${l.map((x) => LANG_KO[x] || x).join(", ")}` : "");
 const NOTICE = "다른 사람이 만든 영상을 쓰면 저작권 문제가 될 수 있어요. 출처를 표시해도 허락받은 것은 아니니, 쓰는 분이 판단해서 넣어 주세요.";
 
+/** 찾은 사진을 번호 붙인 모음 한 장으로 — AI 가 한 장씩 여느라 오래 걸리던 것 (2026-12-26) */
+async function photoSheet(list: { no: string; blob: Blob }[]): Promise<File | null> {
+  const W = 400, H = 300, col = 5, cv = document.createElement("canvas"), g = cv.getContext("2d");
+  if (!g || !list.length) return null;
+  cv.width = W * Math.min(col, list.length); cv.height = H * Math.ceil(list.length / col);
+  g.fillStyle = "#111"; g.fillRect(0, 0, cv.width, cv.height);
+  for (const [i, x] of list.entries()) {
+    const im = await createImageBitmap(x.blob).catch(() => null);
+    if (!im) continue;
+    const k = Math.min((W - 8) / im.width, (H - 8) / im.height), w = im.width * k, h = im.height * k, X = (i % col) * W, Y = Math.floor(i / col) * H;
+    g.drawImage(im, X + (W - w) / 2, Y + (H - h) / 2, w, h); im.close();
+    g.fillStyle = "#000"; g.fillRect(X + 4, Y + 4, 62, 40); g.fillStyle = "#fff"; g.font = "bold 30px sans-serif"; g.fillText(x.no, X + 12, Y + 35);
+  }
+  const b = await new Promise<Blob | null>((r) => cv.toBlob(r, "image/jpeg", 0.85));
+  return b ? new File([b], "사진 모음.jpg", { type: "image/jpeg" }) : null;
+}
+
 type P = { p: Project; set: (fn: (p: Project) => Project) => void; recipe?: Recipe; go: (n: number) => void };
 
 export default function ChatStudio({ p, set, recipe, go }: P) {
@@ -115,10 +136,10 @@ export default function ChatStudio({ p, set, recipe, go }: P) {
   const [tab, setTab] = useState<"script" | "preview" | "video">(() => (p.chat?.msgs.some((m) => m.video) ? "video" : "script"));
   const [pv, setPv] = useState(""); // 미리보기 주소 (굽지 않고 보기)
   const [pvKey, setPvKey] = useState(0);
-  const openPreview = async () => {
+  const openPreview = async (hf = false) => {
     const dir = pRef.current.dir;
     if (!dir || !b?.hf?.preview) return;
-    try { const u = await b.hf.preview(dir); setPv(u); setPvKey((k) => k + 1); setTab("preview"); }
+    try { const u = await b.hf.preview(dir, hf); if (u === "window") { if (!hf) setPv(""); addMsg({ who: "app", t: "미리보기를 새 창으로 열었어요." }); return; } setPv(u); setPvKey((k) => k + 1); setTab("preview"); }
     catch (e) { addMsg({ who: "app", t: errText(e), err: true }); }
   };
   const [conn, setConn] = useState<AiConn | null>(null);
@@ -206,6 +227,7 @@ export default function ChatStudio({ p, set, recipe, go }: P) {
   async function render(): Promise<string> {
     const cur = pRef.current;
     if (!cur.dir || !b?.hf) throw new Error("영상 굽기는 데스크톱 앱에서 돼요.");
+    if (cur.film && b.hf.filmBuild) { const r = await b.hf.filmBuild(cur.dir); if (!r.ok) throw new Error(`영상을 짜지 못했어요. ${r.errs.slice(0, 3).join(" · ")}`); }
     step("영상 굽기 시작");
     const off = b.hf.onProgress((l) => {
       const m = /"pct":\s*(\d+)/.exec(l);
@@ -218,17 +240,55 @@ export default function ChatStudio({ p, set, recipe, go }: P) {
     } finally { off(); }
   }
 
+  /** 영상 샘플로 시작 — 엔진·샘플 자료와 그 샘플의 곡을 AI편집에 놓는다 (2026-12-26) */
+  async function putFilm(cur: Project) {
+    if (!b?.hf?.filmPut) throw new Error("영상 샘플로 만들기는 앱을 한 번 껐다 켜야 돼요. 앱을 다시 켠 뒤 말해 주세요.");
+    step(`샘플 ${cur.film} 준비`);
+    await b.hf.filmPut(cur.dir!, cur.film!);
+    if ((cur.chat?.msgs || []).some((m) => /^(✓ 배경 음악을 넣었어요|내 음악을 넣었어요)/.test(m.t))) return; // 회원이 고른 곡은 그대로
+    const bgm = await fetch(`/film/data/${cur.film}.json`).then((r) => r.json()).then((d) => String(d.bgm || "")).catch(() => "");
+    const m = bgm && b.video?.musicGet ? await b.video.musicGet(cur.dir!, `bgm/lib/${bgm}.mp3`).catch(() => null) : null;
+    if (m) await b.hf.prepare({ projDir: cur.dir!, keep: true, assets: [{ from: m.file, as: "assets/music.mp3" }], fonts: [], files: {} });
+  }
+  const filmTry = useRef(0); // 잘못된 자료를 AI 에게 돌려준 횟수
+  const softTry = useRef(0); // 단조롭다고 돌려준 횟수
+  const carry = useRef(""); // 샘플을 정하기 전까지 나눈 말 — 새 대화의 첫 말에 함께
+  /** 샘플 틀로 바꾸기 — 번호를 말했거나 AI 가 골랐을 때. 안내가 달라 대화를 새로 시작하고, 나눈 말과 대본은 넘겨준다 (2026-12-26 사장님 "그래 그렇게 고쳐봐") */
+  function toFilm(no: string, now: string, why = "") {
+    const f = filmOf(no), cur = pRef.current;
+    const past = (cur.chat?.msgs || []).filter((m) => m.who !== "app" && m.t.trim() && m.t !== now).slice(-12).map((m) => `${m.who === "me" ? "회원" : "AI"}: ${m.t.slice(0, 600)}`);
+    carry.current = past.length ? `[앱] 여기까지 회원과 나눈 말이에요. 정해진 것은 다시 묻지 마세요.\n${past.join("\n")}` : "";
+    filmTry.current = 0; softTry.current = 0;
+    pRef.current = { ...cur, film: no, chat: { ...(cur.chat || { msgs: [] }), sid: undefined } };
+    set((o) => ({ ...o, film: no, chat: { ...(o.chat || { msgs: [] }), sid: undefined } }));
+    addMsg({ who: "app", t: `샘플 ${no} "${f?.name || ""}" 방식으로 만들어요.${why ? ` ${why}` : ""} 다른 샘플이 좋으면 번호를 말해 주세요.` });
+  }
+
   /** 한 번 말하기 — AI 답을 받아 표시대로 한다. 목소리를 만들면 그 결과를 AI 에게 다시 알려 이어 가게 */
   async function talk(text: string, who: "me" | "app") {
     if (!conn || BUSY.stop) return;
+    if (who === "me" && pRef.current.dir && !pRef.current.editSrc?.length) {
+      const f = filmIn([text, ...(QUEUE[p.id] || []).map((x) => x.t)].join("\n"));
+      if (f && f.no !== pRef.current.film) toFilm(f.no, text);
+      else if (!f && b?.hf?.filmPut && filmWanted(pRef.current, text, recipe?.mode)) {
+        step("주제에 맞는 영상 샘플 고르기");
+        const pick = await runAi(conn, filmPickPrompt(pRef.current, text, recipe?.id === "news-brief" ? "" : recipe?.name)).then(readFilmPick).catch(() => null); // 못 고르면 예전처럼 대화로 · 뉴스 브리핑은 첫 화면 기본값이라 뺀다
+        if (BUSY.stop) return;
+        if (pick) toFilm(pick.no, text, pick.why);
+      }
+    }
     const cur = pRef.current;
     if (!cur.dir) { addMsg({ who: "app", t: "프로젝트 폴더가 없어 대화로 만들 수 없어요.", err: true }); return; }
     const chat = cur.chat || { msgs: [] };
+    const gv = cur.film ? FILM_V : GUIDE_V;
+    if (cur.film && !chat.sid) try { await putFilm(cur); } catch (e) { addMsg({ who: "app", t: errText(e), err: true }); return; }
+    if (who === "me") { filmTry.current = 0; softTry.current = 0; }
     // AI 가 모르는 변화 — 새 규칙 · 회원이 대본을 직접 고침 · 성우를 바꿈
     const notes: string[] = [];
     if (chat.sid && guideUpdate(chat.gv)) notes.push(guideUpdate(chat.gv));
     if (chat.sid && (chat.known ?? "") !== cur.script.trim()) notes.push(`[앱] 회원이 대본을 직접 고쳤어요. 지금 대본:\n제목: ${cur.title}\n\n${cur.script.trim()}`);
     if (chat.sid && chat.voiceSaid !== voiceName) notes.push(`[앱] 성우를 "${voiceName}" 로 바꿨어요.`);
+    if (!chat.sid && carry.current) { notes.push(carry.current); carry.current = ""; }
     const queued = drainQueue();
     if (queued.length) notes.push(`[회원 — 작업 중에 보낸 말, 지금 하던 일에 꼭 반영해 주세요]\n${queued.map((x) => `- ${x}`).join("\n")}`);
     const said = `${notes.length ? notes.join("\n\n") + "\n\n" : ""}${who === "me" ? "[회원] " : ""}${text}`;
@@ -238,12 +298,13 @@ export default function ChatStudio({ p, set, recipe, go }: P) {
       // 모든 지침서를 프로젝트\지침서 에 적어 둔다 — "지침 3"·"내1" 을 말하면 AI 가 읽는다 (2026-12-22 사장님 "MD 번호를 줘도 좋고")
       const gs = await reloadRecipes().then((g) => g.all).catch(() => [] as Recipe[]);
       await b?.hf?.guidesPut?.(cur.dir!, gs.map((r) => ({ name: `${guideLabel(r)} ${r.name}`, md: r.md }))).catch(() => false);
+      if (b?.hf?.filmPut && !sid) await b.hf.prepare({ projDir: cur.dir!, keep: true, assets: [], fonts: [], files: filmLists() }).catch(() => ""); // AI 가 고를 샘플 목록
       const rNow = gs.find((r) => r.id === cur.recipe) || recipe;
       return chatAi(conn, sid ? said : `${chatGuide(rNow, cur, voiceName, "", gs)}\n${said}`, {
         folder: cur.dir!, session: sid,
         onRunId: (id) => { BUSY.run = id; },
         onProgress: (ev) => {
-          if (ev.k === "session" && ev.t) setChat({ sid: ev.t, gv: GUIDE_V });
+          if (ev.k === "session" && ev.t) setChat({ sid: ev.t, gv });
           else if (ev.k === "text" && ev.t) { acc += ev.t; const l = liveText(acc); setLive(l.text); if (l.writing) step(l.finding ? "찾은 영상 정리하는 중" : "대본 쓰는 중"); }
           else { const s = stepOf(ev); if (s) { step(s); if (!/^쓰는 중/.test(s)) mine.push(s); } }
         },
@@ -268,7 +329,7 @@ export default function ChatStudio({ p, set, recipe, go }: P) {
       return;
     } finally { setLive(""); BUSY.run = null; }
     if (BUSY.stop) return;
-    if (!chat.sid) setChat({ gv: GUIDE_V });
+    if (!chat.sid) setChat({ gv });
     const act = readChat(answer);
     if (act.script?.script) {
       const s = act.script;
@@ -282,31 +343,51 @@ export default function ChatStudio({ p, set, recipe, go }: P) {
       catch (e) { addMsg({ who: "app", t: errText(e), err: true }); }
     }
     setChat({ known: pRef.current.script.trim(), voiceSaid: voiceName });
+    // AI 가 주제에 맞는 샘플을 골랐다 — 그 틀로 바꾸고 회원의 말을 이어서
+    if (act.sample && act.sample !== cur.film && filmOf(act.sample) && b?.hf?.filmPut) {
+      toFilm(act.sample, "");
+      await talk(`[앱] 이 샘플로 정했어요. 회원이 바라는 영상을 이어서 만들어 주세요. 회원의 말:\n${text}`, "app");
+      return;
+    }
     // 실제 사진 — 위키미디어(써도 되는 사진)에서 찾아 AI편집/assets/photo-NN + photos.json (출처 그대로)
     if (act.photoQ?.length && cur.dir && b?.hf) {
       step(`실제 사진 찾기 · ${act.photoQ.join(", ")}`);
       const got: { from: string; as: string; title: string; credit: string; page: string }[] = [];
-      const seen = new Set<string>();
-      for (const q of act.photoQ) {
-        const r = await fetch(`/api/studio/video/stock?q=${encodeURIComponent(q)}&type=photo&orientation=landscape`).then((x) => x.json()).catch(() => null);
-        const items = ((r?.items || []) as StockItem[]).filter((x) => x.source === "Wikimedia" && !seen.has(x.id)).slice(0, 5);
+      const sheet: { no: string; blob: Blob }[] = [];
+      const seen = new Set<string>(), had = pRef.current.chat?.photos || [];
+      // 샘플 틀로 만들 때는 분위기 사진도 — 무료 사진(픽사베이 등)까지, 검색어를 여럿
+      for (const q0 of act.photoQ.slice(0, cur.film ? 10 : 3)) {
+        const real = !cur.film || /^real:/i.test(q0), q = q0.replace(/^real:\s*/i, ""); // real: = 실존 인물·장소 — 위키미디어만
+        if (BUSY.stop) return;
+        const r = await fetch(`/api/studio/video/stock?q=${encodeURIComponent(q)}&type=photo&orientation=${cur.film && isShort(cur.film) ? "portrait" : "landscape"}`).then((x) => x.json()).catch(() => null);
+        const all = ((r?.items || []) as StockItem[]).filter((x) => !seen.has(x.id) && !had.some((h) => h.page === x.page));
+        const wiki = all.filter((x) => x.source === "Wikimedia");
+        const items = real ? wiki.slice(0, 5) : [...all.filter((x) => x.source !== "Wikimedia").slice(0, 2), ...wiki.slice(0, 1)];
         for (const it of items) {
           seen.add(it.id);
           const pk = await fetchPick(got.length, it).catch(() => null);
           if (!pk) continue;
-          const n = String(got.length + 1).padStart(2, "0");
+          const n = String(had.length + got.length + 1).padStart(2, "0");
           const ext = (pk.file.name.split(".").pop() || "jpg").toLowerCase();
           const saved = await putFile(cur.id, 0, new File([pk.file], `사진 ${n} ${(it.tags || q).replace(/[\\/:*?"<>|]/g, " ").slice(0, 50)}.${ext}`, { type: pk.file.type })).catch(() => "");
           if (!saved) continue;
-          got.push({ from: `${cur.dir}\\${saved}`, as: `assets/photo-${n}.${ext}`, title: it.tags || q, credit: it.credit, page: it.page });
+          got.push({ from: `${cur.dir}\\${saved}`, as: `assets/photo-${n}.${ext}`, title: it.tags || q, credit: it.source === "Wikimedia" ? it.credit : `${it.source}${it.credit ? ` · ${it.credit}` : ""}`, page: it.page });
+          sheet.push({ no: n, blob: pk.file });
           step(`사진 받기 ${got.length}장`);
         }
       }
+      let sheetAs = "";
       try {
-        await b.hf.prepare({ projDir: cur.dir, keep: true, assets: got.map((g) => ({ from: g.from, as: g.as })), fonts: [], files: { "photos.json": JSON.stringify(got.map((g) => ({ file: g.as, title: g.title, credit: g.credit, page: g.page })), null, 1) } });
+        const f = cur.film ? await photoSheet(sheet) : null, saved = f ? await putFile(cur.id, 0, f) : "";
+        if (saved) { sheetAs = "assets/photos-sheet.jpg"; await b.hf.prepare({ projDir: cur.dir, keep: true, assets: [{ from: `${cur.dir}\\${saved}`, as: sheetAs }], fonts: [], files: {} }); }
+      } catch { sheetAs = ""; } // 모음이 없으면 한 장씩 본다
+      const photos = [...had, ...got.map((g) => ({ file: g.as, title: g.title, credit: g.credit, page: g.page }))];
+      if (got.length) { setChat({ photos }); pRef.current = { ...pRef.current, chat: { ...(pRef.current.chat || { msgs: [] }), photos } }; }
+      try {
+        await b.hf.prepare({ projDir: cur.dir, keep: true, assets: got.map((g) => ({ from: g.from, as: g.as })), fonts: [], files: { "photos.json": JSON.stringify(photos, null, 1) } });
       } catch (e) { addMsg({ who: "app", t: errText(e), err: true }); }
-      addMsg({ who: "app", t: got.length ? `✓ 실제 사진 ${got.length}장을 찾아 넣었어요 (위키미디어 공용, 출처 함께). AI가 맞는 것만 골라 써요.` : "써도 되는 실제 사진을 찾지 못했어요. 다른 검색어로 다시 찾거나 그래픽으로 그려요." });
-      if (!act.voice && !act.render && !act.music) { await talk(`[앱] 사진찾기 끝: ${got.length}장. AI편집/photos.json 을 보고 하나하나 확인해서 이어서 해 주세요.`, "app"); return; }
+      addMsg({ who: "app", t: got.length ? `✓ ${cur.film ? "" : "실제 "}사진 ${got.length}장을 찾아 넣었어요 (${cur.film ? "무료 사진" : "위키미디어 공용"}, 출처 함께). AI가 맞는 것만 골라 써요.` : "써도 되는 실제 사진을 찾지 못했어요. 다른 검색어로 다시 찾거나 그래픽으로 그려요." });
+      if (!act.voice && !act.render && !act.music && !act.draw?.length) { await talk(`[앱] 사진찾기 끝: 새로 ${got.length}장${got.length ? ` (${got[0].as} ~ ${got[got.length - 1].as})` : ""}. ${sheetAs ? `AI편집/${sheetAs} 한 장에 번호와 함께 모아 두었어요. 이것만 Read 로 보고 고르세요(한 장씩 열지 않아도 돼요). 출처는 AI편집/photos.json. 이어서 해 주세요.` : "AI편집/photos.json 을 보고 하나하나 확인해서 이어서 해 주세요."}`, "app"); return; }
     }
     // 받아쓰기 — AI 가 부탁하면 앱 Whisper 로 AI편집/assets/src-* 를 (사장님 "당연히 쓰게 해야지")
     if (act.hear && cur.dir && b?.hf?.transcribe) {
@@ -381,12 +462,39 @@ export default function ChatStudio({ p, set, recipe, go }: P) {
         if (!act.voice && !act.render) { await talk(`[앱] 배경 음악을 AI편집/assets/music.mp3 에 넣었어요 (${tr?.label || act.music}).`, "app"); return; }
       } catch (e) { addMsg({ who: "app", t: `배경 음악을 받지 못했어요. ${errText(e)}`, err: true }); }
     }
+    // AI 그림 — 회원 AI 로 그려 AI편집/assets/pic-NN (영상 샘플로 만들 때)
+    let drew = "";
+    if (act.draw?.length && cur.dir && b?.hf) {
+      const draw = b.video?.ai?.image, got: { from: string; as: string }[] = [], miss: string[] = [];
+      let why = draw ? "" : "그림 그리기는 데스크톱 앱에서 돼요.";
+      if (draw) for (const [i, d] of act.draw.entries()) {
+        if (BUSY.stop) return;
+        step(`AI 그림 그리기 ${i + 1}/${act.draw.length}`);
+        try { const it = await draw(cur.dir, d.prompt, { ratio: cur.film && isShort(cur.film) ? "9:16" : "16:9" }); got.push({ from: it.path, as: `assets/pic-${d.no}.${(it.path.split(".").pop() || "png").toLowerCase()}` }); }
+        catch (e) { miss.push(d.no); why = errText(e); if (miss.length >= 2 && !got.length) break; } // 연결이 안 된 것 — 더 해 봐야 같다
+      }
+      if (got.length) await b.hf.prepare({ projDir: cur.dir, keep: true, assets: got, fonts: [], files: {} }).catch((e) => { why = errText(e); got.length = 0; });
+      addMsg({ who: "app", t: got.length ? `✓ AI 그림 ${got.length}장을 그려 넣었어요.${miss.length ? ` ${miss.length}장은 못 그렸어요. ${why}` : ""}` : `AI 그림을 그리지 못했어요. ${why}`, ...(got.length ? {} : { err: true }) });
+      drew = `${act.photoQ?.length ? "[앱] 사진찾기 끝: 새 사진은 AI편집/assets/photos-sheet.jpg(번호 붙은 모음)와 AI편집/photos.json 을 보고 골라 주세요.\n" : ""}[앱] AI 그림: ${got.map((g) => g.as).join(", ") || "없음"}.${got.length < act.draw.length ? " 못 그린 장면은 글자·숫자·그래프 화면으로 채워 주세요." : ""}`;
+      if (!act.voice && !act.preview && !act.render) { await talk(`${drew} 이어서 해 주세요.`, "app"); return; }
+    }
     if (act.voice) {
       let note: string;
       try { note = await makeVoices(); } catch (e) { addMsg({ who: "app", t: errText(e), err: true }); return; }
       addMsg({ who: "app", t: `✓ ${note} — AI가 이어서 영상을 짜요.` });
-      await talk(`[앱] 목소리 준비 끝: ${note}. AI편집/clips.json 을 보고 이어서 해 주세요.`, "app");
+      await talk(`${drew ? `${drew}\n` : ""}[앱] 목소리 준비 끝: ${note}. AI편집/clips.json 을 보고 이어서 해 주세요.`, "app");
       return;
+    }
+    // 영상 샘플 — AI 가 쓴 data.json 을 앱이 영상으로 짠다. 잘못된 곳은 AI 에게 돌려준다 (세 번까지)
+    if (cur.film && act.preview && !act.render && cur.dir && b?.hf?.filmBuild) {
+      step("영상 짜기");
+      const r = await b.hf.filmBuild(cur.dir).catch((e) => ({ ok: false, errs: [errText(e)], soft: [] as string[] }));
+      if (!r.ok) {
+        if (filmTry.current++ < 3) { await talk(`[앱] 영상을 짜지 못했어요. data.json 에서 아래를 고친 뒤 다시 <<<미리보기>>> 를 달아 주세요.\n${r.errs.map((x) => `- ${x}`).join("\n")}`, "app"); return; }
+        addMsg({ who: "app", t: `영상을 짜지 못했어요. ${r.errs.slice(0, 3).join(" · ")}`, err: true }); return;
+      }
+      // 단조로움 점검 — 두 번까지 다듬게 하고, 그래도 남으면 그대로 보여 준다
+      if (r.soft?.length && softTry.current++ < 2) { await talk(`[앱] 영상은 짜였지만 샘플보다 단조로워요. 아래를 고친 뒤 다시 <<<미리보기>>> 를 달아 주세요.\n${r.soft.map((x) => `- ${x}`).join("\n")}`, "app"); return; }
     }
     if (act.preview && !act.render) { step("미리보기 띄우기"); await openPreview(); }
     if (act.render) {
@@ -448,7 +556,7 @@ export default function ChatStudio({ p, set, recipe, go }: P) {
   // 새 프로젝트를 주제로 시작했으면 그 주제로 바로 첫 말 (예전 [AI로 만들기] 자동 시작 자리)
   useEffect(() => {
     if (!conn || !p.autoAi || msgs.length || busy) return;
-    if (p.editSrc?.length && !p.dir) return; // 프로젝트 폴더가 생길 때까지 기다림 (폴더는 저장 뒤에 생김)
+    if ((p.editSrc?.length || p.film) && !p.dir) return; // 프로젝트 폴더가 생길 때까지 기다림 (폴더는 저장 뒤에 생김)
     set((o) => ({ ...o, autoAi: false }));
     // 편집할 영상을 주고 시작 — 원본은 그 자리에, AI편집/assets/src-NN 로 잇기만 (2026-12-22 사장님 "영상을 주면 편집")
     if (p.editSrc?.length && p.dir && b?.hf?.linkSrc) {
@@ -475,6 +583,7 @@ export default function ChatStudio({ p, set, recipe, go }: P) {
       return;
     }
     const topic = (p.topic || p.title).trim();
+    if (topic && p.film) { void send(`${topic}${p.length ? ` (길이 ${p.length})` : ""}`, `샘플 ${p.film} ${filmOf(p.film)?.name || ""}\n${topic}${p.length ? ` (길이 ${p.length})` : ""}`); return; }
     if (topic) void send(`${topic}${p.length ? ` (길이 ${p.length})` : ""}`);
   }, [conn, p.dir]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -668,6 +777,7 @@ export default function ChatStudio({ p, set, recipe, go }: P) {
               : <div style={{ padding: "40px 10px", color: T.sub, fontSize: 14.5, lineHeight: 1.8 }}>AI가 영상을 짜면 여기에서 바로 볼 수 있어요 (굽지 않아요).<br /><button type="button" disabled={busy} onClick={() => void openPreview()} style={{ ...btn(), marginTop: 10 }}>미리보기 열기</button></div>}
             <div style={{ display: "flex", gap: 8, marginTop: 8, alignItems: "center" }}>
               <span style={{ flex: 1, fontSize: 12.5, color: T.sub }}>마음에 들면 마지막에 한 번만 MP4로 구워요.</span>
+              <button type="button" title="하이퍼프레임스 화면을 새 창으로 열어요" onClick={() => void openPreview(true)} style={{ ...btn(), padding: "5px 12px", fontSize: 13 }}>하이퍼프레임스로 보기</button>
               {pv && <button type="button" onClick={() => setPvKey((k) => k + 1)} style={{ ...btn(), padding: "5px 12px", fontSize: 13 }}>새로고침</button>}
               <button type="button" disabled={busy || !conn} onClick={() => void send("완성이에요. 최종 MP4로 구워 주세요.", "✓ 완성 — 최종 MP4로 구워 줘")} style={{ ...btn(true), padding: "5px 14px", fontSize: 13 }}>최종 MP4 만들기</button>
             </div>

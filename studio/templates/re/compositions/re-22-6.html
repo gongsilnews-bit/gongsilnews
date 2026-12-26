@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 22-6 하락 — 선이 떨어지며 숫자가 줄어듦 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/22.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>22-6 하락 — 선이 떨어지며 숫자가 줄어듦</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-22-6" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "v": 32,
+  "line": "정점 대비",
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-22-6"] = RE2.make({ id: "re-22-6", dark: true, push: true, cam: [[0,360,330,2.4],[0.2,700,380,1.7,0.8],[1.2,960,540,1,1.2]], css: "", dur: 5, data: D,
+html(h, D) { return h.svg(`<path class="l1" d="M160 300C360 300 420 230 620 250S860 320 980 330" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/><path class="l2" d="M980 330C1120 345 1160 420 1240 600S1440 860 1740 880" fill="none" stroke="${h.A}" stroke-width="16" stroke-linecap="round"/>`) + h.T(156, 560, 56, D.line, "s2", { b: 1, o: 0.6 }) + `<div class="p" style="left:140px;top:620px;font-size:350px;line-height:1.05;color:${h.A}">-<span class="nn">0</span><span style="font-size:.5em">%</span></div>`; },
+play(tl, m, D) { m.draw(".l1", 0.1, 1, "power1.in"); tl.set(m.q(".l2"), { opacity: 0 }, 0); tl.set(m.q(".l2"), { opacity: 1 }, 1.1); m.draw(".l2", 1.1, 1, "power2.out"); m.rise(".s2", 1.2); m.fade(".nn", 1); m.num(".nn", 0, D.v, 1.1, 1.3); }
+});
+})();
+</script>
+</div>
+</body></html>

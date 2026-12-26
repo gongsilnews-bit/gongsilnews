@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 21-4 전광판 — 칸이 착착 넘어감 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/21.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>21-4 전광판 — 칸이 착착 넘어감</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-21-4" data-width="1920" data-height="1080" data-start="0" data-duration="4.5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "word": "오늘의매물",
+  "from": "서울강남전세월매아파트오피스텔"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-21-4"] = RE2.make({ id: "re-21-4", dark: true, push: true, cam: [[0,420,540,2.2],[0.5,960,540,1,1.4]], css: "", dur: 4.5, data: D,
+html(h, D) { const n = [...D.word].length, w = Math.min(280, 1640 / n); return `<div class="p" style="left:0;width:1920px;top:${540 - w * 0.68}px;display:flex;gap:18px;justify-content:center">${[...D.word].map((c, i) => `<div class="tl t${i}" style="position:relative;width:${w}px;height:${w * 1.36}px;border-radius:20px;background:linear-gradient(#2b2b2e,#202023);display:grid;place-items:center;overflow:hidden"><span class="g${i}" style="font-size:${w * 0.78}px;line-height:1">${c}</span><i style="position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:#0c0c0d"></i></div>`).join("")}</div>`; },
+play(tl, m, D) { const P = [...D.from], W = [...D.word]; m.from(".tl", { y: 300, opacity: 0 }, 0, 0.7, "expo.out", 0.05); W.forEach((c, i) => { const e = m.q(".g" + i)[0], N = 7 + i * 2; m.val(0, N, 0.2, 1.5 + i * 0.28, (t) => { const k = Math.floor(t), f = t - k; e.textContent = k >= N ? c : P[(k * 5 + i * 3) % P.length]; e.style.transform = `scaleY(${k >= N ? 1 : Math.abs(Math.cos(Math.PI * f))})`; }, "power2.out"); }); m.set(".t" + (W.length - 1), { background: m.A }, 1.7 + (W.length - 1) * 0.28); }
+});
+})();
+</script>
+</div>
+</body></html>

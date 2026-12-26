@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 31-3 두 낱말씩 크게 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/31.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>31-3 두 낱말씩 크게</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-31-3" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "w": [
+    "진짜",
+    "이 가격에",
+    "이 집이",
+    "아직 있어요"
+  ],
+  "ph": "one"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-31-3"] = RE2.make({ id: "re-31-3", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.5)) + D.w.map((x, i) => h.W(400, 280, x, "w" + i, { c: i % 2 ? h.A : "#fff" })).join(""),
+play: (tl, m, D) => { m.from(".ai", { scale: 1.2 }, 0, 4, "power2.out"); D.w.forEach((_, i) => { const t = 0.1 + i * 0.7, e = m.q(".w" + i); m.set(".w" + i, { opacity: 0 }, 0); tl.set(e, { opacity: 1 }, t); tl.fromTo(e, { scale: 0.55, rotation: i % 2 ? 4 : -4 }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2.2)", immediateRender: false }, t); if (i < D.w.length - 1) tl.set(e, { opacity: 0 }, t + 0.7); }); }
+});
+})();
+</script>
+</div>
+</body></html>

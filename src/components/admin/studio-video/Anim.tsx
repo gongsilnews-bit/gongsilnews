@@ -73,7 +73,7 @@ function Card({ label, on, kind, effect, thumb, text, look: tl, onClick }: { lab
     return animCss(animAt({ grow: real, dur: 0.5 }, t, 0, 1.8), 120, 70);
   })();
   return (
-    <button type="button" onClick={onClick} onMouseEnter={start} onMouseLeave={stop}
+    <button type="button" data-code={`A|${kind === "emph" ? "emph" : "txt"}:${effect || ""}`} onClick={onClick} onMouseEnter={start} onMouseLeave={stop}
       style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: 0, border: 0, background: "transparent", color: on ? C.text : C.sub, fontFamily: FONT, cursor: "pointer" }}>
       <span style={{ width: "100%", aspectRatio: "16 / 9", borderRadius: 6, border: `${on ? 2 : 1}px solid ${on ? C.accent : C.line2}`, background: tl ? (tl.glow ? "#0d0f15" : "#2b303b") : "#fff", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
         {kind === "none" ? (

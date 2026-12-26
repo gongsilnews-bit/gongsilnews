@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 23-5 두 판 가운데 하나로 눈길 옮기기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/23.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>23-5 두 판 가운데 하나로 눈길 옮기기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-23-5" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "보통",
+  "as": "사진만 올리기",
+  "b": "추천",
+  "bs": "영상까지 올리기"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-23-5"] = RE2.make({ id: "re-23-5", dark: false, push: true, cam: [[0,560,540,1.8],[0.2,960,540,1,1],[2.2,1280,540,1.3,0.8]], css: "", dur: 5, data: D,
+html(h, D) { const c = (x, t, s, k) => `<div class="p ${k}" style="left:${x}px;top:230px;width:720px;height:620px;border-radius:36px;background:#1a1a1a;color:#fff">${h.T(60, 300, 170, t, k + "t")}${h.T(66, 510, 54, s, k + "t", { b: 1, o: 0.8 })}</div>`; return c(200, D.a, D.as, "ca") + c(1000, D.b, D.bs, "cb"); },
+play(tl, m) { m.from(".ca", { y: 1000 }, 0, 0.9); m.from(".cb", { y: 1000 }, 0.15, 0.9); m.rise(".cat", 0.6, { st: 0.1 }); m.rise(".cbt", 0.8, { st: 0.1 }); tl.to(m.q(".cb"), { background: m.A, duration: 0.3 }, 2.3); m.to(".cb", { scale: 1.08 }, 2.2, 0.7, "back.out(1.8)"); m.to(".ca", { opacity: 0.25, scale: 0.94 }, 2.2, 0.7, "expo.out"); }
+});
+})();
+</script>
+</div>
+</body></html>

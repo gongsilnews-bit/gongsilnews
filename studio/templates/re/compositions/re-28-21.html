@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-21 낱말이 다른 낱말로 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-21 낱말이 다른 낱말로</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-21" data-width="1920" data-height="1080" data-start="0" data-duration="3.8" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "걱정",
+  "b": "확신"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-21"] = RE2.make({ id: "re-28-21", dark: true, push: true, cam: null, css: "", dur: 3.8, data: D,
+html: (h, D) => h.F(h.SL(8, h.W(230, 540, D.a), "a")) + h.F(h.SL(8, h.W(230, 540, D.b, "w", { c: h.A }), "b")),
+play: (tl, m) => { m.from(".a", { x: -300, opacity: 0 }, 0, 0.7, "expo.out", 0.03); m.q(".a").forEach((x, i) => tl.to(x, { x: i % 2 ? 1900 : -1900, duration: 0.7, ease: "expo.inOut" }, 1.2 + i * 0.045)); m.q(".b").forEach((x, i) => tl.from(x, { x: i % 2 ? -1900 : 1900, duration: 0.7, ease: "expo.inOut" }, 1.3 + i * 0.045)); }
+});
+})();
+</script>
+</div>
+</body></html>

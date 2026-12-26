@@ -2,7 +2,8 @@
 /** 프로젝트 다섯 단계 화면 — ①대본 ②큐시트 ③녹화 ④편집 ⑤SNS (계획서 2-1·2-5) */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { cuePrompt, desktop, folderCount, pickJson, editPrompt, readScriptAnswer, scriptPrompt, snsPrompt, type FolderItem, cueSheetPrompt, CUE_MOODS, aiList, firstPick, canRun, runAi, pickAi, type AiConn, copyText, clipPromptsPrompt, findMediaPrompt, type FindPlan, type AiProgress, pickMediaPrompt } from "../ai";
-import { IMAGE_STYLES, imagePrompt, type ImageStyle } from "@/lib/studio-video/imageStyles";
+import type { ImageStyle } from "@/lib/studio-video/imageStyles";
+import { CUE_STYLES, STYLE_KINDS, cueImagePrompt } from "../imageStylesMore";
 import { creditShow, setCreditShow, applyCueText, renumberByClip, pcStore, LAYOUTS, SRC_KO, compileCue, getFile, mimeOf, paras, putFile, delFile, sceneId, scenesOf, scriptOf, secOf, two, type Project, type Scene, type SceneSrc, type Sns } from "../projects";
 import type { AutoRun } from "../projects";
 import type { Recipe } from "../recipe";
@@ -368,7 +369,15 @@ export function StepCue({ p, set, recipe, go, open }: P) {
   const [cueAsk, setCueAskS] = useState<CueAsk>(() => { const e = { mood: "", note: "", tr: "", mv: "", find: "" }; try { const o = JSON.parse(localStorage.getItem(askKey) || "{}"); return { mood: String(o.mood || ""), note: String(o.note || ""), tr: String(o.tr || ""), mv: String(o.mv || ""), find: String(o.find || "") }; } catch { return e; } });
   const setCueAsk = (v: Partial<CueAsk>) => setCueAskS((o) => { const n = { ...o, ...v }; try { localStorage.setItem(askKey, JSON.stringify(n)); } catch { /* 저장 못 해도 이번엔 씀 */ } return n; });
   const styleId = p.aiStyle || "auto";
-  const styleNow = (): ImageStyle => IMAGE_STYLES.find((x) => x.id === (styleId === "auto" ? p.aiStyleBy : styleId)) || IMAGE_STYLES.find((x) => x.id === "realistic")!;
+  const [styleKind, setStyleKind] = useState(""); // 스타일 종류 칸 — 빈칸 = 전체 (2026-12-26 사장님 "100개 만들어서 이미지스타일에 넣어줘")
+  // 접었을 때는 앞 8개 — 고른 것이 그 안에 없으면 맨 앞에 보여 준다
+  const styleCards = (): ImageStyle[] => {
+    const ids = STYLE_KINDS.find((k) => k.id === styleKind)?.ids;
+    if (moreStyles) return ids ? CUE_STYLES.filter((x) => ids.includes(x.id)) : CUE_STYLES;
+    const top = CUE_STYLES.slice(0, 8), cur = CUE_STYLES.find((x) => x.id === styleId);
+    return cur && !top.includes(cur) ? [cur, ...top.slice(0, 7)] : top;
+  };
+  const styleNow = (): ImageStyle => CUE_STYLES.find((x) => x.id === (styleId === "auto" ? p.aiStyleBy : styleId)) || CUE_STYLES.find((x) => x.id === "realistic")!;
   const promptAct = {
     key: "pics", label: "✦ 이미지·영상 프롬프트 만들기", busy: "프롬프트 만드는 중…", run: "프롬프트 만들기",
     prompt: () => clipPromptsPrompt(recipe, p, scenes.map((x) => x.say), styleId === "auto" ? null : styleNow()),
@@ -377,7 +386,7 @@ export function StepCue({ p, set, recipe, go, open }: P) {
       const c = (j?.clips || []).map((x) => ({ img: String(x?.image || x?.prompt || "").trim(), motion: String(x?.motion || x?.video || "").trim() }));
       if (!c.length) return "답에서 프롬프트를 찾지 못했어요. 다시 눌러 주세요.";
       if (c.length !== scenes.length) return `clip은 ${scenes.length}개인데 프롬프트가 ${c.length}개 왔어요. 다시 눌러 주세요.`;
-      const by = styleId === "auto" && IMAGE_STYLES.some((x) => x.id === j?.style) ? j!.style : undefined;
+      const by = styleId === "auto" && CUE_STYLES.some((x) => x.id === j?.style) ? j!.style : undefined;
       set((o) => {
         const sc = scenesOf(o);
         if (sc.length !== c.length) return o;
@@ -548,8 +557,16 @@ export function StepCue({ p, set, recipe, go, open }: P) {
   const stylePanel = (
   <div>
           <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 6 }}>이미지 스타일 <span style={{ fontSize: 12.5, color: T.sub, fontWeight: 400 }}>· 고른 뒤 아래 [프롬프트 만들기]{styleId === "auto" && p.aiStyleBy ? ` · AI가 고른 스타일: ${styleNow().label}` : ""}</span></div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(112px, 1fr))", gap: 6 }}>
-            {[{ id: "auto", label: "자동 (AI가 맞춤)", thumb: "", bg: "linear-gradient(135deg,#1e293b,#334155)", desc: "AI가 대본을 읽고 하나를 골라 모든 clip에" }, ...IMAGE_STYLES].slice(0, moreStyles ? 99 : 9).map((x) => {
+          {moreStyles && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+              {[{ id: "", title: "전체", ids: CUE_STYLES }, ...STYLE_KINDS].map((k) => (
+                <button key={k.id} type="button" aria-pressed={styleKind === k.id} onClick={() => setStyleKind(k.id)}
+                  style={{ border: `1px solid ${styleKind === k.id ? T.accent : T.line}`, background: styleKind === k.id ? T.accent : T.card, color: styleKind === k.id ? "#fff" : T.text, borderRadius: 999, padding: "4px 12px", fontSize: 12.5, cursor: "pointer", fontFamily: T.sans }}>{k.title} <span style={{ opacity: 0.7, fontSize: 11.5 }}>{k.ids.length}</span></button>
+              ))}
+            </div>
+          )}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(112px, 1fr))", gap: 6, ...(moreStyles ? { maxHeight: 392, overflowY: "auto" } : {}) }}>
+            {[{ id: "auto", label: "자동 (AI가 맞춤)", thumb: "", bg: "linear-gradient(135deg,#1e293b,#334155)", desc: "AI가 대본을 읽고 하나를 골라 모든 clip에" }, ...styleCards()].map((x) => {
               const on = styleId === x.id;
               return (
                 <button key={x.id} type="button" title={x.desc} onClick={() => set((o) => ({ ...o, aiStyle: x.id }))}
@@ -559,7 +576,10 @@ export function StepCue({ p, set, recipe, go, open }: P) {
                 </button>
               );
             })}
-            <button type="button" onClick={() => setMoreStyles((v) => !v)} style={{ height: 50, borderRadius: 8, border: `1px dashed ${T.line}`, background: T.card, color: T.sub, fontSize: 12.5, cursor: "pointer", fontFamily: T.sans }}>{moreStyles ? "접기 ▴" : `더 보기 (${IMAGE_STYLES.length + 1 - 9}) ▾`}</button>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
+            <button type="button" onClick={() => setMoreStyles((v) => !v)} style={{ ...btn(), padding: "5px 14px", fontSize: 12.5, flexShrink: 0 }}>{moreStyles ? "접기 ▴" : `모두 보기 (${CUE_STYLES.length}가지) ▾`}</button>
+            {styleId !== "auto" && <span style={{ fontSize: 13, color: T.sub }}><b style={{ color: T.text }}>{styleNow().label}</b> · {styleNow().desc}</span>}
           </div>
         </div>
   );
@@ -649,15 +669,15 @@ export function StepCue({ p, set, recipe, go, open }: P) {
     const imgL: string[] = [], vidL: string[] = [];
     scenes.forEach((x, k) => {
       const head = `[clip ${k + 1}]`;
-      if (x.img) imgL.push(`${head}\r\nNarrative: ${x.say.trim()}\r\nStyle: ${sty.label} — NO TEXT, NO WORDS, NO SPEECH BUBBLES\r\nFile name: clip ${k + 1}\r\nVisual Prompt: clip ${k + 1}. ${imagePrompt(x.img, sty)}\r\n-----------------------------------`);
-      if (x.img || x.motion) vidL.push(`${head}\r\nFile name: clip ${k + 1}\r\nVideo Prompt: clip ${k + 1}. ${[x.img ? imagePrompt(x.img, sty) : "", `Camera & motion: ${x.motion || "Choose the most fitting natural, cinematic camera and subject motion for this scene. Keep it smooth and subtle."}`, keep, "No text, no subtitles, no logos."].filter(Boolean).join(" ")}\r\nFirst frame (optional): clip ${k + 1} image\r\n-----------------------------------`);
+      if (x.img) imgL.push(`${head}\r\nNarrative: ${x.say.trim()}\r\nStyle: ${sty.label}\r\nFile name: clip ${k + 1}\r\nVisual Prompt: clip ${k + 1}. ${cueImagePrompt(x.img, sty)}\r\n-----------------------------------`);
+      if (x.img || x.motion) vidL.push(`${head}\r\nFile name: clip ${k + 1}\r\nVideo Prompt: clip ${k + 1}. ${[x.img ? cueImagePrompt(x.img, sty) : "", `Camera & motion: ${x.motion || "Choose the most fitting natural, cinematic camera and subject motion for this scene. Keep it smooth and subtle."}`, keep, "If the frame contains text or numbers, keep them unchanged and readable."].filter(Boolean).join(" ")}\r\nFirst frame (optional): clip ${k + 1} image\r\n-----------------------------------`);
     });
     if (!imgL.length && !vidL.length) return setDlMsg("먼저 [이미지·영상 프롬프트 만들기]를 눌러 주세요.");
     const title = p.title || "제목 없는 영상";
     const files: [string, string][] = [
-      ["이미지 프롬프트.txt", [`# ${title} · 이미지 프롬프트 · 이미지 스타일: ${sty.label} · ${imgL.length}개 clip`, `[이 글을 받은 AI에게 — Google Flow·ChatGPT·Gemini·Midjourney 등 누구든] 아래 [clip 1]부터 차례로, clip마다 이미지를 1장씩 만들어 주세요. 16:9 가로, 그림 안에 글자 없이.`,
+      ["이미지 프롬프트.txt", [`# ${title} · 이미지 프롬프트 · 이미지 스타일: ${sty.label} · ${imgL.length}개 clip`, `[이 글을 받은 AI에게 — Google Flow·ChatGPT·Gemini·Midjourney 등 누구든] 아래 [clip 1]부터 차례로, clip마다 이미지를 1장씩 만들어 주세요. 16:9 가로. 프롬프트에 따옴표로 적힌 글자는 그대로 또렷하게 넣어 주세요.`,
         "[이 글을 받은 AI에게] 각 이미지의 이름(제목)과 파일 이름은 반드시 그 clip 번호 그대로: clip 1, clip 2, clip 3 … 다른 이름은 붙이지 마세요. 파일 이름을 정할 수 없으면 이미지마다 위에 \"clip N\"이라고 적어 주세요.",
-        "[To whichever AI receives this — Google Flow, ChatGPT, Gemini, Midjourney, etc.] For EACH [clip N] below, in order, generate ONE 16:9 image with no text in it. Title AND name the file of every image exactly \"clip N\" (clip 1, clip 2, clip 3 …) — no other name. If you cannot set file names, label each image \"clip N\" right above it.", "", imgL.join("\r\n\r\n")].join("\r\n")],
+        "[To whichever AI receives this — Google Flow, ChatGPT, Gemini, Midjourney, etc.] For EACH [clip N] below, in order, generate ONE 16:9 image. Render any text given in quotes exactly as written. Title AND name the file of every image exactly \"clip N\" (clip 1, clip 2, clip 3 …) — no other name. If you cannot set file names, label each image \"clip N\" right above it.", "", imgL.join("\r\n\r\n")].join("\r\n")],
       ["영상 프롬프트.txt", [`# ${title} · 동영상 프롬프트 · 이미지 스타일: ${sty.label} · ${vidL.length}개 clip`, "# [clip N] 아래 프롬프트를 하나씩 영상 AI에 붙여 넣으세요. 그 clip 이미지가 있으면 첫 프레임으로 올리면 더 똑같이 나와요.",
         "[이 글을 받은 AI에게 — Google Flow·Veo·Kling·Runway·ChatGPT 등 누구든] 아래 [clip 1]부터 차례로, clip마다 동영상을 1개씩 만들어 주세요. 그 clip 이미지(이름 clip N)가 있으면 그것을 첫 프레임으로 쓰세요.",
         "[이 글을 받은 AI에게] 각 동영상의 이름(제목)과 파일 이름은 반드시 그 clip 번호 그대로: clip 1, clip 2, clip 3 … 다른 이름은 붙이지 마세요. 파일 이름을 정할 수 없으면 동영상마다 위에 \"clip N\"이라고 적어 주세요.",

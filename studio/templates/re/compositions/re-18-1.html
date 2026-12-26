@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 18-1 수도권과 지방 — 줄 선 사람 비교 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/18.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>18-1 수도권과 지방 — 줄 선 사람 비교</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-18-1" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "같은 새 아파트인데",
+  "source": "예시 — 실제 경쟁률로 바꾸세요",
+  "a": [
+    "수도권",
+    "줄이 길다"
+  ],
+  "b": [
+    "지방",
+    "발길이 뜸하다"
+  ],
+  "na": 12,
+  "nb": 2
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-18-1"] = RE.make({ id: "re-18-1", bg: "sky", dur: 7, data: D,
+build(k, D) { const C = k.C, col = [C.red, C.blue, C.orange, C.purple, C.teal, C.green, "#b98a9a"], ap = (x, ac) => k.g("ap", x - 130, 690, k.apt({ h: 360, fl: 12, ac })) + k.g("ap", x + 90, 740, k.apt({ h: 300, fl: 10, ac })); let s = `<path class="gy" d="M960 0H1920V1080H960Z" fill="#8f9aa8" opacity=".55"/><ellipse cx="480" cy="850" rx="440" ry="150" fill="#c3d9cb"/><ellipse cx="1440" cy="850" rx="440" ry="150" fill="#b9bfae"/>` + ap(480, C.orange) + ap(1440, "#8d95a0"); const P = []; for (let i = 0; i < D.na; i++) P.push([i < 8 ? 120 + i * 100 : 870 - (i - 8) * 100, i < 8 ? 880 : 1000]); s += P.map((p, i) => k.g("pa", p[0], p[1], k.person({ c: col[i % 7], long: i % 3 === 1, s: 0.86, arm: i % 5 === 2 ? "up" : "" }))).join(""); for (let i = 0; i < D.nb; i++) s += k.g("pb", 1350 + i * 160, 920, k.person({ c: "#7d8894", s: 0.86, mood: "flat" }));
+    return s + k.g("ta", 480, 222, k.tag(`${D.a[0]} — ${D.a[1]}`.replace(" — ", "  "), { s: 54, bg: C.red })) + k.g("tb", 1440, 222, k.tag(`${D.b[0]}  ${D.b[1]}`, { s: 54, bg: "#4b5563" })) + k.g("vl", 960, 180, k.rect(-6, 0, 12, 880, "#fff")) + k.g("vs", 960, 560, k.circ(0, 0, 74, C.ink) + k.t(0, 26, "VS", { s: 70, c: C.yellow })); },
+play(tl, k) { k.camSet(480, 580, 1.3); k.grow("ap", 0.3, { st: 0.12 }); k.slide("pa", 0.8, { x: -60, st: 0.09, d: 0.3 }); k.cam(960, 540, 1, 2.2, 1); k.fade("gy", 2.6, { d: 0.8 }); k.grow("vl", 3); k.pop("vs", 3.3); k.pop("pb", 3.6, { st: 0.45 }); k.pop("ta", 4.1); k.pop("tb", 4.6); }
+});
+})();
+</script>
+</div>
+</body></html>

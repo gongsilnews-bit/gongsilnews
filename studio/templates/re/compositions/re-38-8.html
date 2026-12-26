@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 38-8 수요와 공급 저울 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/38.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>38-8 수요와 공급 저울</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-38-8" data-width="1920" data-height="1080" data-start="0" data-duration="5.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "살 사람",
+  "b": "팔 집",
+  "up": "가격이 오른다",
+  "down": "가격이 내린다"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-38-8"] = RE2.make({ id: "re-38-8", dark: false, push: true, cam: [[0,500,480,1.8],[0.5,960,540,1,0.9]], css: "", dur: 5.4, data: D,
+html: (h, D) => `<div class="p be" style="left:260px;top:560px;width:1400px;height:26px;background:#111;border-radius:13px;transform-origin:50% 50%"><div class="p ba" style="left:20px;bottom:26px;width:440px;height:230px;background:${h.A};color:#fff;font-size:110px;line-height:224px;text-align:center;border-radius:20px 20px 0 0;transform-origin:50% 100%">${D.a}</div><div class="p bb" style="right:20px;bottom:26px;width:440px;height:230px;background:#111;color:#fff;font-size:110px;line-height:224px;text-align:center;border-radius:20px 20px 0 0;transform-origin:50% 100%">${D.b}</div></div>` + h.svg(`<path d="M960 590L1050 760H870Z" fill="#111"/>`) + h.C(800, 170, D.up, "u1", { c: h.A }) + h.C(800, 170, D.down, "u2"),
+play: (tl, m) => { m.from(".be", { opacity: 0, y: -80 }, 0, 0.6); tl.to(m.q(".ba"), { scale: 1.3, duration: 0.5, ease: "back.out(2)" }, 0.8); tl.to(m.q(".be"), { rotation: -10, duration: 0.9, ease: "back.out(1.8)" }, 0.9); m.rise(".u1", 1.3); m.out(".u1", 2.7); tl.to(m.q(".ba"), { scale: 0.85, duration: 0.5 }, 2.8); tl.to(m.q(".bb"), { scale: 1.3, duration: 0.5, ease: "back.out(2)" }, 2.8); tl.to(m.q(".be"), { rotation: 10, duration: 0.9, ease: "back.out(1.8)" }, 2.9); m.rise(".u2", 3.3); }
+});
+})();
+</script>
+</div>
+</body></html>

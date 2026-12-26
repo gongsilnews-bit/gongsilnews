@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 18-10 불 꺼지는 아파트 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/18.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>18-10 불 꺼지는 아파트</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-18-10" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "불 켜진 집이 줄었다",
+  "source": "예시 숫자",
+  "total": 40,
+  "left": 7,
+  "unit": "집",
+  "word": "공실"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-18-10"] = RE.make({ id: "re-18-10", bg: "dark", dur: 7, data: D,
+build(k, D) { const C = k.C; let w = ""; const cols = 8, rows = Math.ceil(D.total / cols); for (let i = 0; i < D.total; i++) { const x = -330 + (i % cols) * 84, y = -560 + Math.floor(i / cols) * 100; w += k.rect(x, y, 64, 66, "#3a4356", 5) + `<rect class="lt" data-i="${(i * 17 + 5) % D.total}" x="${x}" y="${y}" width="64" height="66" rx="5" fill="#ffd65a"/>` + k.line(x + 32, y, x + 32, y + 66, "rgba(20,28,45,.35)", 4) + k.rect(x - 4, y + 48, 72, 20, "#7b8498", 3); } void rows;
+    return Array.from({ length: 34 }, (_, i) => k.circ((i * 577) % 1900, 170 + ((i * 131) % 420), 2 + (i % 3), "#fff", 'opacity=".6"')).join("") + k.circ(1600, 330, 74, "#ffe9a8") + k.circ(1568, 312, 66, "#262c3a") + `<path d="M0 900H1920V1080H0Z" fill="#1a1f2b"/>` + k.g("bd", 760, 900, k.rect(-370, -620, 740, 620, "#5b6478", 8) + k.rect(-370, -640, 740, 34, C.orange, 5) + w + k.rect(-60, -52, 120, 52, "#2a3040", 5)) + k.g("ct", 1470, 700, k.t(0, -130, "불 켜진 집", { s: 58, c: "#cfd6e6" }) + k.t(0, 60, D.total + D.unit, { s: 170, c: C.yellow, cls: "n" })) + k.g("st", 760, 560, k.stamp(D.word, { s: 190 })); },
+play(tl, k, D) { k.grow("bd", 0.3, { e: "power3.out" }); k.pop("ct", 0.8); const L = [...k.q("lt")].sort((a, b) => a.dataset.i - b.dataset.i), off = D.total - D.left; L.slice(0, off).forEach((e, i) => { const at = 1.4 + 3 * Math.pow(i / off, 0.8); tl.to(e, { opacity: 0, duration: 0.12, ease: "steps(2)" }, at); tl.set(k.q("n"), { textContent: D.total - i - 1 + D.unit }, at + 0.05); }); k.slam("st", 5); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 27-4 화면 흔들림 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/27.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>27-4 화면 흔들림</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-27-4" data-width="1920" data-height="1080" data-start="0" data-duration="3.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "쿵",
+  "b": "가격이 내려앉았다"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-27-4"] = RE2.make({ id: "re-27-4", dark: false, push: true, cam: [[0,960,540,1.25],[0.5,960,540,1,0.7]], css: "", dur: 3.4, data: D,
+html: (h, D) => h.F(h.W(90, 700, D.a, "k") + h.F("", "ln", "top:850px;height:10px;background:#111") + h.C(890, 80, D.b, "t2"), "sk"),
+play: (tl, m) => { tl.fromTo(m.q(".k"), { y: -1100 }, { y: 0, duration: 0.42, ease: "power4.in" }, 0.15); m.val(1, 0, 0.57, 1, (v) => { const k = v * v * 70; m.q(".sk")[0].style.transform = v === 1 ? "" : `translate(${Math.sin(v * 46) * k * 0.5}px,${Math.cos(v * 58) * k}px) rotate(${Math.sin(v * 38) * v * v * 2}deg)`; }, "none"); m.set(".k", { color: m.A }, 0.57); m.gx(".ln", 0.57, { o: "50% 50%", d: 0.6 }); m.rise(".t2", 0.95); }
+});
+})();
+</script>
+</div>
+</body></html>

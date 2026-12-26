@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 26-4 동그라미가 이어 주기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/26.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>26-4 동그라미가 이어 주기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-26-4" data-width="1920" data-height="1080" data-start="0" data-duration="3.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "점 하나",
+  "b": "마침표",
+  "pa": "bldg",
+  "bg": "light"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-26-4"] = RE2.make({ id: "re-26-4", dark: false, push: false, cam: null, css: "", dur: 3.2, data: D,
+html(h, D) { return h.AB(D) + `<div class="p dt" style="left:1480px;top:560px;width:120px;height:120px;border-radius:50%;background:${h.A}"></div>`; },
+play(tl, m) { m.ab(); m.pop(".dt", 0.5); m.to(".dt", { scale: 30 }, 1, 0.6, "expo.in"); m.set(".A", { opacity: 0 }, 1.6); m.to(".dt", { scale: 0.55, x: -150, y: 40 }, 1.65, 0.8, "expo.out"); m.rise(".tb", 1.8); }
+});
+})();
+</script>
+</div>
+</body></html>

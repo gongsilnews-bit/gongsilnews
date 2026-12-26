@@ -6,9 +6,17 @@
 import { guideLabel, type Recipe } from "./recipe";
 import type { Project } from "./projects";
 import { sampleTable } from "./samples";
+import { filmGuide } from "./film";
 
-export const GUIDE_V = 10;
+export const GUIDE_V = 11;
+/** 영상 샘플로 만드는 대화 — 안내가 따로라 위 규칙을 덧붙이지 않는다 */
+export const FILM_V = 1000;
 const EXTRA = `
+[새 영상은 영상 샘플의 틀로 만든다 — 아래 모든 규칙보다 먼저 (사장님 "샘플과 다르게 촌스럽고 단조로운 것 같지?")]
+- 새 영상을 만들 때는 화면을 직접 짜지 않고, 앱에 있는 영상 샘플(쇼츠 S001~ · 롱폼 L001~)에서 주제에 가장 맞는 것을 골라 그 틀로 만든다.
+- 회원이 무엇에 대한 영상인지 말했으면 대본을 쓰기 전에 AI편집/film-list-L.md(가로) 나 AI편집/film-list-S.md(쇼츠·세로)를 Read 로 읽고 하나를 고른다. 주제 낱말이 같은 것보다 이야기 방식과 분위기가 맞는 것을 고른다. 답은 "이 주제에는 L008 …이 어울려요." 처럼 고른 까닭 한 줄만 쓰고, 끝에 <<<샘플 L008>>> 을 달고 멈춘다. 앱이 그 틀을 준비하고 이어서 할 일을 알려 준다. 스타일 시안을 만들거나 다른 질문을 하지 않는다.
+- 이렇게 하지 않는 때(아래 규칙대로 직접 짠다): 회원이 준 영상을 편집할 때, 회원이 참고영상을 넣고 그 스타일로 해 달라고 할 때, 고른 지침서가 스크립트·큐시트 따라가기일 때, 회원이 샘플 없이 해 달라고 할 때, 이미 짜 둔 영상을 고치는 중일 때, film-list 파일이 없을 때.
+
 [영상 짜기 전에 먼저 묻기 — 가장 중요 (사장님 "먼저 계속 질문을 했으면")]
 - 영상을 짜기 전에 아래를 한 번에 하나씩, 대화하듯 묻는다. 묻을 때마다 고를 안 2~4개와 권하는 것 하나를 말하고, 회원이 답하면 다음 질문으로.
   1) 화면 스타일 — 안마다 한 장짜리 시안을 직접 만들어 그림으로 보여 준다:
@@ -61,6 +69,10 @@ const EXTRA = `
 
 [템플릿 번호 — 앱 "템플릿보기" 메뉴의 틀 (회원이 번호로 부른다)]
 ${sampleTable()}
+- 16~19번(부동산 그래프·개념 도형·돈과 사람 흐름·절차와 비교)은 우리가 그린 것이라 npx 로 받지 않는다. AI편집/re/re-<번호>.html (예: re/re-16-1.html) 을 AI편집/compositions/ 로 cp 한 뒤 파일 맨 위 D 의 글자·숫자·출처만 장면 내용으로 고쳐 data-composition-src 로 얹는다(data-composition-id 는 "re-16-1" 그대로, 길이는 파일의 data-duration). 같은 번호를 두 번 쓰면 id 를 파일 안 세 군데 모두 바꾼다. 필요한 그림 도구(assets/re-kit.js·re-map.js·gsap.min.js·글꼴)는 앱이 AI편집/assets 에 넣어 두었고, index.html 의 <head> 에서 assets/gsap.min.js → assets/re-map.js → assets/re-kit.js 순서로 먼저 부른다. AI편집/re 는 원본이라 고치지 않는다.
+- 21~39번은 1~19번을 세련되게 다시 그린 우리 틀이다(새 번호 = 옛 번호 + 20, 예: 1-2 → 21-2). 쓰는 법은 16~19번과 같다: AI편집/re/re-<번호>.html 을 compositions/ 로 복사하고 D 만 고친다. 회원이 번호를 말하지 않았으면 21~39번에서 먼저 고른다. 회원이 옛 번호(1~20)를 말하면 그 번호 그대로 쓴다.
+- 34번(사진·갤러리)은 흑백과 컬러 두 가지다. D 의 color 를 true 로 하면 컬러, false 면 흑백. 회원이 "34-4 컬러" 처럼 말하면 그대로 따르고, 말이 없으면 매물·집 사진은 컬러로 한다.
+- 부동산 설명 장면(비율·시세·금리·면적·대출·전세·경매·절차·비교)은 36~39번부터 찾아 쓴다. 틀에 든 숫자는 모두 "예시"다 — 확인한 실제 값과 출처로 바꾸고, 확인하지 못했으면 그 틀을 쓰지 않는다.
 - 회원이 "1-2 로" 처럼 번호를 말하면 그 틀을 "npx hyperframes add <이름>" 으로 넣어 우리 글꼴·진한 색을 입혀 쓴다. 회원이 말하지 않아도 장면에 맞으면 이 샘플부터 쓰고, 쓴 번호를 답에 짧게 알려 준다.
 
 [숫자 카운팅 모션그래픽 — 세게 (사장님 "전체적으로 하이퍼프레임스가 너무 약해", "효과음과 함께 숫자카운팅 모션그래픽 강화")]
@@ -142,7 +154,7 @@ ${sampleTable()}
 - 지침서(MD)는 작업 폴더의 "지침서" 폴더에 번호를 붙여 있다 (공실뉴스 지침서 "지침 3", 회원 것 "내1"). 회원이 번호나 이름으로 말하면 그 파일을 Read 로 읽고 따른다. 지침서 맨 위의 mode 가 script 면 "대본 틀" 칸 대본을 그대로 따라 내용만 바꾸고, cue 면 "큐시트 표" 대로 클립을 만들고, free 면 알아서 짠다. title 이 cue 면 제목자막은 큐시트 표의 제목자막 칸 그대로, free 면 AI 가 쓴다.
 `;
 /** 이미 이어 가는 대화에 새로 생긴 규칙만 한 번 알려 준다 */
-export const guideUpdate = (gv?: number) => ((gv || 1) < GUIDE_V ? `[앱] 이 대화에 규칙이 더해졌어요. 앞으로 이렇게 해 주세요.\n${EXTRA}` : "");
+export const guideUpdate = (gv?: number) => (gv !== FILM_V && (gv || 1) < GUIDE_V ? `[앱] 이 대화에 규칙이 더해졌어요. 앞으로 이렇게 해 주세요.\n${EXTRA}` : "");
 const FONTS = ["Gong-Gothic-Bold.ttf", "Gong-Gothic-Medium.ttf", "NanumSquareRound.ttf", "NEXON-Lv2-Gothic.ttf", "NanumMyeongjo-Regular.ttf", "BM-HANNA-Air.ttf"];
 export const CHAT_FONTS = FONTS;
 
@@ -168,6 +180,7 @@ ${list || "- (없음)"}
 }
 /** 첫 말에만 붙는 안내 (이어 가는 대화는 AI 가 기억한다) */
 export function chatGuide(r: Recipe | undefined, p: Project, voiceName: string, styles = "", all: Recipe[] = []) {
+  if (p.film) return filmGuide(p, voiceName);
   const sec = (k: string) => (r?.sections[k] ? `\n[이 영상 종류(${r.name})의 ${k} 규칙]\n${r.sections[k]}\n` : "");
   return `너는 "공실뉴스studio" 앱 안에서 회원과 채팅하며 영상을 함께 만드는 AI 영상 편집자다.
 회원은 이 대화창 하나로 주제 정하기 → 대본 → 영상 → 수정까지 한다. 회원이 원하는 단계부터 시작하고, 한 번에 한 단계씩 확인받으며 간다.
@@ -228,7 +241,7 @@ ${p.script.trim() ? `- 지금 대본:\n${p.script.trim()}\n` : "- 대본: 아직
 }
 
 /** AI 답 → 대화에 보일 글 + 앱이 할 일 */
-export type ChatAct = { text: string; script?: { title: string; script: string; sources: { name: string; url?: string }[] }; voice: boolean; render: boolean; finds?: import("./projects").ChatFind[]; pics?: { file: string; cap: string }[]; style?: { name: string; md: string }; music?: string; preview?: boolean; photoQ?: string[]; freeQ?: string[]; videoQ?: string[]; hear?: boolean };
+export type ChatAct = { text: string; script?: { title: string; script: string; sources: { name: string; url?: string }[] }; voice: boolean; render: boolean; finds?: import("./projects").ChatFind[]; pics?: { file: string; cap: string }[]; style?: { name: string; md: string }; music?: string; preview?: boolean; photoQ?: string[]; freeQ?: string[]; videoQ?: string[]; hear?: boolean; sample?: string; draw?: { no: string; prompt: string }[] };
 export function readChat(answer: string): ChatAct {
   let t = answer.replace(/\r/g, "");
   let script: ChatAct["script"];
@@ -272,6 +285,16 @@ export function readChat(answer: string): ChatAct {
     const nm = /^\s*이름\s*[:：]\s*(.+)\n?/.exec(sm[1]);
     style = { name: (nm ? nm[1] : "내 스타일").trim(), md: (nm ? sm[1].slice(nm[0].length) : sm[1]).trim() };
   }
+  // AI 그림 — "01 | 영어 설명" (영상 샘플로 만들 때)
+  let draw: ChatAct["draw"];
+  const dm = /<<<\s*그림\s*\n([\s\S]*?)\n?>>>/.exec(t);
+  if (dm) {
+    t = t.replace(dm[0], "");
+    draw = dm[1].split("\n").map((l) => /^\s*(\d{1,2})\s*\|\s*(.+?)\s*$/.exec(l)).filter((x): x is RegExpExecArray => Boolean(x)).map((x) => ({ no: x[1].padStart(2, "0"), prompt: x[2] })).slice(0, 24);
+  }
+  const sp = /<<<\s*샘플\s+([SL]\d{3})\s*>>>/i.exec(t);
+  const sample = sp ? sp[1].toUpperCase() : undefined;
+  if (sp) t = t.replace(sp[0], "");
   const preview = /<<<\s*미리보기\s*>>>/.test(t);
   t = t.replace(/<<<\s*미리보기\s*>>>/g, "");
   const hear = /<<<\s*받아쓰기\s*>>>/.test(t);
@@ -280,7 +303,7 @@ export function readChat(answer: string): ChatAct {
   const videoQ = vf ? vf[1].split("|").map((x) => x.trim()).filter(Boolean).slice(0, 3) : undefined;
   if (vf) t = t.replace(vf[0], "");
   const pf = /<<<\s*사진찾기\s+([^>]+?)\s*>>>/.exec(t);
-  const photoQ = pf ? pf[1].split("|").map((x) => x.trim()).filter(Boolean).slice(0, 3) : undefined;
+  const photoQ = pf ? pf[1].split("|").map((x) => x.trim()).filter(Boolean).slice(0, 10) : undefined;
   if (pf) t = t.replace(pf[0], "");
   const fq = /<<<\s*무료음악찾기\s+([^>]+?)\s*>>>/.exec(t);
   const freeQ = fq ? fq[1].split("|").map((x) => x.trim()).filter(Boolean).slice(0, 3) : undefined;
@@ -291,12 +314,12 @@ export function readChat(answer: string): ChatAct {
   const voice = /<<<\s*목소리\s*>>>/.test(t);
   const render = /<<<\s*굽기\s*>>>/.test(t);
   t = t.replace(/<<<\s*(목소리|굽기)\s*>>>/g, "").replace(/\n{3,}/g, "\n\n").trim();
-  return { text: t, script, voice, render, finds, pics, style, music, preview, photoQ, freeQ, videoQ, hear };
+  return { text: t, script, voice, render, finds, pics, style, music, preview, photoQ, freeQ, videoQ, hear, sample, draw };
 }
 
 /** 쓰는 도중 보이는 글 — 아직 닫히지 않은 <<<대본 은 "대본 쓰는 중"으로 */
 export function liveText(t: string) {
-  const i = t.search(/<<<\s*(대본|찾은영상|보기|스타일저장)/);
+  const i = t.search(/<<<\s*(대본|찾은영상|보기|스타일저장|그림)/);
   const head = (i >= 0 ? t.slice(0, i) : t).replace(/<<<[^>]*>>>/g, "").trim();
-  return { text: head, writing: i >= 0 && !/<<<\s*(대본|찾은영상|보기|스타일저장)[\s\S]*>>>/.test(t), finding: /<<<\s*찾은영상/.test(t) };
+  return { text: head, writing: i >= 0 && !/<<<\s*(대본|찾은영상|보기|스타일저장|그림)[\s\S]*>>>/.test(t), finding: /<<<\s*찾은영상/.test(t) };
 }

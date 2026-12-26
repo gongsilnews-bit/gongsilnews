@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 34-6 상자가 돌며 사진 바뀜 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/34.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>34-6 상자가 돌며 사진 바뀜</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-34-6" data-width="1920" data-height="1080" data-start="0" data-duration="4.6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "color": false,
+  "ph": [
+    "villa",
+    "offi",
+    "bldg"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-34-6"] = RE2.make({ id: "re-34-6", dark: true, push: true, cam: [[0,700,540,1.6],[0.1,960,540,1,0.9]], css: "", dur: 4.6, data: D,
+html: (h, D) => `<div class="p" style="left:240px;top:140px;perspective:3200px;width:1440px;height:800px">${Array.from({ length: 6 }, (_, i) => `<div class="p x" style="left:${i * 240}px;top:0;width:240px;height:800px;transform-style:preserve-3d;transform-origin:50% 50% -400px">${D.ph.map((x, k) => `<div class="p" style="left:0;top:0;width:241px;height:800px;overflow:hidden;transform-origin:50% 50% -400px;transform:rotateX(${-90 * k}deg);backface-visibility:hidden">${h.ph(x, `left:${-i * 240}px;top:0;width:1440px;height:800px`)}</div>`).join("")}</div>`).join("")}</div>`,
+play: (tl, m) => m.q(".x").forEach((x, i) => { tl.fromTo(x, { rotationX: 0 }, { rotationX: 90, duration: 0.9, ease: "expo.inOut" }, 0.7 + i * 0.07); tl.to(x, { rotationX: 180, duration: 0.9, ease: "expo.inOut" }, 2.2 + (5 - i) * 0.07); })
+});
+})();
+</script>
+</div>
+</body></html>

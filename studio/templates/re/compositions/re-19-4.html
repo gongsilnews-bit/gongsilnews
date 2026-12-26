@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 19-4 재건축 단계 오르막 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/19.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>19-4 재건축 단계 오르막</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-19-4" data-width="1920" data-height="1080" data-start="0" data-duration="8" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "재건축은 이렇게 올라간다",
+  "source": "큰 흐름만 — 자세한 순서는 단지마다 확인",
+  "items": [
+    "구역 지정",
+    "조합 설립",
+    "사업시행 인가",
+    "관리처분 인가",
+    "이주·철거",
+    "착공·입주"
+  ],
+  "now": 6
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-19-4"] = RE.make({ id: "re-19-4", bg: "orange", dur: 8, data: D,
+build(k, D) { const C = k.C, n = D.items.length, W = 1560 / n; return k.g("ap", 1700, 960 - 150 - (n - 1) * 80, k.apt({ w: 120, d: 70, h: 250, cols: 3, fl: 9, ac: C.teal, noShadow: 1 })) + D.items.map((t, i) => { const h = 150 + i * 80, x = 90 + i * W; return k.g("st", x, 960, k.rect(0, -h, i === n - 1 ? 1830 - x : W, h, i % 2 ? "#fff" : "#fff1dd") + `<g class="ye y${i}" opacity="0">${k.rect(0, -h, i === n - 1 ? 1830 - x : W, h, C.yellow)}</g>` + k.rect(0, -h, i === n - 1 ? 1830 - x : W, 14, "rgba(27,35,51,.22)") + k.t(W / 2, -h + 66, i + 1, { s: 50, c: C.red }) + k.t(W / 2, -34, t, { s: Math.min(40, (W - 20) / k.tw(t, 1)) })); }).join("") + `<g class="me"><g class="ok">${k.person({ c: C.orange, s: 1.05 })}</g><g class="yo" opacity="0">${k.person({ c: C.orange, s: 1.05, arm: "up" })}</g></g>`; },
+play(tl, k, D) { const n = D.items.length, W = 1560 / n, X = (i) => 90 + W * i + W / 2, Y = (i) => 960 - 150 - i * 80; k.grow("st", 0.3, { st: 0.12 }); gsap.set(k.q("me"), { x: X(0), y: Y(0) }); tl.from(k.q("me"), { opacity: 0, duration: 0.2 }, 1.2); tl.to(k.q("y0"), { opacity: 1, duration: 0.2 }, 1.3); for (let i = 1; i < D.now; i++) { const at = 1.1 + i * 0.72; tl.to(k.q("me"), { x: X(i), duration: 0.45, ease: "none" }, at); tl.to(k.q("me"), { keyframes: [{ y: Y(i) - 100, ease: "power2.out" }, { y: Y(i), ease: "power2.in" }], duration: 0.45 }, at); tl.to(k.q("y" + i), { opacity: 1, duration: 0.15 }, at + 0.45); } const e = 1.1 + (D.now - 1) * 0.72 + 0.5; if (D.now === n) { tl.set(k.q("ok"), { opacity: 0 }, e); tl.set(k.q("yo"), { opacity: 1 }, e); k.grow("ap", e); } else gsap.set(k.q("ap"), { opacity: 0.25 }); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 26-15 네모 칸이 뒤집히며 바뀜 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/26.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>26-15 네모 칸이 뒤집히며 바뀜</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-26-15" data-width="1920" data-height="1080" data-start="0" data-duration="3.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "조각조각",
+  "b": "맞춘다",
+  "pa": "bldg",
+  "bg": "light"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-26-15"] = RE2.make({ id: "re-26-15", dark: false, push: false, cam: null, css: "", dur: 3.2, data: D,
+html(h, D) { let s = h.AB(D); const a = s.slice(s.indexOf('<div class="p A"')); s = s.slice(0, s.indexOf('<div class="p A"')); for (let y = 0; y < 4; y++) for (let x = 0; x < 7; x++) s += a.replace('class="p A"', `class="p A g${x + y}"`).replace('style="', `style="clip-path:inset(${y * 25}% ${100 - (x + 1) * 14.29}% ${100 - (y + 1) * 25}% ${x * 14.28}%);transform-origin:${(x + 0.5) * 14.28}% ${(y + 0.5) * 25}%;`); return s; },
+play(tl, m) { m.ab(); for (let i = 0; i < 10; i++) m.to(".g" + i, { scale: 0 }, 1 + i * 0.07, 0.5, "expo.in"); m.rise(".tb", 1.9); }
+});
+})();
+</script>
+</div>
+</body></html>

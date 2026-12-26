@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 29-12 한 곳만 밝게 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/29.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>29-12 한 곳만 밝게</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-29-12" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "딱 한 동",
+  "ph": "apt",
+  "at": [
+    1250,
+    420
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-29-12"] = RE2.make({ id: "re-29-12", dark: true, push: true, cam: [[0,960,540,1],[0.4,1100,500,1.22,1]], css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:0")) + h.F(h.ph(D.ph, "inset:0", "", 0.78), "dk") + `<div class="p rg" style="left:${D.at[0] - 260}px;top:${D.at[1] - 260}px;width:520px;height:520px;border-radius:50%;border:12px solid ${h.A}"></div>` + h.T(350, 660, 220, D.a, "t", { c: "#fff" }),
+play: (tl, m, D) => { const e = m.q(".dk")[0], [x, y] = D.at; m.val(1400, 254, 0.3, 1, (r) => { e.style.webkitMaskImage = e.style.maskImage = `radial-gradient(circle at ${x}px ${y}px,transparent ${r}px,#000 ${r + 1}px)`; }, "expo.inOut"); tl.from(m.q(".rg"), { scale: 5.4, opacity: 0, duration: 1, ease: "expo.inOut" }, 0.3); m.rise(".t", 1.2); }
+});
+})();
+</script>
+</div>
+</body></html>

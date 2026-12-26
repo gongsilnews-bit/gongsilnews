@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 26-6 동그랗게 열리기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/26.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>26-6 동그랗게 열리기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-26-6" data-width="1920" data-height="1080" data-start="0" data-duration="3.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "문을 열면",
+  "b": "새 집",
+  "pa": "villa",
+  "bg": "one"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-26-6"] = RE2.make({ id: "re-26-6", dark: false, push: false, cam: null, css: "", dur: 3.2, data: D,
+html(h, D) { return h.AB(D) + `<div class="p rg" style="left:0;top:0;width:1920px;height:1080px;background:${h.A}"></div>`; },
+play(tl, m) { m.ab(); const g = m.q(".B")[0], r = m.q(".rg")[0], A = m.q(".A")[0]; A.style.zIndex = 0; r.style.zIndex = 1; g.style.zIndex = 2; m.cut(".rg", "circle(0px at 960px 540px)", "circle(1180px at 960px 540px)", 1.05, 0.9); m.cut(".B", "circle(0px at 960px 540px)", "circle(1180px at 960px 540px)", 1.17, 0.9); m.rise(".tb", 1.8); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 37-10 수익률 계산 — 식이 숫자 하나로 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/37.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>37-10 수익률 계산 — 식이 숫자 하나로</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-37-10" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "price": 30000,
+  "dep": 3000,
+  "rent": 120,
+  "a": "일 년 월세",
+  "b": "들어간 내 돈",
+  "c": "한 해 수익률",
+  "source": "예시 금액 · 대출·세금·공실 기간은 넣지 않은 값"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-37-10"] = RE2.make({ id: "re-37-10", dark: false, push: true, cam: [[0,520,420,2],[0.6,960,540,1,1],[1.7,960,640,1.1,0.6],[3.6,960,540,1,0.8]], css: "", dur: 7, data: D,
+html(h, D) { const w = (v) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? " " + (v % 10000).toLocaleString() + "만" : ""}` : v.toLocaleString() + "만"); return `<div class="p eq" style="left:0;top:0;width:1920px;height:1080px">` + h.T(960, 200, 52, D.a, "a0", { a: "c", b: 1, o: 0.6 }) + h.T(960, 262, 190, w(D.rent * 12) + "원", "a1", { a: "c" }) + `<div class="p li" style="left:480px;width:960px;top:526px;height:12px;border-radius:6px;background:#111"></div>` + h.T(960, 560, 190, w(D.price - D.dep) + "원", "b1", { a: "c" }) + h.T(960, 800, 52, D.b, "b0", { a: "c", b: 1, o: 0.6 }) + `</div>` + h.T(960, 210, 64, D.c, "c0", { a: "c" }) + `<div class="p rs" style="left:0;width:1920px;top:290px;text-align:center;font-size:470px;line-height:1.05;color:${h.A}"><span class="nn">0</span><span style="font-size:.5em">%</span></div>`; },
+play(tl, m, D) { m.rise(".a0", 0.1); m.rise(".a1", 0.25); m.gx(".li", 1.2, { o: "50% 50%", d: 0.7 }); m.rise(".b1", 1.7); m.rise(".b0", 1.9); tl.to(m.q(".eq"), { y: -1150, duration: 0.9, ease: "expo.inOut" }, 3.3); tl.from(m.q(".rs"), { y: 1100, duration: 0.9, ease: "expo.inOut" }, 3.3); m.rise(".c0", 3.9); const r = ((D.rent * 12) / (D.price - D.dep)) * 100; m.num(".nn", 0, r, 3.7, 1.3, (x) => x.toFixed(1)); }
+});
+})();
+</script>
+</div>
+</body></html>

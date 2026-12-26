@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 27-18 글자 모양 창으로 사진 보기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/27.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>27-18 글자 모양 창으로 사진 보기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-27-18" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "우리집",
+  "b": "그 안의 이야기",
+  "ph": "apt"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-27-18"] = RE2.make({ id: "re-27-18", dark: false, push: true, cam: [[0,990,490,9],[0.25,960,540,1,1.5]], css: "", dur: 4, data: D,
+html: (h, D) => `<div class="p" style="left:0;top:190px;width:1920px;text-align:center;font-size:560px;line-height:1.1;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:url(assets/p-${D.ph}.jpg);background-size:cover;background-position:center;filter:grayscale(1) brightness(.72) contrast(1.2)">${D.a}</div>` + h.C(850, 74, D.b, "t2", { b: 1 }),
+play: (tl, m) => { m.rise(".t2", 1.4); }
+});
+})();
+</script>
+</div>
+</body></html>

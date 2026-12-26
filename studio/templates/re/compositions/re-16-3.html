@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 16-3 연도 막대 + 마지막에 손 동그라미 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/16.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>16-3 연도 막대 + 마지막에 손 동그라미</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-16-3" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "연도별 거래량",
+  "source": "예시 숫자 — 실제 통계와 출처로 바꾸세요",
+  "unit": "만 건",
+  "note": "가장 적어요",
+  "items": [
+    [
+      "1년",
+      98
+    ],
+    [
+      "2년",
+      84
+    ],
+    [
+      "3년",
+      72
+    ],
+    [
+      "4년",
+      61
+    ],
+    [
+      "5년",
+      50
+    ],
+    [
+      "6년",
+      33
+    ]
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-16-3"] = RE.make({ id: "re-16-3", bg: "gray", dur: 6, data: D,
+build(k, D) { const C = k.C, mx = Math.max(...D.items.map((x) => x[1])), n = D.items.length, st = 1500 / n; return k.card(150, 190, 1620, 790) + k.line(220, 880, 1700, 880, "#b9c3cf", 5) + D.items.map((x, i) => { const h = (x[1] / mx) * 520, cx = 210 + st * (i + 0.5), last = i === n - 1, c = last ? C.red : C.navy; return k.g("bar", cx, 880, k.rect(-68, -h, 136, h, c, 12) + k.rect(-68, -h, 30, h, k.shade(c, 0.18), 12) + k.rect(-68, -14, 136, 14, c)) + k.g("num", cx, 880 - h - 24, k.t(0, 0, x[1], { s: last ? 72 : 54, c, cls: "c" + i })) + k.t(cx, 940, x[0], { s: 38, c: last ? C.red : C.ink }); }).join("") + k.t(250, 270, "(" + D.unit + ")", { s: 32, b: 1, c: C.gray, a: "start" })
+    + (() => { const h = (D.items[n - 1][1] / mx) * 520, cx = 210 + st * (n - 0.5); return `<g transform="translate(${cx} ${880 - h - 48})">${k.hand("ring", 92, 62, C.red, 9)}</g>` + k.g("say", cx, 880 - h - 128, k.bubble(D.note, { s: 44, bg: C.red, c: "#fff", dx: -40 })); })(); },
+play(tl, k, D) { D.items.forEach((x, i) => k.count("c" + i, 0, x[1], 0.6 + i * 0.22, 0.6)); k.grow("bar", 0.6, { st: 0.22 }); k.pop("num", 0.75, { st: 0.22 }); const e = 0.8 + D.items.length * 0.22; k.punch("num:last-child", e); k.draw("ring", e + 0.3, { d: 0.7 }); k.pop("say", e + 1); }
+});
+})();
+</script>
+</div>
+</body></html>

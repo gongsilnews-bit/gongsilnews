@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 26-11 밀어 올리기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/26.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>26-11 밀어 올리기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-26-11" data-width="1920" data-height="1080" data-start="0" data-duration="3.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "지난주",
+  "b": "이번 주",
+  "pa": "bldg",
+  "bg": "light"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-26-11"] = RE2.make({ id: "re-26-11", dark: false, push: false, cam: null, css: "", dur: 3.2, data: D,
+html(h, D) { return h.AB(D); },
+play(tl, m) { m.ab(); m.q(".B")[0].style.zIndex = 2; tl.fromTo(m.q(".B"), { yPercent: 100 }, { yPercent: 0, duration: 0.9, ease: "expo.inOut" }, 1.1); m.to(".A", { yPercent: -45 }, 1.1, 0.9); m.rise(".tb", 1.65); }
+});
+})();
+</script>
+</div>
+</body></html>

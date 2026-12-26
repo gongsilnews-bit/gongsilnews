@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 18-7 악순환 고리 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/18.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>18-7 악순환 고리</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-18-7" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "왜 계속 나빠질까",
+  "source": "",
+  "items": [
+    "안 팔린다",
+    "돈이 막힌다",
+    "공사가 멈춘다",
+    "더 불안하다"
+  ],
+  "mid": "악순환"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-18-7"] = RE.make({ id: "re-18-7", bg: "cream", dur: 7, data: D,
+build(k, D) { const C = k.C, cx = 960, cy = 572, R = 290, RX = 520, pos = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([a, b]) => [cx + a * RX, cy + b * R]); const ic = [`<g transform="translate(0 52) scale(.62)">${k.apt({ w: 120, d: 70, h: 180, cols: 3, noShadow: 1, glass: "#7f929b" })}</g>`, `<g transform="translate(0 52)">${k.bag("₩", { s: 0.95 })}</g>`, `<g transform="translate(-18 66) scale(.3)">${k.crane(C.orange, 420)}</g>`, `<g transform="translate(0 64) scale(.85)">${k.person({ mood: "sad", c: C.blue })}</g>`]; const seg = [[0, 1], [1, 2], [2, 3], [3, 0]].map(([a, b], i) => { const s = i * 90 - 90 + (i === 1 ? 38 : 27), e = i * 90 - (i === 2 ? 40 : 27), P = (d) => { const r = (d * Math.PI) / 180; return [cx + Math.cos(r) * RX, cy + Math.sin(r) * R]; }, p = P(s), q = P(e + 0), t = P(e - 4), an = Math.atan2(q[1] - t[1], q[0] - t[0]); void a; void b; return `<path class="ar${i}" d="M${p}A${RX} ${R} 0 0 1 ${q}" pathLength="1" stroke-dasharray="1 1.02" fill="none" stroke="${C.red}" stroke-width="24"/><g transform="translate(${q}) rotate(${(an * 180) / Math.PI})"><g class="hd${i}">${k.poly([[-8, -40], [52, 0], [-8, 40]], C.red)}</g></g>`; }).join("");
+    return seg + pos.map((p, i) => k.g("n" + i, p[0], p[1], k.circ(0, 9, 108, "rgba(20,28,45,.18)") + k.circ(0, 0, 108, "#fff", `stroke="${C.ink}" stroke-width="7"`) + ic[i] + `<g transform="translate(0 128)">${k.tag(D.items[i], { s: 40 })}</g>`)).join("") + k.g("md", cx, cy, k.t(0, 40, D.mid, { s: 128, c: C.red, st: "#fff", sw: 22 })); },
+play(tl, k) { for (let i = 0; i < 4; i++) { const at = 0.4 + i * 0.95; k.pop("n" + i, at); k.draw("ar" + i, at + 0.4, { d: 0.45, e: "power2.in" }); k.pop("hd" + i, at + 0.8, { d: 0.25 }); } k.slam("md", 4.5); for (let i = 0; i < 4; i++) k.punch("n" + i, 5 + i * 0.16, { k: 1.14 }); }
+});
+})();
+</script>
+</div>
+</body></html>

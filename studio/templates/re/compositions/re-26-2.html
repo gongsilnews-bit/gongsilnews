@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 26-2 흰 화면으로 숨 고르기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/26.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>26-2 흰 화면으로 숨 고르기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-26-2" data-width="1920" data-height="1080" data-start="0" data-duration="3.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "그리고",
+  "b": "봄이 왔다",
+  "pa": "villa",
+  "bg": "light"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-26-2"] = RE2.make({ id: "re-26-2", dark: false, push: false, cam: null, css: "", dur: 3.2, data: D,
+html(h, D) { return h.AB(D) + `<div class="p wh" style="left:0;top:0;width:1920px;height:1080px;background:#f8f8f5"></div>`; },
+play(tl, m) { m.ab(); m.from(".wh", { opacity: 0 }, 1.1, 0.4, "power3.in"); m.to(".ai", { scale: 1.35 }, 1, 0.5, "power3.in"); m.set(".A", { opacity: 0 }, 1.5); m.to(".wh", { opacity: 0 }, 1.55, 0.5, "power2.out"); m.rise(".tb", 1.55); }
+});
+})();
+</script>
+</div>
+</body></html>

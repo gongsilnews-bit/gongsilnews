@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 29-9 줄 긋고 새 값으로 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/29.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>29-9 줄 긋고 새 값으로</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-29-9" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "7억 5천",
+  "b": "6억 9천",
+  "source": "예시 금액"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-29-9"] = RE2.make({ id: "re-29-9", dark: true, push: true, cam: [[0,960,540,1.5],[0.05,960,540,1.1,0.7],[1.5,960,540,1,0.7]], css: "", dur: 4, data: D,
+html: (h, D) => `<div class="p o" style="left:0;top:370px;width:1920px;text-align:center;font-size:260px;line-height:1.2"><span style="position:relative;display:inline-block">${D.a}<i class="p ln" style="left:-3%;top:52%;width:106%;height:20px;background:${h.A}"></i></span></div>` + h.C(440, 380, D.b, "t", { c: h.A }),
+play: (tl, m) => { m.fade(".o", 0, { y: 80 }); m.gx(".ln", 0.85, { d: 0.4, e: "power4.inOut" }); tl.to(m.q(".o"), { y: -250, scale: 0.5, opacity: 0.55, duration: 0.7, ease: "expo.inOut" }, 1.25); m.rise(".t", 1.6, { d: 0.9 }); }
+});
+})();
+</script>
+</div>
+</body></html>

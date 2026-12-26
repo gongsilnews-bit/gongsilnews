@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 25-11 겹겹이 놓인 판 사이로 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/25.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>25-11 겹겹이 놓인 판 사이로</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-25-11" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "p": [
+    "apt",
+    "bldg",
+    "one",
+    "sale",
+    "offi"
+  ],
+  "t": "찾았다"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-25-11"] = RE2.make({ id: "re-25-11", dark: false, push: false, cam: null, css: "", dur: 5, data: D,
+html(h, D) { const P = [[-520, -120, -12], [430, 150, 10], [-360, 200, 8], [500, -190, -9], [-120, -40, 5]]; return `<div class="p" style="left:960px;top:540px;perspective:1300px"><div class="p sp" style="transform-style:preserve-3d;left:0;top:0"><div class="p" style="left:-560px;top:-340px;width:1120px;height:680px;border-radius:40px;background:${h.A};color:#fff;display:grid;place-items:center;font-size:260px;transform:translateZ(-5200px)">${D.t}</div>${D.p.map((p, i) => h.ph(p, `left:-330px;top:-220px;width:660px;height:440px;border-radius:26px;transform:translate3d(${P[i][0]}px,${P[i][1]}px,${-600 - (4 - i) * 820}px) rotateY(${P[i][2]}deg)`)).reverse().join("")}</div></div>`; },
+play(tl, m) { tl.fromTo(m.q(".sp"), { z: -300 }, { z: 5150, duration: 3.4, ease: "expo.inOut" }, 0.1); m.to(".sp", { z: 5260 }, 3.5, 1.5, "none"); }
+});
+})();
+</script>
+</div>
+</body></html>

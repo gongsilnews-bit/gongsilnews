@@ -279,7 +279,7 @@ export function AnimTab({ k, a, dur, thumb, set, play }: { /** 그 부분을 미
       <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         <div style={{ ...GRID, padding: "4px 16px 14px" }}>
           <Tile k="an-none" on={!cur} label="없음" onClick={() => put(undefined)}><None /></Tile>
-          {show.map((x) => <Tile key={x.id} k={`an-${x.id}`} on={cur?.id === x.id} label={name(x)} onClick={() => { put({ id: x.id, d: Math.min(max, cur?.d ?? (k === "mix" ? (/^pan/.test(x.id) ? dur : 2) : 0.5)) }); play?.(k); }}>
+          {show.map((x) => <Tile key={x.id} k={`${k === "mix" ? "mx" : "an"}-${x.id}`} on={cur?.id === x.id} label={name(x)} onClick={() => { put({ id: x.id, d: Math.min(max, cur?.d ?? (k === "mix" ? (/^pan/.test(x.id) ? dur : 2) : 0.5)) }); play?.(k); }}>
             <FxPic url={thumb} fx={{ anim: k === "mix" ? { mix: { id: x.id, d: 2 } } : k === "in" ? { in: { id: x.id, d: 1 }, T: 1.6 } : { out: { id: x.id, d: 1 }, T: 1.6 } }} at={k === "mix" ? 0.5 : k === "in" ? 0.42 : 1.18} len={len} />
           </Tile>)}
         </div>

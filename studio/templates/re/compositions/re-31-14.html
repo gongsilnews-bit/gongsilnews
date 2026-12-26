@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 31-14 건물 뒤로 깔리는 글자 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/31.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>31-14 건물 뒤로 깔리는 글자</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-31-14" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "우리 동네",
+  "ph": "villa"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-31-14"] = RE2.make({ id: "re-31-14", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => { const r = "polygon(0 63%,8% 58%,17% 60%,20% 54%,31% 48%,30% 40%,37% 33%,37% 27%,46% 13.5%,56% 26%,58% 25%,66% 33%,76% 30%,82% 47%,100% 62%,100% 100%,0 100%)"; return h.F(h.F(h.ph(D.ph, "inset:0", "", 0.25)) + h.C(20, 310, D.a.replace(" ", '<span style="display:inline-block;width:250px"></span>'), "t", { c: h.A }) + h.F(h.ph(D.ph, "inset:0", "", 0.25), "fg", `clip-path:${r}`), "al"); },
+play: (tl, m) => { m.rise(".t", 0.3, { d: 1.2 }); tl.fromTo(m.q(".al"), { scale: 1.25, transformOrigin: "50% 40%" }, { scale: 1, duration: 1.4, ease: "expo.out" }, 0); tl.to(m.q(".al"), { scale: 1.06, duration: 2.6, ease: "none" }, 1.4); }
+});
+})();
+</script>
+</div>
+</body></html>

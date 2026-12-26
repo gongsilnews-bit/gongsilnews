@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 35-6 부드러운 덩어리 바탕 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/35.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>35-6 부드러운 덩어리 바탕</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-35-6" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "천천히 가도 됩니다"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-35-6"] = RE2.make({ id: "re-35-6", dark: false, push: true, cam: [[0,420,640,1.9],[0.2,960,540,1,2]], css: "", dur: 5, data: D,
+html: (h, D) => h.svg(`<path class="h1" d="M-200 760C200 560 520 640 900 800S1600 960 2200 700V1200H-200Z" fill="#dfdfd9"/><path class="h2" d="M-200 900C300 860 700 700 1150 780S1800 980 2200 880V1200H-200Z" fill="#cfcfc8"/><path class="rd" d="M-200 760C200 560 520 640 900 800S1600 960 2200 700" fill="none"/><circle class="ba" r="66" fill="${h.A}"/>`) + h.C(250, 190, D.a, "t"),
+play: (tl, m) => { const r = m.q(".rd")[0], b = m.q(".ba")[0], L = r.getTotalLength(); m.val(0.06, 0.86, 0, 5, (v) => { const p = r.getPointAtLength(L * v), n = r.getPointAtLength(L * v + 4), a = Math.atan2(n.y - p.y, n.x - p.x); b.setAttribute("cx", p.x + Math.sin(a) * 66); b.setAttribute("cy", p.y - Math.cos(a) * 66); }, "sine.inOut"); tl.fromTo(m.q(".h2"), { x: 90 }, { x: -90, duration: 5, ease: "none" }, 0); m.rise(".t", 0.5); }
+});
+})();
+</script>
+</div>
+</body></html>

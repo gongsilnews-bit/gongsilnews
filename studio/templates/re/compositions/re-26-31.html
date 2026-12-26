@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 26-31 물방울처럼 번지며 열림 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/26.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>26-31 물방울처럼 번지며 열림</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-26-31" data-width="1920" data-height="1080" data-start="0" data-duration="3.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "스며든다",
+  "b": "조금씩",
+  "pa": "apt",
+  "bg": "one"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-26-31"] = RE2.make({ id: "re-26-31", dark: false, push: false, cam: null, css: "", dur: 3.2, data: D,
+html(h, D) { return h.AB(D); },
+play(tl, m) { m.ab(); m.q(".B")[0].style.zIndex = 2; const B = m.q(".B")[0]; m.val(0, 1, 0.95, 1.25, (t) => { const N = 48, P = []; for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, r = 1350 * t * (1 + 0.16 * Math.sin(a * 3 + t * 5) * (1 - t * 0.4) + 0.08 * Math.sin(a * 7 - t * 8)); P.push(`${(960 + Math.cos(a) * r).toFixed(1)}px ${(540 + Math.sin(a) * r).toFixed(1)}px`); } B.style.clipPath = `polygon(${P.join(",")})`; }, "power3.inOut"); m.rise(".tb", 1.75); }
+});
+})();
+</script>
+</div>
+</body></html>

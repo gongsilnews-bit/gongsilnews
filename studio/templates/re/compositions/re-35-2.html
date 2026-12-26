@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 35-2 받침 위에서 한 바퀴 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/35.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>35-2 받침 위에서 한 바퀴</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-35-2" data-width="1920" data-height="1080" data-start="0" data-duration="4.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "이번 주 추천"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-35-2"] = RE2.make({ id: "re-35-2", dark: true, push: true, cam: [[0,960,520,2.1],[0.1,960,540,1,1.3]], css: "", dur: 4.4, data: D,
+html: (h, D) => h.F("", "gl", "background:radial-gradient(760px 520px at 50% 56%,rgba(255,110,50,.34),rgba(255,90,31,0))") + h.st(960, 640, 700, 700, `<i class="p" style="left:0;top:0;width:700px;height:700px;border-radius:50%;background:#2b2b2e;transform:translateZ(-30px)"></i><i class="p" style="left:0;top:0;width:700px;height:700px;border-radius:50%;background:linear-gradient(135deg,#4a4a4e,#232326);border:3px solid #6a6a6e"></i><b class="w3" style="transform:translate3d(225px,225px,0)"><b class="w3">${Array.from({ length: 8 }, (_, j) => h.floor(0, 0, j * 56, 250, 250, 56, true, "ff")).join("")}</b></b>`) + h.C(870, 110, D.a, "t"),
+play: (tl, m) => { m.view(68, 64, -330, 32, 3.6, 0, "power4.out"); m.from(".gl", { opacity: 0 }, 0.5, 1.2); m.rise(".t", 1.9); }
+});
+})();
+</script>
+</div>
+</body></html>

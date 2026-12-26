@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 19-3 등기부등본 세 부분 읽기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/19.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>19-3 등기부등본 세 부분 읽기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-19-3" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "등기부, 세 군데만 보세요",
+  "source": "",
+  "doc": "등기사항전부증명서",
+  "items": [
+    [
+      "표제부",
+      "어떤 집인가",
+      "주소 · 면적 · 층"
+    ],
+    [
+      "갑구",
+      "주인이 누구인가",
+      "소유권 · 압류"
+    ],
+    [
+      "을구",
+      "빚이 있나",
+      "근저당 · 전세권"
+    ]
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-19-3"] = RE.make({ id: "re-19-3", bg: "gray", dur: 7, data: D,
+build(k, D) { const C = k.C, col = ["#dff0fb", "#fff0c2", "#ffd9d3"], dk = [C.blue, "#c78a0a", C.red]; return k.g("dc", 180, 190, k.doc(680, 800, "", { blank: 1 }) + k.t(340, 78, D.doc, { s: 50 }) + D.items.map((x, i) => { const y = 120 + i * 222; return k.rect(36, y, 608, 200, "#f5f7f9", 6, 'stroke="#aeb8c4" stroke-width="3"') + `<g class="hl${i}">${k.rect(36, y, 608, 200, col[i], 6, `stroke="${dk[i]}" stroke-width="7"`)}</g>` + k.t(64, y + 56, x[0], { s: 44, a: "start", c: dk[i] }) + [0, 1, 2].map((j) => k.rect(64, y + 84 + j * 34, [520, 440, 330][(i + j) % 3], 13, "rgba(60,75,95,.28)", 6)).join(""); }).join("")) + D.items.map((x, i) => { const y = 410 + i * 222; return k.path("ln" + i, `M830 ${y}H1000`, dk[i], 8) + k.g("cd" + i, 1010, y, k.card(0, -95, 760, 190) + k.rect(0, -95, 24, 190, dk[i], 12) + k.t(64, -8, x[1], { s: 62, a: "start", c: dk[i] }) + k.t(64, 58, x[2], { s: 42, a: "start", c: "#56616f" })); }).join(""); },
+play(tl, k, D) { k.slide("dc", 0.3, { y: 500, d: 0.7 }); D.items.forEach((x, i) => { const at = 1.2 + i * 1.35; k.fade("hl" + i, at, { d: 0.25 }); k.draw("ln" + i, at + 0.25, { d: 0.3 }); k.slide("cd" + i, at + 0.45, { x: 90 }); }); k.punch("cd2", 5, { k: 1.06 }); }
+});
+})();
+</script>
+</div>
+</body></html>

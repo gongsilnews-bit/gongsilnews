@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 16-12 시장 온도계 바늘 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/16.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>16-12 시장 온도계 바늘</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-16-12" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "지금 시장 온도는",
+  "source": "예시 — 실제 지수로 바꾸세요",
+  "v": 72,
+  "word": "따뜻해지는 중",
+  "l": "차가움",
+  "r": "뜨거움"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-16-12"] = RE.make({ id: "re-16-12", bg: "cream", dur: 6, data: D,
+build(k, D) { const C = k.C, c = ["#4a70c4", "#93b3e0", "#ecd9a6", "#eba582", "#e2574c"]; return `<g transform="translate(960 760)">${c.map((x, i) => `<g class="sg"><path d="${k.sector(520, 330, -0.25 + i * 0.1 + 0.002, -0.25 + (i + 1) * 0.1 - 0.002)}" fill="${x}"/></g>`).join("")}<g class="nd">${k.poly([[-20, 0], [20, 0], [5, -440], [-5, -440]], C.ink)}</g>${k.circ(0, 0, 54, C.ink) + k.circ(0, 0, 24, "#fff")}</g>` + k.g("lr", 520, 820, k.t(0, 0, D.l, { s: 46, c: C.blue })) + k.g("lr", 1400, 820, k.t(0, 0, D.r, { s: 46, c: C.red })) + k.g("wd", 960, 930, k.tag(D.word, { s: 76, bg: C.ink, c: C.yellow }))
+      + k.g("pp", 250, 900, k.person({ c: C.blue, s: 1.5, mood: "flat" })) + k.g("pp", 1670, 900, k.person({ c: C.red, s: 1.5, arm: "up", long: 1 })); },
+play(tl, k, D) { k.pop("sg", 0.3, { st: 0.12 }); k.fade("lr", 1); k.pop("pp", 1, { st: 0.15 }); const n = k.q("nd"), R = (v) => -90 + v * 1.8; gsap.set(n, { rotation: -90, svgOrigin: "0 0" }); [[96, 0.6], [22, 0.55], [D.v + 9, 0.5], [D.v - 4, 0.3], [D.v, 0.25]].reduce((at, [v, d]) => { tl.to(n, { rotation: R(v), svgOrigin: "0 0", duration: d, ease: "sine.inOut" }, at); return at + d; }, 1.2); k.slam("wd", 3.45); }
+});
+})();
+</script>
+</div>
+</body></html>

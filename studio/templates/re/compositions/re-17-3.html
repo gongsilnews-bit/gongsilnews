@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 17-3 대지지분 — 땅을 세대끼리 나눠 갖기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/17.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>17-3 대지지분 — 땅을 세대끼리 나눠 갖기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-17-3" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "대지지분",
+  "source": "실제 지분은 등기부에서 확인",
+  "say": "우리 집",
+  "mine": "내 몫의 땅",
+  "note": "아파트를 사면 건물과 함께 땅도 조금씩 갖게 돼요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-17-3"] = RE.make({ id: "re-17-3", bg: "cream", dur: 6, data: D,
+build(k, D) { const C = k.C, W = 780, H = 340, P = k.iso(W, H); let g = ""; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { const a = (i * W) / 8, b = (j * H) / 4, me = i === 5 && j === 2; if (!me) g += k.poly([P(a + 3, b + 3, 0), P(a + W / 8 - 3, b + 3, 0), P(a + W / 8 - 3, b + H / 4 - 3, 0), P(a + 3, b + H / 4 - 3, 0)], (i + j) % 2 ? "#cfe1d6" : "#bcd4c5", 'class="cell"'); }
+    const p = P((5.5 * W) / 8, (2.5 * H) / 4, 0); return `<g transform="translate(80 0) scale(.92)">` + k.g("land", 860, 700, k.box(W, H, 30, "#9dbfab", { t: "#a9c7b4", l: "#8d97ad", r: "#737d95" }) + `<g transform="translate(0 -30)">${g}</g>`) + k.g("ap", 740, 600, k.apt({ w: 210, d: 110, h: 330, fl: 9, cols: 5, noShadow: 1 }) + k.poly([[-8, 12 - 120], [27, 32 - 120], [27, 7 - 120], [-8, -13 - 120]], C.red, 'class="home"')) + k.path("ln", `M790 485 L${860 + p[0]} 485 V${660 + p[1]}`, C.red, 7)
+      + k.g("me", 860 + p[0], 670 + p[1], k.box(W / 8 - 6, H / 4 - 6, 26, C.red)) + k.g("say", 520, 470, k.bubble(D.say, { s: 46, bg: C.red, c: "#fff" })) + k.g("mn", 1240, 580, k.tag(D.mine, { s: 60, bg: C.red })) + `</g>` + k.g("nt", 960, 1000, k.t(0, 0, D.note, { s: 48 })); },
+play(tl, k) { k.pop("land", 0.4, { e: "back.out(1.2)" }); k.fade("cell", 1.1, { st: 0.02, d: 0.15 }); k.grow("ap", 0.8); k.fade("home", 2, { d: 0.1 }); k.pop("say", 2.1); k.draw("ln", 2.5, { d: 0.6 }); k.slide("me", 3, { y: 60 }); k.pop("mn", 3.3); k.slide("nt", 3.8, { y: 30 }); }
+});
+})();
+</script>
+</div>
+</body></html>

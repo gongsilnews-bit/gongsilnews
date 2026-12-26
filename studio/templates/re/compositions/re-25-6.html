@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 25-6 멈추지 않고 밀고 들어가기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/25.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>25-6 멈추지 않고 밀고 들어가기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-25-6" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "중요한 건",
+  "b": "위치입니다"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-25-6"] = RE2.make({ id: "re-25-6", dark: true, push: true, cam: [[0,960,540,1],[0,960,540,1.25,3.9]], css: "", dur: 4, data: D,
+html(h, D) { return h.C(300, 210, D.a, "t1") + h.C(560, 210, D.b, "t2", { c: h.A }); },
+play(tl, m) { m.rise(".t1", 0.1); m.rise(".t2", 1.2); }
+});
+})();
+</script>
+</div>
+</body></html>

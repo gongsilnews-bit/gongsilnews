@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 26-23 카메라 조리개 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/26.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>26-23 카메라 조리개</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-26-23" data-width="1920" data-height="1080" data-start="0" data-duration="3.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "찰칵",
+  "b": "찍혔다",
+  "pa": "one",
+  "bg": "offi"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-26-23"] = RE2.make({ id: "re-26-23", dark: false, push: false, cam: null, css: "", dur: 3.2, data: D,
+html(h, D) { const P = Array.from({ length: 6 }, (_, i) => `<g transform="translate(960 540) rotate(${i * 60})"><path class="bl" d="M-1400 0L1400 0L1400 -2400L-1400 -2400Z" fill="${i % 2 ? "#151516" : "#1f1f21"}"/></g>`).join(""); return h.AB(D) + h.svg(P); },
+play(tl, m) { m.ab(); const B = m.q(".bl"); m.val(1, 0, 0.95, 0.55, (t) => B.forEach((e) => { e.setAttribute("transform", `translate(0 ${-1150 * t}) rotate(${t * 28})`); }), "power3.in"); m.set(".A", { opacity: 0 }, 1.52); let c = 0; const o = { get v() { return c; }, set v(x) { c = x; B.forEach((e) => e.setAttribute("transform", `translate(0 ${-1150 * x}) rotate(${-x * 28})`)); } }; tl.fromTo(o, { v: 0 }, { v: 1, duration: 0.8, ease: "expo.out", immediateRender: false }, 1.58); m.rise(".tb", 1.75); }
+});
+})();
+</script>
+</div>
+</body></html>

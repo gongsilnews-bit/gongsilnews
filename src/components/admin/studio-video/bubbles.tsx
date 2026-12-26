@@ -108,6 +108,7 @@ const GROUPS = ["hot", "price", "place", "home", "biz", "opt", "size", "state", 
   const items = (c?.items || []).filter((s) => PLATE_STYLES.has(s.style)).map((s): Pick => ({ id: bubbleId(s), s })).filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i);
   return c && items.length ? [{ id: g, label: c.label, items }] : [];
 });
+export { GROUPS as BUBBLE_GROUPS }; // 번호표(codesCatalog)
 /** 아직 내 글을 안 쓴 글자인가 (처음 글이거나 말풍선 견본 글) — 이때만 고른 말풍선의 글씨로 바꾼다 */
 const SAMPLES = new Set(["", "글자를 써 주세요", ...GROUPS.flatMap((g) => g.items.map((x) => x.s.text.trim()))]);
 export const isSampleText = (t?: string) => SAMPLES.has((t || "").trim());

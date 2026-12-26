@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 17-10 수익률 계산 — 월세를 돈으로 나누기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/17.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>17-10 수익률 계산 — 월세를 돈으로 나누기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-17-10" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "수익률 계산",
+  "source": "예시 금액 · 대출·세금·공실 기간은 넣지 않은 값",
+  "price": 30000,
+  "dep": 3000,
+  "rent": 120
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-17-10"] = RE.make({ id: "re-17-10", bg: "green", dur: 7, data: D,
+build(k, D) { const C = k.C, w = (n) => (n >= 10000 ? (n % 10000 ? Math.floor(n / 10000) + "억 " + (n % 10000).toLocaleString() + "만" : n / 10000 + "억") : n.toLocaleString() + "만"); return k.g("sh", 460, 640, `<g transform="scale(1.75)">${k.biz("shop", "상가")}</g>`) + [["매매가", D.price], ["보증금", D.dep], ["월세", D.rent]].map((x, i) => k.g("tg", 460, 790 + i * 92, k.rect(-230, -38, 460, 76, i === 2 ? C.yellow : "#fff", 38) + k.t(-190, 16, x[0], { s: 42, a: "start" }) + k.t(190, 17, w(x[1]), { s: 46, a: "end" }))).join("")
+      + k.g("cd", 1300, 580, k.card(-480, -390, 960, 800)) + k.g("e1", 1300, 320, k.t(0, -40, "1년 월세", { s: 40, c: C.gray }) + k.t(0, 40, `${w(D.rent)} × 12 = ${w(D.rent * 12)}`, { s: 66, c: C.orange })) + k.g("dv", 1300, 420, k.line(-380, 0, 380, 0, C.ink, 10)) + k.g("e2", 1300, 520, k.t(0, -28, `${w(D.price)} - ${w(D.dep)} = ${w(D.price - D.dep)}`, { s: 60, c: C.blue }) + k.t(0, 36, "실제 들어간 돈 (매매가 - 보증금)", { s: 38, c: C.gray })) + k.g("rs", 1300, 860, k.t(0, -150, "연 수익률", { s: 52 }) + k.t(0, 30, "0%", { s: 190, c: C.red, cls: "n" })); },
+play(tl, k, D) { k.grow("sh", 0.3); k.slide("tg", 0.9, { x: -60, st: 0.22 }); k.pop("cd", 1.5, { e: "back.out(1.1)" }); k.slide("e1", 2.2, { x: -90 }); k.wide("dv", 2.9); k.slide("e2", 3.1, { x: -90 }); k.pop("rs", 4); k.count("n", 0, ((D.rent * 12) / (D.price - D.dep)) * 100, 4, 1, (n) => n.toFixed(1) + "%"); k.punch("rs", 5); }
+});
+})();
+</script>
+</div>
+</body></html>

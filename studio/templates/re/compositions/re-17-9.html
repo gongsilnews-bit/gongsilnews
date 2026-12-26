@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 17-9 배당 순서 — 물이 위 컵부터 찬다 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/17.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>17-9 배당 순서 — 물이 위 컵부터 찬다</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-17-9" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "경매 배당은 순서대로",
+  "source": "이해를 돕는 그림 — 실제 순위는 등기부·사건 기록으로 확인",
+  "items": [
+    [
+      "경매 비용",
+      1
+    ],
+    [
+      "1순위",
+      1
+    ],
+    [
+      "2순위",
+      1
+    ],
+    [
+      "3순위",
+      0.25
+    ]
+  ],
+  "src": "낙찰금",
+  "lack": "모자라요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-17-9"] = RE.make({ id: "re-17-9", bg: "navy", dur: 7, data: D,
+build(k, D) { const C = k.C; return k.g("bg", 330, 330, k.bag(D.src, { s: 1.35, ts: 30 })) + D.items.map((x, i) => { const X = 330 + i * 400, Y = 570 + i * 105; return `<clipPath id="cp${i}"><path d="M-120 -180H120L96 0H-96Z"/></clipPath>` + k.g("cup", X, Y, `<path d="M-120 -180H120L96 0H-96Z" fill="rgba(255,255,255,.16)"/><g clip-path="url(#cp${i})"><g class="w${i}">${k.rect(-140, -180, 280, 200, C.yellow)}${k.rect(-140, -180, 280, 14, "#ffe48f")}</g></g><path d="M-120 -180L-96 0H96L120 -180" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>`) + k.g("nm", X, Y + 66, k.t(0, 0, x[0], { s: 48, c: "#fff" })) + (i < D.items.length - 1 ? k.path("f" + i, `M${X + 118} ${Y - 176}C${X + 230} ${Y - 200} ${X + 330} ${Y - 170} ${X + 345} ${Y - 20}`, C.yellow, 20) : k.g("lk", X + 40, Y - 320, k.stamp(D.lack, { s: 66, r: -7 }))); }).join("") + k.path("f", "M330 330V400", C.yellow, 26); },
+play(tl, k, D) { k.pop("cup", 0.4, { st: 0.12 }); k.fade("nm", 0.7, { st: 0.12 }); k.drop("bg", 0.5, { y: -500 }); k.draw("f", 1.2, { d: 0.25 }); D.items.forEach((x, i) => { const at = 1.4 + i * 0.95; tl.from(k.q("w" + i), { y: 190, duration: 0.7, ease: "power1.inOut" }, at); if (x[1] < 1) k.q("w" + i)[0].parentNode.setAttribute("transform", ""), k.q("w" + i)[0].querySelectorAll("rect").forEach((r) => r.setAttribute("y", -180 * x[1])); if (i < D.items.length - 1) k.draw("f" + i, at + 0.65, { d: 0.35 }); }); k.slam("lk", 5.1); }
+});
+})();
+</script>
+</div>
+</body></html>

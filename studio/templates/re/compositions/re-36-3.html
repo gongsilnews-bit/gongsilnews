@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 36-3 연도 막대 — 마지막 해만 주황 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/36.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>36-3 연도 막대 — 마지막 해만 주황</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-36-3" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "연도별 거래량",
+  "unit": "만 건",
+  "items": [
+    [
+      "1년",
+      98
+    ],
+    [
+      "2년",
+      84
+    ],
+    [
+      "3년",
+      72
+    ],
+    [
+      "4년",
+      61
+    ],
+    [
+      "5년",
+      50
+    ],
+    [
+      "6년",
+      33
+    ]
+  ],
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-36-3"] = RE2.make({ id: "re-36-3", dark: false, push: true, cam: [[0,330,760,2.3],[0.5,960,540,1,1],[2.8,1330,560,1.35,0.8],[4.6,960,540,1,0.9]], css: "", dur: 6, data: D,
+html(h, D) { const n = D.items.length, mx = Math.max(...D.items.map((x) => x[1])), w = 1600 / n; return D.items.map(([y, v], i) => `<div class="p br" style="left:${160 + i * w}px;width:${w - 34}px;bottom:150px;height:${(v / mx) * 520}px;background:${i === n - 1 ? h.A : "#161616"};border-radius:10px 10px 0 0"></div><div class="p s" style="left:${160 + i * w}px;width:${w - 34}px;bottom:84px;text-align:center;font-size:36px;opacity:${i === n - 1 ? 1 : 0.5}">${y}</div>`).join("") + `<div class="p" style="right:160px;top:90px;text-align:right">${`<div class="s hd" style="font-size:42px;opacity:.55">${D.title}</div>`}<div class="big" style="font-size:230px;line-height:1.1"><span class="nn">0</span><span style="font-size:.42em;margin-left:.08em">${D.unit}</span></div></div>`; },
+play(tl, m, D) { m.fade(".hd", 0.1); const el = m.q(".nn")[0], b = m.q(".br"); D.items.forEach(([, v], i) => { const at = 0.4 + i * 0.5; tl.from(b[i], { scaleY: 0, transformOrigin: "50% 100%", duration: 0.8, ease: "expo.out" }, at); const p = i ? D.items[i - 1][1] : 0; m.val(0, 1, at, 0.4, (t) => { if (t > 0) el.textContent = Math.round(p + (v - p) * t); }); }); tl.to(m.q(".big"), { color: m.A, duration: 0.3 }, 0.4 + (D.items.length - 1) * 0.5); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 24-7 두 권역 견주기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/24.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>24-7 두 권역 견주기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-24-7" data-width="1920" data-height="1080" data-start="0" data-duration="5.5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "g": [
+    "11",
+    "28",
+    "41"
+  ],
+  "a": [
+    "수도권",
+    51
+  ],
+  "b": [
+    "비수도권",
+    49
+  ],
+  "source": "예시 숫자 · 지도 Natural Earth"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-24-7"] = RE2.make({ id: "re-24-7", dark: false, push: true, cam: [[0,1290,260,2.4],[0.9,1390,640,1.8,0.9],[2.1,960,540,1,0.9]], css: "", dur: 5.5, data: D,
+html(h, D) { const M = Object.entries(window.RE_MAP), G = (f, c, k) => `<g class="${k}">${M.filter(([i]) => D.g.includes(i.slice(3)) === f).map(([, m]) => `<path d="${m[3]}" fill="${c}" stroke="#f4f4f0" stroke-width="2"/>`).join("")}</g>`; return `<svg class="p" style="left:1010px;top:50px;overflow:visible" width="720" height="980" viewBox="0 0 700 1000">${G(false, "#1a1a1a", "gb")}${G(true, h.A, "ga")}</svg>` + h.T(156, 130, 60, D.a[0], "t1", { c: h.A }) + h.N(142, 190, 270, "%", "n1", h.A) + h.T(156, 560, 60, D.b[0], "t2") + h.N(142, 620, 270, "%", "n2"); },
+play(tl, m, D) { m.from(".ga path", { opacity: 0 }, 0.1, 0.4, "none", 0.08); m.from(".gb path", { opacity: 0 }, 0.8, 0.4, "none", 0.04); m.to(".ga", { x: -26, y: -26 }, 2.2, 0.8, "expo.out"); m.to(".gb", { x: 16, y: 16 }, 2.2, 0.8, "expo.out"); m.rise(".t1", 2.4); m.fade(".n1", 2.4); m.num(".n1", 0, D.a[1], 2.4, 1); m.rise(".t2", 2.7); m.fade(".n2", 2.7); m.num(".n2", 0, D.b[1], 2.7, 1); }
+});
+})();
+</script>
+</div>
+</body></html>

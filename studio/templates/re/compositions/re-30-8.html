@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 30-8 속보 띠 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/30.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>30-8 속보 띠</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-30-8" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "ph": "bldg",
+  "k": "속보",
+  "a": "기사 제목을 여기에",
+  "b": "흐르는 글 첫째 소식을 여기에 넣습니다 · 둘째 소식을 여기에 넣습니다 · 셋째 소식을 여기에 넣습니다",
+  "source": ""
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-30-8"] = RE2.make({ id: "re-30-8", dark: false, push: false, cam: null, css: "", dur: 5, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.45)) + h.T(110, 660, 170, D.a, "t", { c: "#fff" }) + `<div class="p br" style="left:0;top:930px;width:1920px;height:120px;background:#fff;color:#111;overflow:hidden"><div class="p s mv" style="left:330px;top:0;font-size:58px;line-height:120px;white-space:nowrap">${D.b}</div><div class="p" style="left:0;top:0;width:290px;height:120px;background:${h.A};color:#fff;text-align:center;font-size:70px;line-height:120px">${D.k}</div></div>`,
+play: (tl, m) => { tl.fromTo(m.q(".ai"), { scale: 1.14 }, { scale: 1, duration: 5, ease: "power2.out" }, 0); m.from(".br", { y: 160 }, 0.2, 0.7); tl.fromTo(m.q(".mv"), { x: 300 }, { x: -900, duration: 5, ease: "none" }, 0); m.rise(".t", 0.5); }
+});
+})();
+</script>
+</div>
+</body></html>

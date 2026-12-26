@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 39-11 기사 속 한 줄 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/39.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>39-11 기사 속 한 줄</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-39-11" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "paper": "신문 이름",
+  "head": [
+    "기사 제목을",
+    "여기에 넣으세요"
+  ],
+  "key": [
+    "핵심 문장 첫째 줄을 넣고",
+    "둘째 줄에 결론을 넣어요"
+  ],
+  "source": "기사 이름 · 날짜를 여기에"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-39-11"] = RE2.make({ id: "re-39-11", dark: false, push: true, cam: [[0,960,540,1],[1.1,870,745,1.75,0.7],[3.6,870,700,1.5,1]], css: "", dur: 5, data: D,
+html: (h, D) => h.page(360, 40, 1200, 1300, `<div class="p s" style="left:90px;top:60px;font-size:40px;opacity:.6">${D.paper}</div><div class="p" style="left:90px;top:116px;width:1020px;height:7px;background:#111"></div>` + D.head.map((x, i) => `<div class="p" style="left:86px;top:${150 + i * 135}px;font-size:118px;line-height:1.2;white-space:nowrap">${x}</div>`).join("") + [0, 1, 6, 7, 8].map((i) => `<div class="p" style="left:90px;top:${480 + i * 62}px;width:${[1020, 940, 1020, 980, 620][i > 5 ? i - 4 : i]}px;height:18px;background:#d3d3cd"></div>`).join("") + D.key.map((x, i) => `<div class="p" style="left:90px;top:${606 + i * 100}px;font-size:70px;line-height:88px;white-space:nowrap">${x}<div class="p hl${i}" style="left:-14px;top:0;padding:0 14px;background:${h.A};color:#fff">${x}</div></div>`).join("")),
+play: (tl, m) => { tl.fromTo(m.q(".pg"), { y: 900, rotationX: 40 }, { y: 0, rotationX: 0, duration: 0.9, ease: "expo.out" }, 0); [0, 1].forEach((i) => m.cut(".hl" + i, "inset(0% 100% 0% 0%)", "inset(0% 0% 0% 0%)", 1.7 + i * 0.6, 0.6, "power2.inOut")); }
+});
+})();
+</script>
+</div>
+</body></html>

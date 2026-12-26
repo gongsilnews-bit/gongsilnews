@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 18-9 사람이 옮겨 가는 지도 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/18.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>18-9 사람이 옮겨 가는 지도</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-18-9" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "어디로 옮겨 갈까",
+  "source": "이해를 돕는 그림 · 지도 Natural Earth",
+  "to": "41",
+  "toName": "경기",
+  "from": [
+    "47",
+    "46",
+    "48",
+    "42"
+  ],
+  "say": "사람이 모이는 곳"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-18-9"] = RE.make({ id: "re-18-9", bg: "sage", dur: 6, data: D,
+build(k, D) { const C = k.C, S = 0.8, X = 660, Y = 215, at = (id) => { const p = k.at(id); return [X + p[0] * S, Y + p[1] * S]; }, t = id => at(id); const q = at(D.to), dest = [q[0] + 20, q[1] + 34]; return `<g transform="translate(${X} ${Y}) scale(${S})"><g transform="translate(10 16)" opacity=".2">${k.map(() => C.ink, { st: C.ink })}</g>${k.map(() => "#ffffff", { st: "#8fae90", sw: 3 })}</g>` + D.from.map((id, i) => { const a = t(id), m = [(a[0] + dest[0]) / 2 + (i % 2 ? -150 : 150), (a[1] + dest[1]) / 2 - 60]; return k.path("ln" + i, `M${a}Q${m} ${dest}`, C.orange, 12, `data-p="${[...a, ...m, ...dest]}"`) + k.g("dt", a[0], a[1], k.circ(0, 0, 20, C.orange) + k.circ(0, 0, 9, "#fff")) + `<g class="w${i}">${k.person({ c: [C.blue, C.purple, C.teal, C.navy][i % 4], s: 0.72, long: i % 2 })}</g>`; }).join("") + k.g("tg", dest[0], dest[1] - 84, k.bubble(D.toName, { s: 60, bg: C.red, c: "#fff" })) + k.g("sy", 1470, 560, k.card(-280, -80, 560, 160) + k.t(0, 22, D.say, { s: 58 })); },
+play(tl, k, D) { k.fade("cam", 0.2); k.pop("dt", 0.6, { st: 0.12 }); const red = ["#ffd3c4", "#fb9a7c", "#ef5f45", "#d42c22"]; D.from.forEach((id, i) => { const at = 1.1 + i * 0.55, L = k.q("ln" + i)[0], p = L.dataset.p.split(",").map(Number); k.draw("ln" + i, at, { d: 0.7 }); k.ride("w" + i, k.k.arc3([p[0], p[1]], [p[2], p[3]], [p[4] + (i - 1.5) * 40, p[5] + 30]), at + 0.15, 0.9); tl.from(k.q("w" + i), { opacity: 0, duration: 0.1 }, at + 0.1); k.color("m-" + D.to, red[i], at + 0.95); k.q("m-" + D.to)[0]; }); k.pop("tg", 3.8); k.slide("sy", 4.1, { x: 80 }); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -18,3 +18,9 @@ public/reels-assets/
 desktop/node_modules
 desktop/dist
 desktop/vendor
+
+# 영상 샘플 견본(용량이 커서 PC 에만)
+/public/film-samples/
+# 템플릿 견본 영상 — 다시 만들기: node scripts/re-build.mjs video
+/public/tpl-re/*.mp4
+__pycache__/

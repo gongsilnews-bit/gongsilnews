@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 18-12 금리 도미노 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/18.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>18-12 금리 도미노</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-18-12" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "금리 하나가 밀면",
+  "source": "이해를 돕는 그림 — 실제 시장은 여러 요인이 함께 움직여요",
+  "items": [
+    "금리",
+    "이자",
+    "살 사람",
+    "거래",
+    "가격"
+  ],
+  "end": "차례로 영향을 받아요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-18-12"] = RE.make({ id: "re-18-12", bg: "red", dur: 6, data: D,
+build(k, D) { const C = k.C, col = [C.yellow, "#ffe3a6", "#fff", "#ffe3a6", "#fff"]; return k.rect(120, 850, 1680, 16, "rgba(0,0,0,.25)", 8) + D.items.map((t, i) => `<g transform="translate(${390 + i * 250} 850)"><g class="dm d${i}">${k.rect(-130, -430, 130, 430, k.shade(col[i], -0.25), 14)}${k.rect(-146, -436, 130, 430, col[i], 14)}${[...t.replace(" ", "")].map((ch, j, a) => k.t(-81, -430 + 430 / 2 + 26 + (j - (a.length - 1) / 2) * 84, ch, { s: 74 })).join("")}</g></g>`).join("") + `<g class="hand"><g transform="translate(220 480)">${k.rect(-260, -46, 210, 100, C.blue, 20)}${k.rect(-70, -40, 100, 88, "#f6cda6", 30)}${k.rect(0, -34, 120, 36, "#f6cda6", 18)}</g></g>` + k.g("ed", 960, 975, k.t(0, 0, D.end, { s: 86, c: C.yellow, st: "#6d120d", sw: 18 })); },
+play(tl, k, D) { k.grow("dm", 0.3, { st: 0.12 }); tl.fromTo(k.q("hand"), { x: -420 }, { x: -118, duration: 0.6, ease: "power2.out" }, 1.4); tl.to(k.q("hand"), { x: -60, duration: 0.15 }, 2.2); tl.to(k.q("hand"), { x: -500, duration: 0.5, ease: "power2.in" }, 2.8); D.items.forEach((t, i) => { const last = i === D.items.length - 1; tl.to(k.q("d" + i), { rotation: last ? 90 : 34, svgOrigin: "0 0", duration: last ? 0.55 : 0.3, ease: last ? "bounce.out" : "power2.in" }, 2.3 + i * 0.27); k.shake(2.6 + i * 0.27, 5 + i * 2); }); k.slam("ed", 4.2); }
+});
+})();
+</script>
+</div>
+</body></html>

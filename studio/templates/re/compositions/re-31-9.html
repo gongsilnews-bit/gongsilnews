@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 31-9 왼쪽부터 열리는 자막 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/31.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>31-9 왼쪽부터 열리는 자막</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-31-9" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": [
+    "주변 시세보다",
+    "조금 낮게 나왔어요"
+  ],
+  "ph": "sale"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-31-9"] = RE2.make({ id: "re-31-9", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.45)) + D.a.map((x, i) => `<div class="p l${i}" style="left:120px;top:${620 + i * 175}px;font-size:145px;line-height:170px;color:#fff;white-space:nowrap">${x}</div><div class="p b${i}" style="left:110px;top:${630 + i * 175}px;width:14px;height:150px;background:${h.A}"></div>`).join(""),
+play: (tl, m) => { m.from(".ai", { scale: 1.15 }, 0, 4, "power2.out"); [0, 1].forEach((i) => { const l = m.q(".l" + i)[0], b = m.q(".b" + i)[0]; b.style.opacity = 0; l.style.clipPath = "inset(0 100% 0 0)"; tl.set(b, { opacity: 1 }, 0.25 + i * 1.05); m.val(0, 1, 0.25 + i * 1.05, 1, (v) => { b.style.transform = `translateX(${v * (l.offsetWidth + 24)}px)`; l.style.clipPath = `inset(0 ${100 - v * 100}% 0 0)`; }, "power2.inOut"); tl.set(b, { opacity: 0 }, 1.27 + i * 1.05); }); }
+});
+})();
+</script>
+</div>
+</body></html>

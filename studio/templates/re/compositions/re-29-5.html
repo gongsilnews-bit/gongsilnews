@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 29-5 줄을 그어 지우기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/29.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>29-5 줄을 그어 지우기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-29-5" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "급하게 계약",
+  "b": "하루만 더 보고"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-29-5"] = RE2.make({ id: "re-29-5", dark: false, push: true, cam: [[0,960,400,1.7],[0.1,960,420,1.2,0.8],[1.35,960,540,1,0.8]], css: "", dur: 4, data: D,
+html: (h, D) => h.C(260, 270, D.a, "t") + `<div class="p ln" style="left:270px;top:410px;width:1380px;height:26px;background:${h.A}"></div>` + h.C(620, 170, D.b, "t2", { c: h.A }),
+play: (tl, m) => { m.rise(".t", 0); m.gx(".ln", 1, { d: 0.45, e: "power4.inOut" }); tl.to(m.q(".t"), { color: "#b9b8b1", duration: 0.15 }, 1.25); m.rise(".t2", 1.5); }
+});
+})();
+</script>
+</div>
+</body></html>

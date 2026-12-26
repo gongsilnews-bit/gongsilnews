@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 29-8 테두리가 그려지며 강조 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/29.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>29-8 테두리가 그려지며 강조</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-29-8" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "items": [
+    [
+      "원룸",
+      "50"
+    ],
+    [
+      "투룸",
+      "75"
+    ],
+    [
+      "쓰리룸",
+      "110"
+    ]
+  ],
+  "k": 1,
+  "unit": "만원",
+  "source": "예시 월세"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-29-8"] = RE2.make({ id: "re-29-8", dark: false, push: true, cam: [[0,400,540,1.5],[0.1,960,540,1,1.1]], css: "", dur: 4, data: D,
+html: (h, D) => D.items.map((x, i) => `<div class="p cd c${i}" style="left:${130 + i * 570}px;top:270px;width:520px;height:540px;background:#fff;border-radius:34px;box-shadow:0 40px 70px -30px rgba(30,30,25,.25)"><div class="p" style="left:50px;top:44px;font-size:66px">${x[0]}</div><div class="p" style="left:44px;bottom:36px;font-size:190px;line-height:1.1;white-space:nowrap">${x[1]}<span style="font-size:60px;margin-left:8px">${D.unit}</span></div>${i === D.k ? `<svg class="p" style="left:-12px;top:-12px;overflow:visible" width="544" height="564"><rect class="bd" x="6" y="6" width="532" height="552" rx="40" fill="none" stroke="${h.A}" stroke-width="14"/></svg>` : ""}</div>`).join(""),
+play: (tl, m, D) => { m.from(".cd", { y: 700 }, 0, 0.9, "expo.out", 0.08); m.draw(".bd", 1.1, 0.8); m.q(".cd").forEach((x, i) => tl.to(x, i === D.k ? { scale: 1.1, duration: 0.7, ease: "expo.out" } : { opacity: 0.4, duration: 0.5 }, 1.85)); }
+});
+})();
+</script>
+</div>
+</body></html>

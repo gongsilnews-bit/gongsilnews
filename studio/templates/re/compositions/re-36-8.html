@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 36-8 순위 — 1위만 크고 진하게 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/36.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>36-8 순위 — 1위만 크고 진하게</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-36-8" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "많이 오른 지역",
+  "unit": "%",
+  "items": [
+    [
+      "가 지역",
+      4.8
+    ],
+    [
+      "나 지역",
+      3.9
+    ],
+    [
+      "다 지역",
+      3.1
+    ],
+    [
+      "라 지역",
+      2.4
+    ],
+    [
+      "마 지역",
+      1.6
+    ]
+  ],
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-36-8"] = RE2.make({ id: "re-36-8", dark: false, push: true, cam: [[0,420,850,2],[0.6,960,540,1,1.1],[1.8,960,400,1.1,0.7],[3.8,960,540,1,0.8]], css: "", dur: 6, data: D,
+html(h, D) { const mx = D.items[0][1]; return h.T(160, 84, 44, D.title, "hd", { b: 1, o: 0.6 }) + D.items.map(([n, v], i) => { const y = i ? 410 + (i - 1) * 146 : 170, H = i ? 104 : 190, c = i ? "#161616" : h.A; return `<div class="p br b${i}" style="left:160px;top:${y}px;height:${H}px;width:${(v / mx) * 1600}px;background:${c};border-radius:12px"></div><div class="p" style="left:${i ? 196 : 210}px;top:${y}px;height:${H}px;display:flex;align-items:center;font-size:${i ? 54 : 104}px;color:#fff"><span class="mk"><span class="n n${i}">${n}</span></span></div><div class="p v v${i}" style="left:${160 + (v / mx) * 1600 - 40}px;top:${y}px;height:${H}px;display:flex;align-items:center;transform:translateX(-100%);font-size:${i ? 54 : 130}px;color:#fff">${v}${D.unit}</div>`; }).join(""); },
+play(tl, m, D) { m.rise(".hd", 0.1); const n = D.items.length; for (let i = n - 1; i >= 0; i--) { const at = 0.3 + (n - 1 - i) * 0.32 + (i ? 0 : 0.3); m.gx(".b" + i, at, { d: i ? 0.8 : 1.3 }); m.rise(".n" + i, at + 0.25); tl.from(m.q(".v" + i), { opacity: 0, duration: 0.4 }, at + (i ? 0.45 : 0.8)); if (!i) { const el = m.q(".v0")[0]; m.val(0, D.items[0][1], at, 1.4, (x) => { el.textContent = x.toFixed(1) + D.unit; }); } } }
+});
+})();
+</script>
+</div>
+</body></html>

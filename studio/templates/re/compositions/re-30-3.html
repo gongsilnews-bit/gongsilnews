@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 30-3 색 상자가 튀어 들어옴 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/30.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>30-3 색 상자가 튀어 들어옴</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-30-3" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "ph": "office",
+  "a": "홍길동",
+  "b": "공실부동산 대표"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-30-3"] = RE2.make({ id: "re-30-3", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.15)) + `<div class="p b1" style="left:110px;top:670px;padding:0 50px;height:190px;background:${h.A}"><div style="font-size:140px;line-height:190px;color:#fff;white-space:nowrap">${D.a}</div></div><div class="p b2" style="left:110px;top:860px;padding:0 50px;height:104px;background:#fff"><div class="s" style="font-size:54px;line-height:104px;color:#111;white-space:nowrap">${D.b}</div></div>`,
+play: (tl, m) => { tl.fromTo(m.q(".ai"), { scale: 1.14 }, { scale: 1, duration: 4, ease: "power2.out" }, 0); tl.from(m.q(".b1"), { x: -1300, skewX: -20, duration: 0.8, ease: "back.out(1.2)" }, 0.3); tl.from(m.q(".b2"), { x: -1300, skewX: -20, duration: 0.8, ease: "back.out(1.2)" }, 0.42); }
+});
+})();
+</script>
+</div>
+</body></html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 39-4 재건축 계단 오르기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/39.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>39-4 재건축 계단 오르기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-39-4" data-width="1920" data-height="1080" data-start="0" data-duration="6.4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "items": [
+    "구역 지정",
+    "조합 설립",
+    "사업시행",
+    "관리처분",
+    "이주·철거",
+    "착공·입주"
+  ],
+  "source": "큰 흐름만 — 자세한 순서는 단지마다 확인"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-39-4"] = RE2.make({ id: "re-39-4", dark: false, push: true, cam: [[0,700,640,1.4],[0.3,960,540,1,1.5]], css: "", dur: 6.4, data: D,
+html: (h, D) => h.st(1180, 860, 1080, 260, h.sh(1080, 260, 160) + D.items.map((x, i) => { const H = 80 + i * 82; return `<b class="w3 k${i}"><b class="w3 a">${h.box(i * 180, 0, 0, 180, 260, H, ["#fdfdfb", "#ecece7", "#cfd0cb"])}</b><b class="w3 b" style="opacity:0">${h.box(i * 180, 0, 0, 180, 260, H, ["#ff8a5a", "#ff6a30", "#d9480f"])}</b></b>` + h.sign(i * 180, 262, H - 10, 180, 62, String(i + 1), "sg s" + i); }).join(""), 3600) + D.items.map((x, i) => h.T(140, 130, 190, x, "t" + i, i === 5 ? { c: h.A } : {})).join(""),
+play: (tl, m, D) => { m.view(74, 68, 34, 16, 6.4); D.items.forEach((_, i) => { const t = 0.1 + i * 0.62; m.rz(".k" + i, t); m.from(".s" + i, { opacity: 0 }, t + 0.3, 0.3); m.rise(".t" + i, t, { d: 0.5 }); if (i < 5) tl.to(m.q(".t" + i), { yPercent: -110, duration: 0.2, ease: "power3.in" }, t + 0.45); }); m.on(".k5", 3.4); tl.to(m.q(".s5"), { color: "#fff", duration: 0.1 }, 3.4); }
+});
+})();
+</script>
+</div>
+</body></html>

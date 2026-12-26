@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 25-1 글자 구멍으로 파고들기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/25.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>25-1 글자 구멍으로 파고들기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-25-1" data-width="1920" data-height="1080" data-start="0" data-duration="3.5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "안으로",
+  "b": "들어가면",
+  "bg": "light"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-25-1"] = RE2.make({ id: "re-25-1", dark: false, push: false, cam: null, css: "", dur: 3.5, data: D,
+html(h, D) { return `<div class="p A" style="inset:0;background:#0c0c0d"></div><div class="p gz" style="left:0;top:0;width:1920px;height:1080px;transform-origin:960px 540px"><div class="p" style="left:0;width:1920px;top:400px;text-align:center;font-size:230px;line-height:1.2;color:#fff"><span class="mk"><span class="ta">${D.a}</span></span></div></div><div class="p o1" style="left:920px;top:760px;width:80px;height:80px;border-radius:50%;background:${h.A}"></div><div class="p o2" style="left:0;top:0;width:1920px;height:1080px;background:#f4f4f0;clip-path:circle(0px at 960px 540px)"><div class="p" style="left:0;width:1920px;top:400px;text-align:center;font-size:230px;line-height:1.2"><span class="mk"><span class="tb">${D.b}</span></span></div></div>`; },
+play(tl, m) { m.rise(".ta", 0.05); m.pop(".o1", 0.5); m.to(".gz", { scale: 5, opacity: 0 }, 1.1, 0.7, "power3.in"); m.to(".o1", { y: -260, scale: 40 }, 1.05, 0.75, "expo.in"); m.cut(".o2", "circle(0px at 960px 540px)", "circle(1200px at 960px 540px)", 1.72, 0.8, "expo.out"); m.rise(".tb", 1.95); }
+});
+})();
+</script>
+</div>
+</body></html>

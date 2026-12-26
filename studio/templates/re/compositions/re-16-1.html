@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 16-1 도넛 그래프가 갈라지며 딱지 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/16.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>16-1 도넛 그래프가 갈라지며 딱지</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-16-1" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "지역별 미분양",
+  "source": "예시 숫자 — 실제 통계와 출처로 바꾸세요",
+  "unit": "호",
+  "items": [
+    {
+      "name": "수도권",
+      "v": 25
+    },
+    {
+      "name": "비수도권",
+      "v": 75
+    }
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-16-1"] = RE.make({ id: "re-16-1", bg: "mustard", dur: 6, data: D,
+build(k, D) { const sum = D.items[0].v + D.items[1].v, a = D.items[0].v / sum, C = k.C, at = (t, r) => [Math.sin(t * 6.283) * r, -Math.cos(t * 6.283) * r], m1 = at(a / 2, 222), m2 = at(a + (1 - a) / 2, 222);
+    return k.g("donut", 660, 590, `<ellipse cx="0" cy="24" rx="330" ry="330" fill="rgba(20,28,45,.15)"/>` + `<g class="p2"><path class="s2" fill="${C.navy}"/></g><g class="p1"><path class="s1" fill="${C.red}"/></g>` + k.circ(0, 0, 135, "#fff") + k.t(0, 0, "전체", { s: 40, c: C.gray }) + k.t(0, 62, sum.toLocaleString(), { s: 66, cls: "sum" }))
+      + k.g("n1", 660 + m1[0] * 1.13, 590 + m1[1] * 1.13 + 24, k.t(0, 0, Math.round(a * 100) + "%", { s: 60, c: "#fff" })) + k.g("n2", 660 + m2[0], 590 + m2[1] + 24, k.t(0, 0, Math.round((1 - a) * 100) + "%", { s: 66, c: "#fff" }))
+      + k.path("l1", "M960 400 L1090 360 H1160", C.ink, 6) + k.path("l2", "M980 730 L1090 790 H1160", C.ink, 6)
+      + D.items.map((x, i) => k.g("tg" + (i + 1), 1180, i ? 790 : 360, k.card(0, -95, 520, 190) + k.rect(0, -95, 22, 190, i ? C.navy : C.red, 11) + k.t(60, -18, x.name, { s: 50, a: "start" }) + k.t(480, 60, x.v.toLocaleString() + D.unit, { s: 78, a: "end", c: i ? C.navy : C.red }))).join(""); },
+play(tl, k, D) { const s = D.items[0].v + D.items[1].v, a = D.items[0].v / s; k.pop("donut", 0.3, { e: "power3.out" }); k.sweep("s1", 310, 0, 0, a, 0.6, 0.45, "power1.in"); k.sweep("s2", 310, 0, a, 1, 1.05, 0.8, "power2.out"); k.count("sum", 0, s, 0.6, 1.25);
+    tl.to(k.q("p1"), { x: Math.sin(a * 3.1416) * 42, y: -Math.cos(a * 3.1416) * 42, duration: 0.45, ease: "back.out(2.5)" }, 1.95); k.pop("n1", 2.1); k.pop("n2", 2.25); k.draw("l1", 2.4, { d: 0.4 }); k.slide("tg1", 2.65, { x: 80 }); k.draw("l2", 3, { d: 0.4 }); k.slide("tg2", 3.25, { x: 80 }); }
+});
+})();
+</script>
+</div>
+</body></html>

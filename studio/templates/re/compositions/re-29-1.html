@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 29-1 형광펜으로 칠하기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/29.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>29-1 형광펜으로 칠하기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-29-1" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "보증금은",
+  "k": "먼저 돌려받는",
+  "b": "순서가 있다"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-29-1"] = RE2.make({ id: "re-29-1", dark: false, push: true, cam: [[0,700,300,1.7],[0.5,760,560,1.35,0.6],[1.8,960,540,1,1]], css: "", dur: 4, data: D,
+html: (h, D) => h.T(220, 190, 190, D.a, "t") + `<div class="p" style="left:220px;top:440px;font-size:190px;line-height:1.2;white-space:nowrap"><span class="mk"><span class="t">${D.k}</span></span><div class="p hl" style="left:-28px;top:-6px;padding:6px 28px;background:${h.A};color:#fff">${D.k}</div></div>` + h.T(220, 690, 190, D.b, "t"),
+play: (tl, m) => { m.rise(".t", 0, { st: 0.12 }); m.cut(".hl", "inset(0% 100% 0% 0%)", "inset(0% 0% 0% 0%)", 1.2, 0.7, "power3.inOut"); }
+});
+})();
+</script>
+</div>
+</body></html>

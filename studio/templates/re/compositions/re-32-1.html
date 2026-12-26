@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 32-1 짧은 글 카드 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/32.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>32-1 짧은 글 카드</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-32-1" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "n": "글쓴이 이름",
+  "id": "@아이디",
+  "a": [
+    "글을 여기에 넣으세요",
+    "두 줄이나 세 줄이",
+    "가장 잘 읽힙니다"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-32-1"] = RE2.make({ id: "re-32-1", dark: false, push: true, cam: [[0,700,260,1.7],[0.5,760,540,1.45,0.8],[1.6,960,540,1,1]], css: "", dur: 4, data: D,
+html: (h, D) => `<div class="p av" style="left:240px;top:150px;width:120px;height:120px;border-radius:50%;background:${h.A}"></div>` + h.T(400, 152, 58, D.n, "n") + h.T(402, 220, 40, D.id, "n", { b: 1, o: 0.5 }) + D.a.map((x, i) => h.T(236, 340 + i * 165, 138, x, "t")).join("") + `<div class="p ln" style="left:240px;top:900px;width:1440px;height:6px;background:#111"></div>`,
+play: (tl, m) => { m.pop(".av", 0); m.rise(".n", 0.1, { st: 0.08 }); m.rise(".t", 0.4, { st: 0.28 }); m.gx(".ln", 1.5); }
+});
+})();
+</script>
+</div>
+</body></html>

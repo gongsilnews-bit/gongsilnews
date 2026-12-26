@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 23-1 화면을 반으로 — 두 낱말 맞대기 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/23.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>23-1 화면을 반으로 — 두 낱말 맞대기</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-23-1" data-width="1920" data-height="1080" data-start="0" data-duration="4.5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "전세",
+  "as": "목돈을 맡긴다",
+  "b": "월세",
+  "bs": "달마다 낸다",
+  "pick": "b"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-23-1"] = RE2.make({ id: "re-23-1", dark: false, push: true, cam: [[0,480,540,1.9],[0.7,1440,540,1.9,0.7],[1.6,960,540,1,0.9]], css: "", dur: 4.5, data: D,
+html(h, D) { return `<div class="p" style="left:-200px;top:-200px;width:1160px;height:1480px;background:#f4f4f0"></div><div class="p" style="left:960px;top:-200px;width:1160px;height:1480px;background:#111"></div>` + h.T(480, 360, 260, D.a, "ta", { a: "c" }) + h.T(480, 690, 54, D.as, "sa", { a: "c", b: 1, o: 0.65 }) + h.T(1440, 360, 260, D.b, "tb", { a: "c", c: "#fff" }) + h.T(1440, 690, 54, D.bs, "sb", { a: "c", b: 1, o: 0.7, c: "#fff" }); },
+play(tl, m, D) { m.rise(".ta", 0.05); m.rise(".sa", 0.25); m.rise(".tb", 0.85); m.rise(".sb", 1.05); tl.to(m.q(".t" + D.pick), { color: m.A, duration: 0.2 }, 2.6); m.to(".t" + D.pick, { scale: 1.12 }, 2.5, 0.5, "back.out(2)"); }
+});
+})();
+</script>
+</div>
+</body></html>

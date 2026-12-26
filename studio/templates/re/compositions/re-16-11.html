@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 16-11 거래량 막대 위로 가격선 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/16.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>16-11 거래량 막대 위로 가격선</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-16-11" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "거래량과 가격",
+  "source": "예시 숫자 — 실제 통계로 바꾸세요",
+  "vol": [
+    30,
+    42,
+    60,
+    78,
+    90,
+    70,
+    50,
+    38,
+    30,
+    26
+  ],
+  "price": [
+    40,
+    43,
+    49,
+    57,
+    66,
+    74,
+    80,
+    77,
+    69,
+    62
+  ],
+  "a": 4,
+  "b": 6,
+  "at": "거래 먼저",
+  "bt": "가격은 나중",
+  "names": [
+    "거래량",
+    "가격"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-16-11"] = RE.make({ id: "re-16-11", bg: "dark", dur: 7, data: D,
+build(k, D) { const C = k.C, X = (i) => 260 + i * 156, V = (v) => v * 3.6, Yp = (v) => 760 - v * 5.2; return k.line(170, 920, 1750, 920, "#5d6880", 5) + D.vol.map((v, i) => k.g("vb", X(i), 920, k.rect(-48, -V(v), 96, V(v), i === D.a ? C.yellow : "#6f95c9", 8))).join("") + k.path("pr", "M" + D.price.map((v, i) => X(i) + " " + Yp(v)).join("L"), "#f0927c", 13) + k.g("nv", 190, 975, k.circ(0, -13, 15, "#6f95c9") + k.t(30, 0, D.names[0], { s: 38, c: "#fff", a: "start" })) + k.g("np", 400, 975, k.circ(0, -13, 15, "#f0927c") + k.t(30, 0, D.names[1], { s: 38, c: "#fff", a: "start" }))
+      + [["a", D.a, D.at, C.yellow, C.ink], ["b", D.b, D.bt, "#f0927c", "#fff"]].map(([n, i, t, bg, c]) => k.line(X(i), 290, X(i), 915, bg, 5, `stroke-dasharray="4 16" class="dl${n}"`) + k.g("t" + n, X(i) + (n === "a" ? -90 : 110), 250, k.tag(t, { s: 48, bg, c }))).join("") + k.g("ar", X(D.a) + 22, 345, k.arrow((D.b - D.a) * 156 - 44, 26, "#fff")); },
+play(tl, k) { k.grow("vb", 0.5, { st: 0.07, d: 0.5 }); k.fade("nv", 0.6); k.draw("pr", 1.4, { d: 1.6 }); k.fade("np", 1.4); k.fade("dla", 3.1); k.pop("ta", 3.2); k.wide("ar", 3.8); k.fade("dlb", 4.2); k.pop("tb", 4.3); }
+});
+})();
+</script>
+</div>
+</body></html>

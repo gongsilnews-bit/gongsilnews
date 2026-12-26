@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-23 비스듬한 띠가 훑고 드러남 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-23 비스듬한 띠가 훑고 드러남</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-23" data-width="1920" data-height="1080" data-start="0" data-duration="3.6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "숨은 급매물",
+  "ph": "bldg"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-23"] = RE2.make({ id: "re-28-23", dark: true, push: true, cam: null, css: "", dur: 3.6, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "", 0.55)) + h.F(h.W(390, 290, D.a, "w", { c: "#fff" }), "tx") + `<div class="p bar" style="left:-420px;top:-200px;width:240px;height:1500px;background:${h.A};transform:skewX(-18deg)"></div>`,
+play: (tl, m) => { m.val(-500, 2500, 0.2, 1.1, (x) => { m.q(".bar")[0].style.left = x - 120 + "px"; m.q(".tx")[0].style.clipPath = `polygon(0 0,${x + 175}px 0,${x - 175}px 100%,0 100%)`; }, "power2.inOut"); }
+});
+})();
+</script>
+</div>
+</body></html>

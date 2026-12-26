@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 20-6 용어 — 큰 낱말이 서류 속으로 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/20.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>20-6 용어 — 큰 낱말이 서류 속으로</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-20-6" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "word": "근저당",
+  "l1": "집을 맡기고",
+  "l2": "돈을 빌린 표시",
+  "sub": "등기부 을구에 적힙니다",
+  "doc": "을구",
+  "rows": [
+    "접수",
+    "등기 목적",
+    "채권최고액",
+    "채무자",
+    "근저당권자"
+  ],
+  "source": ""
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-20-6"] = RE2.make({ id: "re-20-6", dark: false, push: false, cam: null, css: ".wd{left:0;top:330px;width:1920px;text-align:center;font-size:420px;line-height:1.1;transform-origin:50% 50%}.pp{left:1010px;top:130px;perspective:2400px}.pg{width:640px;height:820px;background:#fff;border-radius:18px;box-shadow:0 70px 110px -30px rgba(30,30,25,.35),0 8px 22px rgba(30,30,25,.1);padding:62px 58px;font-size:30px;position:relative}.pg .r{display:flex;justify-content:space-between;align-items:center;height:104px;border-top:2px solid #e7e7e2;position:relative}.pg .r em{height:16px;border-radius:8px;background:#dcdcd6;font-style:normal}.hl{position:absolute;left:-20px;right:-20px;top:14px;bottom:14px;background:#ff5a1f;border-radius:12px;transform-origin:0 50%}.ex{left:150px;top:380px;font-size:112px;line-height:1.18}.sb{left:158px;top:690px;font-size:38px;opacity:.55}", dur: 7, data: D,
+html(h, D) { return `<div class="p pp"><div class="pg"><div style="font-size:52px;margin-bottom:34px">${D.doc}</div>${D.rows.map((r, i) => `<div class="r">${i === 1 ? `<div class="hl"></div>` : ""}<span class="s" style="position:relative;opacity:${i === 1 ? 1 : 0.5}" >${r}</span>${i === 1 ? `<span class="tw" style="position:relative;font-size:46px;color:#fff">${D.word}</span>` : `<em style="width:${[180, 0, 230, 140, 260][i]}px"></em>`}</div>`).join("")}</div></div><div class="p wd">${h.chars(D.word)}</div><div class="p ex"><span class="mk"><span class="e1">${D.l1}</span></span><br><span class="mk"><span class="e1">${D.l2}</span></span></div><div class="p s sb">${D.sub}</div>`; },
+play(tl, m) { m.rise(".ch", 0.15, { st: 0.09, d: 0.9 }); tl.from(m.q(".pg"), { y: 1100, rotationX: 40, rotationY: -30, rotationZ: 6, duration: 1.5, ease: "expo.out" }, 1.6); tl.set(m.q(".pg"), { rotationY: -16, rotationX: 7, rotationZ: 1.5 }, 0); tl.to(m.q(".pg"), { rotationY: -9, rotationX: 4, duration: 3.6, ease: "sine.inOut" }, 3.2); tl.to(m.q(".wd"), { x: 555, y: -78, scale: 0.11, duration: 1.05, ease: "expo.inOut" }, 1.6); tl.to(m.q(".wd"), { opacity: 0, duration: 0.12 }, 2.55); tl.from(m.q(".tw"), { opacity: 0, duration: 0.12 }, 2.5); tl.from(m.q(".hl"), { scaleX: 0, duration: 0.7, ease: "expo.inOut" }, 2.35); m.rise(".e1", 3, { st: 0.14 }); m.fade(".sb", 3.5); }
+});
+})();
+</script>
+</div>
+</body></html>

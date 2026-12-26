@@ -3,8 +3,15 @@
  *  (2026-12-22 사장님 "MD지침서 위에 샘플보기", "종류별로 샘플을 넘버링해서 모으는 거야", "100개 정도", "200개 정도")
  *  번호(1-2 처럼)로 대화에서 "숫자는 1-2 로" 하고 부른다. 새 것은 종류 칸 끝에 붙여 번호가 바뀌지 않게.
  *  HTML·CSS 원본은 studio/templates/hf (번호별로 정리, INDEX.md) — 여기에 우리 글꼴·색을 입혀 고쳐 쓴다.
+ *  21~39 는 1~19번 전부를 같은 뜻으로 세련되게 다시 그린 새 판 256개 (2026-12-26, 새 번호 = 옛 번호 + 20 · 20번 스타일 기준). 옛 번호는 지우거나 바꾸지 않는다.
+ *  16~19 는 우리가 그린 부동산 모션그래픽 50개 (2026-12-26) — 원본 templates/re/src/*.mjs, 고친 뒤 node scripts/re-build.mjs (화면·목록) · node scripts/re-build.mjs video (견본 영상)
  */
-export type Sample = { no: string; name: string; type: "block" | "component"; ko: string };
+import RE from "./reSamples.json";
+
+/** re = 우리 부동산 모션그래픽: use 언제 쓰는지 · prompt 어느 AI 에나 붙여 넣는 한국어 프롬프트 */
+export type Sample = { no: string; name: string; type: "block" | "component" | "re"; ko: string; use?: string; prompt?: string; promptColor?: string; dur?: number };
+/** 카드에 멈춰 보일 시각 — 우리 것은 다 나온 끝 장면 */
+export const sampleStill = (s: Sample) => (s.dur ? s.dur - 0.3 : 1);
 export type SampleGroup = { no: number; title: string; items: Sample[] };
 type Row = [string, "b" | "c", string];
 
@@ -75,11 +82,13 @@ export const SAMPLES: SampleGroup[] = [
   G(15, "3D·배경", [
     ["glass-hero", "b", "유리 물체가 큰 제목 앞에서 돎"], ["product-turntable", "b", "물건이 받침 위에서 한 바퀴"], ["exploded-stack", "b", "층이 분리되며 설명"], ["aurora-drift", "c", "오로라 배경"], ["mesh-gradient-bg", "c", "색이 흐르는 배경"], ["mk-background", "b", "부드러운 색 덩어리 배경"], ["starfield", "b", "반짝이는 별 배경"], ["snow", "b", "눈 내리는 덮개"],
   ]),
+  ...(RE as SampleGroup[]),
 ];
 
-export const sampleVideo = (s: Sample) => `https://static.heygen.ai/hyperframes-oss/docs/images/catalog/${s.type}s/${s.name}.mp4`;
+/** color — 사진 틀(promptColor 가 있는 것)의 컬러 판 */
+export const sampleVideo = (s: Sample, color = false) => s.type === "re" ? `/tpl-re/${s.no}${color && s.promptColor ? "c" : ""}.mp4` : `https://static.heygen.ai/hyperframes-oss/docs/images/catalog/${s.type}s/${s.name}.mp4`;
 /** HTML·CSS 원본이 있는 곳 — studio/templates/hf/INDEX.md 목록표에 번호별로 (블록은 compositions/이름.html 또는 compositions/이름/이름.html, 부품은 compositions/components/이름.html) */
 
 /** AI 에게 주는 번호표 — 회원이 "1-2 로" 하면 그 틀을 쓴다 */
 export const sampleTable = () =>
-  SAMPLES.map((g) => `${g.no}. ${g.title}: ${g.items.map((s) => `${s.no} ${s.name}(${s.ko})`).join(" · ")}`).join("\n");
+  SAMPLES.map((g) => `${g.no}. ${g.title}: ${g.items.map((s) => (s.type === "re" ? `${s.no} ${s.ko} [${s.use}]` : `${s.no} ${s.name}(${s.ko})`)).join(" · ")}`).join("\n");

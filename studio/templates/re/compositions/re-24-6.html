@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 24-6 지도로 파고들어 동그라미 표시 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/24.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>24-6 지도로 파고들어 동그라미 표시</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-24-6" data-width="1920" data-height="1080" data-start="0" data-duration="5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "id": "11",
+  "name": "바로 여기",
+  "source": "지도 Natural Earth"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-24-6"] = RE2.make({ id: "re-24-6", dark: false, push: true, cam: [[0,960,540,1],[0.5,868,300,3.1,1],[2.9,868,300,3.3,1]], css: "", dur: 5, data: D,
+html(h, D) { const M = window.RE_MAP, m0 = M["KR-" + D.id], x = m0[1], y = m0[2], cx = 838 - 0; void cx; const L = 868 - x * 0.98, T = 300 - y * 0.98; return `<svg class="p" style="left:${L}px;top:${T}px;overflow:visible" width="686" height="980" viewBox="0 0 700 1000">${Object.entries(M).map(([k, m]) => `<path class="q" d="${m[3]}" fill="${k === "KR-" + D.id ? "#fff" : "#d6d6d0"}" stroke="#f4f4f0" stroke-width="2"/>`).join("")}<path class="ln" d="M${x - 48} ${y + 8}C${x - 54} ${y - 46} ${x + 52} ${y - 54} ${x + 54} ${y}S${x - 40} ${y + 56} ${x - 50} ${y - 4}" fill="none" stroke="${h.A}" stroke-width="8" stroke-linecap="round"/></svg><div class="p" style="left:920px;top:330px;font-size:52px;line-height:1.2;color:${h.A};white-space:nowrap"><span class="mk"><span class="t">${D.name}</span></span></div>`; },
+play(tl, m) { m.from(".q", { opacity: 0 }, 0, 0.4, "none", 0.01); m.draw(".ln", 1.6, 0.8); m.rise(".t", 2.1); }
+});
+})();
+</script>
+</div>
+</body></html>

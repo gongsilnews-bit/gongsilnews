@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 28-19 낱말이 차례로 바뀌어 솟음 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/28.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>28-19 낱말이 차례로 바뀌어 솟음</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-28-19" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "이런 분께",
+  "b": [
+    "첫 집",
+    "이사",
+    "투자"
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-28-19"] = RE2.make({ id: "re-28-19", dark: false, push: true, cam: [[0,960,340,1.8],[0.35,960,560,1.05,0.8]], css: "", dur: 4, data: D,
+html: (h, D) => h.C(230, 150, D.a, "t", { b: 1 }) + D.b.map((x, i) => h.C(420, 400, x, "w" + i, { c: h.A })).join(""),
+play: (tl, m, D) => { m.rise(".t", 0); D.b.forEach((_, i) => { const t = 0.35 + i * 0.95; m.rise(".w" + i, t, { d: 0.6 }); if (i < 2) m.out(".w" + i, t + 0.72); }); }
+});
+})();
+</script>
+</div>
+</body></html>

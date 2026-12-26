@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 23-4 비스듬한 칼선 비교 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/23.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>23-4 비스듬한 칼선 비교</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-23-4" data-width="1920" data-height="1080" data-start="0" data-duration="4.5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "p": "bldg",
+  "a": "비었을 때",
+  "b": "채웠을 때"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-23-4"] = RE2.make({ id: "re-23-4", dark: false, push: true, cam: [[0,960,540,1.5],[0.1,960,540,1,1.2]], css: "", dur: 4.5, data: D,
+html(h, D) { return `<div class="p L" style="inset:0;clip-path:polygon(0 0,58% 0,42% 100%,0 100%)">${h.ph(D.p, "inset:0", "", 0.68)}</div><div class="p R" style="inset:0;clip-path:polygon(58% 0,100% 0,100% 100%,42% 100%)">${h.ph(D.p, "inset:0")}</div>` + h.svg(`<path class="ln" d="M1114 0L806 1080" stroke="${h.A}" stroke-width="22"/>`) + h.T(120, 440, 140, D.a, "ta", { c: "#fff" }) + `<div class="p" style="left:1240px;top:430px;background:${h.A};border-radius:20px;padding:16px 36px" id="x"><span class="mk"><span class="tb" style="font-size:120px;line-height:1.2;color:#fff">${D.b}</span></span></div>`; },
+play(tl, m) { tl.fromTo(m.q(".L"), { x: 40 }, { x: -34, duration: 0.9, ease: "expo.out" }, 0.55); tl.fromTo(m.q(".R"), { x: -40 }, { x: 34, duration: 0.9, ease: "expo.out" }, 0.55); m.draw(".ln", 0.25, 0.4, "power4.in"); m.rise(".ta", 0.8); m.from("#x", { clipPath: "inset(0 100% 0 0)" }, 1.2, 0.7); m.rise(".tb", 1.4); }
+});
+})();
+</script>
+</div>
+</body></html>

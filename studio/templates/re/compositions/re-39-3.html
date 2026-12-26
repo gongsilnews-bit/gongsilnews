@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 39-3 등기부 세 군데 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/39.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>39-3 등기부 세 군데</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-39-3" data-width="1920" data-height="1080" data-start="0" data-duration="6" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "doc": "등기사항전부증명서",
+  "items": [
+    [
+      "표제부",
+      "어떤 집인가"
+    ],
+    [
+      "갑구",
+      "주인이 누구인가"
+    ],
+    [
+      "을구",
+      "빚이 있나"
+    ]
+  ]
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-39-3"] = RE2.make({ id: "re-39-3", dark: false, push: true, cam: [[0,560,540,1.4],[0.8,860,330,1.35,0.7],[1.8,860,560,1.35,0.6],[2.8,860,760,1.35,0.6],[4,960,540,1,1]], css: "", dur: 6, data: D,
+html: (h, D) => h.page(210, 90, 700, 900, `<div class="p" style="left:60px;top:46px;font-size:46px">${D.doc}</div>` + D.items.map((_, i) => `<div class="p k${i}" style="left:50px;top:${140 + i * 245}px;width:600px;height:220px;background:#ecece7;border-radius:12px"></div>` + [0, 1, 2].map((j) => `<div class="p" style="left:86px;top:${182 + i * 245 + j * 50}px;width:${[480, 400, 260][j]}px;height:20px;background:#b9b8b1"></div>`).join("")).join("")) + D.items.map(([a, b], i) => h.T(1040, 130 + i * 290, 150, a, "t" + i) + h.T(1046, 310 + i * 290, 58, b, "t" + i, { b: 1, o: 0.6 })).join(""),
+play: (tl, m, D) => { tl.fromTo(m.q(".pg"), { rotationY: 50, rotationX: 20, y: 900 }, { rotationY: 14, rotationX: 3, y: 0, duration: 1.1, ease: "expo.out" }, 0); D.items.forEach((_, i) => { const t = 0.9 + i * 1; tl.to(m.q(".k" + i), { background: m.A, duration: 0.15 }, t); if (i) tl.to(m.q(".k" + (i - 1)), { background: "#ffd3c2", duration: 0.3 }, t); m.rise(".t" + i, t + 0.1, { st: 0.1 }); }); }
+});
+})();
+</script>
+</div>
+</body></html>

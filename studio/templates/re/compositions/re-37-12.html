@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 37-12 재건축 전과 후 — 낮은 동이 꺼지고 솟음 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/37.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>37-12 재건축 전과 후 — 낮은 동이 꺼지고 솟음</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-37-12" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "재건축 전",
+  "b": "재건축 후",
+  "va": 100,
+  "vb": 180,
+  "unit": "세대",
+  "source": "예시 세대수"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-37-12"] = RE2.make({ id: "re-37-12", dark: false, push: true, cam: [[0,1330,720,2],[0.7,960,540,1,1],[3.1,1002.7272727272726,500,1.1,1],[5,960,540,1,0.8]], css: "", dur: 7, data: D,
+html(h, D) { let s = h.land(760, 520); for (let i = 0; i < 6; i++) s += h.tw(60 + (i % 3) * 240, 70 + ((i / 3) | 0) * 230, 160, 3, 40, "o o" + i, 130); for (let i = 0; i < 3; i++) s += `<b class="w3 nw n${i}" style="opacity:0">` + h.tw(80 + i * 230, 180 - (i % 2) * 60, 150, 11, 42, "z z" + i) + "</b>"; return h.st(1330, 800, 760, 520, s) + h.T(156, 250, 70, D.a, "t", { b: 1, o: 0.7 }) + h.T(156, 250, 70, D.b, "t2", { c: h.A }) + h.N(144, 350, 240, D.unit); },
+play(tl, m, D) { m.view(68, 62, 48, 22, 6.8); m.rz(".o", 0.2, 0.08); m.rise(".t", 0.6); m.fade(".nn", 0.6); const el = m.q(".nn")[0]; m.val(0, D.va, 0.7, 1, (v) => { el.textContent = Math.round(v); }); for (let i = 0; i < 6; i++) { m.sz(".o" + i, 1, 0.001, 2.3 + i * 0.07, 0.45, "power3.in"); tl.set(m.q(".o" + i), { opacity: 0 }, 2.76 + i * 0.07); } m.out(".t", 2.7); m.rise(".t2", 3.1); for (let i = 0; i < 3; i++) { tl.set(m.q(".n" + i), { opacity: 1 }, 3 + i * 0.18); tl.set(m.q(`.z${i}>.b`), { opacity: 1 }, 0); tl.set(m.q(`.z${i}>.a`), { opacity: 0 }, 0); m.sz(".z" + i, 0.001, 1, 3 + i * 0.18, 1); } m.val(0, 1, 3.2, 1.2, (t) => { if (t > 0) el.textContent = Math.round(D.va + (D.vb - D.va) * t); }); }
+});
+})();
+</script>
+</div>
+</body></html>

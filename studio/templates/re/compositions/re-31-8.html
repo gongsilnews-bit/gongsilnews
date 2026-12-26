@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 31-8 찢어졌다 붙는 자막 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/31.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>31-8 찢어졌다 붙는 자막</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-31-8" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "w": [
+    "도장",
+    "찍기",
+    "전에"
+  ],
+  "ph": "office"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-31-8"] = RE2.make({ id: "re-31-8", dark: false, push: false, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-40px", "ai", 0.62)) + D.w.map((x, i) => `<div class="p g${i}" style="left:0;top:0;width:1920px;height:1080px">${h.W(340, 380, x, "o", { c: h.A })}<div class="p u" style="left:0;top:0;width:1920px;height:1080px;clip-path:inset(0 0 50% 0)">${h.W(340, 380, x, "w", { c: "#fff" })}</div><div class="p d" style="left:0;top:0;width:1920px;height:1080px;clip-path:inset(50% 0 0 0)">${h.W(340, 380, x, "w", { c: "#fff" })}</div></div>`).join(""),
+play: (tl, m, D) => { m.from(".ai", { scale: 1.15 }, 0, 4, "power2.out"); D.w.forEach((_, i) => { const t = 0.15 + i * 0.85, g = ".g" + i; m.set(g, { opacity: 0 }, 0); tl.set(m.q(g), { opacity: 1 }, t); [[90, -70, 30], [-60, 80, -24], [30, -20, 12], [0, 0, 0]].forEach(([a, b, c], j) => { tl.set(m.q(g + ">.u"), { x: a }, t + j * 0.08); tl.set(m.q(g + ">.d"), { x: b }, t + j * 0.08); tl.set(m.q(g + ">.o"), { x: c }, t + j * 0.08); }); if (i < D.w.length - 1) tl.set(m.q(g), { opacity: 0 }, t + 0.85); }); }
+});
+})();
+</script>
+</div>
+</body></html>

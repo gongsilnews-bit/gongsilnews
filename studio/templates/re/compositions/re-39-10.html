@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 39-10 위험 도장 쾅 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/39.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>39-10 위험 도장 쾅</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-39-10" data-width="1920" data-height="1080" data-start="0" data-duration="4.2" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "doc": "임대차 계약서",
+  "k": "위험",
+  "a": "멈추세요"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-39-10"] = RE2.make({ id: "re-39-10", dark: false, push: true, cam: [[0,610,500,1.4],[1.3,620,520,1.6,0.2],[1.75,960,540,1,0.9]], css: "", dur: 4.2, data: D,
+html: (h, D) => h.F(h.page(230, 60, 760, 960, `<div class="p" style="left:0;width:100%;top:70px;text-align:center;font-size:72px">${D.doc}</div>` + Array.from({ length: 9 }, (_, i) => `<div class="p" style="left:80px;top:${220 + i * 76}px;width:${[600, 560, 590, 420, 600, 540, 580, 600, 300][i]}px;height:16px;background:#d3d3cd"></div>`).join("")) + `<div class="p st" style="left:270px;top:330px;width:700px;height:390px;border:26px solid ${h.A};border-radius:40px;color:${h.A};font-size:290px;line-height:326px;text-align:center;transform:rotate(-12deg)">${D.k}</div>` + h.T(1110, 430, 180, D.a, "t"), "sk"),
+play: (tl, m) => { tl.fromTo(m.q(".pg"), { y: 1100, rotationZ: 12 }, { y: 0, rotationZ: -3, duration: 0.9, ease: "expo.out" }, 0); tl.fromTo(m.q(".st"), { scale: 5, opacity: 0, rotation: 14 }, { scale: 1, opacity: 1, rotation: -12, duration: 0.35, ease: "power4.in" }, 1); m.val(1, 0, 1.35, 0.7, (v) => { m.q(".sk")[0].style.transform = v === 1 ? "" : `translate(${Math.sin(v * 40) * v * v * 24}px,${Math.cos(v * 50) * v * v * 34}px)`; }, "none"); m.rise(".t", 1.7); }
+});
+})();
+</script>
+</div>
+</body></html>

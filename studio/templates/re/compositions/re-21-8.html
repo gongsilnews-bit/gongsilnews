@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 21-8 눈금 고리 가운데 숫자 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/21.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>21-8 눈금 고리 가운데 숫자</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-21-8" data-width="1920" data-height="1080" data-start="0" data-duration="4.5" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "v": 72,
+  "line": "응답한 사람 가운데",
+  "source": "예시 숫자"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-21-8"] = RE2.make({ id: "re-21-8", dark: false, push: true, cam: [[0,960,180,2.6],[0.2,960,540,1,1.4]], css: "", dur: 4.5, data: D,
+html(h, D) { const n = 100; return h.svg(`<g transform="translate(960 540)"><g class="rg">${Array.from({ length: n }, (_, i) => `<g transform="rotate(${i * 3.6})"><rect x="-4" y="-455" width="8" height="88" rx="4" fill="#111" opacity=".14"/>${i < D.v ? `<rect class="on" x="-5" y="-470" width="10" height="108" rx="5" fill="${h.A}"/>` : ""}</g>`).join("")}</g></g>`) + `<div class="p" style="left:0;width:1920px;top:380px;text-align:center;font-size:270px;line-height:1.05"><span class="nn">0</span><span style="font-size:.5em">%</span></div>` + h.C(680, 42, D.line, "s2", { b: 1, o: 0.6 }); },
+play(tl, m, D) { m.from(".on", { opacity: 0, attr: { height: 0 } }, 0.2, 0.3, "power2.out", 1.6 / D.v); tl.fromTo(m.q(".rg"), { rotation: -60, svgOrigin: "0 0" }, { rotation: 0, svgOrigin: "0 0", duration: 2.2, ease: "power3.out" }, 0); m.num(".nn", 0, D.v, 0.2, 1.8, undefined, "power1.inOut"); m.rise(".s2", 1.6); }
+});
+})();
+</script>
+</div>
+</body></html>

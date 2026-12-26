@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 27-8 가장자리 빛 스밈 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/27.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>27-8 가장자리 빛 스밈</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-27-8" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "a": "늦은 오후",
+  "ph": "one"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-27-8"] = RE2.make({ id: "re-27-8", dark: true, push: true, cam: null, css: "", dur: 4, data: D,
+html: (h, D) => h.F(h.ph(D.ph, "inset:-60px", "", 0.35)) + h.F("", "l1", "width:900px;height:1500px;top:-200px;left:-420px;mix-blend-mode:screen;background:radial-gradient(closest-side,#ff7a3c,rgba(255,90,31,0))") + h.F("", "l2", "width:1100px;height:1300px;top:-300px;left:1250px;mix-blend-mode:screen;background:radial-gradient(closest-side,#ffb27a,rgba(255,90,31,0))") + h.T(120, 780, 170, D.a, "t", { c: "#fff" }),
+play: (tl, m) => { m.val(0, 4, 0, 4, (t) => { m.q(".l1")[0].style.opacity = 0.55 + 0.45 * Math.sin(t * 2.1); m.q(".l1")[0].style.transform = `translate(${Math.sin(t * 0.9) * 180}px,${t * 60}px)`; m.q(".l2")[0].style.opacity = 0.5 + 0.5 * Math.sin(t * 1.6 + 2); m.q(".l2")[0].style.transform = `translate(${-t * 90}px,${t * 40}px)`; }, "none"); m.rise(".t", 0.7); }
+});
+})();
+</script>
+</div>
+</body></html>

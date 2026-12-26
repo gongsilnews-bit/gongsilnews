@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 21-5 숫자가 한 자씩 톡톡 박힘 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/21.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>21-5 숫자가 한 자씩 톡톡 박힘</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-21-5" data-width="1920" data-height="1080" data-start="0" data-duration="4" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-kit2.js"></script>
+<script>
+(function () {
+const D = {
+  "v": "4억 5,000",
+  "line": "시작 가격",
+  "source": ""
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-21-5"] = RE2.make({ id: "re-21-5", dark: false, push: true, cam: [[0,480,540,2.4],[0.25,700,540,1.6,0.6],[0.9,960,540,1,0.9]], css: "", dur: 4, data: D,
+html(h, D) { return `<div class="p" style="inset:-200px;background:${h.A}"></div>` + h.C(230, 64, D.line, "s2", { c: "#fff" }) + `<div class="p" style="left:0;width:1920px;top:370px;text-align:center;font-size:340px;line-height:1.1;color:#fff;white-space:nowrap">${[...D.v].map((c) => `<span class="d" style="display:inline-block">${c === " " ? "&nbsp;" : c}</span>`).join("")}</div>`; },
+play(tl, m) { m.from(".d", { scale: 2.4, opacity: 0 }, 0.1, 0.38, "expo.in", 0.12); m.rise(".s2", 1.5); }
+});
+})();
+</script>
+</div>
+</body></html>

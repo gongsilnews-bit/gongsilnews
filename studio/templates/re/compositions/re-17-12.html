@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- 공실뉴스 부동산 모션그래픽 17-12 재건축 전과 후 — 아래 D 의 글자·숫자만 바꿔 쓴다. (원본 templates/re/src/17.mjs) -->
+<html lang="ko"><head><meta charset="UTF-8" /><title>17-12 재건축 전과 후</title></head>
+<body style="margin:0;background:#000">
+<div id="root" data-composition-id="re-17-12" data-width="1920" data-height="1080" data-start="0" data-duration="7" style="position:relative;width:1920px;height:1080px;overflow:hidden">
+<style>
+@font-face { font-family: "REHeavy"; src: url("assets/re-xbold.woff2"); }
+@font-face { font-family: "REBold"; src: url("assets/re-bold.woff2"); }
+</style>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/re-map.js"></script>
+<script src="assets/re-kit.js"></script>
+<script>
+(function () {
+const D = {
+  "title": "재건축 전과 후",
+  "source": "예시 세대수",
+  "a": [
+    "전",
+    100
+  ],
+  "b": [
+    "후",
+    180
+  ],
+  "unit": "세대"
+};
+window.__timelines = window.__timelines || {};
+window.__timelines["re-17-12"] = RE.make({ id: "re-17-12", bg: "orange", dur: 7, data: D,
+build(k, D) { const C = k.C, W = 1150, P = k.iso(W, 480); void P; const old = [[640, 700], [860, 590], [960, 850], [1180, 740]].sort((a, b) => a[1] - b[1]); return `<g transform="translate(900 690)">${k.box(760, 440, 30, "#8d97ad", { t: "#dfe3ec" })}</g>` + old.map((p) => k.g("od", p[0], p[1], k.apt({ w: 190, d: 80, h: 130, fl: 4, cols: 6, c: "#c9c5ba", ac: "#8d8a80", glass: "#7f929b" }) + `<path d="M-60 -60l18 26-10 16 22 30" stroke="#7b776c" stroke-width="5" fill="none"/>`)).join("") + k.g("nw", 760, 680, k.apt({ w: 190, d: 100, h: 400, fl: 13, cols: 5, ac: C.teal, no: "101" })) + k.g("nw", 1080, 790, k.apt({ w: 190, d: 100, h: 470, fl: 15, cols: 5, ac: C.teal, no: "102" })) + k.g("cr", 1370, 690, k.crane(C.yellow, 420)) + [[560, 760], [660, 830], [860, 900], [980, 640], [1290, 690]].map((p) => k.g("tr", p[0], p[1], k.tree(0.9))).join("") + k.g("t1", 330, 330, k.tag(D.a[0], { s: 90, bg: C.ink })) + k.g("t2", 330, 330, k.tag(D.b[0], { s: 90, bg: "#fff", c: C.red })) + k.g("ct", 1620, 950, k.t(0, 0, D.a[1] + D.unit, { s: 110, c: "#fff", cls: "n" })); },
+play(tl, k, D) { k.pop("t1", 0.4); k.pop("ct", 0.5); tl.to(k.q("od"), { scaleY: 0, svgOrigin: "0 0", duration: 0.4, stagger: 0.14, ease: "power3.in" }, 1.4); k.shake(1.8); k.shake(2.1); k.grow("cr", 2.1); tl.fromTo(k.q("cr"), { scaleX: 1 }, { scaleX: -0.7, svgOrigin: "0 0", duration: 1.2, ease: "sine.inOut" }, 2.9); k.grow("nw", 2.7, { st: 0.3, d: 1.5, e: "steps(15)" }); tl.to(k.q("cr"), { opacity: 0, duration: 0.3 }, 4.5); k.pop("tr", 4.5, { st: 0.09 }); tl.to(k.q("t1"), { scale: 0, svgOrigin: "0 0", duration: 0.2 }, 4.3); k.pop("t2", 4.5); k.count("n", D.a[1], D.b[1], 4.4, 0.8, (n) => Math.round(n) + D.unit); k.punch("ct", 5.2); }
+});
+})();
+</script>
+</div>
+</body></html>
